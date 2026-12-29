@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import io.ktor.http.HttpStatusCode
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
 import com.example.unifiedreader.data.bookorbit.BookOrbitCollection
@@ -67,7 +68,8 @@ internal suspend fun BookOrbitCollectionsApi.applyChanges(
     try {
         if (added) addBooks(id, ids) else removeBooks(id, ids)
     } catch (failure: BookOrbitApiException) {
-        if (failure.statusCode !in setOf(400, 404, 409)) throw failure
+        val recoverable = setOf(HttpStatusCode.BadRequest.value, HttpStatusCode.NotFound.value, HttpStatusCode.Conflict.value)
+        if (failure.statusCode !in recoverable) throw failure
         val current = members(session, id)
         val held = current.visible.toHashSet() + current.hidden
         if (edits.any { (it.itemId in held) != added }) throw failure

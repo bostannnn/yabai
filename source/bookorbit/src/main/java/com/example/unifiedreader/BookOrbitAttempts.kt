@@ -31,21 +31,38 @@ class BookOrbitAttempts @Inject constructor(
     internal suspend fun startAgain(api: BookOrbitApi, item: ReadableItem, journal: OrbitJournal): OrbitJournal {
         val start = journal.events.filter { it.eventType == STARTED }.maxByOrNull { it.occurredAtEpochMillis }
         if (start?.syncState != SyncState.DIRTY || !start.isRestart(journal.events)) return journal
+        return if (openReread(api, item, journal, start)) {
+            val opened = rows.mark(start, "reread", clean = true)
+            journal.copy(events = journal.events.map { if (it == start) opened else it })
+        } else journal
+    }
+
+    private suspend fun openReread(
+        api: BookOrbitApi, item: ReadableItem, journal: OrbitJournal, start: JournalReadingEvent,
+    ): Boolean {
         val latest = journal.events.maxBy { it.occurredAtEpochMillis }
         val status = rows.forReading(item.bookId, api.catalog.getBook(item.bookId).readStatus)
-        if (status.newerThan(start.occurredAtEpochMillis) || status?.status == BookOrbitStatus.REREADING.value) return journal
+        if (status.newerThan(start.occurredAtEpochMillis) || status?.status == BookOrbitStatus.REREADING.value) return false
         val attempts = api.confirmedAttempts(item.bookId)
+        return if (canRestart(latest, journal, attempts)) {
+            api.sessions.startReread(item.bookId)
+            confirmReread(api, item, status)
+        } else false
+    }
+
+    private fun canRestart(latest: JournalReadingEvent, journal: OrbitJournal, attempts: List<BookOrbitReadingAttempt>): Boolean {
         val known = journal.events.mapNotNull { it.remoteEventId?.toLongOrNull() }.toSet()
         val finished = latest.eventType == FINISHED && attempts.match(latest.occurredAtEpochMillis.localDay(), known) != null
-        if (finished || attempts.any { it.endedOn == null && it.outcome == null }) return journal
-        api.sessions.startReread(item.bookId)
+        return !finished && attempts.none { it.endedOn == null && it.outcome == null }
+    }
+
+    private suspend fun confirmReread(api: BookOrbitApi, item: ReadableItem, status: BookOrbitReadStatus?): Boolean {
         if (status?.status == BookOrbitStatus.WANT_TO_READ.value) {
             val confirmed = api.catalog.getBook(item.bookId).readStatus
-            if (!confirmed.hasStarted()) return journal
+            if (!confirmed.hasStarted()) return false
             rows.queue?.session?.let { wanted?.observe(it, item, confirmed) }
         }
-        val opened = rows.mark(start, "reread", clean = true)
-        return journal.copy(events = journal.events.map { if (it == start) opened else it })
+        return true
     }
 
     private fun JournalReadingEvent.isRestart(events: List<JournalReadingEvent>) =
@@ -55,74 +72,21 @@ class BookOrbitAttempts @Inject constructor(
         val events = journal.events.sortedBy { it.occurredAtEpochMillis }
         val pending = events.filter { it.syncState == SyncState.DIRTY }
         if (pending.isEmpty()) return
-        val book = item.bookId
-        val claimed = events.mapNotNull { it.remoteEventId?.toLongOrNull() }.toMutableSet()
+        val batch = OrbitAttemptBatch(rows, wanted, api, item, journal, events)
         // Reserve the one completion attributable to the position PUT before matching earlier reads.
         val automatic = pending.filter { it.eventType == FINISHED && it.hasProgressReceipt() }
         for (auto in automatic) {
-            val receipt = rows.reconcileCompletion(api, book, auto, startedOn(auto, journal), claimed) ?: return
-            claimed.add(receipt)
+            if (!batch.reserve(auto)) return
         }
         for (event in pending) {
-            if (event in automatic) continue
-            val day = event.occurredAtEpochMillis.localDay()
-            val past = events.any {
-                it.occurredAtEpochMillis > event.occurredAtEpochMillis && (it.eventType == FINISHED || it.eventType == STARTED)
-            }
-            val status = rows.forReading(book, api.catalog.getBook(book).readStatus)
-            val newer = status.newerThan(event.occurredAtEpochMillis) && !journal.openedReread(status, event)
-            if (event.eventType == FINISHED) {
-                val attempts = api.confirmedAttempts(book)
-                val match = attempts.match(day, claimed)
-                val receipt = when {
-                    match != null -> match
-                    event.remoteEventId == "await" && !(newer && status?.status == BookOrbitStatus.UNREAD.value) -> return
-                    newer && !past -> {
-                        rows.mark(event, "superseded", clean = true)
-                        continue
-                    }
-                    else -> {
-                        val later = listOfNotNull(status?.startedAt, status?.finishedAt).any { it > day }
-                        val start = startedOn(event, journal)
-                        if (past || later || status?.status == BookOrbitStatus.READ.value) {
-                            api.sessions.createAttempt(book, start, day, "completed")
-                        } else {
-                            api.reading.updateStatus(book, BookOrbitStatus.READ, start, day)
-                        }
-                        val waiting = rows.mark(event, "await")
-                        val result = api.confirmedAttempts(book).match(day, claimed) ?: return
-                        rows.mark(waiting, result.toString(), clean = true)
-                        claimed.add(result)
-                        continue
-                    }
-                }
-                claimed.add(receipt)
-                rows.mark(event, receipt.toString(), clean = true)
-            } else {
-                if (event.eventType == STARTED && status?.status == BookOrbitStatus.WANT_TO_READ.value) {
-                    if (newer || past) continue
-                    val receipt = api.reading.updateStatus(book, BookOrbitStatus.READING, startedAt = day)
-                    val confirmed = receipt?.takeIf { it.status != null } ?: api.catalog.getBook(book).readStatus
-                    if (!confirmed.hasStarted()) continue
-                    rows.queue?.session?.let { wanted?.observe(it, item, confirmed) }
-                } else if (event.eventType == STARTED && !past && !newer && status.needsStart(day)) {
-                    api.reading.updateStatus(book, BookOrbitStatus.READING, startedAt = day)
-                }
-                rows.mark(event, "status", clean = true)
-            }
+            if (event !in automatic && !batch.send(event)) break
         }
     }
+}
 
-    private fun BookOrbitReadStatus?.hasStarted() = when (this?.status) {
-        BookOrbitStatus.READING.value, BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> true
-        else -> false
-    }
-
-    private fun BookOrbitReadStatus?.needsStart(day: LocalDate): Boolean = when (this?.status) {
-        BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> false
-        BookOrbitStatus.READING.value -> startedAt != day
-        else -> true
-    }
+internal fun BookOrbitReadStatus?.hasStarted() = when (this?.status) {
+    BookOrbitStatus.READING.value, BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> true
+    else -> false
 }
 
 internal fun startedOn(event: JournalReadingEvent, journal: OrbitJournal): LocalDate {

@@ -531,7 +531,8 @@ class RemoteCoordinatorSupportTest {
 
     @Test
     fun `published sign-in requires the exact account and both configured addresses`() {
-        val stored = TestStoredSession("Server", "https://primary", "https://backup", username = "reader", accessToken = "one", apiKey = null)
+        val stored = TestStoredSession("Server", "https://primary", "https://backup",
+            username = "reader", accessToken = "one", apiKey = null)
         val connection = RemoteSourceConnectionUiState(
             source = stored.sourceType,
             username = " reader ",

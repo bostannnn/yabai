@@ -4,19 +4,26 @@ package com.example.unifiedreader.core.model
 class SeriesGrouping internal constructor(
     internal val containerIdPrefix: String,
     internal val coverUrl: (ReadableItem) -> String?,
-    internal val usesRemoteFileId: Boolean,
-    internal val includesLocations: Boolean,
+    private val fields: SeriesContainerFields,
     internal val keyOf: (ReadableItem) -> String?,
     val issueOrder: Comparator<ReadableItem>? = null,
-    internal val includesWriters: Boolean = false,
     val globalSeriesIds: Boolean = false,
+) {
+    internal val usesRemoteFileId get() = fields.usesRemoteFileId
+    internal val includesLocations get() = fields.includesLocations
+    internal val includesWriters get() = fields.includesWriters
+}
+
+internal class SeriesContainerFields(
+    val usesRemoteFileId: Boolean,
+    val includesLocations: Boolean,
+    val includesWriters: Boolean = false,
 )
 
 internal val KavitaSeriesGrouping = SeriesGrouping(
     containerIdPrefix = "${SourceType.KAVITA.name.lowercase()}:series:",
     coverUrl = { item -> item.kavitaSeriesCoverUrl() ?: item.coverUrl },
-    usesRemoteFileId = false,
-    includesLocations = true,
+    fields = SeriesContainerFields(usesRemoteFileId = false, includesLocations = true),
     keyOf = { item ->
         val key = item.remoteFileType?.takeIf(String::isNotBlank)
             ?: item.comicMetadata?.series?.takeIf(String::isNotBlank)

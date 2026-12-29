@@ -106,6 +106,23 @@ class BookOrbitFirstSyncTest {
         suspend fun confirm(id: String) = coroutineScope { actions(this).sync(setOf(id)) }
     }
 
+    private suspend fun TestScope.checkFirstLaunch(
+        http: HttpClient,
+        catalog: RoomRemoteCatalogRepository,
+        offered: List<String>,
+    ) {
+        val setup = App(this, http, catalog, catalog)
+        setup.signIn()
+        setup.cancelWithoutWriting(offered, catalog)
+        setup.settingsOrSetup() // First launch, Sync now
+        setup.cancelWithoutWriting(offered, catalog)
+        setup.libraryRefresh() // Empty Library, Sync now
+        setup.cancelWithoutWriting(offered, catalog)
+        setup.libraryRefresh() // Menu, Refresh library
+        setup.cancelWithoutWriting(offered, catalog)
+        assertEquals(1, lists)
+    }
+
     @Test
     fun firstLaunchSettingsAndBothLibraryActionsRequireConfirmationEvenAfterRestart() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -114,33 +131,13 @@ class BookOrbitFirstSyncTest {
             client().use { http ->
                 val catalog = RoomRemoteCatalogRepository(db.remoteCatalogDao(), scope = backgroundScope)
                 val offered = ids.map { source.remoteLibraryId(it.toString()) }
-                suspend fun App.cancelWithoutWriting() {
-                    val request = checkNotNull(connection.libraryPicker)
-                    assertEquals(offered, request.libraries.map { it.id })
-                    cancel()
-                    assertNull(connection.libraryPicker)
-                    assertFalse(connection.isConnecting)
-                    assertEquals(LibrarySyncState(), store.sessionFlow.value?.librarySync)
-                    assertEquals(0, queries)
-                    assertEquals(StoredRemoteCatalog(emptyList(), emptyList()), catalog.getStoredSourceCatalog(source))
-                }
 
-                val setup = App(this, http, catalog, catalog)
-                setup.signIn()
-                setup.cancelWithoutWriting()
-                setup.settingsOrSetup() // First launch, Sync now
-                setup.cancelWithoutWriting()
-                setup.libraryRefresh() // Empty Library, Sync now
-                setup.cancelWithoutWriting()
-                setup.libraryRefresh() // Menu, Refresh library
-                setup.cancelWithoutWriting()
-                assertEquals(1, lists)
-
+                checkFirstLaunch(http, catalog, offered)
                 val pending = PendingCache(catalog)
                 val restarted = App(this, http, catalog, pending)
                 pending.started.await()
                 restarted.settingsOrSetup() // Settings while the cached list is still loading
-                restarted.cancelWithoutWriting()
+                restarted.cancelWithoutWriting(offered, catalog)
                 assertEquals(2, lists)
                 pending.release.complete(Unit)
 
@@ -150,7 +147,7 @@ class BookOrbitFirstSyncTest {
                 }
                 val missing = App(this, http, catalog, emptyCache)
                 missing.libraryRefresh()
-                missing.cancelWithoutWriting()
+                missing.cancelWithoutWriting(offered, catalog)
                 assertEquals(3, lists)
                 missing.libraryRefresh()
                 missing.confirm(offered[1])
@@ -186,6 +183,17 @@ class BookOrbitFirstSyncTest {
         } finally {
             db.close()
         }
+    }
+
+    private suspend fun App.cancelWithoutWriting(offered: List<String>, catalog: RoomRemoteCatalogRepository) {
+        val request = checkNotNull(connection.libraryPicker)
+        assertEquals(offered, request.libraries.map { it.id })
+        cancel()
+        assertNull(connection.libraryPicker)
+        assertFalse(connection.isConnecting)
+        assertEquals(LibrarySyncState(), store.sessionFlow.value?.librarySync)
+        assertEquals(0, queries)
+        assertEquals(StoredRemoteCatalog(emptyList(), emptyList()), catalog.getStoredSourceCatalog(source))
     }
 
     private class PendingCache(private val cache: RemoteLibraryCacheStore) : RemoteLibraryCacheStore by cache {

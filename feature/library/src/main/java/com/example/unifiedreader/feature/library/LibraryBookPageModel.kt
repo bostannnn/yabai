@@ -122,7 +122,10 @@ internal fun libraryBookPageText(
         else -> null
     }
     val facts = buildList {
-        if (!item.isSeriesContainer) add("Format" to (if (item.isStreamOnly()) item.remoteFileType ?: item.format.name else item.format.name))
+        if (!item.isSeriesContainer) {
+            val format = if (item.isStreamOnly()) item.remoteFileType ?: item.format.name else item.format.name
+            add("Format" to format)
+        }
         // A comic or a PDF has its pages. An EPUB has its printed edition's when its server knows
         // them, and its chapters once its reader has counted them.
         if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count -> add("Pages" to count.toString()) }

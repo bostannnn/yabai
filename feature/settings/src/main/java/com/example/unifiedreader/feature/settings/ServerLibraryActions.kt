@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import com.example.unifiedreader.SourceCapability
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.profile
@@ -50,15 +51,20 @@ internal fun RemoteSourceConnectionUiState.libraryChoiceLine(): String {
 }
 
 @Composable
-fun ServerLibraryPicker(connection: RemoteSourceConnectionUiState, actions: ServerLibraryActions) {
+fun ServerLibraryPicker(
+    connection: RemoteSourceConnectionUiState,
+    actions: ServerLibraryActions,
+    modifier: Modifier = Modifier,
+) {
     val request = connection.libraryPicker ?: return
     val libraries = request.libraries
-    var selected by rememberSaveable(request) {
+    var selected: List<String> by rememberSaveable(request) {
         val saved = connection.librarySync?.takeUnless { it.needsChoice }?.ids.orEmpty()
-        mutableStateOf(ArrayList(selectedLibraryIds(libraries, saved)))
+        mutableStateOf<List<String>>(ArrayList(selectedLibraryIds(libraries, saved)))
     }
     AppDialog(
         onDismissRequest = actions.cancel,
+        modifier = modifier,
         title = { Text("Libraries to sync") },
         text = {
             when {

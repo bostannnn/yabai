@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import io.ktor.http.HttpStatusCode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
@@ -12,7 +13,8 @@ internal const val PARTIAL_READING_SYNC = "BookOrbit could not sync your reading
 internal fun Throwable.itemFailure(session: BookOrbitStoredSession): Boolean {
     if (BookOrbitContract.shouldHoldQueue(this, session.info)) return false
     return this is SerializationException || this is BookOrbitApiException &&
-        statusCode != 401 && !(statusCode == 403 && errorCode == "API_KEY_READ_ONLY")
+        statusCode != HttpStatusCode.Unauthorized.value &&
+        !(statusCode == HttpStatusCode.Forbidden.value && errorCode == "API_KEY_READ_ONLY")
 }
 
 internal class OrbitFailures(private val queue: BookOrbitQueue) {

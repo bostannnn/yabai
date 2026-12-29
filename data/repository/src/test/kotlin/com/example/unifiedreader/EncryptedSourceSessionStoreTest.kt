@@ -226,8 +226,10 @@ private fun createStore(
 ): EncryptedSourceSessionStore<TestEncryptedSession> = EncryptedSourceSessionStore(
     preferences = preferences,
     cipher = cipher,
-    saveErrorMessage = "Unable to save test credentials.",
-    clearErrorMessage = "Unable to clear test credentials.",
+    errors = SessionWriteErrors(
+        save = "Unable to save test credentials.",
+        clear = "Unable to clear test credentials.",
+    ),
     readSession = readSession@{ decrypt ->
         TestEncryptedSession(
             displayName = decrypt(TEST_DISPLAY_NAME_KEY) ?: return@readSession null,

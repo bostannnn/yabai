@@ -82,7 +82,10 @@ class BookOrbitPresentationTest {
         val opened = mapOf(first.id to ItemProgressSummary("", 0.4f, pageCount = 10))
         assertEquals(22, computer.compute(input.copy(progressByItemId = opened)).pageCountByItemId[root])
         assertNull(librarySeriesDownloadOffer(listOf(first, seven), emptyMap(), setOf(first.id), emptySet(), emptySet()))
-        assertEquals(listOf(first) to false, librarySeriesDownloadOffer(listOf(first, seven), emptyMap(), emptySet(), emptySet(), emptySet()))
+        assertEquals(
+            listOf(first) to false,
+            librarySeriesDownloadOffer(listOf(first, seven), emptyMap(), emptySet(), emptySet(), emptySet()),
+        )
     }
 
     @Test

@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.settings.ServerLibraryActions
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.RemoteSourceSettingsActions
@@ -48,9 +49,9 @@ internal fun rememberSourceStartRequest(): MutableState<SourceStartRequest?> {
 
 /** Shared by setup, Settings and both Library refresh actions. */
 @Composable
-internal fun ServerLibraryPickerHost(uiState: AppUiState, viewModel: AppViewModel) {
+internal fun ServerLibraryPickerHost(uiState: AppUiState, actionsFor: (SourceType) -> ServerLibraryActions?) {
     val connection = uiState.connections.values.firstOrNull { it.libraryPicker != null } ?: return
-    val actions = viewModel.serverLibraryActions(connection.source) ?: return
+    val actions = actionsFor(connection.source) ?: return
     ServerLibraryPicker(connection, actions)
 }
 

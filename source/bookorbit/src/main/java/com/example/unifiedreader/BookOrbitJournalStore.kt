@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+private const val SHORT_SESSION_MILLIS = 10_000L
+
 internal data class OrbitJournal(
     val events: List<JournalReadingEvent> = emptyList(),
     val sessions: List<JournalReadingSession> = emptyList(),
@@ -50,7 +52,7 @@ class BookOrbitJournalStore @Inject constructor(
 
     internal suspend fun settle(row: JournalReadingSession, sentId: String, noContent: Boolean) = write {
         if (row.toEntity() in getReadingSessionsForItem(row.itemId)) {
-            if (noContent && row.durationMillis < 10_000) deleteReadingSessionsByIds(listOf(row.id))
+            if (noContent && row.durationMillis < SHORT_SESSION_MILLIS) deleteReadingSessionsByIds(listOf(row.id))
             else insertReadingSession(row.copy(remoteSessionId = sentId, syncState = SyncState.CLEAN).toEntity())
         }
     }

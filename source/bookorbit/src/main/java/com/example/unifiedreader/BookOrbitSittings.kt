@@ -41,41 +41,58 @@ internal fun ReadableItem.orbitSessions(
     val known = previous.filter { it.syncState == SyncState.CLEAN }.associateBy { it.remoteSessionId }
     val listed = remote.filter { it.bookId == bookId && (it.bookFileId == null || it.bookFileId == fileId) }.distinctBy { it.id }
     val result = listed.map { row ->
-        val start = row.startedAt.orbitTime()
-        val end = row.endedAt.orbitTime()
-        val seconds = row.durationSeconds ?: throw SerializationException("Missing BookOrbit duration.")
-        requireOrbit(row.id != null && end >= start && seconds >= 0)
-        val remoteId = row.id.toString()
-        val existing = known[remoteId] ?: local.singleOrNull { it.startedAtEpochMillis == start }
-            ?: local.singleOrNull { kotlin.math.abs(it.startedAtEpochMillis - start) <= 60_000 }
-                ?.takeIf { candidate ->
-                    listed.count { kotlin.math.abs(it.startedAt.orbitTime() - candidate.startedAtEpochMillis) <= 60_000 } == 1
-                }
-        if (existing != null) local.remove(existing)
-        if (failedUpload && existing?.syncState == SyncState.DIRTY) return@map existing
-        val to = row.endProgress ?: row.progressTo
-        val from = row.progressFrom ?: to?.let { value -> row.progressDelta?.let { value - it } }
-        JournalReadingSession(
-            id = existing?.id ?: "$id:file:$fileId:session:$remoteId",
-            itemId = id,
-            sourceType = sourceType,
-            libraryId = libraryId,
-            itemTitle = title,
-            coverUrl = coverUrl,
-            itemKind = kind,
-            format = format,
-            mediaType = journalMediaType(),
-            startedAtEpochMillis = start,
-            endedAtEpochMillis = end,
-            durationMillis = seconds * SECOND,
-            fromPercent = from?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
-            toPercent = to?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
-            fromPage = null,
-            toPage = null,
-            pageCount = pageCount,
-            remoteSessionId = remoteId,
-            remoteUpdatedAtEpochMillis = end,
-        )
+        toSitting(row, local, known, listed, failedUpload)
     }
     return result + local.filter { it.remoteSessionId == null }.map { it.copy(syncState = SyncState.DIRTY) }
 }
+
+internal const val JOURNAL_MATCH_WINDOW_MILLIS = 60_000L
+
+private fun ReadableItem.toSitting(
+    row: BookOrbitSession,
+    local: MutableList<JournalReadingSession>,
+    known: Map<String?, JournalReadingSession>,
+    listed: List<BookOrbitSession>,
+    failedUpload: Boolean,
+): JournalReadingSession {
+    val start = row.startedAt.orbitTime()
+    val end = row.endedAt.orbitTime()
+    val seconds = row.durationSeconds ?: throw SerializationException("Missing BookOrbit duration.")
+    requireOrbit(row.id != null && end >= start && seconds >= 0)
+    val remoteId = row.id.toString()
+    val existing = known[remoteId] ?: local.matchSitting(start, listed)
+    if (existing != null) local.remove(existing)
+    if (failedUpload && existing?.syncState == SyncState.DIRTY) return existing
+    val to = row.endProgress ?: row.progressTo
+    val from = row.progressFrom ?: to?.let { value -> row.progressDelta?.let { value - it } }
+    return JournalReadingSession(
+        id = existing?.id ?: "$id:file:$fileId:session:$remoteId",
+        itemId = id,
+        sourceType = sourceType,
+        libraryId = libraryId,
+        itemTitle = title,
+        coverUrl = coverUrl,
+        itemKind = kind,
+        format = format,
+        mediaType = journalMediaType(),
+        startedAtEpochMillis = start,
+        endedAtEpochMillis = end,
+        durationMillis = seconds * SECOND,
+        fromPercent = from?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
+        toPercent = to?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
+        fromPage = null,
+        toPage = null,
+        pageCount = pageCount,
+        remoteSessionId = remoteId,
+        remoteUpdatedAtEpochMillis = end,
+    )
+}
+
+private fun List<JournalReadingSession>.matchSitting(start: Long, listed: List<BookOrbitSession>) =
+    singleOrNull { it.startedAtEpochMillis == start }
+        ?: singleOrNull { kotlin.math.abs(it.startedAtEpochMillis - start) <= JOURNAL_MATCH_WINDOW_MILLIS }
+            ?.takeIf { candidate ->
+                listed.count {
+                    kotlin.math.abs(it.startedAt.orbitTime() - candidate.startedAtEpochMillis) <= JOURNAL_MATCH_WINDOW_MILLIS
+                } == 1
+            }

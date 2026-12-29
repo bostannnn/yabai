@@ -160,7 +160,8 @@ class BookOrbitJournalSyncTest {
             when (call.route) {
                 "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> if ("offset=0" in call.query) fixture("reading-history")
-                else """{"offset":3,"total":8,"items":[{"id":4,"bookId":1},{"id":5,"bookId":1},{"id":6,"bookId":1},{"id":7,"bookId":1},{"id":8,"bookId":1}]}"""
+                else """{"offset":3,"total":8,"items":[{"id":4,"bookId":1},{"id":5,"bookId":1},{"id":6,"bookId":1},""" +
+                    """{"id":7,"bookId":1},{"id":8,"bookId":1}]}"""
                 "GET reading-timeline/days" -> if ("cursor=" in call.query) """{"days":[]}""" else fixture("reading-timeline-days")
                 "GET books/3090" -> """{"id":3090}"""
                 "GET books/3090/reading-attempts" -> fixture("reading-attempts").replace("5069", "3090")

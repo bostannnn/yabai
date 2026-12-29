@@ -88,11 +88,7 @@ internal fun libraryGridHeading(
         searchActive -> LibraryGridHeading(title = "Results", count = shownCount?.let(::formatCount))
         totalCount == 0 -> LibraryGridHeading(title = "All titles", count = null)
         else -> {
-            val count = when {
-                filters.besides(view).isEmpty -> (if (view == LibraryView.All) whole ?: shownCount else shownCount)?.let(::formatCount)
-                shownCount != null && whole != null && whole > shownCount -> "${formatCount(shownCount)} of ${formatCount(whole)}"
-                else -> shownCount?.let(::formatCount)
-            }
+            val count = view.headingCount(filters, whole, shownCount)
             LibraryGridHeading(
                 title = view.title(kind, libraryTitlesById),
                 count = count,
@@ -154,3 +150,9 @@ private fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<S
 }
 
 internal fun formatCount(count: Int): String = NumberFormat.getIntegerInstance().format(count)
+
+private fun LibraryView.headingCount(filters: LibraryFilterState, whole: Int?, shownCount: Int?): String? = when {
+    filters.besides(this).isEmpty -> (if (this == LibraryView.All) whole ?: shownCount else shownCount)?.let(::formatCount)
+    shownCount != null && whole != null && whole > shownCount -> "${formatCount(shownCount)} of ${formatCount(whole)}"
+    else -> shownCount?.let(::formatCount)
+}

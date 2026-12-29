@@ -17,8 +17,7 @@ import kotlinx.coroutines.withContext
 internal class EncryptedSourceSessionStore<T>(
     private val preferences: SharedPreferences,
     private val cipher: GrimmoryCredentialCipher,
-    private val saveErrorMessage: String,
-    private val clearErrorMessage: String,
+    private val errors: SessionWriteErrors,
     private val readSession: (decrypt: (String) -> String?) -> T?,
     private val writeSession: (T) -> Map<String, String?>,
     private val activeAddress: (T) -> String? = { null },
@@ -72,7 +71,7 @@ internal class EncryptedSourceSessionStore<T>(
                 }
             }
             if (!editor.commit()) {
-                throw IOException(if (session == null) clearErrorMessage else saveErrorMessage)
+                throw IOException(if (session == null) errors.clear else errors.save)
             }
             if (resetAddress || addressChanged) addressRevision++
             sessionState.value = session
@@ -99,3 +98,5 @@ internal class EncryptedSourceSessionStore<T>(
 }
 
 private const val LOG_TAG = "UnifiedReaderCredentials"
+
+internal class SessionWriteErrors(val save: String, val clear: String)

@@ -69,17 +69,19 @@ abstract class BookOrbitSourceModule {
 
     @Module
     @InstallIn(SingletonComponent::class)
-    object Lists {
-        @Provides
-        @Singleton
-        @IntoMap
-        @RemoteSourceKey(SourceType.BOOKORBIT)
-        fun provideServerListStores(shelves: BookOrbitShelfStore): List<ServerShelfStore> = listOf(shelves)
-    }
+    abstract class Lists {
+        @Binds
+        @IntoSet
+        abstract fun wantToRead(mirror: BookOrbitWantToRead): QueuedWantToRead
 
-    @Binds
-    @IntoSet
-    abstract fun wantToRead(mirror: BookOrbitWantToRead): QueuedWantToRead
+        companion object {
+            @Provides
+            @Singleton
+            @IntoMap
+            @RemoteSourceKey(SourceType.BOOKORBIT)
+            fun provideServerListStores(shelves: BookOrbitShelfStore): List<ServerShelfStore> = listOf(shelves)
+        }
+    }
 
     @Module
     @InstallIn(SingletonComponent::class)

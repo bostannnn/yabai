@@ -12,6 +12,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal const val LIST_BATCH_SIZE = 500
+
 internal val orbitSource = SourceType.BOOKORBIT
 
 internal val BookOrbitStoredSession.listOwner: String
@@ -19,6 +21,14 @@ internal val BookOrbitStoredSession.listOwner: String
 
 internal fun BookOrbitStoredSession.selected(library: String) =
     !librarySync.needsChoice && library in librarySync.ids && (requestedLibraries?.contains(library) != false)
+
+internal class OrbitListChange(
+    val item: String,
+    val library: String,
+    val added: Boolean,
+    val time: Long,
+    val position: Int? = null,
+)
 
 internal data class OrbitListEdit(val row: ListSettingEntity) {
     val book = row.key.substringAfterLast(':').toLong()
@@ -39,13 +49,12 @@ class BookOrbitListEdits @Inject constructor(
     private fun prefix(session: BookOrbitStoredSession, list: String) = "orbit:${session.listOwner}:$list:"
 
     internal fun put(
-        session: BookOrbitStoredSession, list: String, item: String, library: String,
-        added: Boolean, time: Long, position: Int? = null,
+        session: BookOrbitStoredSession, list: String, change: OrbitListChange,
     ): OrbitListEdit? {
-        val book = item.substringAfterLast(':').toLongOrNull() ?: return null
-        if (item != orbitSource.remoteItemId(book.toString())) return null
-        val sign = if (added) "+" else "-"
-        val value = "$sign$time|$library|${UUID.randomUUID()}" + (position?.let { "|$it" } ?: "")
+        val book = change.item.substringAfterLast(':').toLongOrNull()
+        if (book == null || change.item != orbitSource.remoteItemId(book.toString())) return null
+        val sign = if (change.added) "+" else "-"
+        val value = "$sign${change.time}|${change.library}|${UUID.randomUUID()}" + (change.position?.let { "|$it" } ?: "")
         val row = ListSettingEntity(prefix(session, list) + book, value)
         settings.upsertSetting(row)
         return OrbitListEdit(row)
@@ -59,7 +68,7 @@ class BookOrbitListEdits @Inject constructor(
     internal fun settle(edit: OrbitListEdit) = settings.deleteSettingIfCurrent(edit.row.key, edit.row.value) == 1
 
     internal fun selectedItems(session: BookOrbitStoredSession, ids: Collection<String>): Map<String, ReadableItem> =
-        ids.distinct().chunked(500).flatMap { batch ->
+        ids.distinct().chunked(LIST_BATCH_SIZE).flatMap { batch ->
             database.remoteCatalogDao().getLibraryItemsByIds(batch).mapNotNull { it.toDomainOrNull() }
         }.filter { it.sourceType == orbitSource && session.selected(it.libraryId) && it.remoteId?.toLongOrNull()?.localKey() == it.id }
             .associateBy { it.id }

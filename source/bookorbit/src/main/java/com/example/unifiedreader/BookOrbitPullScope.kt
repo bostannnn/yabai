@@ -8,10 +8,14 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 
+private const val REVISION_LENGTH = 24
+private const val FALLBACK_WEEKS = 3L
+private const val MAX_HISTORY_WEEKS = 261
+
 // Persist only the primary file and a compact fingerprint, never card text or descriptions.
 internal fun BookOrbitCatalogEntry.revision(): String {
     val revision = listOf(updatedAt, readStatus, lastReadAt, rawProgress, personalRating).joinToString("|")
-    return "${item.fileId}:${revision.sha256Hex().take(24)}"
+    return "${item.fileId}:${revision.sha256Hex().take(REVISION_LENGTH)}"
 }
 
 internal fun BookOrbitCatalogEntry.hasReadingState() =
@@ -29,10 +33,10 @@ internal suspend fun BookOrbitApi.weeklyBooks(
     val now = LocalDate.now()
     val first = since?.localDay() ?: reads.flatten().flatMap { listOfNotNull(it.startedOn, it.endedOn) }
         .minOrNull()?.let { LocalDate.parse(it) }
-        ?: cards.mapNotNull { it.item.addedAtEpochMillis }.minOrNull()?.localDay() ?: now.minusWeeks(3)
+        ?: cards.mapNotNull { it.item.addedAtEpochMillis }.minOrNull()?.localDay() ?: now.minusWeeks(FALLBACK_WEEKS)
     val result = mutableSetOf<Long>()
     var week = now
-    repeat(261) {
+    repeat(MAX_HISTORY_WEEKS) {
         val page = history.getSessionTimeline(week.get(IsoFields.WEEK_BASED_YEAR), week.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
         for (row in page.items) row.bookId?.let { result.add(it) }
         if (!week.minusDays(week.dayOfWeek.value - 1L).isAfter(first)) return result

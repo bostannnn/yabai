@@ -36,7 +36,9 @@ class BookOrbitPagingTest {
     private fun database() = Room.inMemoryDatabaseBuilder(
         ApplicationProvider.getApplicationContext(), UnifiedReaderDatabase::class.java,
     ).allowMainThreadQueries().setQueryCallback(
-        { sql, _ -> if (sql.contains("SELECT id, libraryId, remoteFileType") || sql.startsWith("DELETE FROM library_grid_roots")) queries += sql },
+        { sql, _ ->
+            if (sql.contains("SELECT id, libraryId, remoteFileType") || sql.startsWith("DELETE FROM library_grid_roots")) queries += sql
+        },
         Executor { it.run() },
     ).build()
 

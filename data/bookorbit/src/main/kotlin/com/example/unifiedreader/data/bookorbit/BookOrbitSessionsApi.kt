@@ -1,5 +1,6 @@
 package com.example.unifiedreader.data.bookorbit
 
+import io.ktor.http.HttpStatusCode
 import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
 import java.time.LocalDate
@@ -45,7 +46,7 @@ internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsA
             session.progressDelta?.let { put("progressDelta", it) }
             session.endProgress?.let { put("endProgress", it) }
             put("source", "android")
-        }).status.value == 204
+        }).status.value == HttpStatusCode.NoContent.value
     }
 
     override suspend fun getSessions(bookId: Long, page: Int, pageSize: Int) =

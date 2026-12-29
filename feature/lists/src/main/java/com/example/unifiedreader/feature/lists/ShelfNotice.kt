@@ -31,19 +31,7 @@ internal fun UserList.headerCaption(books: List<UserListBook>): String = when (k
     UserListKind.Smart -> "Smart list · updates itself"
     UserListKind.ServerMagicShelf -> "${server?.sourceType?.displayName().orEmpty()} magic shelf · updates itself"
     UserListKind.WantToRead -> wantToReadSync?.let { "Built in · $it" } ?: "Built in · on this device"
-    UserListKind.ServerShelf, UserListKind.ServerReadingList, UserListKind.ServerCollection -> {
-        val noun = when (kind) {
-            UserListKind.ServerShelf -> "shelf"
-            UserListKind.ServerCollection -> "collection"
-            else -> "reading list"
-        }
-        val what = "${server?.sourceType?.displayName().orEmpty()} $noun"
-        when {
-            server?.hasHiddenBooks == true -> "$what · Some books on this shelf aren't visible here."
-            isEditable -> "$what · on the server"
-            else -> "$what · someone else's, read-only"
-        }
-    }
+    UserListKind.ServerShelf, UserListKind.ServerReadingList, UserListKind.ServerCollection -> serverListCaption()
     UserListKind.User -> {
         val sources = books.map { it.entry.sourceType.displayName() }.distinct()
         when (sources.size) {
@@ -59,4 +47,18 @@ fun shelfChangeFailedMessage(sourceName: String, error: Throwable): String {
     val reason = error.message?.takeIf { error is IllegalStateException && it.isNotBlank() }
     return if (reason != null) "$sourceName didn't save that: $reason"
     else "Couldn't reach $sourceName, so nothing changed."
+}
+
+private fun UserList.serverListCaption(): String {
+    val noun = when (kind) {
+        UserListKind.ServerShelf -> "shelf"
+        UserListKind.ServerCollection -> "collection"
+        else -> "reading list"
+    }
+    val what = "${server?.sourceType?.displayName().orEmpty()} $noun"
+    return when {
+        server?.hasHiddenBooks == true -> "$what · Some books on this shelf aren't visible here."
+        isEditable -> "$what · on the server"
+        else -> "$what · someone else's, read-only"
+    }
 }

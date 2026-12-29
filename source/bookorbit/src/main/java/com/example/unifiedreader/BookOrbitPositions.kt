@@ -74,11 +74,13 @@ internal fun ProgressSyncStore.acceptOrbitPosition(
     if (local?.syncState == SyncState.DIRTY && remoteTime != null && echo == remoteTime) return
     val read = status?.status == BookOrbitStatus.READ.value
     val precise = position?.takeIf { remoteTime != null }?.position(item, read)
-    val next = choosePosition(item, local, precise, status, cardFraction ?: 1.0.takeIf { read }) ?: return
-    saveProgress(
-        item, ProgressSyncLocator(next.locatorType, next.page, next.cfi, next.percent),
-        isFinished = next.isFinished, pageCount = item.pageCount, updatedAtEpochMillis = next.updatedAtEpochMillis,
-    )
+    val next = choosePosition(item, local, precise, status, cardFraction ?: 1.0.takeIf { read })
+    if (next != null) {
+        saveProgress(
+            item, ProgressSyncLocator(next.locatorType, next.page, next.cfi, next.percent),
+            isFinished = next.isFinished, pageCount = item.pageCount, updatedAtEpochMillis = next.updatedAtEpochMillis,
+        )
+    }
 }
 
 private fun ProgressSyncSnapshot?.canClear(time: Long?) =

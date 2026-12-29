@@ -6,6 +6,8 @@ import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.toServerEpochMillisOrNull
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
+import com.example.unifiedreader.data.bookorbit.BookOrbitBook
+import com.example.unifiedreader.journal.ItemJournalEntry
 import kotlin.math.roundToInt
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
@@ -32,7 +34,7 @@ class BookOrbitSourceJournalPusher @Inject constructor(
             current.readOnlyKey -> emptyList()
             else -> listOfNotNull(runSuspendCatching {
                 val failures = OrbitFailures(queue)
-                queue.run(current) { api -> push(api, selected, artifacts, failures) }
+                queue.run(current) { api -> push(api, selected, artifacts, OrbitJournalSync(failures)) }
                 failures.problem()?.let { throw it }
             }.exceptionOrNull())
         }
@@ -42,20 +44,19 @@ class BookOrbitSourceJournalPusher @Inject constructor(
         api: BookOrbitApi,
         items: List<ReadableItem>,
         artifacts: Set<RemoteSyncArtifact> = supportedArtifacts,
-        failures: OrbitFailures,
+        sync: OrbitJournalSync,
         cards: Map<String, BookOrbitCatalogEntry> = emptyMap(),
-        edited: MutableSet<String> = mutableSetOf(),
     ) {
         val snapshot = rows.snapshot()
         for (item in items) {
             val journal = snapshot[item.id] ?: continue
-            failures.attempt(item) {
+            sync.failures.attempt(item) {
                 if (RemoteSyncArtifact.JOURNAL_ENTRY in artifacts) {
                     val opened = attempts.startAgain(api, item, journal)
                     attempts.push(api, item, opened)
                     if (journal.entry?.syncState == SyncState.DIRTY) {
                         pushEntry(api, item, journal, cards[item.id])
-                        if (journal.entry.remoteEntryId?.startsWith("pending:") != false) edited.add(item.id)
+                        if (journal.entry.remoteEntryId?.startsWith("pending:") != false) sync.edited.add(item.id)
                     }
                 }
                 if (RemoteSyncArtifact.READING_SESSION in artifacts) {
@@ -92,17 +93,19 @@ class BookOrbitSourceJournalPusher @Inject constructor(
             rows.settle(entry, rated)
             entry = rated
         }
-        if (entry.remoteReviewNoteId == null) {
-            val time = book.personalNoteUpdatedAt.toServerEpochMillisOrNull()
-            val newer = time != null && time > (entry.reviewedAtEpochMillis ?: entry.updatedAtEpochMillis)
-            val note = book.personalNote.orEmpty().trim()
-            if (!newer && note != entry.reviewText.trim()) api.reading.updateNote(item.bookId, entry.reviewText.trim().ifBlank { null })
-            val text = if (newer) note else entry.reviewText
-            rows.settle(entry, entry.copy(
-                remoteReviewNoteId = id, syncState = SyncState.CLEAN, reviewText = text,
-                reviewedAtEpochMillis = (if (newer) time else entry.reviewedAtEpochMillis)?.takeIf { text.isNotBlank() },
-                remoteUpdatedAtEpochMillis = time,
-            ))
-        }
+        if (entry.remoteReviewNoteId == null) pushNote(api, item, entry, book)
+    }
+
+    private suspend fun pushNote(api: BookOrbitApi, item: ReadableItem, entry: ItemJournalEntry, book: BookOrbitBook) {
+        val time = book.personalNoteUpdatedAt.toServerEpochMillisOrNull()
+        val newer = time != null && time > (entry.reviewedAtEpochMillis ?: entry.updatedAtEpochMillis)
+        val note = book.personalNote.orEmpty().trim()
+        if (!newer && note != entry.reviewText.trim()) api.reading.updateNote(item.bookId, entry.reviewText.trim().ifBlank { null })
+        val text = if (newer) note else entry.reviewText
+        rows.settle(entry, entry.copy(
+            remoteReviewNoteId = item.bookId.toString(), syncState = SyncState.CLEAN, reviewText = text,
+            reviewedAtEpochMillis = (if (newer) time else entry.reviewedAtEpochMillis)?.takeIf { text.isNotBlank() },
+            remoteUpdatedAtEpochMillis = time,
+        ))
     }
 }

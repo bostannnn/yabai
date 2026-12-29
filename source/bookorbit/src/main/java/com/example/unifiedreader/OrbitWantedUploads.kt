@@ -1,0 +1,108 @@
+package com.example.unifiedreader
+
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
+import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.journal.JournalReadingEventType
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import com.example.unifiedreader.data.bookorbit.BookOrbitApi
+
+internal class OrbitWantedUploads(
+    private val edits: BookOrbitListEdits,
+    private val reader: ReaderSessionStore,
+    private val touch: (String) -> Unit,
+    private val reflect: (ReadableItem, BookOrbitReadStatus?) -> Unit,
+) {
+    private val queue = edits.queue
+    private val dao = edits.database.userListDao()
+    private val want = BookOrbitStatus.WANT_TO_READ
+
+    suspend fun push(session: BookOrbitStoredSession) {
+        if (queue.session?.readOnlyKey != false || session.queueHeld) return
+        val pending = edits.pending(session, WANT_LIST)
+        if (pending.isEmpty()) return
+        reader.isHydratedFlow.first { it }
+        val items = edits.selectedItems(session, pending.map { it.itemId })
+        for (edit in pending) {
+            val item = items[edit.itemId]
+            if (item != null && session.selected(edit.library) && session.canUpload(item)) {
+                runSuspendCatching { send(session, item, edit) }
+                if (queue.session?.readOnlyKey != false || queue.session?.queueHeld != false) break
+            }
+        }
+    }
+
+    private suspend fun send(session: BookOrbitStoredSession, item: ReadableItem, edit: OrbitListEdit) {
+        if (supersede(session, item, edit)) return
+        queue.run(session) { api ->
+            queue.forBook(item) {
+                val book = api.catalog.getBook(edit.book)
+                requireOrbit(book.id == edit.book)
+                val library = book.libraryId?.let { orbitSource.remoteLibraryId(it.toString()) }
+                requireOrbit(library == null || session.selected(library))
+                edits.checkSelection(session)
+                if (!edits.isCurrent(edit) || supersede(session, item, edit)) return@forBook
+                val remote = book.readStatus
+                val target = target(session, edit, remote)
+                val status = if (target == null) remote else update(api, edit, target)
+                settle(session, item, edit, target, status)
+            }
+        }
+    }
+
+    private fun target(session: BookOrbitStoredSession, edit: OrbitListEdit, remote: BookOrbitReadStatus?): BookOrbitStatus? =
+        when {
+            remote.newerThan(edit.time) && !edits.settings.isReceipt(session, edit.book, remote) -> null
+            edit.added && (remote == null || remote.status == BookOrbitStatus.UNREAD.value) -> want
+            !edit.added && remote?.status == want.value -> BookOrbitStatus.UNREAD
+            else -> null
+        }
+
+    private suspend fun update(api: BookOrbitApi, edit: OrbitListEdit, target: BookOrbitStatus): BookOrbitReadStatus? {
+        val receipt = api.reading.updateStatus(edit.book, target)
+        return if (receipt?.updatedAt != null) receipt else {
+            val detail = api.catalog.getBook(edit.book)
+            requireOrbit(detail.id == edit.book)
+            detail.readStatus
+        }
+    }
+
+    private suspend fun settle(
+        session: BookOrbitStoredSession, item: ReadableItem, edit: OrbitListEdit,
+        target: BookOrbitStatus?, status: BookOrbitReadStatus?,
+    ) = withContext(NonCancellable) {
+        edits.write(session) {
+            // A second tap can replace the queued edit during PATCH. Still save its receipt.
+            if (target != null && status != null && status.status == target.value) {
+                edits.settings.recordReceipt(session, edit.book, status)
+            }
+            if (edits.settle(edit)) {
+                touch(item.id)
+                reflect(item, status)
+            }
+        }
+    }
+
+    private suspend fun supersede(session: BookOrbitStoredSession, item: ReadableItem, edit: OrbitListEdit): Boolean {
+        val progress = reader.getProgress(item)
+        val newerPosition = progress?.syncState == SyncState.DIRTY && progress.updatedAtEpochMillis > edit.time
+        val newerEvent = edits.database.journalDao().getReadingEventsForItem(item.id).any {
+            it.syncState == SyncState.DIRTY.name && it.occurredAtEpochMillis > edit.time &&
+                (it.eventType == JournalReadingEventType.STARTED.name || it.eventType == JournalReadingEventType.FINISHED.name)
+        }
+        if (!newerPosition && !newerEvent) return false
+        edits.write(session) {
+            if (edits.settle(edit)) {
+                touch(item.id)
+                dao.deleteEntries(WANT_LIST, listOf(item.id))
+            }
+        }
+        return true
+    }
+}

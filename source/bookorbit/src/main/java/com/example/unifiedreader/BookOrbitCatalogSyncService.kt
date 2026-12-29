@@ -59,15 +59,16 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 // Leaving Settings must not cancel the save between Room and the server preference.
                 withContext(NonCancellable) {
                     writer.regroupLibrary(SourceType.BOOKORBIT, libraryId, grouped)
-                    try {
+                    runCatching {
                         store.updateIfCurrent(current) { saved ->
                             val overrides = saved.librarySync.seriesOverrides + (libraryId to grouped)
                             saved.copy(librarySync = saved.librarySync.copy(seriesOverrides = overrides))
                         }
-                    } catch (failure: Exception) {
-                        writer.regroupLibrary(SourceType.BOOKORBIT, libraryId, choice.showsSeries(libraryId))
-                        throw failure
-                    }
+                    }.onFailure { failure ->
+                        if (failure is Exception) {
+                            writer.regroupLibrary(SourceType.BOOKORBIT, libraryId, choice.showsSeries(libraryId))
+                        }
+                    }.getOrThrow()
                 }
             }
         }
@@ -140,70 +141,87 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 }
             }
         }
-        val (connection, visible, serverIds, cards, plan) = catalog
         onProgress(SourceSyncProgress("Saving the library", null))
         withContext(Dispatchers.Default) {
-            val savedSession = checkNotNull(store.sessionFlow.value)
-            val current = savedSession.copy(librarySync = request.librarySync)
-            check(current.sameAccountAndServer(request) && current.requestedLibraries == request.requestedLibraries) {
-                "The BookOrbit connection or library selection changed."
-            }
-            currentCoroutineContext().ensureActive()
-            val old = if (plan?.pending.isNullOrEmpty()) emptyMap()
-                else writer.getItemsForSourceType(SourceType.BOOKORBIT).associateBy { it.id }
-            val retained = plan?.retained.orEmpty()
-            val fetch = visible.copy(entries = visible.entries + retained.mapNotNull { id ->
-                old[id]?.takeIf { it.libraryId in current.librarySync.ids }?.let {
-                    BookOrbitCatalogEntry(it, null, null, null, null)
-                }
-            })
-            val keep = serverIds + retained
-            suspend fun writeCatalog() = finalizeRemoteCatalogSync<BookOrbitCatalogEntry, Unit>(
-                sourceType = SourceType.BOOKORBIT,
-                fetch = fetch,
-                remoteCatalogWriter = writer,
-                progressSyncStore = progress,
-                nowEpochMillis = System.currentTimeMillis(),
-                onProgress = { _, _ -> },
-                savingMessage = "Saving the library",
-                applyingProgressMessage = "Saving reading progress",
-                itemOf = BookOrbitCatalogEntry::item,
-                // Card status.updatedAt is not the file position's edit time.
-                progressOf = { null },
-                writeOnlyChanges = true,
-                progressRemovals = { removed -> vanishedBooks(removed, keep) },
-            ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
-            // A later reading pull can fail after Room has already changed libraries.
-            var committed = false
-            suspend fun commit() = withContext(NonCancellable) {
-                writeCatalog().also {
-                    store.updateIfCurrent(current) { saved ->
-                        saved.copy(librarySync = connection.session.librarySync)
-                    }
-                    committed = true
-                }
-            }
-            val outcome = try {
-                if (reading == null) {
-                    commit().also {
-                        fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
-                    }
-                } else {
-                    reading.afterCatalog(current, cards, old, keep, checkNotNull(plan), generation, ::commit)
-                }
-            } finally {
-                // A failed journal pull must not block collections after a successful catalog commit.
-                if (committed && shelves != null) runSuspendCatching {
-                    currentCoroutineContext().ensureActive()
-                    shelves.refreshShelves(checkNotNull(store.sessionFlow.value), force = true)
-                }
-            }
+            val current = currentSession(request)
+            val outcome = saveCatalog(current, catalog, generation, progress)
+            val cards = catalog.cards
+            val plan = catalog.plan
             val revisions = cards.filter { it.item.libraryId in current.librarySync.ids || it.item.id in plan?.pending.orEmpty() }
                 .associate { it.item.bookId to it.revision() }
             store.updateIfCurrent(current) { saved ->
                 saved.copy(cardRevisions = revisions, librarySync = saved.librarySync.copy(lastSyncedAt = System.currentTimeMillis()))
             }
-            BookOrbitSyncResult.Synced(connection.copy(session = checkNotNull(store.sessionFlow.value)), outcome)
+            BookOrbitSyncResult.Synced(catalog.connection.copy(session = checkNotNull(store.sessionFlow.value)), outcome)
+        }
+    }
+
+    private suspend fun currentSession(request: BookOrbitStoredSession): BookOrbitStoredSession {
+        val savedSession = checkNotNull(store.sessionFlow.value)
+        val current = savedSession.copy(librarySync = request.librarySync)
+        check(current.sameAccountAndServer(request) && current.requestedLibraries == request.requestedLibraries) {
+            "The BookOrbit connection or library selection changed."
+        }
+        currentCoroutineContext().ensureActive()
+        return current
+    }
+
+    private suspend fun saveCatalog(
+        current: BookOrbitStoredSession,
+        catalog: Catalog,
+        generation: Long,
+        progress: ReaderSessionProgressStoreAdapter?,
+    ): RemoteCatalogSyncOutcome<Unit> {
+        val plan = catalog.plan
+        val old = if (plan?.pending.isNullOrEmpty()) emptyMap()
+            else writer.getItemsForSourceType(SourceType.BOOKORBIT).associateBy { it.id }
+        val retained = plan?.retained.orEmpty()
+        val keep = catalog.serverIds + retained
+        val entries = catalog.visible.entries + retained.mapNotNull { id ->
+            old[id]?.takeIf { it.libraryId in current.librarySync.ids }?.let {
+                BookOrbitCatalogEntry(it, null, null, null, null)
+            }
+        }
+        val fetch = catalog.visible.copy(entries = entries, progressRemovals = { vanishedBooks(it, keep) })
+        suspend fun writeCatalog() = finalizeRemoteCatalogSync<BookOrbitCatalogEntry, Unit>(
+            sourceType = SourceType.BOOKORBIT,
+            fetch = fetch,
+            remoteCatalogWriter = writer,
+            progressSyncStore = progress,
+            nowEpochMillis = System.currentTimeMillis(),
+            onProgress = { _, _ -> },
+            savingMessage = "Saving the library",
+            applyingProgressMessage = "Saving reading progress",
+            itemOf = BookOrbitCatalogEntry::item,
+            // Card status.updatedAt is not the file position's edit time.
+            progressOf = { null },
+            writeOnlyChanges = true,
+        ) { RemoteCatalogProgressPushResult(session = null, failures = emptyList()) }
+        // A later reading pull can fail after Room has already changed libraries.
+        var committed = false
+        suspend fun commit() = withContext(NonCancellable) {
+            writeCatalog().also {
+                store.updateIfCurrent(current) { saved ->
+                    saved.copy(librarySync = catalog.connection.session.librarySync)
+                }
+                committed = true
+            }
+        }
+        return try {
+            if (reading == null) {
+                commit().also {
+                    fetch.entries.forEach { progress?.acceptOrbitPosition(it.item, it.readStatus, null, it.progress?.percent) }
+                }
+            } else {
+                val changes = OrbitCatalogChanges(catalog.cards, old, keep, checkNotNull(plan), generation)
+                reading.afterCatalog(current, changes, ::commit)
+            }
+        } finally {
+            // A failed journal pull must not block collections after a successful catalog commit.
+            if (committed && shelves != null) runSuspendCatching {
+                currentCoroutineContext().ensureActive()
+                shelves.refreshShelves(checkNotNull(store.sessionFlow.value), force = true)
+            }
         }
     }
 

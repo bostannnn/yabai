@@ -41,7 +41,7 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
         if (delta.isEmpty()) return emptyList()
         val at = System.currentTimeMillis()
         val pending = edits.pending(session, id).associateBy { it.itemId }
-        var next = maxOf(held.values.maxOfOrNull { it.position } ?: -1, pending.values.mapNotNull { it.position }.maxOrNull() ?: -1) + 1
+        var next = nextPosition(held.values, pending.values)
         val fresh = mutableListOf<OrbitListEdit>()
         val restored = mutableListOf<ServerListItemEntity>()
         for (item in delta) {
@@ -51,11 +51,12 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
             if (undo && old !in sending) {
                 edits.settle(old)
             } else {
-                val edit = edits.put(session, id, item, selected.getValue(item).libraryId, added, at, held[item]?.position)
+                val change = OrbitListChange(item, selected.getValue(item).libraryId, added, at, held[item]?.position)
+                val edit = edits.put(session, id, change)
                 if (edit != null) fresh += edit
             }
         }
-        if (added) dao.upsertItems(restored) else delta.chunked(500).forEach { dao.deleteItems(id, it) }
+        if (added) dao.upsertItems(restored) else delta.chunked(LIST_BATCH_SIZE).forEach { dao.deleteItems(id, it) }
         dao.upsertList(row.copy(remoteItemCount = row.remoteItemCount + if (added) delta.size else -delta.size))
         return fresh
     }
@@ -70,20 +71,7 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
                 val current = batch.filter(edits::isCurrent)
                 if (current.isEmpty()) return@runSuspendCatching
                 val members = verified ?: if (added) null else queue.run(session) { it.collections.members(session, remote) }
-                val held = members?.visible?.toHashSet()
-                val changes = mutableListOf<OrbitListEdit>()
-                edits.write(session) {
-                    if (!edits.ownsCache(session)) return@write
-                    val selected = edits.selectedItems(session, current.map { it.itemId })
-                    for (edit in current) {
-                        if (!edits.isCurrent(edit) || !session.selected(edit.library) || edit.itemId !in selected ||
-                            edit.itemId in members?.hidden.orEmpty()
-                        ) continue
-                        if (held != null && (edit.itemId in held) == added) edits.settle(edit)
-                        else changes += edit
-                    }
-                    sending.addAll(changes)
-                }
+                val changes = prepare(session, current, members, added)
                 if (changes.isEmpty()) return@runSuspendCatching
                 try {
                     // A retry of a removal requires another verified pull, even on a backup address.
@@ -97,5 +85,27 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
                 }
             }
         }
+    }
+
+    private fun nextPosition(held: Collection<ServerListItemEntity>, pending: Collection<OrbitListEdit>) =
+        maxOf(held.maxOfOrNull { it.position } ?: -1, pending.mapNotNull { it.position }.maxOrNull() ?: -1) + 1
+
+    private suspend fun prepare(
+        session: BookOrbitStoredSession, current: List<OrbitListEdit>, members: OrbitMembers?, added: Boolean,
+    ): List<OrbitListEdit> {
+        val held = members?.visible?.toHashSet()
+        val changes = mutableListOf<OrbitListEdit>()
+        edits.write(session) {
+            if (!edits.ownsCache(session)) return@write
+            val selected = edits.selectedItems(session, current.map { it.itemId })
+            for (edit in current) {
+                val eligible = edits.isCurrent(edit) && session.selected(edit.library)
+                if (!eligible || edit.itemId !in selected || edit.itemId in members?.hidden.orEmpty()) continue
+                if (held != null && (edit.itemId in held) == added) edits.settle(edit)
+                else changes += edit
+            }
+            sending.addAll(changes)
+        }
+        return changes
     }
 }

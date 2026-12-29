@@ -23,11 +23,19 @@ internal suspend fun BookOrbitJournalStore.beforeCompletion(
 ): JournalReadingEvent? {
     val event = journal?.events?.filter { it.eventType == FINISHED && it.syncState == SyncState.DIRTY }
         ?.maxByOrNull { it.occurredAtEpochMillis } ?: return null
-    if (event.hasProgressReceipt() && !event.remoteEventId.orEmpty().startsWith("put:")) return event
-    if (status.newerThan(event.occurredAtEpochMillis) && !journal.openedReread(status, event)) {
-        mark(event, "superseded", clean = true)
-        return null
+    return when {
+        event.hasProgressReceipt() && !event.remoteEventId.orEmpty().startsWith("put:") -> event
+        status.newerThan(event.occurredAtEpochMillis) && !journal.openedReread(status, event) -> {
+            mark(event, "superseded", clean = true)
+            null
+        }
+        else -> snapshotCompletion(api, item, event)
     }
+}
+
+private suspend fun BookOrbitJournalStore.snapshotCompletion(
+    api: BookOrbitApi, item: ReadableItem, event: JournalReadingEvent,
+): JournalReadingEvent {
     val attempts = api.confirmedAttempts(item.bookId)
     // A previous PUT with no response is not proof of ownership of another device's
     // completion. Rebase the receipt on a fresh list before retrying.
@@ -38,48 +46,77 @@ internal suspend fun BookOrbitJournalStore.beforeCompletion(
 internal suspend fun BookOrbitJournalStore.reconcileCompletion(
     api: BookOrbitApi, book: Long, event: JournalReadingEvent, start: LocalDate, claimed: Set<Long>,
 ): Long? {
-    val day = event.occurredAtEpochMillis.localDay()
-    val receipt = checkNotNull(event.remoteEventId)
-    val attempts = api.confirmedAttempts(book)
-    val baseline = receipt.substringAfterLast(':').split(',').mapNotNull { it.toLongOrNull() }.toSet()
-    val repair = receipt.startsWith("repair:")
-    val additions = attempts.filter { it.completed && it.id !in baseline && it.id !in claimed }
-    val status = api.catalog.getBook(book).readStatus
-    var pending = event
-    val current = if (repair) receipt.substringAfter(':').substringBefore(':').toLong() else {
-        if (additions.size > 1) return null
-        additions.singleOrNull()?.id
+    return Completion(this, api, book, event, start, claimed).reconcile()
+}
+
+private class Completion(
+    private val rows: BookOrbitJournalStore,
+    private val api: BookOrbitApi,
+    private val book: Long,
+    private val event: JournalReadingEvent,
+    private val start: LocalDate,
+    private val claimed: Set<Long>,
+) {
+    private val day = event.occurredAtEpochMillis.localDay()
+    private val receipt = checkNotNull(event.remoteEventId)
+    private val baseline = receipt.substringAfterLast(':').split(',').mapNotNull { it.toLongOrNull() }.toSet()
+    private val repair = receipt.startsWith("repair:")
+
+    suspend fun reconcile(): Long? {
+        val attempts = api.confirmedAttempts(book)
+        val additions = attempts.filter { it.completed && it.id !in baseline && it.id !in claimed }
+        val status = api.catalog.getBook(book).readStatus
+        if (!repair && additions.size > 1) return null
+        val current = if (repair) receipt.substringAfter(':').substringBefore(':').toLong() else additions.singleOrNull()?.id
+        val added = attempts.singleOrNull { it.id == current }
+        return when {
+            added != null && added.endedOn == day.toString() -> accept(current)
+            current == null -> update(attempts, status)
+            added == null -> recreate(additions)
+            else -> repairDate(current, added, status)
+        }
     }
-    val added = attempts.singleOrNull { it.id == current }
-    if (added != null && added.endedOn == day.toString()) {
-        mark(event, current.toString(), clean = true)
-        return current
+
+    private suspend fun accept(id: Long?): Long? {
+        rows.mark(event, id.toString(), clean = true)
+        return id
     }
-    if (current != null) {
-        // The recorded contract has DELETE and POST, no attempt edit. Never delete an
-        // unrelated manual completion or one present before the write.
-        if (added != null) {
-            if (receipt.startsWith("put:")) return null
-            if (!repair && (added.origin == "manual" || status?.finishedAt?.toString() != added.endedOn)) return null
-            pending = mark(event, "repair:$current:" + baseline.joinToString(","))
-            api.sessions.deleteAttempt(book, current)
-        } else {
-            additions.match(day, claimed)?.let {
-                mark(event, it.toString(), clean = true)
-                return it
+
+    private suspend fun update(attempts: List<BookOrbitReadingAttempt>, status: BookOrbitReadStatus?): Long? {
+        val match = attempts.match(day, claimed)
+        return when {
+            match != null -> accept(match)
+            receipt.startsWith("put:") || status?.status == BookOrbitStatus.READ.value -> null
+            else -> {
+                api.reading.updateStatus(book, BookOrbitStatus.READ, start, day)
+                confirm(event)
             }
         }
-        api.sessions.createAttempt(book, start, day, "completed")
-    } else {
-        attempts.match(day, claimed)?.let {
-            mark(event, it.toString(), clean = true)
-            return it
-        }
-        if (receipt.startsWith("put:") || status?.status == BookOrbitStatus.READ.value) return null
-        api.reading.updateStatus(book, BookOrbitStatus.READ, start, day)
     }
-    val waiting = mark(pending, "await")
-    val confirmed = api.confirmedAttempts(book).match(day, claimed + baseline) ?: return null
-    mark(waiting, confirmed.toString(), clean = true)
-    return confirmed
+
+    private suspend fun recreate(additions: List<BookOrbitReadingAttempt>): Long? {
+        val match = additions.match(day, claimed)
+        if (match != null) return accept(match)
+        api.sessions.createAttempt(book, start, day, "completed")
+        return confirm(event)
+    }
+
+    private suspend fun repairDate(current: Long, added: BookOrbitReadingAttempt, status: BookOrbitReadStatus?): Long? {
+        // Never delete an unrelated manual completion or one present before the write.
+        if (receipt.startsWith("put:") || !canRepair(added, status)) return null
+        val pending = rows.mark(event, "repair:$current:" + baseline.joinToString(","))
+        api.sessions.deleteAttempt(book, current)
+        api.sessions.createAttempt(book, start, day, "completed")
+        return confirm(pending)
+    }
+
+    private fun canRepair(added: BookOrbitReadingAttempt, status: BookOrbitReadStatus?) =
+        repair || (added.origin != "manual" && status?.finishedAt?.toString() == added.endedOn)
+
+    private suspend fun confirm(pending: JournalReadingEvent): Long? {
+        val waiting = rows.mark(pending, "await")
+        val confirmed = api.confirmedAttempts(book).match(day, claimed + baseline) ?: return null
+        rows.mark(waiting, confirmed.toString(), clean = true)
+        return confirmed
+    }
 }

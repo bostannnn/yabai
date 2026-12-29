@@ -92,53 +92,82 @@ class BookOrbitProgressSyncService @Inject constructor(
 
     internal suspend fun afterCatalog(
         expected: BookOrbitStoredSession,
-        cards: List<BookOrbitCatalogEntry>,
-        old: Map<String, ReadableItem>,
-        serverIds: Set<String>,
-        plan: OrbitPlan,
-        generation: Long,
+        changes: OrbitCatalogChanges,
         commit: suspend () -> RemoteCatalogSyncOutcome<Unit>,
     ): RemoteCatalogSyncOutcome<Unit> {
         val failures = OrbitFailures(queue)
+        val cards = changes.cards
+        val plan = changes.plan
         val scope = cards.filter { it.item.libraryId in expected.librarySync.ids || it.item.id in plan.pending }
         val items = scope.map { it.item }.filter { it.id in plan.pending }
-        val edited = mutableSetOf<String>()
+        val sync = OrbitJournalSync(failures, plan.pending)
         val outcome = locks.withLock(sourceType) {
             queue.checkCurrent(expected)
             // The network lookup ran without the upload lock. Retry if more work arrived
             // for an item that has not been checked, including a changed primary file.
             val unseen = reader.pendingIds(rows) - plan.pending - plan.moves.keys
             requireOrbit(unseen.isEmpty())
-            reader.reconcileFiles(cards, old, expected, plan, rows)
+            reader.reconcileFiles(cards, changes.old, expected, plan, rows)
             if (plan.moves.isNotEmpty()) queue.update { saved ->
                 saved.copy(mergedBooks = saved.mergedBooks + plan.moves.entries.associate { (id, item) ->
                     id.substringAfterLast(':').toLong() to item.bookId
                 })
             }
             val result = commit()
-            rows.removeGone(serverIds, plan.removed)
-            wanted?.merge(checkNotNull(queue.session), cards, generation)
-            if (queue.session?.queueHeld == false && queue.session?.readOnlyKey == false && items.isNotEmpty()) {
-                try {
-                    queue.run(expected) { api ->
-                        upload(api, items, failures)
-                        journal.push(api, items.filterNot(failures::failed), failures = failures,
-                            cards = scope.associateBy { it.item.id }, edited = edited)
-                    }
-                } catch (failure: BookOrbitMessage) {
-                    if (failure.text != READ_ONLY_KEY) throw failure
-                }
-            }
+            rows.removeGone(changes.serverIds, plan.removed)
+            wanted?.merge(checkNotNull(queue.session), cards, changes.generation)
+            uploadPending(expected, items, scope, sync)
             result
         }
         if (!expected.queueHeld) reader.progressStoreForPull().use { progress ->
             val complete = queue.run(expected) { api ->
-                pull.pull(api, expected, scope, progress, plan.pending, failures, edited)
+                pull.pull(api, expected, scope, progress, sync)
             }
-            if (!complete) throw BookOrbitMessage(PARTIAL_READING_SYNC)
+            ensureComplete(complete)
         }
         failures.problem()?.let { throw it }
-        if (plan.retained.isNotEmpty()) throw BookOrbitMessage(PARTIAL_READING_SYNC)
+        ensureComplete(plan.retained.isEmpty())
         return outcome
     }
+
+    private suspend fun uploadPending(
+        expected: BookOrbitStoredSession,
+        items: List<ReadableItem>,
+        scope: List<BookOrbitCatalogEntry>,
+        sync: OrbitJournalSync,
+    ) {
+        val failures = sync.failures
+        if (queue.session?.queueHeld == false && queue.session?.readOnlyKey == false && items.isNotEmpty()) {
+            try {
+                queue.run(expected) { api ->
+                    upload(api, items, failures)
+                    journal.push(
+                        api, items.filterNot(failures::failed), sync = sync,
+                        cards = scope.associateBy { it.item.id },
+                    )
+                }
+            } catch (failure: BookOrbitMessage) {
+                if (failure.text != READ_ONLY_KEY) throw failure
+            }
+        }
+    }
+
+    private fun ensureComplete(complete: Boolean) {
+        if (!complete) throw BookOrbitMessage(PARTIAL_READING_SYNC)
+    }
+}
+
+internal class OrbitCatalogChanges(
+    val cards: List<BookOrbitCatalogEntry>,
+    val old: Map<String, ReadableItem>,
+    val serverIds: Set<String>,
+    val plan: OrbitPlan,
+    val generation: Long,
+)
+
+internal class OrbitJournalSync(
+    val failures: OrbitFailures,
+    val pending: Set<String> = emptySet(),
+) {
+    val edited = mutableSetOf<String>()
 }

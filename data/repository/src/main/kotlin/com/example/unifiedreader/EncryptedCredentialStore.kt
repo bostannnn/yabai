@@ -35,8 +35,10 @@ abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
     private val sessionStore = EncryptedSourceSessionStore(
         preferences = preferences,
         cipher = cipher,
-        saveErrorMessage = "Unable to save $sourceName credentials.",
-        clearErrorMessage = "Unable to clear $sourceName credentials.",
+        errors = SessionWriteErrors(
+            save = "Unable to save $sourceName credentials.",
+            clear = "Unable to clear $sourceName credentials.",
+        ),
         activeAddress = { it.activeBaseUrl },
         readSession = readSession@{ decrypt ->
             val fields = StoredSessionFields(

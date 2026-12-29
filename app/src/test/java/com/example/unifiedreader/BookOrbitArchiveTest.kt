@@ -58,8 +58,7 @@ class BookOrbitArchiveTest {
         data.toByteArray()
     }
 
-    @Test
-    fun replacementClearsTemporaryAndPageCachesButBothArchivesOpenOfflineOnTheirOwnInstance() = runBlocking {
+    private inner class ArchiveServer {
         var instance = "first"
         var user = 7
         var requests = 0
@@ -81,6 +80,35 @@ class BookOrbitArchiveTest {
                 else -> error("Unexpected request")
             }
         })
+    }
+
+    private suspend fun connect(remote: AppBookOrbitRemoteSource) {
+        val form = RemoteSourceConnectionUiState(source, baseUrl = source.profile.serverUrlExample,
+            password = UUID.randomUUID().toString())
+        val ready = remote.prepareConnect(form) as RemoteSourcePreparation.Ready
+        assertTrue(ready.executeConnect() is SourceConnectExecutionResult.Success)
+    }
+
+    private suspend fun stream(pages: BookOrbitPageSource, zip: ReadableItem, expectedCount: Int) {
+        val list = pages.observePages(zip).first()
+        assertEquals(expectedCount, list.size)
+        assertTrue(pages.loadPageImage(zip, list.first(), ComicPageLoadPriority.Visible) is ComicPageLoadResult.Success)
+    }
+
+    private suspend fun checkOffline(fixture: ArchiveServer, local: DownloadedRemoteComicPageSource, comics: List<ReadableItem>) {
+        val before = fixture.requests
+        for (comic in comics) {
+            val page = local.observePages(comic).toList().last().single()
+            assertEquals("first.png", page.id)
+            assertTrue(local.loadPageImage(comic, page, ComicPageLoadPriority.Visible) is ComicPageLoadResult.Success)
+        }
+        assertEquals(before, fixture.requests)
+    }
+
+    @Test
+    fun replacementClearsTemporaryAndPageCachesButBothArchivesOpenOfflineOnTheirOwnInstance() = runBlocking {
+        val fixture = ArchiveServer()
+        val client = fixture.client
         val db = androidx.room.Room.inMemoryDatabaseBuilder(
             context, com.example.unifiedreader.core.database.UnifiedReaderDatabase::class.java,
         ).allowMainThreadQueries().build()
@@ -99,53 +127,36 @@ class BookOrbitArchiveTest {
                 caches = BookOrbitInstanceCaches(temporary, pages, dispatcher),
             )
             val remote = AppBookOrbitRemoteSource(AppBookOrbitCoordinator(service, store, policy), store)
-            suspend fun connect() {
-                val form = RemoteSourceConnectionUiState(source, baseUrl = source.profile.serverUrlExample,
-                    password = UUID.randomUUID().toString())
-                val ready = remote.prepareConnect(form) as RemoteSourcePreparation.Ready
-                assertTrue(ready.executeConnect() is SourceConnectExecutionResult.Success)
-            }
-            connect()
+            connect(remote)
             val zip = item(1, FormatType.CBZ)
             val rar = item(2, FormatType.CBR)
             val book = item(3, FormatType.EPUB)
             val all = listOf(zip, rar, book)
             val temp = File(checkNotNull(temporary.documentUriForReading(book)?.path))
             val saved = all.associateWith { checkNotNull(downloads.downloadToLocalStorage(it)) }
-            val before = requests
-            for (comic in listOf(zip, rar)) {
-                val page = local.observePages(comic).toList().last().single()
-                assertEquals("first.png", page.id)
-                assertTrue(local.loadPageImage(comic, page, ComicPageLoadPriority.Visible) is ComicPageLoadResult.Success)
-            }
-            assertEquals(before, requests)
-            user++
-            connect()
+            checkOffline(fixture, local, listOf(zip, rar))
+            fixture.user++
+            connect(remote)
             assertEquals(all.map { it.id }.toSet(), downloads.storedDocumentItemIds(all))
             assertTrue(temporary.hasCachedDocument(book))
-            suspend fun stream(expectedCount: Int) {
-                val list = pages.observePages(zip).first()
-                assertEquals(expectedCount, list.size)
-                assertTrue(pages.loadPageImage(zip, list.first(), ComicPageLoadPriority.Visible) is ComicPageLoadResult.Success)
-            }
-            stream(1)
-            instance = "second"
-            connect()
+            stream(pages, zip, 1)
+            fixture.instance = "second"
+            connect(remote)
             assertFalse(temp.exists())
             assertTrue(pages.getPages(zip).isEmpty())
             assertTrue(entries.itemIds().isEmpty())
             assertTrue(downloads.storedDocumentItemIds(all).isEmpty())
             all.forEach { assertNull(downloads.storedDocumentUri(it)) }
-            stream(2)
-            assertEquals(listOf("first", "second"), streamed)
+            stream(pages, zip, 2)
+            assertEquals(listOf("first", "second"), fixture.streamed)
             assertNotEquals(saved[book], checkNotNull(downloads.downloadToLocalStorage(book)))
             val secondTemp = File(checkNotNull(temporary.documentUriForReading(book)?.path))
             assertNotEquals(temp, secondTemp)
             assertEquals("second", secondTemp.readText())
             assertNotEquals(saved[zip], checkNotNull(downloads.downloadToLocalStorage(zip)))
             assertEquals("second.png", local.observePages(zip).toList().last().single().id)
-            instance = "first"
-            connect()
+            fixture.instance = "first"
+            connect(remote)
             assertFalse(secondTemp.exists())
             all.forEach { assertEquals(saved[it], downloads.storedDocumentUri(it)) }
         } finally {

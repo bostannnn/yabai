@@ -31,14 +31,7 @@ internal suspend fun BookOrbitApi.withSeries(
 ): List<BookOrbitCatalogEntry> {
     val groups = entries.filter { it.item.remoteSeries != null }.groupBy { checkNotNull(it.item.remoteSeries).id }
     if (groups.isEmpty()) return entries
-    val covers = mutableMapOf<Long, String>()
-    for (series in allPages { catalog.getSeries(page = it) }) {
-        val id = series.id ?: continue
-        val cover = series.coverBookIds.firstOrNull() ?: continue
-        val members = groups[id] ?: continue
-        covers[id] = members.firstOrNull { it.item.remoteId == cover.toString() }?.item?.coverUrl
-            ?: media.thumbnailUrl(cover)
-    }
+    val covers = seriesCovers(groups)
     val order = mutableMapOf<String, Int>()
     for ((id, members) in groups) {
         if (members.distinctBy { it.item.remoteSeries?.number }.size == members.size) continue
@@ -79,4 +72,17 @@ internal suspend fun <T> forEachPage(load: suspend (Int) -> BookOrbitPage<T>, co
         count += result.items.size
         page++
     } while (count < result.total)
+}
+
+private suspend fun BookOrbitApi.seriesCovers(groups: Map<Long, List<BookOrbitCatalogEntry>>): Map<Long, String> {
+    val covers = mutableMapOf<Long, String>()
+    for (series in allPages { catalog.getSeries(page = it) }) {
+        val id = series.id
+        val cover = series.coverBookIds.firstOrNull()
+        val members = groups[id]
+        if (id == null || cover == null || members == null) continue
+        covers[id] = members.firstOrNull { it.item.remoteId == cover.toString() }?.item?.coverUrl
+            ?: media.thumbnailUrl(cover)
+    }
+    return covers
 }

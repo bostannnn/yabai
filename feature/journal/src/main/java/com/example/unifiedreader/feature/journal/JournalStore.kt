@@ -108,19 +108,20 @@ class RoomJournalRepository(
         saveEdit(item.id, rating, reviewText) { stars, text, date, now -> item.toJournalEntry(stars, text, date, now) }
 
     override suspend fun saveJournalEntry(item: JournalItemRef, rating: Int?, reviewText: String) =
-        saveEdit(item.itemId, rating, reviewText, item.editRating, item.editReview) { stars, text, date, now ->
+        saveEdit(item.itemId, rating, reviewText, item) { stars, text, date, now ->
             item.toJournalEntry(stars, text, date, now)
         }
 
     private suspend fun saveEdit(
-        id: String, rating: Int?, review: String, editRating: Boolean = true, editReview: Boolean = true,
+        id: String, rating: Int?, review: String, fields: JournalItemRef? = null,
         entry: (Int?, String, Long?, Long) -> ItemJournalEntry,
     ) = withContext(ioDispatcher) {
         val now = nowEpochMillis()
         journalDao.updateJournalEntry(id) { row ->
             val old = row?.toDomainOrNull()
             val text = review.trim()
-            entry(rating, text, now.takeIf { text.isNotEmpty() }, now).forLocalEdit(old, editRating, editReview).toEntity()
+            entry(rating, text, now.takeIf { text.isNotEmpty() }, now)
+                .forLocalEdit(old, fields?.editRating ?: true, fields?.editReview ?: true).toEntity()
         }
     }
 

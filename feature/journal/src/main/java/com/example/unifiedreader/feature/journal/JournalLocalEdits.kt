@@ -16,17 +16,19 @@ internal fun ItemJournalEntry.forLocalEdit(
         syncState = profile.localJournalWriteSyncState,
     )
     if (!profile.independentJournalFields) return edit
+    return edit.applyFields(previous, editRating, editReview)
+}
+
+private fun ItemJournalEntry.applyFields(
+    previous: ItemJournalEntry?, editRating: Boolean, editReview: Boolean,
+): ItemJournalEntry {
     val book = itemId.substringAfterLast(':')
     val pending = previous?.syncState == SyncState.DIRTY
     val changedRating = editRating && rating != previous?.rating
     val changedText = editReview && reviewText.trim() != previous?.reviewText.orEmpty().trim()
     if (!changedRating && !changedText && previous != null) return previous
-    val ratingReceipt = when {
-        pending && previous?.remoteEntryId?.startsWith("pending:") == true -> previous.remoteEntryId
-        changedRating -> "pending:${previous?.rating ?: 0}"
-        else -> book
-    }
-    return edit.copy(
+    val ratingReceipt = ratingReceipt(previous, pending, changedRating, book)
+    return copy(
         syncState = if (changedRating || changedText) SyncState.DIRTY else SyncState.CLEAN,
         rating = if (changedRating) rating else previous?.rating,
         reviewText = if (changedText) reviewText else previous?.reviewText.orEmpty(),
@@ -56,3 +58,10 @@ internal fun List<JournalReadingEvent>.latestForProgress(): JournalReadingEvent?
         it.sourceType.profile.syncReadingAttempts && it.eventType == JournalReadingEventType.FINISHED
     },
 )
+
+private fun ratingReceipt(previous: ItemJournalEntry?, pending: Boolean, changedRating: Boolean, book: String): String? =
+    when {
+        pending && previous?.remoteEntryId?.startsWith("pending:") == true -> previous.remoteEntryId
+        changedRating -> "pending:${previous?.rating ?: 0}"
+        else -> book
+    }

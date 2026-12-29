@@ -42,17 +42,7 @@ class BookOrbitPullScopeTest {
                 route == "GET app-info" -> """{"version":"3.14.0","features":["reading-timeline"]}"""
                 route == "GET auth/me" -> fixture("auth-me")
                 route == "GET libraries" -> fixture("libraries")
-                route == "POST books/query" -> {
-                    val number = call.json.getValue("pagination").jsonObject.getValue("page").toString().toInt()
-                    page(number, 400, (1..200).joinToString { index ->
-                        val id = number * 200 + index
-                        when {
-                            id <= 5 -> card(id).dropLast(1) + ""","readingProgress":20}"""
-                            id == 400 && changed -> card(id).dropLast(1) + ""","updatedAt":"2026-01-03T00:00:00Z"}"""
-                            else -> card(id)
-                        }
-                    })
-                }
+                route == "POST books/query" -> catalogPage(call, changed)
                 route == "GET reading-timeline/days" -> """{"days":[]}"""
                 route == "GET reading-history" || route.endsWith("reading-attempts") -> """{"items":[],"total":0}"""
                 route == "GET reading-progress" -> """{"items":[]}"""
@@ -89,8 +79,7 @@ class BookOrbitPullScopeTest {
                     "POST books/query" -> page(0, 2, card(2351).replace("3058", "2319") + "," + card(2))
                     "GET reading-timeline/days" -> """{"days":[{"more":{"count":1}}]}"""
                     "GET user-statistics/session-timeline" -> {
-                        assertTrue("year=" in call.query && "week=" in call.query)
-                        if (++weeks == 2) """{"items":[{"bookId":2351}]}""" else """{"items":[]}"""
+                        weeklyPage(call) { ++weeks }
                     }
                     "GET books/2351" -> """{"id":2351,"readStatus":{"status":"unread"}}"""
                     "GET books/2351/sessions" -> fixture("book-sessions")
@@ -118,7 +107,9 @@ class BookOrbitPullScopeTest {
             }
         }.use { device ->
             for (start in listOf(1000L, 200_000L)) {
-                device.journal.recordReadingSession(JournalReadingSessionInput(orbitItem(), start, start + 30_000, syncState = SyncState.CLEAN))
+                device.journal.recordReadingSession(
+                    JournalReadingSessionInput(orbitItem(), start, start + 30_000, syncState = SyncState.CLEAN),
+                )
             }
             device.pull(timeline = true)
             val sessions = device.rows.snapshot().values.single().sessions
@@ -126,5 +117,22 @@ class BookOrbitPullScopeTest {
             assertEquals("5", sessions.single { it.syncState == SyncState.CLEAN }.remoteSessionId)
             assertEquals(200_000L, sessions.single { it.syncState == SyncState.DIRTY }.startedAtEpochMillis)
         }
+    }
+
+    private fun catalogPage(call: OrbitCall, changed: Boolean): String {
+        val number = call.json.getValue("pagination").jsonObject.getValue("page").toString().toInt()
+        return page(number, 400, (1..200).joinToString { index ->
+            val id = number * 200 + index
+            when {
+                id <= 5 -> card(id).dropLast(1) + ""","readingProgress":20}"""
+                id == 400 && changed -> card(id).dropLast(1) + ""","updatedAt":"2026-01-03T00:00:00Z"}"""
+                else -> card(id)
+            }
+        })
+    }
+
+    private fun weeklyPage(call: OrbitCall, next: () -> Int): String {
+        assertTrue("year=" in call.query && "week=" in call.query)
+        return if (next() == 2) """{"items":[{"bookId":2351}]}""" else """{"items":[]}"""
     }
 }

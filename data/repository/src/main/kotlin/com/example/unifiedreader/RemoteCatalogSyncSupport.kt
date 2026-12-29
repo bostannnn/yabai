@@ -23,6 +23,8 @@ import kotlinx.coroutines.withContext
 data class RemoteCatalogFetch<Entry>(
     val libraries: List<Library>,
     val entries: List<Entry>,
+    // A filtered catalog can hide rows while their reader state still belongs to the server.
+    internal val progressRemovals: (removedRows: Set<String>) -> Set<String> = { it },
 )
 
 data class RemoteCatalogSyncOutcome<Session>(
@@ -58,8 +60,6 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
     // A library refresh: write only the books that changed (planRemoteCatalogRefresh), not the
     // whole catalog. Needs a writer that gives its stored rows; the others replace the catalog.
     writeOnlyChanges: Boolean = false,
-    // A filtered catalog can hide rows while their reader state still belongs to the server.
-    progressRemovals: (removedRows: Set<String>) -> Set<String> = { it },
     pushDirtyProgress: suspend (items: List<ReadableItem>) -> RemoteCatalogProgressPushResult<Session>,
 ): RemoteCatalogSyncOutcome<Session> {
     val libraries = fetch.libraries
@@ -74,7 +74,7 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             items = items.map { item -> item.toEntity(updatedAtEpochMillis = nowEpochMillis) },
             stored = stored,
         )
-        val removed = progressRemovals(delta?.removeItemIds.orEmpty())
+        val removed = fetch.progressRemovals(delta?.removeItemIds.orEmpty())
         if (delta != null || removed.isNotEmpty()) {
             commitThenClearProgress(removed, progressSyncStore) {
                 if (delta != null) remoteCatalogWriter.applySourceCatalogDelta(delta)
@@ -90,7 +90,7 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             progressSyncStore = progressSyncStore,
         )
         onProgress(savingMessage, 0.92f)
-        commitThenClearProgress(progressRemovals(staleItemIds), progressSyncStore) {
+        commitThenClearProgress(fetch.progressRemovals(staleItemIds), progressSyncStore) {
             remoteCatalogWriter.replaceSourceCatalog(
                 sourceType = sourceType,
                 libraries = libraries.map { library -> library.toEntity() },

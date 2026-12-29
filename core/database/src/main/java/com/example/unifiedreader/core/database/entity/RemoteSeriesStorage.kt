@@ -20,23 +20,31 @@ private val orbitTypes = setOf("EPUB", "PDF", "CBZ", "CBR", "CB7")
 internal fun String?.fileType(series: RemoteSeries?): String? =
     if (series == null) this else this?.substringBefore(SERIES_TAG)
 
+private const val SERIES_FIELD_COUNT = 4
+
 internal fun String?.storedSeries(source: SourceType): RemoteSeries? {
     if (source != SourceType.BOOKORBIT || this == null || SERIES_TAG !in this) return null
-    if (substringBefore(SERIES_TAG) !in orbitTypes) return null
-    val fields = substringAfter(SERIES_TAG).split('|')
-    if (fields.size != 4) return null
-    val number = fields[1]
-    return RemoteSeries(
-        id = fields[0].toLongOrNull()?.takeIf { it > 0 } ?: return null,
-        number = if (number.isEmpty()) null else number.toDoubleOrNull()?.takeIf(Double::isFinite) ?: return null,
-        serverOrder = fields[2].toIntOrNull()?.takeIf { it >= 0 } ?: return null,
-        grouped = fields[3].toBooleanStrictOrNull() ?: return null,
-    )
+    return if (substringBefore(SERIES_TAG) in orbitTypes) parseSeries(substringAfter(SERIES_TAG).split('|')) else null
+}
+
+private fun parseSeries(fields: List<String>): RemoteSeries? {
+    return if (fields.size == SERIES_FIELD_COUNT) decodeSeries(fields) else null
+}
+
+private fun decodeSeries(fields: List<String>): RemoteSeries? {
+    val id = fields[0].toLongOrNull()?.takeIf { it > 0 }
+    val number = fields[1].toDoubleOrNull()?.takeIf(Double::isFinite)
+    val order = fields[2].toIntOrNull()?.takeIf { it >= 0 }
+    val grouped = fields.last().toBooleanStrictOrNull()
+    if (fields[1].isNotEmpty() && number == null) return null
+    return if (id != null && order != null && grouped != null) {
+        RemoteSeries(id, number, order, grouped)
+    } else null
 }
 
 fun ReadableItemEntity.withSeriesGrouping(grouped: Boolean): ReadableItemEntity? {
     if (sourceType != SourceType.BOOKORBIT.name) return null
-    val series = remoteFileType.storedSeries(SourceType.BOOKORBIT) ?: return null
-    if (series.grouped == grouped) return null
-    return copy(remoteFileType = checkNotNull(remoteFileType).substringBeforeLast('|') + "|" + grouped)
+    val series = remoteFileType.storedSeries(SourceType.BOOKORBIT)
+    return if (series == null || series.grouped == grouped) null
+    else copy(remoteFileType = checkNotNull(remoteFileType).substringBeforeLast('|') + "|" + grouped)
 }

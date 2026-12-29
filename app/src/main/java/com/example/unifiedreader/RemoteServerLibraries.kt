@@ -43,12 +43,12 @@ internal class RemoteServerLibraries(
         val cached = runSuspendCatching {
             lists.libraryCacheStore.getCachedLibraries(source, session.baseUrl, session.cacheKey())
         }.getOrNull().orEmpty()
-        if (before != revision) return
-        if (cached.isEmpty()) return
-        keep(session, cached)
-        form.update(update) { connection ->
-            val same = connection.hasStoredSession && connection.baseUrl == session.baseUrl && connection.username == session.username
-            if (same) connection.copy(availableLibraries = cached) else connection
+        if (before == revision && cached.isNotEmpty()) {
+            keep(session, cached)
+            form.update(update) { connection ->
+                val same = connection.hasStoredSession && connection.baseUrl == session.baseUrl && connection.username == session.username
+                if (same) connection.copy(availableLibraries = cached) else connection
+            }
         }
     }
 
@@ -82,9 +82,7 @@ internal class RemoteServerLibraries(
             },
             sync = { ids ->
                 val request = form.connection(state()).libraryPicker
-                if (request != null && ids.isNotEmpty() && pickerOwner == remoteSession.value?.listOwner() &&
-                    request.libraries.mapTo(hashSetOf(), Library::id).containsAll(ids)
-                ) {
+                if (request != null && request.accepts(ids)) {
                     form.update(update) { it.copy(libraryPicker = null) }
                     sync(ids, request.inPlace)
                 }
@@ -92,15 +90,29 @@ internal class RemoteServerLibraries(
         )
     }
 
+    private fun LibraryPickerRequest.accepts(ids: Set<String>) =
+        ids.isNotEmpty() && pickerOwner == remoteSession.value?.listOwner() &&
+            libraries.mapTo(hashSetOf(), Library::id).containsAll(ids)
+
     private var loading: Job? = null
 
     fun open(form: RemoteSourceConnectionForm, update: AppUiStateUpdater, scope: CoroutineScope, inPlace: Boolean = false) {
-        val manager = management ?: return
+        if (management == null) return
         val session = remoteSession.value ?: return
         pickerOwner = session.listOwner()
         val request = LibraryPickerRequest(saved, inPlace)
         form.update(update) { it.copy(libraryPicker = request) }
-        if (request.libraries.isNotEmpty()) return
+        if (request.libraries.isEmpty()) load(session, request, form, update, scope)
+    }
+
+    private fun load(
+        session: StoredSourceSession,
+        request: LibraryPickerRequest,
+        form: RemoteSourceConnectionForm,
+        update: AppUiStateUpdater,
+        scope: CoroutineScope,
+    ) {
+        val manager = checkNotNull(management)
         loading?.cancel()
         loading = scope.launch {
             val available = runSuspendCatching { manager.loadLibraries() }.getOrNull().orEmpty().ifEmpty { saved }

@@ -70,7 +70,8 @@ class BookOrbitPageSource @Inject constructor(
 
     private fun ReadableItem.key(session: BookOrbitStoredSession? = activeSessionFor(this)): FileKey? {
         if (sourceType != SourceType.BOOKORBIT || format !in ComicReaderFormats) return null
-        return FileKey(session?.pageCacheIdentity ?: return null, remoteFileId ?: return null)
+        val file = remoteFileId
+        return if (session != null && file != null) FileKey(session.pageCacheIdentity, file) else null
     }
 
     override fun getPages(item: ReadableItem): List<ComicPageSpec> {
@@ -78,19 +79,15 @@ class BookOrbitPageSource @Inject constructor(
         return super.getPages(item.copy(pageCount = count))
     }
 
-    private fun BookOrbitStoredSession?.matches(other: BookOrbitStoredSession?): Boolean =
-        if (this == null) other == null else other != null &&
-            pageCacheIdentity == other.pageCacheIdentity && sameAccountAndServer(other)
-
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     override fun observePages(item: ReadableItem) = combine(
         counts.map { it.generation }.distinctUntilChanged(),
-        store.sessionFlow.distinctUntilChanged { a, b -> a.matches(b) },
+        store.sessionFlow.distinctUntilChanged { a, b -> a.matchesPageSession(b) },
     ) { generation, session -> generation to session }
         .transformLatest { (generation, session) ->
             val key = item.key(session)
             if (session != null && key != null) countLock.withLock {
-                if (generation != counts.value.generation || !session.matches(store.sessionFlow.value)) return@withLock
+                if (generation != counts.value.generation || !session.matchesPageSession(store.sessionFlow.value)) return@withLock
                 if ((counts.value.values[key] ?: 0) > 0) return@withLock
                 val count = runSuspendCatching {
                     server.withSession(session) { it.media.getPageCount(item.fileId) }.also {
@@ -98,13 +95,13 @@ class BookOrbitPageSource @Inject constructor(
                     }
                 }.onFailure { onReaderContentFailure(item, it) }.getOrDefault(-1).coerceAtLeast(-1)
                 counts.update { state ->
-                    if (state.generation != generation || !session.matches(store.sessionFlow.value)) state else {
+                    if (state.generation != generation || !session.matchesPageSession(store.sessionFlow.value)) state else {
                         val values = state.values + (key to count)
                         state.copy(values = if (values.size > COUNT_CACHE_SIZE) values - values.keys.first() else values)
                     }
                 }
             }
-            if (generation == counts.value.generation && session.matches(store.sessionFlow.value)) emit(getPages(item))
+            if (generation == counts.value.generation && session.matchesPageSession(store.sessionFlow.value)) emit(getPages(item))
         }.flowOn(dispatchers.io)
 
     override fun pagesUnavailableDiagnostic(item: ReadableItem): ComicPagesUnavailableDiagnostic {
@@ -126,3 +123,7 @@ class BookOrbitPageSource @Inject constructor(
         super.clear()
     }
 }
+
+private fun BookOrbitStoredSession?.matchesPageSession(other: BookOrbitStoredSession?): Boolean =
+    if (this == null) other == null else other != null &&
+        pageCacheIdentity == other.pageCacheIdentity && sameAccountAndServer(other)

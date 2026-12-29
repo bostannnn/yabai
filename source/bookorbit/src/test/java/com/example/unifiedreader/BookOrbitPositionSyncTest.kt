@@ -49,7 +49,9 @@ class BookOrbitPositionSyncTest {
             if (call.route == "PUT reading-progress") fixture("reading-progress-write") else "{}"
         }.use { device ->
             device.reader.put(pending.copy(locatorType = LocatorType.CFI, cfi = locator))
-            device.reader.put(pending.copy(itemId = pdf.id, locatorType = LocatorType.PAGE, page = 0, updatedAtEpochMillis = time - 180_000))
+            device.reader.put(
+                pending.copy(itemId = pdf.id, locatorType = LocatorType.PAGE, page = 0, updatedAtEpochMillis = time - 180_000),
+            )
             assertTrue(device.sync.pushPendingProgress(listOf(item, pdf)).isEmpty())
             val writes = device.calls.single { it.route.startsWith("PUT") }.json.getValue("writes").jsonArray
             val first = writes.first().jsonObject

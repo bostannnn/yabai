@@ -37,7 +37,7 @@ internal fun BookOrbitListEdits.claimCache(session: BookOrbitStoredSession, swit
         val local = database.userListDao()
         val id = UserListIds.WantToRead
         local.getEntries(id).filter { it.sourceType == orbitSource.name }.map { it.itemId }
-            .chunked(500).forEach { local.deleteEntries(id, it) }
+            .chunked(LIST_BATCH_SIZE).forEach { local.deleteEntries(id, it) }
     }
     settings.upsertSetting(ListSettingEntity(OWNER, session.listOwner))
 }
@@ -51,7 +51,7 @@ internal fun BookOrbitListEdits.migrateWanted(session: BookOrbitStoredSession) {
     val queued = pending(session, list).mapTo(hashSetOf()) { it.itemId }
     for (row in database.userListDao().getEntries(list)) {
         if (row.sourceType == orbitSource.name && row.itemId !in queued) {
-            put(session, list, row.itemId, row.libraryId, true, row.addedAtEpochMillis)
+            put(session, list, OrbitListChange(row.itemId, row.libraryId, true, row.addedAtEpochMillis))
         }
     }
     settings.upsertSetting(ListSettingEntity(marker, "1"))

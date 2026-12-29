@@ -781,8 +781,8 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         )
         suspend fun downloadAndCachePageBytes(): ByteArray? {
             val bytes = try {
-                val activeSession = activeSessionFor(item) ?: return null
-                if (pageCacheNamespace(activeSession) != pageCacheNamespace(session)) return null
+                val activeSession = activeSessionFor(item)
+                if (activeSession == null || pageCacheNamespace(activeSession) != pageCacheNamespace(session)) return null
                 downloadPageBytes(activeSession, item, page)
             } catch (error: CancellationException) {
                 throw error

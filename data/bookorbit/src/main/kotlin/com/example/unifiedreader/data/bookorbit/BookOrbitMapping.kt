@@ -62,12 +62,8 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
     // CB7 uses the image-stream reader only. Retain its real type for download and history policy.
     val format = if (type == "CB7") FormatType.CBZ else FormatType.valueOf(type)
     val comic = format.isComicReaderFormat()
-    val membership = seriesMemberships.firstOrNull { seriesId == null || it.seriesId == seriesId }
-    val series = (seriesName ?: membership?.seriesName)?.trim()?.takeIf(String::isNotEmpty)
-    val unit = seriesUnit ?: membership?.unit
-    val volume = seriesVolumeIndex ?: membership?.volumeIndex
-    val wholeVolume = unit.equals("volume", ignoreCase = true)
-    val index = (seriesIndex ?: membership?.seriesIndex ?: volume?.takeIf { wholeVolume })?.trim()?.ifBlank { null }
+    val details = seriesDetails()
+    val index = details.index
     val ownTitle = title?.takeIf(String::isNotBlank) ?: file.filename?.takeIf(String::isNotBlank)
     val item = ReadableItem(
         id = source.remoteItemId(bookId.toString()),
@@ -76,7 +72,7 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         remoteId = bookId.toString(),
         remoteFileId = fileId.toString(),
         remoteFileType = type,
-        remoteSeries = (seriesId ?: membership?.seriesId)?.let {
+        remoteSeries = (details.id)?.let {
             RemoteSeries(it, index?.toDoubleOrNull()?.takeIf(Double::isFinite), grouped = comic)
         },
         title = ownTitle ?: "Book $bookId",
@@ -88,10 +84,10 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         addedAtEpochMillis = addedAt.toServerEpochMillisOrNull(),
         publishedYear = publishedYear ?: publishedDate?.take(YEAR_LENGTH)?.toIntOrNull(),
         comicMetadata = if (comic) ComicMetadata(
-            series = series,
+            series = details.name,
             issueTitle = ownTitle,
-            issueNumber = index?.let { if (wholeVolume) "v$it" else it },
-            volume = volume ?: index?.takeIf { wholeVolume },
+            issueNumber = index?.let { if (details.wholeVolume) "v$it" else it },
+            volume = details.volume ?: index?.takeIf { details.wholeVolume },
             writers = authors.filter(String::isNotBlank),
             publishers = listOfNotNull(publisher),
             genres = genres,
@@ -101,7 +97,7 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         bookMetadata = if (comic) null else BookMetadata(
             author = authors.firstOrNull(String::isNotBlank),
             authors = authors.filter(String::isNotBlank),
-            seriesName = series,
+            seriesName = details.name,
             publishers = listOfNotNull(publisher),
             genres = genres,
             tags = tags,
@@ -127,4 +123,22 @@ private fun BookOrbitBook.readingProgressFor(itemId: String): ReadingProgress? {
         updatedAtEpochMillis = readStatus?.updatedAt.toServerEpochMillisOrNull()
             ?: day?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
     )
+}
+
+private class SeriesDetails(
+    val id: Long?,
+    val name: String?,
+    val index: String?,
+    val volume: String?,
+    val wholeVolume: Boolean,
+)
+
+private fun BookOrbitBook.seriesDetails(): SeriesDetails {
+    val membership = seriesMemberships.firstOrNull { seriesId == null || it.seriesId == seriesId }
+    val series = (seriesName ?: membership?.seriesName)?.trim()?.takeIf(String::isNotEmpty)
+    val unit = seriesUnit ?: membership?.unit
+    val volume = seriesVolumeIndex ?: membership?.volumeIndex
+    val wholeVolume = unit.equals("volume", ignoreCase = true)
+    val index = (seriesIndex ?: membership?.seriesIndex ?: volume?.takeIf { wholeVolume })?.trim()?.ifBlank { null }
+    return SeriesDetails(seriesId ?: membership?.seriesId, series, index, volume, wholeVolume)
 }

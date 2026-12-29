@@ -29,7 +29,7 @@ class RemoteSourceConnectionController(
 
     internal fun libraryActions(provider: AppUiStateProvider, update: AppUiStateUpdater, scope: CoroutineScope) =
         libraries.actions(form, provider, update, scope) { ids, inPlace ->
-            sync(ServerConnectionAction.Sync, inPlace, provider, update, scope, ids)
+            sync(Refresh(ServerConnectionAction.Sync, inPlace, ids), provider, update, scope)
         }
 
     /**
@@ -137,7 +137,7 @@ class RemoteSourceConnectionController(
         inPlace: Boolean = false,
     ) {
         val action = if (inPlace) remoteSource.libraryRefreshAction else ServerConnectionAction.Sync
-        sync(action, stayInPlace = inPlace, stateProvider, updateState, scope)
+        sync(Refresh(action, inPlace), stateProvider, updateState, scope)
     }
 
     fun fastRefresh(
@@ -146,17 +146,23 @@ class RemoteSourceConnectionController(
         scope: CoroutineScope,
         preserveLibraryContext: Boolean = false,
     ) {
-        sync(ServerConnectionAction.FastSync, stayInPlace = preserveLibraryContext, stateProvider, updateState, scope)
+        sync(Refresh(ServerConnectionAction.FastSync, preserveLibraryContext), stateProvider, updateState, scope)
     }
 
+    private class Refresh(
+        val action: ServerConnectionAction,
+        val stayInPlace: Boolean,
+        val selection: Set<String>? = null,
+    )
+
     private fun sync(
-        action: ServerConnectionAction,
-        stayInPlace: Boolean,
+        refresh: Refresh,
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
-        selection: Set<String>? = null,
     ) {
+        val action = refresh.action
+        val selection = refresh.selection
         val connection = form.connection(stateProvider())
         if (connection.isConnecting || connection.libraryPicker != null) return
         when (val preparation = remoteSource.prepareRefresh(connection)) {
@@ -188,7 +194,7 @@ class RemoteSourceConnectionController(
                         }
                         return@launch
                     }
-                    finishSync(preparation, action, stayInPlace, updateState, scope, connection)
+                    finishSync(preparation, refresh, updateState, scope, connection)
                 }
             }
         }
@@ -196,12 +202,13 @@ class RemoteSourceConnectionController(
 
     private suspend fun finishSync(
         preparation: RemoteSourcePreparation.Ready,
-        action: ServerConnectionAction,
-        stayInPlace: Boolean,
+        refresh: Refresh,
         updateState: AppUiStateUpdater,
         scope: CoroutineScope,
         before: RemoteSourceConnectionUiState,
     ) {
+        val action = refresh.action
+        val stayInPlace = refresh.stayInPlace
         val result = remoteSource.executeSync(
             preparation = preparation,
             action = action,

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import io.ktor.http.HttpStatusCode
 import com.example.unifiedreader.core.database.entity.ItemJournalEntryEntity
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
@@ -12,6 +13,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
+import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 
 internal fun Long.localKey() = SourceType.BOOKORBIT.remoteItemId(toString())
@@ -41,12 +43,12 @@ internal suspend fun BookOrbitApi.resolve(
         val old = id.substringAfterLast(':').toLong()
         val problem = runSuspendCatching { catalog.getBook(old) }.exceptionOrNull()
         val failure = problem as? BookOrbitApiException
-        if (problem is java.io.IOException || failure?.statusCode == 401 ||
+        if (problem is java.io.IOException || failure?.statusCode == HttpStatusCode.Unauthorized.value ||
             failure?.errorCode == "API_KEY_READ_ONLY") throw checkNotNull(problem)
         val target = targets[failure?.targetBookId]?.item
         when {
             target != null && target.id != id -> moves[id] = target
-            failure?.statusCode == 404 && failure.errorCode != "BOOK_MERGED" -> removed += id
+            failure?.statusCode == HttpStatusCode.NotFound.value && failure.errorCode != "BOOK_MERGED" -> removed += id
             else -> retained += id
         }
     }
@@ -62,32 +64,7 @@ internal suspend fun ReaderSessionStore.reconcileFiles(
     for ((item) in cards) {
         if (item.id !in plan.pending) continue
         val ids = aliases[item.id].orEmpty()
-        val positions = progressByItemIdFlow.value
-        val latest = (ids + item.id).mapNotNull { positions[it] }.filter { it.syncState == SyncState.DIRTY }
-            .maxByOrNull { it.updatedAtEpochMillis }
-        if (latest != null) {
-            val prior = old[latest.itemId]
-            val file = prior?.remoteFileId ?: session.cardRevisions[item.bookId]?.substringBefore(':')
-            if (latest.itemId != item.id || file != null && item.remoteFileId != file) {
-                val percent = latest.percent ?: latest.pagePercent(sessionByItemIdFlow.value[latest.itemId]?.pageCount ?: prior?.pageCount)
-                val safe = latest.copy(locatorType = LocatorType.PERCENT, page = null, cfi = null, percent = percent)
-                if (latest.itemId == item.id) {
-                    check(replaceProgressIfCurrent(latest, safe))
-                } else {
-                    restoreItem(item.id)
-                    beginProgressPull().use { pull ->
-                        pull.applyIfCurrent(item.id) {
-                            if (getProgress(item) == positions[item.id]) saveProgress(
-                                item, ReaderLocator(LocatorType.PERCENT, percent = percent), latest.isFinished,
-                                latest.isExplicitUnreadReset, SyncState.DIRTY, updatedAtEpochMillis = latest.updatedAtEpochMillis,
-                            )
-                        }
-                    }
-                    flushPendingWrites()
-                    check((getProgress(item)?.updatedAtEpochMillis ?: Long.MIN_VALUE) >= latest.updatedAtEpochMillis)
-                }
-            }
-        }
+        reconcilePosition(item, ids, old, session)
         if (ids.isNotEmpty()) rows.move(ids, item)
     }
 }
@@ -115,4 +92,41 @@ private fun List<ItemJournalEntryEntity>.merged(target: ReadableItem): ItemJourn
         remoteEntryId = if (stars == null) target.remoteId else stars.remoteEntryId,
         remoteReviewNoteId = target.remoteId.takeIf { note == null },
     )
+}
+
+private suspend fun ReaderSessionStore.reconcilePosition(
+    item: ReadableItem, ids: List<String>, old: Map<String, ReadableItem>, session: BookOrbitStoredSession,
+) {
+    val positions = progressByItemIdFlow.value
+    val latest = (ids + item.id).mapNotNull { positions[it] }.filter { it.syncState == SyncState.DIRTY }
+        .maxByOrNull { it.updatedAtEpochMillis }
+    if (latest != null) {
+        val prior = old[latest.itemId]
+        val file = prior?.remoteFileId ?: session.cardRevisions[item.bookId]?.substringBefore(':')
+        if (latest.itemId != item.id || file != null && item.remoteFileId != file) {
+            val percent = latest.percent ?: latest.pagePercent(sessionByItemIdFlow.value[latest.itemId]?.pageCount ?: prior?.pageCount)
+            val safe = latest.copy(locatorType = LocatorType.PERCENT, page = null, cfi = null, percent = percent)
+            if (latest.itemId == item.id) {
+                check(replaceProgressIfCurrent(latest, safe))
+            } else {
+                moveProgress(item, latest, percent, positions)
+            }
+        }
+    }
+}
+
+private suspend fun ReaderSessionStore.moveProgress(
+    item: ReadableItem, latest: ReaderProgressSnapshot, percent: Double?, positions: Map<String, ReaderProgressSnapshot>,
+) {
+    restoreItem(item.id)
+    beginProgressPull().use { pull ->
+        pull.applyIfCurrent(item.id) {
+            if (getProgress(item) == positions[item.id]) saveProgress(
+                item, ReaderLocator(LocatorType.PERCENT, percent = percent), latest.isFinished,
+                latest.isExplicitUnreadReset, SyncState.DIRTY, updatedAtEpochMillis = latest.updatedAtEpochMillis,
+            )
+        }
+    }
+    flushPendingWrites()
+    check((getProgress(item)?.updatedAtEpochMillis ?: Long.MIN_VALUE) >= latest.updatedAtEpochMillis)
 }

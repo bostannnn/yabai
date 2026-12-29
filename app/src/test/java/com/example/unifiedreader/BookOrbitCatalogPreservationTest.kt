@@ -28,6 +28,7 @@ import java.util.UUID
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -82,124 +83,153 @@ class BookOrbitCatalogPreservationTest {
             client().use { http ->
                 val reader = RoomReaderSessionStore(db.readingProgressDao(), db.readerSessionStateDao(), writeScope = this)
                 reader.hydrate()
-                val writer = RoomRemoteCatalogRepository(db.remoteCatalogDao(), scope = backgroundScope)
-                val server = BookOrbitServer(http, store)
-                val downloads = BookOrbitContentRepository(context, store, server)
-                val rows = BookOrbitJournalStore(db, RoomJournalRepository(db.journalDao(), db.remoteCatalogDao()))
-                val attempts = BookOrbitAttempts(rows)
-                val queueOwner = BookOrbitQueue(store, server)
-                val reading = BookOrbitProgressSyncService(
-                    queueOwner, reader, BookOrbitProgressUploads(reader, rows, queueOwner), attempts, rows,
-                    BookOrbitSourceJournalPusher(queueOwner, rows, attempts), BookOrbitJournalPull(queueOwner, rows), JournalUploadLocks(),
-                )
-                val service = BookOrbitCatalogSyncService(server, store, writer, reader, reading)
-                val coordinator = AppBookOrbitCoordinator(service, store, RemoteSourceConnectivityPolicy())
-                val remote = AppBookOrbitRemoteSource(coordinator, store)
-                suspend fun sync(onProgress: (SourceSyncProgress) -> Unit = {}): SourceSyncExecutionResult {
-                    val ready = remote.prepareRefresh(RemoteSourceConnectionUiState(source)) as RemoteSourcePreparation.Ready
-                    return ready.executeSync(ServerConnectionAction.Sync, {}, onProgress)
-                }
-                suspend fun select(vararg ids: Int) {
-                    remote.libraryManagement.select(ids.map { source.remoteLibraryId(it.toString()) }.toSet())
-                }
-
-                select(1, 2)
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                val items = writer.getItemsForSourceType(source).sortedBy { it.id }
-                assertEquals(2, items.size)
-                val (a, b) = items
-                items.forEach { item ->
-                    reader.saveProgress(item, ReaderLocator(LocatorType.PERCENT, percent = 0.4), syncState = SyncState.DIRTY)
-                    reader.replaceSession(item.id, ReaderSessionSnapshot(item.id, pageCount = 50))
-                    checkNotNull(downloads.downloadToLocalStorage(item))
-                    db.seedHistory(item)
-                }
-                reader.flushPendingWrites()
-                val positions = db.readingProgressDao().getAll().associateBy { it.itemId }
-                val sessions = db.readerSessionStateDao().getAll().associateBy { it.itemId }
-                val queue = db.downloadQueueDao().getAll().toSet()
-                val journal = db.journalDao().getJournalEntriesForSource(source.name).toSet()
-                val both = setOf(a.id, b.id)
-                assertEquals(both, queue.map { it.selectedItemId }.toSet())
-                assertEquals(both, journal.map { it.itemId }.toSet())
-                assertEquals(both, positions.keys)
-                assertEquals(both, sessions.keys)
-                suspend fun verify(visible: Set<String>, retained: Set<String> = both) {
-                    reader.flushPendingWrites()
-                    assertEquals(visible, writer.getItemsForSourceType(source).map { it.id }.toSet())
-                    assertEquals(retained, reader.progressByItemIdFlow.value.keys)
-                    assertEquals(retained, reader.sessionByItemIdFlow.value.keys)
-                    assertEquals(positions.filterKeys { it in retained }, db.readingProgressDao().getAll().associateBy { it.itemId })
-                    assertEquals(sessions.filterKeys { it in retained }, db.readerSessionStateDao().getAll().associateBy { it.itemId })
-                    assertEquals(queue, db.downloadQueueDao().getAll().toSet())
-                    assertEquals(journal.filter { it.itemId in retained }.toSet(), db.journalDao().getJournalEntriesForSource(source.name).toSet())
-                    assertEquals(both, downloads.storedDocumentItemIds(items))
-                }
-
-                select(1)
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                verify(setOf(a.id))
-                select(1, 2)
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                verify(both)
-
-                val applied = checkNotNull(store.sessionFlow.value).librarySync
-                select(2)
-                offline = true
-                assertTrue(sync() is SourceSyncExecutionResult.Failure)
-                assertEquals(applied, store.sessionFlow.value?.librarySync)
-                verify(both)
-                offline = false
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                verify(both)
-
-                select(99)
-                val failure = sync() as SourceSyncExecutionResult.Failure
-                assertEquals(setOf(a.libraryId, b.libraryId), applied.ids)
-                assertEquals(applied.ids, failure.connection.librarySync?.ids)
-                assertEquals(applied.ids, store.sessionFlow.value?.librarySync?.ids)
-                remote.libraryManagement.showSeries(a.libraryId, true)
-                remote.libraryManagement.showSeries(a.libraryId, false)
-                assertTrue(failure.message.isNotBlank())
-                verify(both)
-                select(1, 2)
-                books = listOf(first, first)
-                assertTrue(sync() is SourceSyncExecutionResult.Failure)
-                verify(both)
-
-                books = listOf(first)
-                val cancelled = launch {
-                    var steps = 0
-                    sync { if (++steps == 2) cancel() }
-                }
-                cancelled.join()
-                assertTrue(cancelled.isCancelled)
-                verify(both)
-
-                val stored = db.remoteCatalogDao().getItemsForSourceType(source.name).single { it.id == b.id }
-                for (incomplete in listOf(
-                    """{"id":2,"libraryId":2}""",
-                    """{"id":2,"libraryId":2,"files":[]}""",
-                    second.replace("primary", "extra"),
-                    second.replace("\"epub\"", "null"),
-                )) {
-                    books = listOf(first, incomplete, """{"id":3,"libraryId":2}""")
-                    assertTrue(sync() is SourceSyncExecutionResult.Success)
-                    verify(both)
-                    assertEquals(stored, db.remoteCatalogDao().getItemsForSourceType(source.name).single { it.id == b.id })
-                }
-                books = listOf(first, second.replace("epub", "unsupported"))
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                verify(setOf(a.id))
-                books = listOf(first)
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                verify(setOf(a.id), setOf(a.id))
-                books = emptyList()
-                assertTrue(sync() is SourceSyncExecutionResult.Success)
-                verify(emptySet(), emptySet())
+                val fixture = Catalog(this, http, db, reader)
+                fixture.exercise()
             }
         } finally {
             db.close()
+        }
+    }
+
+    private inner class Catalog(
+        private val scope: TestScope,
+        http: HttpClient,
+        private val db: UnifiedReaderDatabase,
+        private val reader: RoomReaderSessionStore,
+    ) {
+        private val writer = RoomRemoteCatalogRepository(db.remoteCatalogDao(), scope = scope.backgroundScope)
+        private val server = BookOrbitServer(http, store)
+        private val downloads = BookOrbitContentRepository(context, store, server)
+        private val rows = BookOrbitJournalStore(db, RoomJournalRepository(db.journalDao(), db.remoteCatalogDao()))
+        private val attempts = BookOrbitAttempts(rows)
+        private val queueOwner = BookOrbitQueue(store, server)
+        private val reading = BookOrbitProgressSyncService(
+            queueOwner, reader, BookOrbitProgressUploads(reader, rows, queueOwner), attempts, rows,
+            BookOrbitSourceJournalPusher(queueOwner, rows, attempts), BookOrbitJournalPull(queueOwner, rows), JournalUploadLocks(),
+        )
+        private val service = BookOrbitCatalogSyncService(server, store, writer, reader, reading)
+        private val coordinator = AppBookOrbitCoordinator(service, store, RemoteSourceConnectivityPolicy())
+        private val remote = AppBookOrbitRemoteSource(coordinator, store)
+
+        private suspend fun sync(onProgress: (SourceSyncProgress) -> Unit = {}): SourceSyncExecutionResult {
+            val ready = remote.prepareRefresh(RemoteSourceConnectionUiState(source)) as RemoteSourcePreparation.Ready
+            return ready.executeSync(ServerConnectionAction.Sync, {}, onProgress)
+        }
+
+        private suspend fun select(vararg ids: Int) {
+            remote.libraryManagement.select(ids.map { source.remoteLibraryId(it.toString()) }.toSet())
+        }
+
+        suspend fun exercise() {
+            select(1, 2)
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            val items = writer.getItemsForSourceType(source).sortedBy { it.id }
+            assertEquals(2, items.size)
+            val (a, b) = items
+            items.forEach { item ->
+                reader.saveProgress(item, ReaderLocator(LocatorType.PERCENT, percent = 0.4), syncState = SyncState.DIRTY)
+                reader.replaceSession(item.id, ReaderSessionSnapshot(item.id, pageCount = 50))
+                checkNotNull(downloads.downloadToLocalStorage(item))
+                db.seedHistory(item)
+            }
+            reader.flushPendingWrites()
+            val positions = db.readingProgressDao().getAll().associateBy { it.itemId }
+            val sessions = db.readerSessionStateDao().getAll().associateBy { it.itemId }
+            val queue = db.downloadQueueDao().getAll().toSet()
+            val journal = db.journalDao().getJournalEntriesForSource(source.name).toSet()
+            val both = setOf(a.id, b.id)
+            assertEquals(both, queue.map { it.selectedItemId }.toSet())
+            assertEquals(both, journal.map { it.itemId }.toSet())
+            assertEquals(both, positions.keys)
+            assertEquals(both, sessions.keys)
+            suspend fun verify(visible: Set<String>, retained: Set<String>) {
+                reader.flushPendingWrites()
+                assertEquals(visible, writer.getItemsForSourceType(source).map { it.id }.toSet())
+                assertEquals(retained, reader.progressByItemIdFlow.value.keys)
+                assertEquals(retained, reader.sessionByItemIdFlow.value.keys)
+                assertEquals(positions.filterKeys { it in retained }, db.readingProgressDao().getAll().associateBy { it.itemId })
+                assertEquals(sessions.filterKeys { it in retained }, db.readerSessionStateDao().getAll().associateBy { it.itemId })
+                assertEquals(queue, db.downloadQueueDao().getAll().toSet())
+                assertEquals(
+                    journal.filter { it.itemId in retained }.toSet(),
+                    db.journalDao().getJournalEntriesForSource(source.name).toSet(),
+                )
+                assertEquals(both, downloads.storedDocumentItemIds(items))
+            }
+
+            checkChanges(a, b, ::verify)
+        }
+
+        private fun incompleteBooks() = listOf(
+            """{"id":2,"libraryId":2}""",
+            """{"id":2,"libraryId":2,"files":[]}""",
+            second.replace("primary", "extra"),
+            second.replace("\"epub\"", "null"),
+        )
+
+        private suspend fun checkChanges(
+            a: ReadableItem,
+            b: ReadableItem,
+            verifyState: suspend (Set<String>, Set<String>) -> Unit,
+        ) {
+            val both = setOf(a.id, b.id)
+            suspend fun verify(visible: Set<String>, retained: Set<String> = both) = verifyState(visible, retained)
+            select(1)
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            verify(setOf(a.id))
+            select(1, 2)
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            verify(both)
+
+            val applied = checkNotNull(store.sessionFlow.value).librarySync
+            select(2)
+            offline = true
+            assertTrue(sync() is SourceSyncExecutionResult.Failure)
+            assertEquals(applied, store.sessionFlow.value?.librarySync)
+            verify(both)
+            offline = false
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            verify(both)
+
+            select(99)
+            val failure = sync() as SourceSyncExecutionResult.Failure
+            assertEquals(setOf(a.libraryId, b.libraryId), applied.ids)
+            assertEquals(applied.ids, failure.connection.librarySync?.ids)
+            assertEquals(applied.ids, store.sessionFlow.value?.librarySync?.ids)
+            remote.libraryManagement.showSeries(a.libraryId, true)
+            remote.libraryManagement.showSeries(a.libraryId, false)
+            assertTrue(failure.message.isNotBlank())
+            verify(both)
+            select(1, 2)
+            books = listOf(first, first)
+            assertTrue(sync() is SourceSyncExecutionResult.Failure)
+            verify(both)
+
+            books = listOf(first)
+            val cancelled = scope.launch {
+                var steps = 0
+                sync { if (++steps == 2) cancel() }
+            }
+            cancelled.join()
+            assertTrue(cancelled.isCancelled)
+            verify(both)
+
+            val stored = db.remoteCatalogDao().getItemsForSourceType(source.name).single { it.id == b.id }
+            for (incomplete in incompleteBooks()) {
+                books = listOf(first, incomplete, """{"id":3,"libraryId":2}""")
+                assertTrue(sync() is SourceSyncExecutionResult.Success)
+                verify(both)
+                assertEquals(stored, db.remoteCatalogDao().getItemsForSourceType(source.name).single { it.id == b.id })
+            }
+            books = listOf(first, second.replace("epub", "unsupported"))
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            verify(setOf(a.id))
+            books = listOf(first)
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            verify(setOf(a.id), setOf(a.id))
+            books = emptyList()
+            assertTrue(sync() is SourceSyncExecutionResult.Success)
+            verify(emptySet(), emptySet())
         }
     }
 

@@ -20,11 +20,10 @@ internal fun ListPreferenceDao.isReceipt(session: BookOrbitStoredSession, book: 
 // A list PATCH is not a reading reset. Keep the actual status but don't use its server
 // timestamp to supersede a position, reset, start or completion from this device.
 internal suspend fun BookOrbitJournalStore.forReading(book: Long, status: BookOrbitReadStatus?): BookOrbitReadStatus? {
-    val session = queue?.session ?: return status
-    if (status?.updatedAt == null ||
-        (status.status != BookOrbitStatus.UNREAD.value && status.status != BookOrbitStatus.WANT_TO_READ.value)
-    ) return status
-    return withContext(Dispatchers.IO) {
+    val session = queue?.session
+    if (session == null || status?.updatedAt == null) return status
+    val listStatus = status.status == BookOrbitStatus.UNREAD.value || status.status == BookOrbitStatus.WANT_TO_READ.value
+    return if (!listStatus) status else withContext(Dispatchers.IO) {
         if (database.listPreferenceDao().isReceipt(session, book, status)) status.copy(updatedAt = null) else status
     }
 }

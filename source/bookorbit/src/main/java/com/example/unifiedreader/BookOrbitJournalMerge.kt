@@ -7,17 +7,21 @@ import com.example.unifiedreader.journal.JournalReadingEventType.FINISHED
 import kotlin.math.abs
 
 internal fun OrbitJournal.mergeEntry(remote: ItemJournalEntry?): ItemJournalEntry? {
-    val old = entry ?: return remote
-    if (old.remoteEntryId != null || old.remoteReviewNoteId != null || old.syncState != SyncState.CLEAN) return remote
-    val rating = old.rating != null && old.rating != remote?.rating
-    val note = old.reviewText.isNotBlank() && old.reviewText.trim() != remote?.reviewText.orEmpty().trim()
-    if (!rating && !note && remote != null) return remote
-    if (!rating && !note) return old.copy(syncState = SyncState.DIRTY)
-    val book = old.itemId.substringAfterLast(':')
-    return old.copy(
-        rating = old.rating ?: remote?.rating,
-        reviewText = old.reviewText.ifBlank { remote?.reviewText.orEmpty() },
-        remoteEntryId = if (rating) "pending:${remote?.rating ?: 0}" else book,
+    val old = entry?.takeIf {
+        it.remoteEntryId == null && it.remoteReviewNoteId == null && it.syncState == SyncState.CLEAN
+    } ?: return remote
+    return old.mergeUnlinked(remote)
+}
+
+private fun ItemJournalEntry.mergeUnlinked(remote: ItemJournalEntry?): ItemJournalEntry? {
+    val ratingChanged = rating != null && rating != remote?.rating
+    val note = reviewText.isNotBlank() && reviewText.trim() != remote?.reviewText.orEmpty().trim()
+    if (!ratingChanged && !note) return remote ?: copy(syncState = SyncState.DIRTY)
+    val book = itemId.substringAfterLast(':')
+    return copy(
+        rating = rating ?: remote?.rating,
+        reviewText = reviewText.ifBlank { remote?.reviewText.orEmpty() },
+        remoteEntryId = if (ratingChanged) "pending:${remote?.rating ?: 0}" else book,
         remoteReviewNoteId = book.takeUnless { note },
         syncState = SyncState.DIRTY,
     )
@@ -35,7 +39,7 @@ internal fun OrbitJournal.mergeEvents(
         if (event.remoteEventId == null && event.syncState == SyncState.CLEAN) {
             val match = remote.singleOrNull {
                 it.eventType == event.eventType && it.remoteEventId?.toLongOrNull() !in claimed &&
-                    abs(it.occurredAtEpochMillis - event.occurredAtEpochMillis) <= 60_000
+                    abs(it.occurredAtEpochMillis - event.occurredAtEpochMillis) <= JOURNAL_MATCH_WINDOW_MILLIS
             }
             if (match == null) keep.add(event.copy(syncState = SyncState.DIRTY)) else {
                 remote.remove(match)
@@ -48,10 +52,14 @@ internal fun OrbitJournal.mergeEvents(
     }
     // A provisional receipt belongs to the uploader. Do not materialize the same attempt
     // again while it is being dated or confirmed, even if a refresh races the upload.
-    if (pending.isNotEmpty()) remote.removeAll { row ->
+    if (pending.isNotEmpty()) remote.removeProvisional(pending, claimed)
+    return (keep + remote).distinctBy { it.id }
+}
+
+private fun MutableList<JournalReadingEvent>.removeProvisional(pending: List<JournalReadingEvent>, claimed: Set<Long>) {
+    removeAll { row ->
         row.eventType == FINISHED && row.remoteEventId?.toLongOrNull() !in claimed && pending.any {
             it.hasProgressReceipt() || row.occurredAtEpochMillis.localDay() == it.occurredAtEpochMillis.localDay()
         }
     }
-    return (keep + remote).distinctBy { it.id }
 }

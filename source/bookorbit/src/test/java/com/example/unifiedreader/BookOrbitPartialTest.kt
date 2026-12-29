@@ -35,6 +35,10 @@ class BookOrbitPartialTest {
         "GET books/1" -> if (cards.size == 1) throw OrbitHttpFailure(HttpStatusCode.ServiceUnavailable)
             else """{"id":1,"personalNote":"remote"}"""
         "GET books/2" -> """{"id":2}"""
+        else -> readingResponse(call)
+    }
+
+    private fun readingResponse(call: OrbitCall): String? = when (call.route) {
         "GET reading-history", "GET reading-progress", "GET books/1/reading-attempts" -> """{"items":[],"total":0}"""
         "GET reading-timeline/days" -> """{"days":[]}"""
         "GET books/1/sessions" -> """{"items":[$session],"total":1}"""

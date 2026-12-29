@@ -11,10 +11,8 @@ data class RemoteSeries(
 internal val BookOrbitSeriesGrouping = SeriesGrouping(
     containerIdPrefix = "bookorbit:series:",
     coverUrl = { it.seriesCoverUrl ?: it.coverUrl },
-    usesRemoteFileId = false,
-    includesLocations = false,
+    fields = SeriesContainerFields(usesRemoteFileId = false, includesLocations = false, includesWriters = true),
     globalSeriesIds = true,
-    includesWriters = true,
     keyOf = { it.remoteSeries?.takeIf(RemoteSeries::grouped)?.id?.toString() },
     issueOrder = compareBy<ReadableItem> { it.remoteSeries?.number ?: Double.POSITIVE_INFINITY }
         .thenBy { it.remoteSeries?.serverOrder },

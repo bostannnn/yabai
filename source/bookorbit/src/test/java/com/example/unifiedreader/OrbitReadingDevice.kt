@@ -103,7 +103,10 @@ internal class OrbitReadingDevice(
         val info = session.copy(features = if (timeline) listOf("reading-timeline") else emptyList())
         val card = com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry(item, null, null, null, null)
         reader.progressStoreForPull().use { progress ->
-            queue.run(info) { api -> BookOrbitJournalPull(queue, rows).pull(api, info, listOf(card), progress, setOf(item.id)) }
+            queue.run(info) { api ->
+                val sync = OrbitJournalSync(OrbitFailures(queue), setOf(item.id))
+                BookOrbitJournalPull(queue, rows).pull(api, info, listOf(card), progress, sync)
+            }
         }
     }
     fun item() = checkNotNull(writer.rows.items.single().toDomainOrNull())

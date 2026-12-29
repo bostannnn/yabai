@@ -46,9 +46,7 @@ private class LibraryLinks {
         val pending = ArrayDeque(changed)
         while (pending.isNotEmpty()) {
             for (series in byLibrary[pending.removeFirst()].orEmpty()) {
-                for (library in bySeries.remove(series).orEmpty()) {
-                    if (result.add(library)) pending.addLast(library)
-                }
+                bySeries.remove(series).orEmpty().filterTo(pending, result::add)
             }
         }
         return result

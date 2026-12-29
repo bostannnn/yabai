@@ -42,6 +42,10 @@ class BookOrbitRecoveryTest {
             """{"errorCode":"BOOK_MERGED","errorMeta":{"targetBookId":42}}""")
         "GET books/42" -> """{"id":42,"readStatus":$status,"personalNote":$note,"ratingExact":$rating}"""
         "GET books/42/sessions" -> """{"total":${sessions.size},"items":[${sessions.values.joinToString()}]}"""
+        else -> readingResponse(call)
+    }
+
+    private fun readingResponse(call: OrbitCall): String? = when (call.route) {
         "GET reading-progress" -> """{"items":[$position]}"""
         "GET reading-history" -> """{"items":[],"total":0}"""
         "GET reading-timeline/days" -> if (sessions.isEmpty()) """{"days":[]}""" else
@@ -150,7 +154,9 @@ class BookOrbitRecoveryTest {
             repeat(3) { device.read(42, it) }
             repeat(2) {
                 assertTrue(runSuspendCatching { device.refresh() }.isFailure)
-                assertTrue(device.rows.snapshot().values.single().events.any { it.eventType == FINISHED && it.syncState == SyncState.DIRTY })
+                assertTrue(device.rows.snapshot().values.single().events.any {
+                    it.eventType == FINISHED && it.syncState == SyncState.DIRTY
+                })
             }
             device.refresh()
             assertEquals(1, device.calls.count { it.route.startsWith("DELETE") })

@@ -15,8 +15,7 @@ internal suspend fun BookOrbitListEdits.createOnce(session: BookOrbitStoredSessi
     val key = "orbit-create:${session.listOwner}:${name.sha256Hex()}"
     val previous = settings.settingValue(key)
     val before = runSuspendCatching { queue.run(session) { it.collections.index(session) } }.getOrElse {
-        if (previous != null) throw ShelfNotice(UNCERTAIN)
-        throw it
+        throw if (previous != null) ShelfNotice(UNCERTAIN) else it
     }
     if (previous != null) {
         val baseline = ListSettingEntity(key, previous)
