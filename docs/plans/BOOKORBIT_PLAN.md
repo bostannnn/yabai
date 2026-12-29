@@ -527,3 +527,16 @@ this plan's orchestrator runs it is the owner's to say.
   both counted on the device) and "let's finishing building on androud what is currently is building before adding
   anything new". So nothing new is started; J5 and J6 go first when the Journal is taken up again. The session's three
   questions are not answered.
+- **29 December, 23:15. The server run is finished: slices 1 to 6 on local branches**, tip `bookorbit/6-lists`
+  `d386f14c` (the server run's own account of slices 4 to 6 is in this file on that branch). Its last full pass on the
+  PC ended `BUILD SUCCESSFUL` (the orchestrator read the log's last lines, not the test reports). Checked by the
+  orchestrator: 303 files against `main`, nothing under `ios/`, no token, no Room schema, no detekt config change, no
+  `@Suppress` added, no address or key; two new baselines, both empty. Not checked: the code line by line. Open:
+  the detekt refactor (63 files, commit `c9e8ff98`) came after the reviews and was not reviewed; each slice had one
+  fix round that was not reviewed again; from the app only sign-in and the first sync were tried on the owner's
+  server, and no write; PDF page numbering; a finish day when the time zone changes before upload. The test key's
+  tail was on a screenshot once (deleted): the owner decides whether to revoke it. **The 18:10 to 20:04 gap:** the
+  server session was not woken when Codex ended and the orchestrator had no check of its own; since then a
+  background watch wakes the orchestrator on a new commit or ten quiet minutes.
+- **Joining the two stacks** is not done. Both change `JournalSheet.kt`, `app/build.gradle.kts`,
+  `settings.gradle.kts` and this file; the server stack has no migration, so Room 38 (highlights) joins cleanly.
