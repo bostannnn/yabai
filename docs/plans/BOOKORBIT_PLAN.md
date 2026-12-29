@@ -328,6 +328,32 @@ over a partial one.
 So the path is slices 1 to 6, then highlights and bookmarks in the reader-features plan. Slice 7 is dropped, slice 8
 is off the path.
 
+## The build run (started 29 December 2026, the owner away)
+
+The owner's words: "Can you orchestrate codex and opus agents to build and review this new feature?" and, asked
+beforehand: **slices 1 to 6; Codex only** (Codex writes, a second Codex session reviews, no Claude agents); test on
+the **PC emulator** (a signed build for the tablet goes through GitHub now, so nothing is installed on the tablet in
+this run); test writes go to **the owner's own account, on the same two items** (book 2351, comic 5069), undone
+afterwards.
+
+- Orchestrated from the session in the worktree `bookorbit-server-2a0685`. One slice at a time, each on its own
+  branch stacked on the last: `bookorbit/1-signin-store`, `bookorbit/2-data`, `bookorbit/3-source-readonly`,
+  `bookorbit/4-reading-state`, `bookorbit/5-series`, `bookorbit/6-lists`. Nothing is merged into `main`, pushed,
+  tagged, released or installed.
+- Codex: `STEFANIA_MEMORY=off codex exec -C . -s workspace-write -c model_provider=openai -m gpt-6.3-astra -c
+  model_reasoning_effort=high -o <report> "<brief>"`. Briefs, reports, logs and reviews: `/tmp/yabai-bookorbit/` on
+  the Mac.
+- Per slice: brief, Codex writes, the unit tests of the changed modules on the PC (`tools/pc-gradle.sh`), one Codex
+  review of the diff, one fix round, commit. At the end, once: all unit tests, detekt, lint, and a look at the
+  running app on the PC emulator against the owner's BookOrbit.
+- Android only. The iPhone follows by its own orchestrator.
+
+### Status of the run
+
+| Slice | Branch | State |
+|---|---|---|
+| 1 | `bookorbit/1-signin-store` | started |
+
 ## Not verified
 
 - User name and password sign-in, token renewal (code only; no password was entered anywhere).
