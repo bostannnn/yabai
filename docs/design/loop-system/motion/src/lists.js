@@ -34,7 +34,7 @@ const listCard = l => '<button class="folder" data-act="list" data-n="' + LISTS.
 
 const Lists = {
   make() {
-    this.node = el('<div class="page lists"><header class="top"><h1>Lists</h1>' + round('plus', 'New list', 'newlist', 'strong') + '</header><div class="roll" tabindex="-1"></div></div>')
+    this.node = el('<div class="page lists"><header class="top"><h1>Lists</h1>' + round('plus', 'New list', 'newlist', 'strong') + '</header><button class="findrow" data-act="searchlists">' + icon('search', 19) + 'Search lists and books</button><div class="roll" tabindex="-1"></div></div>')
     this.roller = new Roll($('.roll', this.node))
     if (!pad()) hideDock(this.roller)
     this.base = this.roller.follow.length
@@ -96,7 +96,7 @@ const seriesPage = id => ({
 /** The covers of the pile go to their own places in the grid; on the tablet they become the new pile. */
 class ListPage extends Layer {
   constructor(l, origin) {
-    super(origin.window ? 'spread' : 'full', el('<section class="layer listpage' + (l.series ? ' seriesY' : '') + '" role="dialog" aria-label="' + l.name + '"><div class="face win"></div><div class="fly"></div></section>'))
+    super(origin.window || pad() ? 'spread' : 'full', el('<section class="layer listpage' + (l.series ? ' seriesY' : '') + '" role="dialog" aria-label="' + l.name + '"><div class="face win"></div><div class="fly"></div></section>'))
     this.l = l
     this.origin = origin
     this.face = $('.win', this.node)
@@ -104,11 +104,11 @@ class ListPage extends Layer {
     this.inside = l.series ? inIssue : inTile
     this.shown = new Shown(l.sort || 'List order', () => l.series ? unreadFirst(l.series) : [...l.ids], () => this.deal(), l.sorts)
     const word = l.series ? issueWord(B(l.series), 2) : l.ids.some(issuesOf) ? 'titles' : 'books', load = l.series ? '<button class="round" data-act="loadall"></button>' : ''
-    const tools = round('left', 'Back', 'back') + (pad() ? '<h1>' + l.name + '</h1>' : '') + '<span class="grow"></span>' + load, head = '<h2>' + word[0].toUpperCase() + word.slice(1) + ' <small>' + l.ids.length + '</small></h2>', sort = pill(this.shown.sort, false)
+    const tools = round('left', 'Back', 'back') + (l.series && !pad() ? '<h1>' + l.name + '</h1>' : '') + '<span class="grow"></span>' + (pad() ? '' : load), head = '<h2>' + word[0].toUpperCase() + word.slice(1) + ' <small>' + l.ids.length + '</small></h2>', sort = pill(this.shown.sort, false)
     if (pad()) {
       this.fold = new Split({
         shelves: [{ ids: () => l.ids, say: listSay, tell: i => l.series ? '<b>' + issueName(i).split(' ')[1] + '</b><small>of ' + l.ids.length + '</small>' : '<b>' + l.ids.length + '</b><small>' + word + '</small>' }], items: l.ids, tools, cover: { x: 130, y: 112, w: 236, h: 354 }, small: { x: 68, y: 96, w: 60, h: 90 },
-        head: head + '<div class="right">' + round('wide', 'List pane', 'pane') + sort + '</div>', inside: this.inside, ...l.series ? { cols: [5, 8], foot: 58 } : {}
+        head: round('left', 'Back', 'back') + '<h2>' + l.name + '</h2><div class="right">' + sort + load + '</div>', inside: this.inside, ...l.series ? { cols: [5, 8], foot: 58 } : {}
       })
     } else {
       this.cards = new Map(l.ids.map(i => [i, el(tile(i, this.inside))]))
@@ -119,6 +119,10 @@ class ListPage extends Layer {
       $('.grid', this.fold.node).append(...this.cards.values())
     }
     this.face.append(this.fold.node)
+    // On a tablet a list's page is the sheet alone, and so is a series on every size: no pile behind it.
+    if (pad() || l.series) this.fold.alone(true, true)
+    const next = !pad() && l.series && this.next()
+    if (next) this.face.append(el('<button class="readpill" data-act="read" data-id="' + next + '">' + cover(next) + '<b>' + (B(next).percent ? 'Continue ' : 'Read ') + issueName(next) + '</b>' + icon('arrow', 20) + '</button>'))
     this.loads()
   }
   get tiles() { return pad() ? this.fold.cards : this.cards }
@@ -174,10 +178,10 @@ class ListPage extends Layer {
     if (l.series && this.shown.sort === 'Unread first' && String(this.shown.ids()) !== String(this.dealtY ?? l.ids)) { this.dealtY = this.shown.ids(); this.deal() }
   }
   ready() {
-    const { origin, fold, l } = this, title = $(pad() ? '.tools h1' : '.say h1', fold.node)
+    const { origin, fold, l } = this, title = $(pad() ? 'header h2' : l.series ? '.tools h1' : '.say h1', fold.node)
     this.from = origin.box()
     this.flyers = origin.covers().map(c => {
-      const target = $((pad() ? '.reel' : '.grid') + ' .cov[data-book="' + c.dataset.book + '"]', fold.node)
+      const target = $((pad() ? '.spread' : '.grid') + ' .cov[data-book="' + c.dataset.book + '"]', fold.node)
       return target && { a: box(c), b: box(target), node: el(cover(+c.dataset.book, 'big')), tile: target, from: c.style.getPropertyValue('--shade') || 0, to: target.style.getPropertyValue('--shade') || 0 }
     }).filter(Boolean)
     for (const f of this.flyers) { f.node.style.width = px(f.b.w); f.node.style.height = px(f.b.h); this.fly.prepend(f.node) }
@@ -229,6 +233,7 @@ class ListPage extends Layer {
   }
   source() {
     if (pad()) return foldSource(this.fold, changed)
-    return { box: () => box($('.resume .cov', this.node) || $('.back', this.node)), hide: yes => $('.resume .cov', this.node)?.classList.toggle('gone', yes), away: o => { this.fold.out = o; this.fold.draw() }, back: changed, focus: () => $('.resume', this.node)?.focus({ preventScroll: true }) }
+    const mark = () => $('.readpill .cov', this.node) || $('.resume .cov', this.node)
+    return { box: () => box(mark() || $('.back', this.node)), hide: yes => mark()?.classList.toggle('gone', yes), away: o => { this.fold.out = o; this.fold.draw() }, back: changed, focus: () => $('.resume', this.node)?.focus({ preventScroll: true }) }
   }
 }

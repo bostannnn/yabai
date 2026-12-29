@@ -100,6 +100,22 @@ class Sheet extends Layer {
   }
 }
 
+/**
+ * Search is a page of the Library and of Lists, not a tab and not a sheet: the field and Cancel are
+ * its whole header, and the list's own sheet comes up under it, as for a filter.
+ */
+class SearchPage extends Layer {
+  constructor(name) {
+    super('spread', el('<section class="layer searchpage" role="dialog" aria-label="' + name + '"><div class="face card"><header><label class="field find">' + icon('search', 19) + '<input type="text" placeholder="' + name + '" aria-label="' + name + '" autocomplete="off" spellcheck="false"></label><button class="cancel" data-act="back">Cancel</button></header><div class="rows" tabindex="-1"><div class="hits"></div></div></div></section>'))
+    this.face = $('.face', this.node)
+    this.roller = new Roll($('.rows', this.node))
+  }
+  paint(p) {
+    this.face.style.transform = still ? '' : 'translateY(' + px((1 - p) * 56) + ')'
+    this.face.style.opacity = unit(p * 1.6)
+  }
+}
+
 /** Short choices open as a small menu at their own button: below it, or above it near the bottom. */
 class Menu extends Layer {
   constructor(button, name, rows) {

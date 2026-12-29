@@ -252,7 +252,7 @@ Use a floating glass capsule with labelled Library, Lists, Journal and Settings 
 - **Glass.** Use native glass where supported, with a legible opaque surface for high contrast and reduced transparency. Content scrolls under the glass. Leave at least 24 units above the expanded dock at the end of the list and keep the last title clear of Back to top.
 - **Where on Android.** Every window under 840 wide and tall enough for it, a tablet held upright included. There is no ☰ beside it.
 - **Sources.** Keep source switching in the Library toolbar on both platforms, at the start of the bar. On expanded tablets keep the fixed navigation rail and its original source order. The phone scroll behaviour applies only to the dock.
-- **Examples.** See the [interactive Library](../../../../loop-system/screens/Yabai.html?view=library&mode=graphite&os=iOS&size=0) and [Small iPhone grid](../../../../loop-system/screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0).
+- **Examples.** See [the current prototype](../../../../loop-system/motion/index.html?idea=over) for the dock as shipped, without Search, and Loop 1.0's [Small iPhone grid](../../../../loop-system/screens/Yabai.html?view=small&mode=graphite&os=iOS&size=0).
 """, f"""
 <div style="display:flex;flex-wrap:wrap;gap:24px">
 {phone_bottom("At rest: four tabs", f"""

@@ -15,7 +15,7 @@ const say = i => {
 const tell = i => pad() ? '<b>' + (B(i).percent ? percentOf(i) + '%' : '#' + B(i).part) + '</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
 const when = i => State.today.has(i) ? 'Finished today' : FINISHED.includes(i) ? 'Finished in ' + MONTHS[FINISHED.indexOf(i)] : 'Finished'
 const SOURCES = ['Grimmory', 'Kavita'].map((name, k) => ({ name, ids: () => State.pile(k), say, tell, none: '<h1>Nothing in progress</h1><p>Open anything below to start</p>' }))
-const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>' + (pad() ? 'Filter' : '') + '</button><i></i>' : '') + '<button data-act="sort" aria-label="Order">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
+const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="search" aria-label="Search">' + icon('search', 17) + (pad() ? 'Search' : '') + '</button><i></i><button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>' + (pad() ? 'Filter' : '') + '</button><i></i>' : '') + '<button data-act="sort" aria-label="Order">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
 
 const Library = {
   source: 0,
@@ -27,7 +27,7 @@ const Library = {
     if (pad()) {
       this.fold = new Split({
         shelves: SOURCES, cover: { x: 174, y: 112, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
-        head: '<h2></h2><div class="right">' + round('wide', 'Reading pane', 'pane') + round('search', 'Search', 'search') + pill('Last read') + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more') + '</div>'
+        head: '<h2></h2><div class="right">' + round('wide', 'Reading pane', 'pane') + pill('Last read') + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more') + '</div>'
       })
     } else {
       this.fold = new Fold({
@@ -68,6 +68,8 @@ const Library = {
     p.setAttribute('aria-label', reading + ' in progress, show all')
     p.hidden = !reading
     if (pad()) p.setAttribute('aria-pressed', shown.view === 'In progress')
+    // A filter or another view is the sheet alone: the books you are reading lie only at the unfiltered Library.
+    this.fold.alone(!!on || shown.view !== 'All titles')
   },
   deal() {
     const { fold, shown } = this, ids = shown.ids(), on = shown.count
@@ -143,7 +145,7 @@ const Chrome = {
     const one = (k, name, act, n, from) => '<button data-act="' + act + '" data-n="' + n + '"' + (from === undefined ? '' : ' data-from="' + from + '"') + ' aria-label="' + name + '">' + icon(k) + '<span>' + name + '</span></button>'
     const tabs = TABS.map(([k, name], n) => one(k, name, 'tab', n)), last = one('settings', 'Settings', 'later', '')
     const items = pad() ? one('library', 'Grimmory', 'tab', 0, 0) + one('comics', 'Kavita', 'tab', 0, 1) + one('folder', 'Local', 'later', '') + one('plus', 'Add', 'later', '') + '<i></i><u></u>' + tabs[1] + tabs[2] + last : tabs.join('') + last
-    this.bar = el(pad() ? '<nav class="rail">' + items + '</nav>' : '<nav class="dock"><div>' + items + '</div><button class="find" data-act="search" aria-label="Search">' + icon('search', 24) + '</button></nav>')
+    this.bar = el(pad() ? '<nav class="rail">' + items + '</nav>' : '<nav class="dock"><div>' + items + '</div></nav>')
     this.down = new Spring(0, () => this.place(), { z: 1, k: 420 })
     this.gone = 0
     this.pages = [Library.make(), Lists.make(), Journal.make()]
@@ -154,6 +156,7 @@ const Chrome = {
   },
   mark() {
     if (!this.bar) return
+    this.pages.forEach((p, n) => { p.inert = n !== this.tab })
     $$('[data-act=tab]', this.bar).forEach(b => +b.dataset.n === this.tab && (b.dataset.from ?? Library.source) == Library.source ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))
     device().dataset.tab = TABS[this.tab][0]
   },
@@ -176,7 +179,11 @@ const Chrome = {
     if (n === 2) Journal.seen()
     if (still) { a.hidden = true; return void fade(b, 0, 1) }
     b.classList.add('overY')
-    this.slide = new Spring(0, t => {
+    // On a tablet the book's colour stays: the old sheet fades and the new one comes in 28 from the end.
+    this.slide = new Spring(0, pad() ? t => {
+      if (n) { b.style.opacity = unit(t * 1.4); b.style.transform = 'translateX(' + px((1 - t) * 28) + ')' }
+      if (a !== this.pages[0]) a.style.opacity = 1 - unit(t * 1.6)
+    } : t => {
       b.style.transform = 'translate' + axis + '(' + px((1 - t) * size * way) + ')'
       a.style.transform = 'translate' + axis + '(' + px(-t * size * .26 * way) + ')'
       a.style.setProperty('--dim', (unit(t) * .45).toFixed(3))
@@ -186,7 +193,7 @@ const Chrome = {
       this.slide = null
       a.hidden = true
       b.classList.remove('overY')
-      for (const p of [a, b]) { p.style.transform = ''; p.style.removeProperty('--dim') }
+      for (const p of [a, b]) { p.style.transform = p.style.opacity = ''; p.style.removeProperty('--dim') }
     } })
   }
 }

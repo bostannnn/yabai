@@ -1,0 +1,182 @@
+/*
+ * Loop, the current look of yabai (Android 0.64.2, iPhone build 41). A sketch links this file:
+ *
+ *   <link rel="stylesheet" href="../loop.css">        from docs/design/<your-folder>/
+ *   <body class="loop" data-mode="graphite">          or data-mode="paper"
+ *
+ * Colours, type, spacing and radii are copied from the shipped apps. Shadows, light and glass are the
+ * nearest CSS for what the apps draw; the exact numbers are in the files named below. Change the app
+ * and the design system first, then this file; never the other way round. Where each value comes from:
+ *   colour   core/ui-theme .../LoopPalettes.kt and LoopColors.kt (the same values as
+ *            loop-system/foundations/tokens.json; ios/.../LoopPalettes.swift)
+ *   type     core/ui-theme .../LoopType.kt and system/project/tokens.json "type"
+ *   spacing, radius   system/project/tokens.json and layout.md
+ *   depth    core/ui-components .../LoopDepth.kt, AppSheetDepth.kt, AppPress.kt, LoopCoverTones.kt
+ *            (ios/.../LoopSurfaceDepth.swift, AppPress.swift, LoopCoverTones.swift)
+ * This file holds Graphite and Paper, the two modes a sketch is drawn in. The other themes are in
+ * system/project/tokens.json. Read docs/design/README.md before drawing.
+ */
+
+@font-face { font-family: Manrope; src: url(loop-system/screens/base/fonts/manrope.ttf); font-weight: 200 800; }
+@font-face { font-family: "Crimson Pro"; src: url(loop-system/screens/base/fonts/CrimsonPro-Variable.ttf); font-weight: 200 900; }
+@font-face { font-family: "Crimson Pro"; src: url(loop-system/screens/base/fonts/CrimsonPro-Italic-Variable.ttf); font-weight: 200 900; font-style: italic; }
+
+.loop, .loop[data-mode=graphite] {
+  --bg: #101214;            /* the sheet every screen's content lies on */
+  --fg: #E7EAEE;
+  --raised: #23232A;        /* controls, the dock's tint, the lit corner of a sheet */
+  --muted: #B2B1BD;         /* secondary text */
+  --action: #C9B6FF;        /* the one filled action, links, the chosen tab */
+  --on-action: #211636;
+  --positive: #75E3C9;
+  --highlight: #FFBF88;     /* small warm marks: the icons of Search, Filter and Sort */
+  --alert: #FFABAC;
+  --danger: #FF9B94;
+  --rim: rgb(255 255 255 / .13);   /* the light edge of a sheet */
+  color-scheme: dark;
+}
+.loop[data-mode=paper] {
+  --bg: #FFF8F0;
+  --fg: #1B1C1F;
+  --raised: #F1EBE3;
+  --muted: #5F5C59;
+  --action: #405F6B;
+  --on-action: #FFFFFF;
+  --positive: #14725C;
+  --highlight: #975020;
+  --alert: #AE383C;
+  --danger: #9D271C;
+  --rim: rgb(255 255 255 / .85);
+  color-scheme: light;
+}
+.loop {
+  /* Derived, as LoopColors derives them. */
+  --hair: color-mix(in srgb, var(--fg) 11%, transparent);    /* lines */
+  --soft: color-mix(in srgb, var(--fg) 6%, var(--bg));       /* a panel's soft fill */
+  --wash: color-mix(in srgb, var(--action) 13%, transparent);/* a chosen row or tab */
+  --edge: color-mix(in srgb, var(--action) 34%, transparent);
+
+  /* The back layer: the deep colour of the book in front. It is the same in Graphite and Paper, and
+     text on it is always white. Take the hue from the cover and set these three per book; the rule
+     is "coverTones" in system/project/tokens.json. These are the quiet slate of "Nothing in progress". */
+  --deep: hsl(222 14% 22%);
+  --glow: hsl(222 12% 40%);
+  --night: hsl(222 18% 12%);
+  --ink: #FFFFFF;
+
+  /* Type. Manrope for the app, Crimson Pro for a book's title and for reading. A comic's title stays in Manrope. */
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-book: "Crimson Pro", Georgia, serif;
+
+  /* Spacing and radius (system/project/tokens.json). No other values. */
+  --gutter: 16px;            /* 24px from 600 wide */
+  --inset: 20px;             /* inside panels, sheets and rows */
+  --grid-gap: 16px;
+  --section-gap: 24px;
+  --heading-gap: 8px;
+  --radius-cover: 6px;
+  --radius-inner: 8px;
+  --radius-control: 12px;
+  --radius-container: 20px;
+  --radius-sheet: 28px;
+  --radius-pill: 999px;
+
+  /* Motion (AppMotion). Springs in the apps; these are the nearest curves for a sketch. */
+  --press-scale: .962;
+  --ease: cubic-bezier(.3, 0, .2, 1);
+
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 520 16px/1.35 var(--font-sans);
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+@media (min-width: 600px) { .loop { --gutter: 24px; } }
+
+/* ---- Type roles ---- */
+.loop .t-title   { font: 800 36px/41px var(--font-sans); letter-spacing: -.05em; }   /* a title that is the content; 26/30 on a phone */
+.loop .t-period  { font: 790 30px/36px var(--font-sans); letter-spacing: -.04em; }   /* the Journal's period; 26 on a phone */
+.loop .t-section { font: 790 20px/24px var(--font-sans); letter-spacing: -.041em; }  /* a heading above a grid or list */
+.loop .t-panel   { font: 780 21px/26px var(--font-sans); letter-spacing: -.038em; }  /* a sheet's title */
+.loop .t-caption { font: 510 13px/1.3 var(--font-sans); color: var(--muted); }
+.loop .t-figure  { font-weight: 800; letter-spacing: -.05em; }                        /* numbers in the Journal */
+.loop .t-book    { font: 550 40px/1 var(--font-book); letter-spacing: -.012em; }      /* a book's title, large */
+.loop .t-book-s  { font: 500 16px/1.15 var(--font-book); }                            /* under a cover, in a row */
+
+/* ---- The two layers ---- */
+/* Back: the book's colour, edge to edge, behind the clock; on a tablet behind the rail too. */
+.loop .back-layer {
+  /* As LoopCoverField draws it: deep to night downwards, a pool of glow at the upper end and a weaker one at the start. */
+  background:
+    radial-gradient(90% 52% at 82% 4%, var(--glow), transparent),
+    radial-gradient(80% 44% at 4% 40%, color-mix(in srgb, var(--glow) 40%, var(--deep)), transparent),
+    linear-gradient(var(--deep), var(--night));
+  color: var(--ink);
+}
+/* Front: the sheet the content lies on. It slides over the back layer: up on a phone, sideways on a
+   tablet. 28 round where it meets the colour: both top corners on a phone, the top start corner on a tablet. */
+.loop .sheet {
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: 0 -14px 40px -6px rgb(0 0 0 / .46), 0 -2px 6px rgb(0 0 0 / .2), 0 -1px 0 var(--rim);
+}
+.loop .sheet.side { border-radius: var(--radius-sheet) 0 0 0; box-shadow: -18px 0 50px -8px rgb(0 0 0 / .5), -2px 0 6px rgb(0 0 0 / .18), -1px 0 0 var(--rim); }
+
+/* A sheet that comes from its edge (details, Filters, Downloads): lit from its upper corner. The
+   light is the raised colour at 70% and is gone 46% of the way down a 168 degree slope. */
+.loop .panel-sheet {
+  background: linear-gradient(168deg, color-mix(in srgb, var(--raised) 70%, var(--bg)), var(--bg) 46%);
+  border-radius: var(--radius-sheet);
+  box-shadow: 0 0 0 1px var(--hair), inset 0 1px 0 rgb(255 255 255 / .043), 0 20px 60px rgb(0 0 0 / .33);
+}
+/* A panel on the sheet: a soft fill, no border, no shadow. */
+.loop .panel { background: var(--soft); border-radius: var(--radius-container); padding: var(--inset); }
+
+/* ---- Books ---- */
+/* A book lies on the page: a spine side of 2 and a fore-edge of 5, a soft cast, a rim of light. */
+.loop .cover {
+  display: block; aspect-ratio: 2 / 3; object-fit: cover;
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: 0 6px 14px rgb(0 0 0 / .32), inset 0 0 0 1.2px rgb(255 255 255 / .08), inset 1px 1px 0 rgb(255 255 255 / .32), inset -1px -1px 0 rgb(0 0 0 / .36);
+}
+.loop .cover.comic { border-radius: 2px; }   /* a stapled issue: no spine */
+
+/* ---- Controls ---- */
+.loop button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; transition: scale .16s var(--ease); }
+.loop button:active { scale: var(--press-scale); }
+/* The one filled action of a surface. */
+.loop .action {
+  min-height: 52px; padding: 0 22px; border-radius: var(--radius-pill);
+  background: var(--action); color: var(--on-action); font-weight: 700;
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--action) 9%, transparent), inset 0 1px 0 rgb(255 255 255 / .2);
+}
+/* Round and joined buttons on the sheet: Search, Filter and Sort are one group. */
+.loop .round { width: 40px; height: 40px; border-radius: 50%; background: var(--raised); display: grid; place-items: center; }
+.loop .joined { display: inline-flex; align-items: center; height: 40px; border-radius: 20px; background: var(--raised); font: 700 13.5px var(--font-sans); }
+.loop .joined > button { height: 40px; padding: 0 13px; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.loop .joined > button + button { border-left: 1px solid var(--hair); }
+/* Glass on the book's colour: the buttons over the pile, the mark of the chosen place in the rail. */
+.loop .glass { background: rgb(255 255 255 / .15); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); color: var(--ink); }
+/* The phone's dock: one glass capsule with Library, Lists, Journal and Settings. No Search in it. */
+.loop .dock {
+  height: 62px; border-radius: 31px; padding: 4px; display: flex;
+  background: color-mix(in srgb, var(--raised) 64%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .18), inset 0 0 0 1px rgb(255 255 255 / .08), 0 4px 12px rgb(0 0 0 / .24);
+}
+.loop .dock > * { flex: 1; border-radius: 27px; display: grid; place-items: center; font: 700 11px var(--font-sans); }
+.loop .dock > [aria-current] { background: color-mix(in srgb, var(--action) 24%, transparent); color: var(--action); }
+/* The tablet's rail: no ground of its own, white on the book's colour. */
+.loop .rail { width: 88px; color: rgb(255 255 255 / .72); font: 600 11px var(--font-sans); }
+.loop .rail [aria-current] { color: #fff; font-weight: 800; }
+/* Read, the one thing to do on a series' page on a phone. */
+.loop .read-pill { height: 54px; border-radius: 27px; padding: 0 22px 0 12px; display: inline-flex; align-items: center; gap: 12px; background: var(--fg); color: var(--bg); font: 700 16px var(--font-sans); }
+
+/* A state is a dot and a word, never a filled pill. */
+.loop .state { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--font-sans); color: var(--muted); }
+.loop .state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.loop .progress { height: 4px; border-radius: 2px; background: var(--hair); overflow: hidden; }
+.loop .progress > * { display: block; height: 100%; background: var(--action); border-radius: inherit; }

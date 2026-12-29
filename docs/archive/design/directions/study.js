@@ -4,7 +4,7 @@ const names={press:'Independent publisher',room:'Japanese listening room',files:
 const directions=Object.keys(names), pages=['library','details','journal']
 const all=books.map(b=>b.id), get=id=>books[id-1], num=n=>String(n).padStart(2,'0')
 const order=[3,7,5,20,8,2,9,11,1,6,4,12,10,14,19,17,13,16,15,18,...all.slice(20)]
-const art=b=>b.cover.startsWith('data:')?b.cover:'../loop-system/screens/base/'+b.cover
+const art=b=>b.cover.startsWith('data:')?b.cover:'../../../design/loop-system/screens/base/'+b.cover
 const pos=id=>Math.round(get(id).percent*get(id).pages/100)
 const inProgress=[3,5,9,20,4,17,23,30]
 const status=id=>get(id).percent===100?'Finished':get(id).percent?'In progress':'Unread'

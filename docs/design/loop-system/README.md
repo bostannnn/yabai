@@ -1,5 +1,12 @@
 # Yabai · Loop 1.0
 
+> **Loop 1.0 is out of date for the frame, the Library, Lists and the Journal** (29 December 2026). The look both apps ship is
+> described in [docs/design/README.md](../README.md): start there. This folder still holds what the current look is built from:
+> the palettes and tokens (`foundations/`), the covers, fonts and fixtures (`screens/base/`), the icon and palette generators and the
+> acceptance fixtures (`implementation/`), the current prototype ([motion/](motion/index.html)) and the owner's mockups (`polish/`,
+> `search/`). The 1.0 prototype `screens/Yabai.html` remains the drawing for the readers, book details, Settings, Filters and the
+> sheets only. Everything below this note describes 1.0 as it was written.
+
 [Open the system](index.html) · [Try the offline app](screens/Yabai.html) · [Appearance](foundations/THEMES.md) · [Implementation plan](implementation/ROADMAP.md) · [Delivery log](implementation/STATUS.md) · [Verification](checks/README.md)
 
 Loop is the working design reference for the Yabai redesign. This directory contains the editable design, fixtures, covers, fonts, notices, build tool and a runnable prototype. Open index.html from disk. No server, app checkout, account or network is needed for review. Both sets of native source links resolve from this checkout. See the [native review](implementation/native/acceptance/index.html) for comparison images and outstanding checks.
@@ -10,7 +17,7 @@ Loop is the working design reference for the Yabai redesign. This directory cont
 - [Foundations](index.html#foundations) shows type specimens, dimensions, motion and adaptive layout. [Components](index.html#components) includes 15 entries. Four dedicated specimens exercise actions, selections, fields and icons. The others demonstrate their use in a real setting.
 - [Patterns](index.html#patterns) connects eight journeys. [Screens](index.html#screens) searches the 192 fixture states. Select a row to start fresh. The caption and Open link identify that starting state. Inside the standalone app use the selector and platform controls. Escape steps back. Rotate there to preserve the current journey. A size change in the system preview reloads the example.
 - [Roadmap](index.html#roadmap) groups every starting state into one delivery step. Keep implementation evidence in the shared log, separately from visual checks. Use links such as [phone theme setup](screens/Yabai.html?view=themes), [tablet details](screens/Yabai.html?view=book&size=2&mode=paper), [comic controls](screens/Yabai.html?view=comicprefs) or [a waiting download](screens/Yabai.html?view=waiting).
-- [Depth and motion](motion/index.html) is a separate prototype for step 4 of the plan: two layers on every screen and a book that opens, to play, slow down and compare with today. It waits for the owner’s choice. Its [notes](motion/README.md) say how it is built.
+- [The current prototype](motion/index.html), once "Depth and motion": two layers on every screen, piles, folders and a book that opens. The owner confirmed it on 26 December 2026 and both apps are built from it. Its [notes](motion/README.md) say how it is made.
 
 ## Design rules
 
@@ -41,7 +48,7 @@ From `screens/`, run `node dock.cjs` with Playwright and local Chrome to check p
 
 ## Migration and limits
 
-Loop 06 and the final full study remain frozen references. Their editable content has been copied into this system and adapted to use shared values. No runtime import points to either study. The earlier [before and after gallery](../loop-full/compare.html), [native survey](../loop-full/SOURCES.md) and [original captures](../loop-06/reference/current-app/) remain in their original locations. The older Shelf system remains intact for existing tooling. Loop is the new visual direction.
+Loop 06 and the final full study remain frozen references. Their editable content has been copied into this system and adapted to use shared values. No runtime import points to either study. The earlier [before and after gallery](../../archive/design/loop-full/compare.html), [native survey](../../archive/design/loop-full/SOURCES.md) and [original captures](../../archive/design/loop-06/reference/current-app/) are kept as history in `docs/archive/design/`. The older Shelf system remains intact for existing tooling. Loop is the new visual direction.
 
 The fixed palettes retain their original base roles and order. The selected controls, status, typography, dimensions, motion and reading papers now use shared values. Specialist chart colours, cover sampling and some local spacing remain in the screen styles. Changing a token affects its consumers only. The reader uses the native paper and ink pairs. Contrast corrections and System behavior are described in [the theme contract](foundations/THEMES.md).
 

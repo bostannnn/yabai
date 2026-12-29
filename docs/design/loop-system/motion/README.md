@@ -1,10 +1,21 @@
-# Depth and motion
+# The current prototype (once "Depth and motion")
 
-[Open the prototype](index.html). It works from disk, without a network or a server. Step 4, "Depth and motion", of
-[LOOP_NATIVE_PLAN.md](../../../plans/LOOP_NATIVE_PLAN.md) uses it to choose what gets built. Nothing here is approved, and
-nothing here is in the apps.
+[Open the prototype](index.html). It works from disk, without a network or a server. It shows the look both apps ship: the
+frame, the Library, Kavita with its series, book details, sheets, Lists and the Journal, on a phone and a landscape tablet, in
+Graphite and Paper. [docs/design/README.md](../../README.md) says how it fits with the design system and with Loop 1.0.
 
-This is the fourth version. The first one (commit `036d2f48`) put eight separate ideas on Loop's real page. The second one
+**Status, 29 December 2026.** The owner confirmed this direction on 26 December ("Yes, that's it") and it was built on Android
+(0.55.0 to 0.64.2) and on the iPhone (to build 41). On 29 December the page was corrected to the decisions taken since: Search
+left the dock and is the first of three joined buttons, Lists has its own field, a filter, a search, a series and a list's page
+on a tablet are the sheet alone, a series on a phone has the Read pill, and on a tablet the book's colour runs behind the clock
+and the rail with every screen as a sheet on it. Its last page, "Where this stands", lists what each app has and what this page
+does not draw yet. The table of ideas below is kept as the record of how the look was chosen; its "When" and "Risk" columns are
+history.
+
+`check.cjs` was written for the page before these corrections and has not been run since (it needs Playwright, which is not in
+the repository): its steps for search and for the pile on a list's page no longer match the page.
+
+The page went through four versions before that. The first one (commit `036d2f48`) put eight separate ideas on Loop's real page. The second one
 (commit `bd90569b`) started again from the one the owner liked, the Library that slides over the card. The third (commit
 `c724bfca`) repaired fast scrolling and made every button work. The fourth takes the switch between In progress and Finished off
 the main screen, gives finished books one place, a folder in Lists that fills itself, and adds Kavita with its series, comics
@@ -13,7 +24,7 @@ and manga. All of it follows one idea:
 **Every screen has two layers. The book's colour lies at the back, a sheet of content lies in front, and the sheet slides over
 it. Opening a book is the sheet sliding away.**
 
-Touch the screen, or press Play it. Everything can be slowed down, paused, stepped frame by frame, compared with today's Loop,
+Touch the screen, or press Play it. Everything can be slowed down, paused, stepped frame by frame, compared with Loop 1.0,
 and seen on the phone and the landscape tablet, in Graphite and Paper, and with Reduce Motion.
 
 A view can be linked: `index.html?idea=open&size=2&mode=paper`. `idea` is `all`, `over`, `reel`, `kavita`, `open`, `detail`,
@@ -35,8 +46,7 @@ A view can be linked: `index.html?idea=open&size=2&mode=paper`. `idea` is `all`,
 Values, what each idea needs in Compose and SwiftUI, and the reasons are under each idea on the page, from
 [src/notes.js](src/notes.js). "What I would build" lists the decisions that are the owner's.
 
-How to build the first three rows, on Android and iPhone in six slices, is in [LIBRARY_BUILD.md](LIBRARY_BUILD.md). The owner
-asked for that plan; nothing in it is built.
+How the first three rows were built, on Android and iPhone in six slices, is in [LIBRARY_BUILD.md](LIBRARY_BUILD.md): all six are built.
 
 Left out: a switch between In progress and Finished above the pile, a panel that grows out of its button (it showed the wrong
 direction), books on a shelf, a cover that turns into a page in half a second, rolling figures in the Journal, and a bright
@@ -50,7 +60,7 @@ fills itself.
 
 Loop's sample has one comic series. The other seven are invented for this page, and `src/comics.js` draws their covers and pages.
 
-Unchanged: the plain 22% dimming behind sheets, the glass dock and its hiding on scroll, and the page of an EPUB, which has no
+Unchanged from Loop 1.0: the plain 22% dimming behind sheets, the glass dock's hiding on scroll, and the page of an EPUB, which has no
 effects of its own.
 
 ## How it is made

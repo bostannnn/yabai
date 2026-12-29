@@ -1,7 +1,8 @@
 # yabai design system
 
-The kit and layout rules for every screen. Since December 2026 the look itself (type, colour, surfaces, icons, depth, motion)
-is decided by Loop, `../loop-system/`; where this folder disagrees with it, Loop wins and this folder is corrected. Live, browsable copy (tokens per theme, components with
+The kit and layout rules for every screen, for both apps: the written half of the current look. Start at [the entry page](../README.md): it says
+which prototype shows which screen and what is out of date. Where this folder and a prototype disagree, this folder is right when it records a dated
+decision of the owner, and the prototype is corrected. Live, browsable copy (tokens per theme, components with
 previews, screen mocks with a spacing overlay): https://claude.ai/artifact/RaAkZ8f5bEnCVbW86Co1iF
 
 This folder is the same content, kept in the repo so a session can read it without the artifact. When the app
@@ -11,10 +12,11 @@ artifact, then the code.
 - `project/README.md`: principles, copy, colour, type, shape, motion, icons.
 - `project/layout.md`: window classes, the frame (gutter, top bar, content top, sections), alignment, surfaces,
   rows, and what a screen may not do.
-- `project/shelf.md`: Shelf, the look Loop replaced. History, nothing in it is binding.
 - `project/titles.md`: no screen-name titles; what the bar shows on each screen.
 - `project/tokens.json`: colour roles for eleven of the twelve themes (from `UnifiedReaderTheme.kt`; the twelfth is Android's dynamic colour), the type
-  roles, spacing and radius tokens. The spacing tokens are the target for `AppLayout` (plan section 10).
+  roles, spacing and radius tokens, and the sizes and springs of the pile, the fold, the slide, the frame, the folders and the book that opens. The
+  iPhone generates its tokens from this file (`ios/scripts/gen-tokens.py`), so a value changes here only with the iPhone's orchestrator told first.
+  Loop's own colour roles (raised, muted, action, positive, highlight) are not in it: they are in `../loop-system/foundations/tokens.json` and `../loop.css`.
 - `project/components/<Name>/`: guidelines (`README.md`) and a static preview (`preview.html`) per kit
   component and per screen mock. `bundle.css` styles them from the tokens; `bundle.js` still draws the old
   Material Symbols in the previews. The app's icons are Loop's glyphs, in `AppIcons.kt` and `LoopIcons.kt`.

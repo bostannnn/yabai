@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path')
 process.chdir(__dirname)
 const read=f=>fs.readFileSync(f,'utf8')
-let html=read('../loop-system/screens/Yabai.html')
+let html=read('../../../design/loop-system/screens/Yabai.html')
 function replace(a,b){
  if(html.split(a).length!==2)throw new Error('Expected one Loop anchor: '+a)
  html=html.replace(a,()=>b)
