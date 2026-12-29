@@ -15,5 +15,5 @@ All three use the same Loop catalogue, covers and fonts, a 390 × 844 iPhone in 
 ## Files
 
 - [study.js](study.js) holds sample sessions, the three views, event handling and presentation controls. [study.css](study.css) has the common frame followed by each art direction.
-- Run `node docs/design/directions/build.cjs` from the repository root to regenerate the Loop data and write the self-contained HTML to `output/directions/Yabai.html`. The source page uses relative paths to the [Loop assets](../loop-system/screens/base/). The standalone page embeds all fonts, licences and jackets.
-- Run `node docs/design/directions/verify.cjs` after building, with Chrome installed and `playwright-core` on Node's module path. The checks cover both pages, all 18 combinations, transitions, shared controls and responsive comparison layouts. They use browser layout and event checks without screenshot comparison.
+- Run `node docs/archive/design/directions/build.cjs` from the repository root to regenerate the Loop data and write the self-contained HTML to `output/directions/Yabai.html`. The source page uses relative paths to the [Loop assets](../../../design/loop-system/screens/base/). The standalone page embeds all fonts, licences and jackets.
+- Run `node docs/archive/design/directions/verify.cjs` after building, with Chrome installed and `playwright-core` on Node's module path. The checks cover both pages, all 18 combinations, transitions, shared controls and responsive comparison layouts. They use browser layout and event checks without screenshot comparison.

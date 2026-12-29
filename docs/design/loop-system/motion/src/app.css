@@ -498,3 +498,70 @@
 .menu button:disabled{opacity:.4;cursor:default;background:none}
 /* Issues that arrive together are marked one after the other. */
 .seriesY .here{animation-delay:calc(var(--k,0)*36ms)!important;animation-fill-mode:backwards!important}
+
+/* ---- The frame as shipped since Android 0.56.0 and 0.64.0 (docs/design/system/project/layout.md) ---- */
+/* The dock holds the four places. Search is the first of three joined buttons in the list's own row. */
+.dock{justify-content:center}
+.dock>div{width:100%}
+/* A tablet with the rail: one back layer in the colour of the book in front, behind the clock and the
+   rail. Every top-level screen is a sheet on it, below the status bar, 28 round at its top start corner. */
+.pad .pages>.page.library{background:none}
+.pad .pages>.page.library[hidden]{display:block!important}
+.pad .device:not([data-tab=library]) .library .tools,.device.pad:not([data-tab=library]) .library .tools{visibility:hidden!important}
+.pad .pages>.page:not(.library){left:88px;top:30px;border-radius:28px 0 0 0;z-index:3;box-shadow:-18px 0 50px -8px rgb(0 0 0/.5),-1px 0 0 var(--rim)}
+.pad .page>.top{left:0;top:0}
+.pad .lists>.roll{inset:128px 0 0 0}
+.pad .months{inset:72px 0 0 0}
+.pad .wide>.front{top:30px;border-radius:28px 0 0 0}
+.pad .wide>.front>header{padding-top:0;height:78px}
+.pad .wide>.front>.roll{inset:78px 0 0}
+.pad .wide .back>.reel{-webkit-mask-image:linear-gradient(90deg,transparent 88px,#000 150px);mask-image:linear-gradient(90deg,transparent 88px,#000 150px)}
+.pad .status,.pad.onfield .status,.device.pad .status{color:#fff!important}
+.pad .status::after{color:#fff!important}
+.rail{background:none;box-shadow:none;color:#ffffffb8}
+.rail button{font-weight:600}
+.rail>u{background:#ffffff33}
+.rail [aria-current]{color:#fff;font-weight:800}
+.rail [aria-current]::before{left:2px;top:1px;width:72px;height:64px;border-radius:22px;background:#ffffff26;box-shadow:inset 0 0 0 1px #ffffff33;z-index:-1}
+/* The sheet alone, for a filter, a search, a series and a list's page on a tablet. */
+.wide.aloneY [data-act=pane]{display:none!important}
+.listpage .wide>.front>header{justify-content:flex-start;gap:14px}
+.listpage .wide>.front>header h2{flex:1}
+.fold.aloneY>.tools{color:var(--fg);top:64px}
+.fold.aloneY>.tools .round{background:var(--raised);box-shadow:none;color:var(--fg)}
+.fold.aloneY>.tools .source{color:var(--sub)}
+.fold.aloneY>.tools h1{font-size:20px;letter-spacing:-.8px;color:var(--sub)}
+.fold.aloneY .pileY{display:none!important}
+.fold.aloneY .stick{padding-top:62px}
+.fold.aloneY .stick::before{display:none}
+/* Read, the one thing to do on a series' page on a phone (AppReadPill). */
+.readpill{position:absolute;left:50%;bottom:30px;translate:-50% 0;height:54px;border-radius:27px!important;padding:0 22px 0 12px;display:flex!important;align-items:center;gap:12px;background:var(--fg);color:var(--bg);font:700 16px Manrope;letter-spacing:-.3px;white-space:nowrap;z-index:20;box-shadow:0 10px 26px rgb(0 0 0/.3)}
+.readpill .cov{width:28px;height:42px;flex:none}
+/* Search as a page. */
+.searchpage>.card{inset:62px 0 0 0;border-radius:28px 28px 0 0;background:var(--bg);box-shadow:0 -14px 40px -6px rgb(0 0 0/.46),0 -1px 0 var(--rim)}
+.pad .searchpage>.card{inset:30px 0 0 88px;border-radius:28px 0 0 0}
+.searchpage header{display:flex;align-items:center;gap:14px;padding:14px 20px 6px}
+.searchpage .field.find{flex:1;padding:0}
+.searchpage .field.find svg{bottom:15px}
+.searchpage .cancel{font:700 16px Manrope;color:var(--action);height:50px}
+.searchpage .rows{flex:1;overflow:auto;padding:0 20px 120px}
+.pad .searchpage :is(header,.rows){padding-inline:34px}
+.searchpage .quiet{font:550 14px Manrope;color:var(--sub);margin-top:18px}
+.recent{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:10px}
+.pad .recent{grid-template-columns:repeat(7,1fr)}
+.recent button{display:block!important;text-align:left}
+.recent .cov{width:100%;aspect-ratio:2/3;height:auto;display:block;margin-bottom:8px}
+.recent b{display:block;font:500 15px Crimson;line-height:1.15}
+.recent small{font:550 12px Manrope;color:var(--sub)}
+.findrow{position:absolute;left:20px;right:20px;top:114px;height:48px;border-radius:12px!important;background:var(--raised);color:var(--sub);display:flex!important;align-items:center;gap:10px;padding:0 14px;font:650 15px Manrope;z-index:12}
+.lists>.roll{inset:172px 0 0}
+.pad .findrow{left:34px;right:34px;top:72px}
+.searchpage{z-index:95}
+.stack{z-index:40}
+/* A list or a series puts its own colour at the back, and the rail still lies on it. */
+.pad .rail{z-index:45}
+.pill{flex:none}
+.pill button{white-space:nowrap}
+.phone .pill button{padding:0 11px}
+.stick{gap:8px}
+.stick h2{flex:1;min-width:0;overflow:hidden}

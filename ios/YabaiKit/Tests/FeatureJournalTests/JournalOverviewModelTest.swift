@@ -22,6 +22,10 @@ struct JournalOverviewModelTest {
     #expect(jDay(5, pages: 900, events: 1, millis: 90_000).heatValue == 2)
     #expect(jDay(5, pages: 0, events: 1).heatValue == 1)
     #expect(jDay(5, pages: 0, events: 0).heatValue == 0)
+    // Marked as read on a server: finishes and no time are not a day read, with time they are.
+    #expect(jDay(5, pages: 930, events: 3, finished: 3).heatValue == 0)
+    #expect(jDay(5, pages: 930, events: 4, finished: 3).heatValue == 1)
+    #expect(jDay(5, pages: 930, events: 3, finished: 3, millis: 30_000).heatValue == 1)
   }
   @Test("the longest run counts consecutive days and keeps the first of a tie") func test2() throws
   {

@@ -7,7 +7,7 @@ const path=require('node:path')
  const p=await b.newPage({viewport:{width:1440,height:1000}})
  p.on('pageerror',e=>console.error(e.message))
  for(const size of [0,2]){
- const url=pathToFileURL(path.resolve(__dirname,process.argv[2]||'../loop-system/screens/Yabai.html'))
+ const url=pathToFileURL(path.resolve(__dirname,process.argv[2]||'../../../design/loop-system/screens/Yabai.html'))
  url.search='?size='+size+'&view='+(size?'library':'small')
  await p.goto(url.href);await p.waitForFunction(()=>window.studyReady)
  console.log(await p.evaluate(()=>{

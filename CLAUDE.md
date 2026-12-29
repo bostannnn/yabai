@@ -13,9 +13,13 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope at Loop's w
   source-specific logic in per-source classes, don't grow the listed hotspot files, and
   performance changes need measured proof. It also holds the DB-paging pattern and the
   library presentation-coherence rules.
-- **Loop is the design** (chosen in December 2026, it replaced Shelf). How a screen looks and moves is decided by the prototype
-  `docs/design/loop-system/screens/Yabai.html` (open it from disk; `?view=<scene>&size=0|1|2`), its tokens and
-  `docs/plans/LOOP_NATIVE_PLAN.md`. `docs/design/system/` holds the kit and layout rules; see "UI work" below.
+- **`docs/design/README.md` is the first page for any design work**, on Android, iPhone and iPad: a sketch, a mockup or a screen.
+  It says what the current look is (Loop as both apps ship it since 26 to 29 December 2026: two layers, piles, light and depth),
+  where each part is written down, and which stylesheet a sketch links (`docs/design/loop.css`).
+- **Do not draw or build from Loop 1.0.** The first prototype, `docs/design/loop-system/screens/Yabai.html`, is out of date for
+  the frame, the Library, Lists and the Journal (a bright reading card, shelves, Search in the dock). It is still the drawing
+  for the readers, book details, Settings, Filters and the sheets. The current prototype is
+  `docs/design/loop-system/motion/index.html`; the rules and numbers are `docs/design/system/`; see "UI work" below.
 - `ROADMAP.md` is the index of open work: one line per live plan with what is next in it. Start there.
 - Live plans are in `docs/plans/`; each has a status section that says where work stopped:
   - `LOOP_NATIVE_PLAN.md`: the redesign, Android and iOS, screen by screen. Its "Finishing plan" section says what is
@@ -34,20 +38,24 @@ Icons artifacts; a unit test enforces this. UI font: bundled Manrope at Loop's w
 
 ## UI work (design system)
 
-**Loop decides the look** (`docs/design/loop-system/`): type, colour, surfaces, icons, depth and motion. Before changing a
-screen, open its Loop scene and compare the running app with it side by side, on a phone and on a landscape tablet. Good
+**Loop decides the look, in its current form** (`docs/design/README.md` names the source for each screen): type, colour,
+surfaces, icons, depth and motion. Before changing a screen, open its system page and its scene in the prototype that page
+names, and compare the running app with it side by side, on a phone and on a landscape tablet. Good
 design and UX come before a 1:1 match (the user, 25 December 2026): Loop gives the direction, and where the app can be
 clearer, easier to reach or more beautiful than the mockup, do that and note it in the plan. A screen that works but looks
 generic is not done; only the user marks a screen accepted.
 
 `docs/design/system/` holds the kit and layout rules for every screen: `project/layout.md` (the frame),
-`project/titles.md`, `project/tokens.json`, and a guideline plus a mock per kit component and screen. Where its look
-disagrees with Loop, Loop wins and the system is corrected in the same change. Where the app disagrees with both, the
-app is wrong. `docs/design/system/project/shelf.md` and the other folders in `docs/design/` are earlier studies: history.
+`project/titles.md`, `project/tokens.json`, and a guideline plus a mock per kit component and screen. It records the
+owner's dated decisions, so where a prototype disagrees with it the prototype is corrected in the same change. Where the
+app disagrees with both, the app is wrong. `docs/archive/design/` holds the earlier studies and Shelf, the look before
+Loop: history, never to be followed.
 
 - A design decision changes the system first: edit `docs/design/system/` (component folders come from
-  `tools/gen_components.py` and `tools/gen_screens.py`), republish the changed files to the artifact, then
-  change the code.
+  `tools/gen_components.py` and `tools/gen_screens.py`), republish the changed files to the artifact, correct the
+  current prototype if it draws that screen and `docs/design/loop.css` if a shared value moved, then change the code.
+- A sketch for a new screen links `docs/design/loop.css`, keeps the two layers, and is drawn for a phone and a landscape
+  tablet in Graphite and Paper. Put this and the first two design bullets above in the brief of every session that draws.
 - Margins and gaps come from `AppLayout`: `appGutter()` (16 dp on phones, 24 from 600 dp), content at
   `contentTopInset + AppLayout.contentTop`, `inset` 20 inside panels, sheets and rows. No literal dp for these.
 - No screen-name titles: the rail or drawer names the screen; the bar names only a page you opened.

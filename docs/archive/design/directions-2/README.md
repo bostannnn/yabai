@@ -12,6 +12,6 @@ The book index, filters, search, saved titles and ratings work across the galler
 
 ## Build and verification
 
-The source page reuses the [first gallery's](../directions/index.html) base styles, local catalogue and Loop fonts. It has no network dependencies. Run `node docs/design/directions-2/build.cjs` to embed the assets in `output/directions/Side-Trips.html`. The previous standalone gallery stays in `output/directions/Yabai.html`.
+The source page reuses the [first gallery's](../directions/index.html) base styles, local catalogue and Loop fonts. It has no network dependencies. Run `node docs/archive/design/directions-2/build.cjs` to embed the assets in `output/directions/Side-Trips.html`. The previous standalone gallery stays in `output/directions/Yabai.html`.
 
-Run `node docs/design/directions-2/verify.cjs` with Google Chrome installed and `playwright-core` on Node's module path. It checks DOM geometry and interactions in the source page and standalone file. No native app changes or device builds are needed.
+Run `node docs/archive/design/directions-2/verify.cjs` with Google Chrome installed and `playwright-core` on Node's module path. It checks DOM geometry and interactions in the source page and standalone file. No native app changes or device builds are needed.
