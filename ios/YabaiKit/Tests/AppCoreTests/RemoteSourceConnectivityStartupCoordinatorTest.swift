@@ -53,8 +53,13 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     #expect(policy.reachabilityFor(.KAVITA) == .Offline)
   }
 
-  @Test func cancellingNewerRetryLetsRunningCheckPublish() async throws {
-    policy.markUnavailable(.KAVITA)
+  @Test(arguments: [nil, SourceConnectivityState.Offline, .Online])
+  func cancellingNewerRetryLetsRunningCheckPublish(before: SourceConnectivityState?) async throws {
+    switch before {
+    case .Offline: policy.markUnavailable(.KAVITA)
+    case .Online: policy.markReachable(.KAVITA)
+    default: break
+    }
     let started = ReaderTestGate()
     let release = ReaderTestGate()
     let c = coordinator(FakeRemoteSourceHealthCheck {
@@ -66,6 +71,43 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     async let older = c.retrySource(sourceType: .KAVITA)
     try await started.wait()
     await #expect(throws: CancellationError.self) { try await c.retrySource(sourceType: .KAVITA) }
+    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
+    release.open()
+    _ = try await older
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+  }
+
+  @Test func aCancelledCheckLeavesANewerFailureOfASyncAlone() async throws {
+    policy.markReachable(.KAVITA)
+    let started = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      started.open()
+      try await Task.sleep(for: .seconds(5))
+      return .online
+    })
+    let check = Task { try await c.retrySource(sourceType: .KAVITA) }
+    try await started.wait()
+    policy.markUnavailable(.KAVITA)
+    check.cancel()
+    await #expect(throws: CancellationError.self) { try await check.value }
+    #expect(policy.reachabilityFor(.KAVITA) == .Offline)
+  }
+
+  /// The older check began before the sync. Its failure says less than the sync's success.
+  @Test func anOlderFailureCannotUndoASyncBehindACancelledCheck() async throws {
+    let started = ReaderTestGate()
+    let release = ReaderTestGate()
+    let c = coordinator(FakeRemoteSourceHealthCheck {
+      if started.opened.value { throw CancellationError() }
+      started.open()
+      try await release.wait()
+      throw timeout
+    })
+    async let older = c.retrySource(sourceType: .KAVITA)
+    try await started.wait()
+    policy.markReachable(.KAVITA)
+    await #expect(throws: CancellationError.self) { try await c.retrySource(sourceType: .KAVITA) }
+    #expect(policy.reachabilityFor(.KAVITA) == .Online)
     release.open()
     _ = try await older
     #expect(policy.reachabilityFor(.KAVITA) == .Online)
@@ -119,7 +161,7 @@ struct RemoteSourceConnectivityStartupCoordinatorTest {
     try await started.wait()
     newer.cancel()
     await #expect(throws: CancellationError.self) { try await newer.value }
-    #expect(policy.reachabilityFor(.KAVITA) == .Online)
+    #expect(policy.reachabilityFor(.KAVITA) == .Checking)
     let late = Task { try await older.result() }
     late.cancel()
     await #expect(throws: CancellationError.self) { try await late.value }

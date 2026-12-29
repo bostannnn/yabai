@@ -43,8 +43,21 @@ public struct LibrarySearchTagSuggestion: Hashable, Sendable, ModelCopying {
 
 public enum LibrarySearchError: Error { case negativeLimit }
 
+/// Lowercase without accents, the way search reads; every UTF-16 unit keeps its place.
 private func searchKey(_ text: String) -> String {
-  rootLower(text).replacingOccurrences(of: "ё", with: "е", options: .literal)
+  if text.utf8.allSatisfy({ $0 < 128 }) { return text.lowercased() }
+  return String(decoding: text.utf16.map { unit in
+    Int(unit) < searchKeyTable.count ? searchKeyTable[Int(unit)] : searchKeyUnit(unit)
+  }, as: UTF16.self)
+}
+/// Latin, Greek and Cyrillic, worked out once: descriptions are long and are read again for every letter typed.
+private let searchKeyTable: [UInt16] = (0..<0x530).map(searchKeyUnit)
+private func searchKeyUnit(_ unit: UInt16) -> UInt16 {
+  // Half of a pair, as in an emoji.
+  guard let scalar = Unicode.Scalar(unit) else { return unit }
+  let lower = scalar.properties.lowercaseMapping
+  for value in [searchFold(lower), lower] where value.utf16.count == 1 { return value.utf16.first ?? unit }
+  return unit
 }
 private func searchMatchTokens(_ query: String) -> [String] {
   words(searchKey(query)).map(trimmed).filter { !$0.isEmpty }

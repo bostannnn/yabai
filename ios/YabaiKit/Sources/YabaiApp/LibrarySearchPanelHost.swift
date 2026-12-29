@@ -66,10 +66,21 @@ extension PhoneFrame {
     let owner = graph.owner
     guard owner.uiState.topLevel == .Lists, nonblank(words) != nil else { return }
     cancelSearch()
-    owner.openLibrarySource(owner.uiState.selectedSource)
+    let source = owner.uiState.selectedSource
+    wordsForLibrary = (source, words)
+    owner.openLibrarySource(source)
     // An older search on the grid gives way, and its filters come back.
     if nonblank(owner.uiState.selectedLibrarySearchQuery) != nil { owner.onLibrarySearchQueryChanged("") }
-    openSearch(words: words)
+    searchWaitingWords(owner.uiState)
+  }
+
+  /// Opened for the first time, the Library can still be waiting for its shelves. Lists stays on the screen until then.
+  private func searchWaitingWords(_ ui: AppUiState) {
+    guard let (source, words) = wordsForLibrary else { return }
+    let lists = library.lists
+    if ui.topLevel == .Lists, !ui.isReading, lists.state.searching, !lists.pagePushed { return }
+    wordsForLibrary = nil
+    if ui.selectedSource == source { openSearch(words: words) }
   }
 
   private func clearSearchPanel() {
@@ -93,6 +104,7 @@ extension PhoneFrame {
 
   func updateSearch(_ ui: AppUiState) {
     sourceSearch?.observeContext(ui)
+    searchWaitingWords(ui)
     guard let search else {
       if sourceSearch?.releaseOnClose == true { releaseIdleSearch() }
       return

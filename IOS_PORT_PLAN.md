@@ -20,6 +20,52 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-29, later: build 41 driven and measured on the owner's iPhone. No freezes; the owner sees no big problems and wants to finish**
+
+`YabaiUITests/LoopPhoneSpeedTests.swift` drove the installed app with the owner's library (2,190 books in Grimmory, 1,477 titles in Kavita) while Time Profiler recorded the whole phone. It opened no book, so nothing was added to the Journal. The app on the phone was not replaced.
+
+| What | Measured |
+|---|---|
+| Start until it answers | 0.66 to 0.80 s (four starts; a fifth read 0.14 s and is not counted) |
+| Another library, Kavita and back, twice | 0.07 to 0.12 s at a stretch on the main thread, 0.15 to 0.24 s with the test tool's share; the first after a start is no slower |
+| A swipe of the pile | at most 0.05 s at a stretch |
+| A letter in the search ("cafe") | at most 0.035 s; it finds "Café" |
+| First opening of Lists after a start | about 0.25 s at a stretch, 0.47 s in all; again 0.24 s ten seconds later |
+| Back to the Library from another tab | 0.10 s at a stretch |
+| Fast scrolling, dropped frames in 2.5 s | Journal 0; Library 2 to 3 (about 40 ms together); Lists 6 to 7 (about 86 ms together) |
+| Untouched for 5 s | Library next to nothing; Journal 12 % of a core (its moving light) |
+| Memory | 305 MB on the Library, 350 MB on the Journal |
+
+- **Small and known, not started.** Lists: a folder that scrolls into view costs 17 to 28 ms on the main thread, about a seventh of it its gradient, drawn by the processor. The first opening of Lists builds the whole catalog of lists there (`AppListsViewModel.initialCatalog`, 156 ms), and a refresh of what is on the device publishes the state while Lists opens (`AppCatalogAvailabilityRefresh`, 60 ms).
+- **Not measured:** the readers, since opening a book writes a reading session.
+- **How to repeat it.** Build for testing with `generic/platform=iOS`, take `UITargetAppPath` and Yabai.app out of the `.xctestrun` and set `UseUITargetAppProvidedByTests`: then only the test program goes on the phone. A free Apple account allows three such apps there. The owner agreed to remove "Fold trial" for it, and the test program was removed afterwards. The test tool reads the screen about once a second, which costs the app up to 50 ms each time; those samples are left out above, except in the dropped frames. With them, the first opening of Lists and the first return to the Library count as hangs of 0.35 and 0.40 s for Instruments; without the tool they stay at or below about 0.25 s.
+- `XCTHitchMetric` always answers 0 for this app. `XCTOSSignpostMetric.scrollingAndDecelerationMetric` works.
+- **GitHub's iPhone tests are still red** (run 52477663784, on `595e079a`): eight tests that pass on this Mac, and the first-launch job was cancelled after 15 minutes.
+
+**2026-12-29: build 41 is on the owner's iPhone (code of `7d3c52e6`): the checks for the version, their eight fixes, and search that ignores accents**
+
+Installed at 10:57 with the app's data; it starts and keeps running, nothing else was looked at there. The checks cover everything since build 37 (`e5aa09f3`). The signing still ends on 2 January 2027, 22:47 MSK; it can be renewed from 31 December, 22:47.
+
+- **The review:** one fresh Codex session, eight findings, all real, all fixed in one round ([review and answers](ios/reviews/iphone-build-40-review.md)). Put back for a moment, the old faults failed the new tests in all five bundles. What an owner could have met:
+  - A page of Kavita's history or recent updates that comes twice made the sync drop the reading time the other page held. Now that sync fails and nothing is replaced.
+  - A book removed from the Journal during a sync could come back in the same sync.
+  - Lists handing its words to the Library lost them while the Library was opening for the first time after a start.
+  - Picking lists out of a search showed, and with "Select all" also took, lists that weren't found.
+  - A cancelled check of a server could show it as reachable over a newer failure, or stop another check's answer.
+  - In the search in Lists: the keyboard's Search key opens the first result, an issue that isn't in the library opens the list that names it, and a book shows and is found by its author, a comic by its series.
+- **Unit tests:** all 4,654 in 28 bundles pass on the final code.
+- **App tests:** 20 on the iPhone simulator and 4 on an 11-inch iPad pass, one to five for each changed screen (Library, its search, a series, Lists, Journal, Downloads, the reader's theme, the dock, the swipe back). Three needed a correction of the test, none of the app: `test9SearchLocalBooks` has its own library now, `testReadingHeaderWalk` scrolls to the end before it measures the last book, and `LoopEdgeSwipeTests` waits a second after the start.
+  - An iPad picture showed an empty page while the test tool already found the Library's buttons. The app is not stuck: it works at full load until it draws, 8 to 11 seconds and longer on a new simulator, because the test build makes up 96 books, and the page comes without a touch (7 of 7 starts). `testTabletLibrary` had passed over that empty page; the iPad tests now wait until it is drawn and fail if it stays empty.
+- **Walks with the pretend server:** all 24 passed in one run of 29 minutes, on the final code. `testOfflineQueueAndRetry` now ends with a cold start while the server is out of reach: the Library's search finds its book there, so the iPhone doesn't have Android's fault.
+- **Told to Android's review session** (no answer asked for): which of these its code may have too. Nothing of it is ported from there.
+- **Search ignores accents, after the checks** (the owner, 29 December: "Accents, then install"), as in Android's 0.64.1: cafe finds Café, елка finds Ёлка, in the Library, on a series' page and in Lists, in titles, names, tags and descriptions.
+  - `normalizedSearchText` takes letters apart and drops the marks. `searchKey` does it letter by letter, so the marks of a reason keep their place; Latin, Greek and Cyrillic come from a table made once. The coloured letters of a title (`appListHighlightRanges`) match the same way now; before, they missed even ё.
+  - The rules of a smart list keep the old comparison (`ruleKey`), as on Android: a rule for "Cafe" doesn't take in "Café".
+  - All 4,661 unit tests pass (`SearchAccentsTest` has Android's cases). With 20,000 books a letter costs about 5 ms, the first one 50 to 66 ms. Run again on this code: the four app tests that search (two now type words with accents) and the walk `testOfflineQueueAndRetry`. The other app tests and walks ran on the code before it, which differs only in this matching.
+- **Open, for the owner:**
+  - Removing a book from the Journal happens on the device only, in both apps: the server isn't told. A later sync brings the book back when the server still has its history. The question under a removal could say so, or the app could remember what was removed.
+  - Whether Kavita's reading history still reaches the Journal after a sync. It needs the owner's phone and data and was not looked at.
+
 **2026-12-28, night: search without a tab is built on the iPhone and the iPad, and build 40 with it is on the owner's iPhone (code of `ca747dc2`)**
 
 Built as the mockups show it, Library and Lists. Compared with them on an iPhone 16 Pro simulator and an 11-inch iPad, upright and on its side, with the keyboard up. On the iPhone simulator also with the made-up Kavita library of 21 titles and on a series' page. On the owner's phone it was only installed and started. All 4,648 unit tests pass on the final code.
@@ -35,14 +81,14 @@ Built as the mockups show it, Library and Lists. Compared with them on an iPhone
   - There too the keyboard cut the line under the recent covers. Eight stand in the row now, not seven.
   - Cancel in the Library brought a scrolled list back to its top. SwiftUI repeats the last scroll command when the page's edges change under the keyboard, and a finger's own scrolling is no command. At rest the list now makes its place the command (`LibraryFoldState.keepPlace`).
   - "Show all" sometimes closed the search and left the page as it was, in 1 to 4 starts of 14; once Cancel left the search on the screen. The search closes with an animation and the app's state changes right after it without one. SwiftUI then draws from inside the notice of the second change, before its value is stored, and may not come back. The app's whole state (`AppStatePublication`) and the open search (`PhoneFrame.search`) now store the value first and tell the pages after. It isn't only about search: any page could miss a change this way. The trap is in `ios/AGENTS.md`. 14 of 14 starts since.
-- **App tests changed,** they compile and are to run before the version: `LoopAcceptanceTests` (`test9SearchLocalBooks`, needs the copied fixtures), `LoopAccessibilityTests`, `LoopCatalogWalkthroughTests`, `LoopEdgeSwipeTests`, `LoopLibraryPileTests`, `W11PhoneWalk2Tests`, `W1LibraryTests`, `W6MeasureTests`, `WalkSupport`. Run already on the final code, all eleven passed: `LoopJournalListsWalkthrough` `testListSearch` (rewritten), `testSearchGoesOnInTheLibrary` (replaces `testSearchFromLists`), `testPlace`, `testListsEnd`; `LoopLibraryPileTests` `testCancelKeepsThePlace` and `testSearchInASeries` (both new), `testResultsAndPickingBringTheListUp`; all four of `LoopEdgeSwipeTests`.
+- **App tests changed** (run since, see the entry above): `LoopAcceptanceTests` (`test9SearchLocalBooks`, needs the copied fixtures), `LoopAccessibilityTests`, `LoopCatalogWalkthroughTests`, `LoopEdgeSwipeTests`, `LoopLibraryPileTests`, `W11PhoneWalk2Tests`, `W1LibraryTests`, `W6MeasureTests`, `WalkSupport`. Run already on the final code, all eleven passed: `LoopJournalListsWalkthrough` `testListSearch` (rewritten), `testSearchGoesOnInTheLibrary` (replaces `testSearchFromLists`), `testPlace`, `testListsEnd`; `LoopLibraryPileTests` `testCancelKeepsThePlace` and `testSearchInASeries` (both new), `testResultsAndPickingBringTheListUp`; all four of `LoopEdgeSwipeTests`.
 - **Android moved ahead in one place this port mirrors, and it is not ported** (28 December, from Android's session; its reasons are in the last section of `docs/plans/ANDROID_REVIEW_PLAN.md`). Android prepares each connected library in the background after the start, and opening one no longer computes it on the main thread. The cause there was code that is cold after a start, which Swift doesn't have, and the owner reports no such wait on the iPhone. `AppLibraryStateRecomputeCoordinator.updateState` here still computes a source's shelves and quick list on the main thread when it is opened, except where the source's profile says otherwise. Not measured on the phone: measure the first tap on the big library with the checks for the version, and port it only if it shows.
 - **Lists pile on a tablet too since Android 0.63.0;** here they pile only in one column. That belongs to the owner's yes or no on Android's tablet decisions for the iPad.
-- **Android's Search is built too, on its session's branch, not on `main`** (28 December). Two differences wait for a decision, both apps the same way:
-  - Android's writer gave All a Sort of its own (inside each place, pins first, Recently opened at the start). Here All has no Sort: pinned, Your lists, then each server's, recently opened first. The approved design doesn't have it: the owner's question.
-  - Android's Lists search takes cafe for Café, its Library search doesn't. Here neither does, which is the design's rule. Ignoring accents would be a change of its own, in both searches of both apps.
-- **To check before the version:** the Library's search after a cold start with the server out of reach. On Android it finds nothing then. The cause there (`uiState.sourceItems` stays empty) isn't in the iPhone's search, which works from the loaded catalog, but it was only read, not run.
-- **Next:** the owner's look on the phone, then the checks for the version (below, under build 39).
+- **Android's Search is out too** (0.64.0 and 0.64.1, 28 and 29 December). Two differences:
+  - Android's writer gave All a Sort of its own (inside each place, pins first, Recently opened at the start). Here All has no Sort: pinned, Your lists, then each server's, recently opened first. The approved design doesn't have it. Its session reports that the owner keeps it there; about the iPhone nothing is decided.
+  - Since 0.64.1 both of Android's searches ignore accents (cafe finds Café, ё reads as е). Its session reports the owner's word for it: "make both forgiving". Here both do too since 29 December (the entry above).
+- **Checked since, it finds the book:** the Library's search after a cold start with the server out of reach. On Android it found nothing then (fixed in 0.64.1). The cause there (`uiState.sourceItems` stays empty) isn't in the iPhone's search, which works from the loaded catalog.
+- **Next:** the checks for the version are done, see the entry above.
 
 **2026-12-28, late evening: the owner approved the search design. Android's part is with its session**
 
@@ -59,7 +105,7 @@ The owner after build 39: "All looks good. Except search. Search in lists looks 
   - A search started further down the page leaves its results above the visible part. This came with build 39's tools that stay. Android's code has no jump to the top either; it was read, not run.
 - The checks for the version wait until search is settled.
 
-**2026-12-28, 20:02: build 39 is on the owner's iPhone (code of `a8a5ed43`): build 38 and the Lists tools that stay. Its checks are still to run**
+**2026-12-28, 20:02: build 39 is on the owner's iPhone (code of `a8a5ed43`): build 38 and the Lists tools that stay. Its checks ran with build 40's**
 
 Build 38 went on at 19:27 (code of `f2e6b669`), build 39 over it on the owner's word ("Install it").
 
@@ -71,7 +117,7 @@ Both were installed with the app's data. The owner's word for the order: "instal
   - The reading order under way comes after the places now, as on Android. Before, the iPhone had it above them (decided 7 December); above tools that stay it would have cost a row of folders.
   - The gap under a row that stays fades out (`appStaysAboveScroll`), in the Journal too: the top card's shadow ended there in a straight edge.
   - Tests: `thePlacesAndToolsStayAboveTheRows`, `testListsEnd`, `testPlace`, `testListSearch`, `testSearchFromLists`, `testTabletListsAndJournal`. Android has not been told.
-- **Still to run, after the owner's look:** one Codex review of everything since `e5aa09f3`, one round of fixes, the app tests of the changed screens (Downloads, Library, Journal, Lists), all walks with `--release`.
+- **Run on 28 and 29 December (the entry at the top):** one Codex review of everything since `e5aa09f3`, one round of fixes, the app tests of the changed screens (Downloads, Library, Journal, Lists), all walks with `--release`.
 - **To look at on the phone:** whether Kavita's reading history still reaches the Journal after a sync (see the first item there). The signing still ends on 2 January 2027, 22:47 MSK.
 
 **2026-12-28, 16:42: build 37 is on the owner's iPhone (code of `e5aa09f3`): Remove download, the quieter sync, Undo**

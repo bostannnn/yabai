@@ -3,13 +3,15 @@ import CoreNetwork
 // Port of KavitaJournalSyncSupport.kt.
 import Foundation
 
+/// `knownAtStart`: the books the journal knew when the sync began, minutes ago or before a renewed sign-in.
 public func pullKavitaJournalCache(
   api: any KavitaApi, accessToken: String, libraries: [Library],
-  entries: [KavitaChapterCatalogEntry], journalRepository: (any JournalRepository)?
+  entries: [KavitaChapterCatalogEntry], journalRepository: (any JournalRepository)?,
+  knownAtStart: ModelStringSet = []
 ) async throws {
   guard let repository = journalRepository else { return }
   // The ids first: a book removed between the two reads then counts as removed.
-  let known = try await repository.getJournalItemIdsForSource(sourceType: .KAVITA)
+  let known = knownAtStart.union(try await repository.getJournalItemIdsForSource(sourceType: .KAVITA))
   let start = try await repository.getCleanJournalEntriesForSource(sourceType: .KAVITA)
   let items = ModelOrderedMap(
     entries.compactMap { entry in

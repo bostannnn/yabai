@@ -375,7 +375,7 @@ public actor KtorKavitaApi: KavitaApi {
     -> [KavitaSeriesUpdateEntry]
   {
     let dtos: [KavitaGroupedSeriesDto] = try await transport.pages(
-      "/api/Series/recently-updated-series", method: "POST", token: accessToken)
+      "/api/Series/recently-updated-series", method: "POST", token: accessToken, id: { $0 })
     return dtos.compactMap { $0.toUpdateEntry() }
   }
   public func getSeriesDetail(accessToken: String, series: KavitaSeriesEntry) async throws
@@ -464,7 +464,7 @@ public actor KtorKavitaApi: KavitaApi {
     -> [KavitaReadingHistoryItemDto]
   {
     try await transport.pages(
-      "/api/Stats/reading-history", token: accessToken,
+      "/api/Stats/reading-history", token: accessToken, id: { $0 },
       query: { [("Libraries", String(libraryId))] + $0 })
   }
   public func downloadPageImage(

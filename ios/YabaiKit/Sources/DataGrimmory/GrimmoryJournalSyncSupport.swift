@@ -12,14 +12,16 @@ func rethrowGrimmoryCancellationOrUnauthorized(_ error: any Error) throws {
   if let urlError = error as? URLError, urlError.code == .cancelled { throw CancellationError() }
   try Task.checkCancellation()
 }
+/// `knownAtStart`: the books the journal knew when the sync began, minutes ago or before a renewed sign-in.
 public func pullGrimmoryJournalCache(
   api: any GrimmoryApi, accessToken: String, entries: [GrimmoryBookCatalogEntry],
   journalRepository: (any JournalRepository)?, changedBooksOnly: Bool = false,
+  knownAtStart: ModelStringSet = [],
   onBookHistoryLoaded: @Sendable (Int, Int) -> Void = { _, _ in }
 ) async throws {
   guard let repository = journalRepository else { return }
   // The ids first: a book removed between the two reads then counts as removed.
-  let known = try await repository.getJournalItemIdsForSource(sourceType: .GRIMMORY)
+  let known = knownAtStart.union(try await repository.getJournalItemIdsForSource(sourceType: .GRIMMORY))
   let start = try await repository.getCleanJournalEntriesForSource(sourceType: .GRIMMORY)
   let changed: ModelStringSet?
   if changedBooksOnly {

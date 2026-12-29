@@ -363,8 +363,11 @@ struct GrimmoryCatalogSyncServiceTest {
   @Test("sync refreshes saved token when journal pull is unauthorized")
   func syncRefreshesSavedTokenWhenJournalPullIsUnauthorized() async throws {
     let api = FakeGrimmoryApi([.init(item: book("book-1"), progress: nil)], unauthorized: .notebook)
+    // One book's journal is removed while the book list loads, another before the sign-in is renewed.
+    journal.itemIdAnswers.withLock { $0 = [["a", "b", "c"], ["b", "c", "new"], ["c", "new"]] }
     let result = try await service(api, journal: journal).sync(request: expired)
     #expect(api.calls.notebooks == ["expired-access-token", "fresh-access-token"])
+    #expect(journal.itemsOfPull.withLock { $0 } == ["a", "b", "c", "new"])
     #expect(api.calls.refreshes == ["saved-refresh-token"])
     #expect(result.session?.accessToken == "fresh-access-token")
     #expect(journal.replaceCount == 1)

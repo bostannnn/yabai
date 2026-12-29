@@ -172,6 +172,12 @@ final class GrimmoryRecordingJournalRepository: JournalRepository {
       count: 0, events: [JournalReadingEvent](), entries: [ItemJournalEntry](),
       sessions: [JournalReadingSession]()
     ))
+  /// What the journal holds each time it is asked. The last answer stays.
+  let itemIdAnswers = Mutex<[ModelStringSet]>([])
+  let itemsOfPull = Mutex<ModelStringSet?>(nil)
+  func getJournalItemIdsForSource(sourceType: SourceType) async throws -> ModelStringSet {
+    itemIdAnswers.withLock { $0.count > 1 ? $0.removeFirst() : $0.first ?? [] }
+  }
   var replaceCount: Int { cache.withLock { $0.count } }
   var lastEvents: [JournalReadingEvent] { cache.withLock { $0.events } }
   var lastEntries: [ItemJournalEntry] { cache.withLock { $0.entries } }
@@ -209,6 +215,7 @@ final class GrimmoryRecordingJournalRepository: JournalRepository {
     preserveRatingOnlyEntriesWhenIncomingMissing: Bool,
     ratingOnlyPreservationExcludedItemIds: ModelStringSet?
   ) async throws {
+    itemsOfPull.withLock { $0 = JournalPull.current?.items }
     cache.withLock { $0 = ($0.count + 1, events, entries, sessions) }
   }
 }

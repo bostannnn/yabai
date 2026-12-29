@@ -144,6 +144,67 @@ func listsScreenActions() -> ListsScreenActions {
     #expect(
       state.cells.contains { if case .NoMatch("no such title") = $0.cell { true } else { false } })
   }
+  @Test func aSearchPicksAmongItsResultsWhereverTheyAre() throws {
+    let mine = testList("list:mine", name: "Harbour mine")
+    let state = try ListsScreenState(
+      catalog: fixture.catalog(own: [fixture.mine, mine]), actions: listsScreenActions())
+    try state.setFilter(.Yours)
+    try state.setQuery("eclipse")
+    let found = try #require(state.searchResult.lists.first)
+    #expect(state.searchResult.lists.count == 1 && found.server != nil)
+    state.select(ModelStringSet([found.id]))
+    #expect(state.pickable.map(\.id) == [found.id])
+    state.tap(found)
+    #expect(state.route.selection == [])
+    state.selectAll()
+    #expect(state.route.selection == [found.id])
+    // Without words the open place's lists are there to pick, as before.
+    state.select(nil)
+    try state.endSearch()
+    state.selectAll()
+    #expect(state.route.selection == ModelStringSet(state.pickable.map(\.id)))
+    #expect(state.pickable.contains { $0.id == mine.id } && !state.pickable.contains { $0.id == found.id })
+  }
+
+  @Test func theSearchKeyOpensTheFirstResultAndAMissingIssueItsList() throws {
+    let opened = Mutex<[String]>([])
+    var actions = listsScreenActions()
+    actions.onOpenList = { list in opened.withLock { $0.append(list.id) } }
+    actions.onOpenBook = { item in opened.withLock { $0.append(item.id) } }
+    var book = listBook("one").copy { $0.title = "Night Journey"; $0.kind = .BOOK }
+    book.bookMetadata = .init(authors: ["Clara North"])
+    var missing = entry("cbl:salt#3", 1)
+    missing.title = "Salt Road 3"
+    let list = testList(
+      "list:order", name: "Winter", entries: [book.toUserListEntry(position: 0, addedAtEpochMillis: 1), missing])
+    let state = try ListsScreenState(catalog: fixture.catalog(own: [list], servers: []), actions: actions)
+    func submit(_ words: String) throws -> [String] {
+      opened.withLock { $0 = [] }
+      try state.setQuery(words)
+      state.submit()
+      return opened.withLock { $0 }
+    }
+    #expect(try submit("") == [] && submit("no such title") == [])
+    #expect(try submit("winter") == [list.id])
+    #expect(try submit("journey") == [book.id])
+    // The author is on the row, so their name finds the book.
+    #expect(try submit("north clara") == [book.id])
+    #expect(state.searchResult.books.first?.entry.context == "Clara North")
+    #expect(try submit("salt") == [list.id])
+    let lines = state.rows.flatMap(\.cells).compactMap { $0.bookLines[missing.itemId] }
+    #expect(lines == ["Not in your library · In Winter, 2 of 2"])
+  }
+
+  @Test func searchIgnoresAccentsInListsAndTheirBooks() {
+    var book = listBook("one").copy { $0.title = "Pokémon"; $0.kind = .BOOK }
+    book.bookMetadata = .init(authors: ["José Saramago"])
+    let list = testList("list:cafe", name: "Café", entries: [book.toUserListEntry(position: 0, addedAtEpochMillis: 1)])
+    let index = ListsSearchIndex([list])
+    #expect(index.find("cafe").lists == [list] && index.find("CAFÉ").lists == [list])
+    #expect(index.find("pokemon").books.map(\.entry.itemId) == [book.id])
+    #expect(index.find("jose").books.map(\.entry.itemId) == [book.id])
+  }
+
   @Test func resultsStartAtTheTopFromEveryListAndTheFoldersComeBackWhereTheyWere() throws {
     let state = try ListsScreenState(catalog: fixture.catalog(), actions: listsScreenActions())
     try state.setFilter(.Yours)

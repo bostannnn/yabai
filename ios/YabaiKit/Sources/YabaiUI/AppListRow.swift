@@ -18,26 +18,43 @@ public enum AppListRowDefaults {
                                       bottomTrailingRadius: bottom ? radius : 0, topTrailingRadius: top ? radius : 0)
     }
 }
-/// UTF-16 windows and the shared Kotlin case mapping keep highlight offsets identical to indexOf.
+/// The letters a search found, matched as the search matches them. Ranges are whole characters, accents included.
 func appListHighlightRanges(_ text: String, query: String?) -> [NSRange] {
-    let needle = trimmed(query ?? "")
-    let whole = appLiteralRanges(text, needle)
+    let needle = normalizedSearchText(query ?? "")
+    guard !needle.isEmpty else { return [] }
+    let folded = AppFoldedText(text)
+    let whole = folded.ranges(of: needle)
     guard whole.isEmpty else { return whole }
     // Words are found in any order, so each is marked where it stands.
     let words = needle.split(whereSeparator: \.isWhitespace).map(String.init)
     guard words.count > 1 else { return [] }
-    return words.flatMap { appLiteralRanges(text, $0) }
+    return words.flatMap { folded.ranges(of: $0) }
 }
-private func appLiteralRanges(_ text: String, _ needle: String) -> [NSRange] {
-    let length = needle.utf16.count, ns = text as NSString
-    guard length > 0, length <= ns.length else { return [] }
-    var result: [NSRange] = [], offset = 0
-    while offset + length <= ns.length {
-        let range = NSRange(location: offset, length: length)
-        if caseInsensitiveCompare(ns.substring(with: range), needle) == 0 { result.append(range); offset += length }
-        else { offset += 1 }
+/// A text as search reads it. Each of its units knows the character it came from.
+private struct AppFoldedText {
+    private let value: NSString
+    private let characters: [NSRange]
+    init(_ text: String) {
+        var value = "", characters: [NSRange] = [], offset = 0
+        for character in text {
+            let part = searchFold(String(character)), length = character.utf16.count
+            value += part
+            characters += Array(repeating: NSRange(location: offset, length: length), count: part.utf16.count)
+            offset += length
+        }
+        self.value = value as NSString
+        self.characters = characters
     }
-    return result
+    func ranges(of needle: String) -> [NSRange] {
+        var result: [NSRange] = [], start = 0
+        while start < value.length {
+            let found = value.range(of: needle, options: .literal, range: NSRange(location: start, length: value.length - start))
+            guard found.location != NSNotFound, found.length > 0 else { break }
+            result.append(NSUnionRange(characters[found.location], characters[NSMaxRange(found) - 1]))
+            start = NSMaxRange(found)
+        }
+        return result
+    }
 }
 /// A name with the letters a search was after in the action colour.
 public struct AppFoundText: View {

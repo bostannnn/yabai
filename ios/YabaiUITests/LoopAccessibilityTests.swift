@@ -4,7 +4,7 @@ import XCTest
 
 extension LoopAcceptanceTests {
   /// Each run uses its own synthetic catalog, including three local documents.
-  @MainActor private func startAccessibilityCatalog(
+  @MainActor func startAccessibilityCatalog(
     id: UUID = UUID(), textSize: UIContentSizeCategory? = nil, monochrome: Bool = false
   ) throws {
     try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
@@ -499,15 +499,14 @@ extension LoopAcceptanceTests {
     attachScreen("banner-start")
     RunLoop.current.run(until: Date().addingTimeInterval(1.7))
     attachScreen("banner-later")
-    // A short pull hides the dock and snaps back to the open pile.
+    // A short pull snaps back to the open pile, and at the top the dock is always there.
     let start = app.coordinate(withNormalizedOffset: .init(dx: 0.6, dy: 0.72))
     start.press(forDuration: 0.1, thenDragTo: start.withOffset(.init(dx: 0, dy: -52)),
                 withVelocity: .init(rawValue: 125), thenHoldForDuration: 0.8)
     XCTAssertTrue(source.isHittable)
     XCTAssertEqual(original.midY, source.frame.midY, accuracy: 1)
     XCTAssertTrue(resume.isHittable)
-    XCTAssertTrue(bar.waitForNonExistence(timeout: 5))
-    XCTAssertFalse(button("loop-dock-lists").exists)
+    XCTAssertTrue(button("loop-dock-lists").wait(for: \.isHittable, toEqual: true, timeout: 5))
     attachScreen("banner-partial")
     try assertLibraryUnderDock(originalBar)
     foldLibraryList()
@@ -515,6 +514,8 @@ extension LoopAcceptanceTests {
     XCTAssertTrue(source.isHittable)
     attachScreen("banner-away")
     XCTAssertFalse(bar.exists)
+    // At the end of the list, the last book stands clear of the place where the dock comes back.
+    app.swipeUp()
     let last = gridBook("Channel Markers")
     XCTAssertTrue(last.wait(for: \.isHittable, toEqual: true, timeout: 5))
     let up = button("library-back-to-top")

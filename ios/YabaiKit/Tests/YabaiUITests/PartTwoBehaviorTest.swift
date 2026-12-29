@@ -21,6 +21,13 @@ struct PartTwoBehaviorTest {
         #expect(appListHighlightRanges("aaaaa", query: "aa") == [NSRange(location: 0, length: 2), NSRange(location: 2, length: 2)])
         #expect(appListHighlightRanges("Night", query: "   ").isEmpty)
     }
+    @Test func highlightIgnoresAccentsAndMarksWholeCharacters() {
+        #expect(appListHighlightRanges("Le Café Noir", query: "cafe") == [NSRange(location: 3, length: 4)])
+        #expect(appListHighlightRanges("Cafe\u{301} Noir", query: "café") == [NSRange(location: 0, length: 5)])
+        #expect(appListHighlightRanges("Ёлка", query: "елка") == [NSRange(location: 0, length: 4)])
+        #expect(appListHighlightRanges("Noir au Café", query: "cafe noir") == [NSRange(location: 8, length: 4), NSRange(location: 0, length: 4)])
+        #expect(appListHighlightRanges("🙂 Café", query: "cafe") == [NSRange(location: 3, length: 4)])
+    }
     @Test func valueTypesRetainKotlinStringIdentity() {
         #expect(AppTimelineEntry(key: "a", label: "é", count: nil, selected: false) != AppTimelineEntry(key: "a", label: "e\u{301}", count: nil, selected: false))
     }

@@ -692,6 +692,19 @@ final class LoopOfflineServerTests: XCTestCase {
     XCTAssertTrue(named("Kavita connection is checking").waitForNonExistence(timeout: 30))
     XCTAssertFalse(retry.exists)
     screen("restored")
+    // Started again with the server out of reach: the catalog on the phone can still be searched.
+    try await fixture("unreachable")
+    app.terminate()
+    app.launch()
+    let search = button("library-search")
+    XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 30))
+    search.tap()
+    let words = app.textFields["library-search-field"].firstMatch
+    XCTAssertTrue(words.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    words.typeText("Island")
+    let found = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Island Notes'")).firstMatch
+    XCTAssertTrue(found.wait(for: \.isHittable, toEqual: true, timeout: 10))
+    screen("search-offline")
   }
 
   private func browseServerLists() async throws {

@@ -54,6 +54,8 @@ extension TopLevelDestination {
     }
   }
   @ObservationIgnored private var shownSearch: LibrarySearchPanelState?
+  /// Words on their way from Lists to this source's Library.
+  @ObservationIgnored var wordsForLibrary: (source: SourceType, words: String)?
   private var closingReader: Task<Void, any Error>?
   /// The page that slid off under a finger, until the app has closed it as well.
   private var slidOff: PhonePage?
@@ -108,6 +110,7 @@ extension TopLevelDestination {
   func select(_ tab: AppTab) {
     // The Library pressed again ends its search first (`reselectLibrary`), and stays where it was.
     if tab != .library || self.tab != .library { cancelSearch() }
+    wordsForLibrary = nil
     if tab == .settings { page = nil }
     graph.owner.onTopLevelSelected(.init(tab: tab))
   }

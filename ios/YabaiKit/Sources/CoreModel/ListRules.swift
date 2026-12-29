@@ -266,9 +266,16 @@ extension ListRule {
       return `operator` == .IsNot ? !context.isDownloaded(item) : context.isDownloaded(item)
     }
   }
+  /// A value as rules compare it: case, width and ё aside, as the library's own filters do. Accents count here.
+  private func ruleKey(_ text: String) -> String {
+    let value = trimmed(text)
+    if value.utf8.allSatisfy({ $0 < 128 }) { return value.lowercased() }
+    return rootLower(value.precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping)
+      .replacingOccurrences(of: "ё", with: "е", options: .literal)
+  }
   private func matchesNames(_ itemValues: [String]) -> Bool {
-    let have = Set(itemValues.map { textKey(normalizedSearchText($0)) })
-    let wanted = values.map { textKey(normalizedSearchText($0)) }
+    let have = Set(itemValues.map { textKey(ruleKey($0)) })
+    let wanted = values.map { textKey(ruleKey($0)) }
     switch `operator` {
     case .AnyOf: return wanted.contains { have.contains($0) }
     case .AllOf: return !wanted.isEmpty && wanted.allSatisfy { have.contains($0) }

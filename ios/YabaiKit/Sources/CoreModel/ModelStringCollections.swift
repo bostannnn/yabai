@@ -186,6 +186,11 @@ public struct ModelStringSet: Hashable, Sendable, ExpressibleByArrayLiteral, Seq
   public var isEmpty: Bool { storage.isEmpty }
   public func contains(_ value: String) -> Bool { storage[value] != nil }
   package func hasSameOrder(as other: Self) -> Bool { storage.hasSameKeyOrder(as: other.storage) }
+  package func union(_ other: Self) -> Self {
+    var all = self
+    for value in other { all.insert(value) }
+    return all
+  }
   @discardableResult public mutating func insert(_ value: String) -> Bool {
     let inserted = storage[value] == nil
     storage[value] = true

@@ -16,7 +16,7 @@ struct ListsSearchIndex: Sendable {
   init(_ lists: [UserList]) {
     rows = lists.map { list in
       Row(list: list, name: normalizedSearchText(list.name),
-          entries: list.entries.map { ($0, [$0.title, $0.primaryText].compactMap { $0 }.map(normalizedSearchText)) })
+          entries: list.entries.map { ($0, [$0.title, $0.context].compactMap { $0 }.map(normalizedSearchText)) })
     }
   }
 
@@ -37,6 +37,15 @@ struct ListsSearchIndex: Sendable {
       lists: rows.filter { holds($0.name) }.map(\.list).sorted(by: byName),
       books: Array(found.values.sorted { caseInsensitiveCompare($0.entry.title, $1.entry.title) < 0 }.prefix(FoundBookLimit)))
   }
+}
+
+extension UserListEntry {
+  /// Under the title: a book's author, a comic's series.
+  var context: String? {
+    primaryText.flatMap { textEquals($0, title) ? nil : $0 } ?? secondaryText
+  }
+  /// An imported reading order also names issues that aren't in the library. They have no page of their own.
+  var isMissingIssue: Bool { itemId.hasPrefix("cbl:") }
 }
 
 /// One line of results, as many as the width holds.
@@ -104,19 +113,18 @@ struct ListsFoundBookRow: View {
   let line: String
   let query: String
   let cover: ListCover
-  let onClick: (ReadableItem) -> Void
+  let onClick: () -> Void
 
   var body: some View {
-    let item = item ?? book.entry.asReadableItem()
-    let title = self.item?.libraryBookTitle() ?? book.entry.title
+    let title = item?.libraryBookTitle() ?? book.entry.title
     let lines = size.isAccessibilitySize ? 2 : 1
-    AppBookRow(title, titleStyle: AppSearchPanelDefaults.resultTitle, onClick: { onClick(item) },
+    AppBookRow(title, titleStyle: AppSearchPanelDefaults.resultTitle, onClick: onClick,
                contentPadding: AppSearchPanelDefaults.rowPadding, coverWidth: AppBookRowDefaults.largeCoverWidth,
                titleLineLimit: lines, highlight: query) {
-      cover(item)
+      cover(item ?? book.entry.asReadableItem())
     } supporting: {
-      if let primary = book.entry.primaryText, primary.caseInsensitiveCompare(title) != .orderedSame {
-        AppBookRowLine(primary, maxLines: lines, highlight: query)
+      if let context = book.entry.context, context.caseInsensitiveCompare(title) != .orderedSame {
+        AppBookRowLine(context, maxLines: lines, highlight: query)
       }
       AppBookRowLine(line, maxLines: lines)
     } trailing: {

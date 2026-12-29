@@ -43,12 +43,10 @@ struct ListsPicker: View {
   var body: some View {
     ScrollView {
       LazyVStack(spacing: .zero) {
-        ForEach(state.catalog.listsOf(state.shown), id: \.id) { list in
-          let selected = state.route.selection?.contains(list.id) == true
-          if selected || !state.catalog.isLeftOut(list) {
-            LoopMembershipRow(list.name, supporting: list.rowLine(state.catalog.progressByItemId), checked: selected) {
-              state.tap(list)
-            }
+        ForEach(state.pickable, id: \.id) { list in
+          LoopMembershipRow(list.name, supporting: list.rowLine(state.catalog.progressByItemId),
+                            checked: state.route.selection?.contains(list.id) == true) {
+            state.tap(list)
           }
         }
       }.padding(.bottom, AppLayout.contentBottom)

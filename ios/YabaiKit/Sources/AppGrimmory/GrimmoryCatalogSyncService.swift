@@ -137,6 +137,7 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
     try Task.checkCancellation()
     let pull = progressSyncStore?.forRemotePull()
     let report: @Sendable (GrimmorySyncProgress) -> Void = { sink.yield($0) }
+    let known = try await syncUploads.journalRepository.itemIdsAtStart(of: .GRIMMORY)
     let fetched = try await runWithServerAddressFailover(
       baseUrl: request.baseUrl, backupBaseUrl: request.backupBaseUrl,
       activeBaseUrl: request.activeBaseUrl
@@ -170,7 +171,7 @@ public final class GrimmoryCatalogSyncService: GrimmoryCatalogSyncer {
     let uploads = try await syncUploads.run(
       request: request, api: fetched.value.api, activeBaseUrl: fetched.activeBaseUrl,
       tokens: fetched.value.tokens, entries: fetched.value.fetch.entries, refresh: refresh,
-      onProgress: report)
+      known: known, onProgress: report)
     return GrimmoryCatalogSyncResult(
       libraryCount: outcome.libraryCount, itemCount: outcome.itemCount,
       supportedFormatCounts: outcome.supportedFormatCounts,

@@ -33,13 +33,18 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
   private typealias PendingProbe = @Sendable () async throws -> RemoteSourceConnectivityProbeResult
   private let healthChecks: [any RemoteSourceHealthCheck]
   private let policy: RemoteSourceConnectivityPolicy
-  private final class Probe: Sendable {
+  /// What the source goes back to if every check of it is cancelled. Checks that join a running one share its round.
+  private final class Round: Sendable {
     let previous: SourceConnectivityState?
     let error: (any Error)?
     init(previous: SourceConnectivityState?, error: (any Error)?) {
       self.previous = previous
       self.error = error
     }
+  }
+  private final class Probe: Sendable {
+    let round: Round
+    init(_ round: Round) { self.round = round }
   }
   private struct Active: Sendable {
     let probe: Probe
@@ -134,10 +139,10 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
     let probe = active.withLock { active in
       // An overlapping retry inherits the last stable state, never another probe's Checking.
       let state = policy.reachabilityFlow.value[source]
-      let prior = state == .Checking ? active[source]?.last?.probe : nil
-      let probe = Probe(
-        previous: state == .Checking ? prior?.previous : state,
-        error: state == .Checking ? prior?.error : sourceErrorsFlow.value[source])
+      let checking = state == .Checking
+      let joined = checking ? active[source]?.last?.probe.round : nil
+      let probe = Probe(joined ?? Round(
+        previous: checking ? nil : state, error: checking ? nil : sourceErrorsFlow.value[source]))
       active[source, default: []].append(Active(probe: probe))
       policy.markChecking(source)
       sourceErrorsFlow.state.update { $0[source] = nil }
@@ -183,9 +188,11 @@ public final class RemoteSourceConnectivityStartupCoordinator: Sendable {
         active[source] = nil
       }
       if let result, followUp == nil { return finish(source, result, publish: true) }
+      // The check it joined goes on, and still has to find the source being checked.
+      if active[source]?.contains(where: { $0.probe.round === probe.round }) == true { return .noHealthCheck }
       // Cancellation or a probe of a superseded network. Preserve independent sync updates.
-      if policy.finishChecking(source, probe.previous) {
-        sourceErrorsFlow.state.update { $0[source] = probe.error }
+      if policy.cancelChecking(source, probe.round.previous) {
+        sourceErrorsFlow.state.update { $0[source] = probe.round.error }
       }
       return result.map { finish(source, $0, publish: false) } ?? .noHealthCheck
     }

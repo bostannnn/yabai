@@ -66,7 +66,7 @@ public struct ListsScreen: View {
     return VStack(alignment: .leading, spacing: AppLayout.headingGap) {
       if let searchQuery {
         AppSearchBar(query: searchQuery, placeholder: "Search lists and books", compactPlaceholder: "Search",
-                     searching: searching, focus: focus, onSearch: { typing = false }, onCancel: endSearch)
+                     searching: searching, focus: focus, onSearch: submit, onCancel: endSearch)
           .disabled(flight?.shown != nil || state.route.openListId != nil)
       }
       if !searching {
@@ -90,6 +90,10 @@ public struct ListsScreen: View {
     }
   }
   private var motion: Animation? { reduceMotion ? nil : AppMotion.listFold }
+  private func submit() {
+    typing = false
+    state.submit()
+  }
   private func endSearch() {
     typing = false
     withAnimation(motion) { try? state.endSearch() }
@@ -250,7 +254,7 @@ public struct ListsScreen: View {
       ListsFoundLine(values: books, columns: min(state.columns, 2), divided: !top) { book in
         ListsFoundBookRow(book: book, item: state.itemsById[book.entry.itemId],
                           line: placed.bookLines[book.entry.itemId] ?? "", query: trimmed(state.route.searchQuery),
-                          cover: cover, onClick: state.actions.onOpenBook)
+                          cover: cover) { state.open(book) }
       }.foregroundStyle(colors.onBackground)
     case .Folds(let finished, let hidden):
       ListsFolds(finished: finished, hidden: hidden, openFold: state.openFold) {

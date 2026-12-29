@@ -22,6 +22,8 @@ final class LoopEdgeSwipeTests: XCTestCase {
     // The books come a moment after the seed. Before that the test tool can call a button on the page untouchable for good.
     let pile = app.descendants(matching: .any).matching(identifier: "library-pile").firstMatch
     wait(for: [XCTNSPredicateExpectation(predicate: .init(format: "value CONTAINS '1 of '"), object: pile)], timeout: 15)
+    // The page is still settling then. A button asked about in that second stays untouchable for the tool.
+    RunLoop.current.run(until: Date().addingTimeInterval(1))
   }
 
   private func tap(_ item: XCUIElement) {

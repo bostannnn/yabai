@@ -35,6 +35,16 @@ public final class RemoteSourceConnectivityPolicy: Sendable {
     }
     return finished
   }
+  /// Undoes a check that was cancelled, unless a sync or an opened book settled the source in the meantime.
+  @discardableResult public func cancelChecking(_ sourceType: SourceType, _ previous: SourceConnectivityState?) -> Bool {
+    var undone = false
+    reachabilityFlow.update {
+      guard $0[sourceType] == .Checking else { return }
+      $0[sourceType] = previous
+      undone = true
+    }
+    return undone
+  }
   public func clear(_ sourceType: SourceType) { reachabilityFlow.update { $0[sourceType] = nil } }
   public func markFromFailure(_ sourceType: SourceType, throwable: any Error) {
     if isRemoteServerAddressRetryableFailure(throwable) { markUnavailable(sourceType) }

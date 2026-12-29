@@ -1,4 +1,6 @@
 import AppCore
+import AppKavita
+import CoreCommon
 import CoreDatabase
 import CoreModel
 import FeatureDownloads
@@ -10,6 +12,14 @@ import Testing
 
 @testable import YabaiApp
 @testable import YabaiUI
+
+/// A signed-in app asks its server at once. This one doesn't answer.
+private final class NoServer: URLProtocol, @unchecked Sendable {
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)) }
+  override func stopLoading() {}
+}
 
 // Each case boots a real graph. Avoid starting more databases at once
 // alongside the frame and graph lifetime suites.
@@ -96,6 +106,54 @@ import Testing
       frame.cancelSearch()
       #expect(frame.tab == .library && owner.uiState.selectedLibrarySearchQuery.isEmpty)
     }
+  }
+
+  /// Started on Lists, the Library hasn't been on the screen yet, and it comes only once its shelves are worked out.
+  @Test func listsSearchWaitsForALibraryThatOpensForTheFirstTime() async throws {
+    let box = Sandbox()
+    try await KeychainKavitaCredentialStore(storage: box.storage).save(session: KavitaStoredSession(
+      displayName: "My library", baseUrl: "https://library.invalid", username: "reader",
+      accessToken: "fixture", refreshToken: nil, apiKey: nil))
+    SharedPreferencesAppActiveRouteStore(preferences: UserDefaultsStartupPreferences(
+      suiteName: box.config.suiteName("unified_reader_active_route")
+    )).save(snapshot: .init(topLevel: .Lists, selectedSource: .KAVITA))
+    var config = box.config
+    config.configureSession = { $0.protocolClasses = [NoServer.self] }
+    let graph = try await YabaiAppGraph(configuration: config)
+    defer { graph.cancel() }
+    try await graph.start()
+    let owner = graph.owner
+    try await eventually {
+      graph.stores.documents.isHydratedFlow.value && graph.stores.sessions.isHydratedFlow.value
+        && owner.uiState.hydratedSources.count == SourceType.allCases.count
+    }
+    let frame = PhoneFrame(graph: graph, start: SourceStartRoute(preferences: nil))
+    _ = try await own(frame, name: "First")
+    _ = try await showLists(frame)
+    let host = frame.library.lists
+    #expect(owner.uiState.selectedSource == .KAVITA)
+
+    // On the way there, another tab gives the words up.
+    host.query("harbour")
+    let search = try #require(host.searchLibrary)
+    search("harbour")
+    #expect(frame.tab == .lists && frame.search == nil && frame.wordsForLibrary != nil)
+    frame.select(.lists)
+    #expect(frame.wordsForLibrary == nil)
+
+    search("harbour")
+    #expect(frame.tab == .lists && frame.search == nil)
+    frame.update(owner.uiState)
+    #expect(frame.wordsForLibrary != nil)
+    try await eventually { frame.tab == .library }
+    frame.update(owner.uiState)
+    let panel = try #require(frame.search)
+    #expect(panel.query == "harbour" && panel.source == .KAVITA && frame.wordsForLibrary == nil)
+    // Once: the next change of the state doesn't open it again.
+    frame.cancelSearch()
+    frame.update(owner.uiState)
+    #expect(frame.search == nil)
+    try await stop(graph)
   }
 
   @Test func listCoverRemovalRequiresConfirmation() async throws {

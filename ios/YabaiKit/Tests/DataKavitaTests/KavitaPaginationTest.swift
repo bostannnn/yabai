@@ -86,6 +86,22 @@ struct KavitaPaginationTest {
     #expect(left.withLock { $0.isEmpty })
   }
 
+  /// These rows have no number of their own, or share it: one session can hold two series.
+  @Test func repeatedHistoryOrUpdatesAreAFailureAndASharedSessionIsNot() async throws {
+    let row = #"[{"sessionId":1,"seriesId":12,"startTimeUtc":"2026-04-21T10:00:00"}]"#
+    let history = server(Self.reply(row, page: 0), Self.reply(row, page: 1))
+    await #expect(throws: Self.incomplete) {
+      try await history.api.getReadingHistory(accessToken: "token", libraryId: 5)
+    }
+    let update = #"[{"seriesId":12,"chapterId":3,"count":1}]"#
+    let updates = server(Self.reply(update, page: 0), Self.reply(update, page: 1))
+    await #expect(throws: Self.incomplete) { try await updates.api.getRecentlyUpdatedSeries(accessToken: "token") }
+    let shared = server(
+      Self.reply(row, page: 0),
+      Self.reply(#"[{"sessionId":1,"seriesId":13,"startTimeUtc":"2026-04-21T10:00:00"}]"#, page: 1))
+    #expect(try await shared.api.getReadingHistory(accessToken: "token", libraryId: 5).map(\.seriesId) == [12, 13])
+  }
+
   @Test func aFullPageWithoutAHeaderIsAFailureAndASmallOneIsNot() async throws {
     let full = "[" + (1...10_000).map { Self.book($0, format: 99) }.joined(separator: ",") + "]"
     let unannounced = server(Self.reply(full))
