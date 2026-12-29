@@ -188,14 +188,15 @@ def switch(items, cur, w=None):
                                              "".join('<span%s>%s</span>' % (' aria-current="true"' if v == cur else "", v) for v in items))
 
 
-def journal_head(view, period="December", size=26, books=False):
+def journal_head(view, period="December", size=26, books=False, alltime=False):
     """The Journal's header as built: the period and its arrows, then Overview / Days and Month / Year side by side.
     books=True draws the planned third view; three labels do not fit beside Month / Year, so the switches take a line each."""
     views = ["Overview", "Days"] + (["Books"] if books else [])
     return ('<div class="row"><span class="t-period" style="font-size:%dpx">%s <span class="muted" style="font-weight:600">%s</span></span>'
             '<span style="display:flex;gap:8px"><span class="round">%s</span><span class="round" style="opacity:.45">%s</span></span></div>'
-            '<div class="sws%s">%s%s</div>' % (size, period, "" if period == "2026" else "2026", ic("back"), ic("fwd"),
-                                               " stack" if books else "", switch(views, view), switch(["Month", "Year"], "Year" if period == "2026" else "Month")))
+            '<div class="sws%s">%s%s</div>' % (size, period, "" if period in ("2026", "All time") else "2026", ic("back"), ic("fwd"),
+                                               " stack" if books else "", switch(views, view),
+                                               switch(["Month", "Year"] + (["All"] if alltime else []), {"2026": "Year", "All time": "All"}.get(period, "Month"))))
 
 
 HOURS = [16, 2, 0, 0, 0, 0, 0, 0, 5, 3, 0, 4, 0, 5, 9, 8, 7, 0, 0, 3, 0, 62, 18, 19]
@@ -268,12 +269,109 @@ def jc_stop():
             '<div class="says">Three of four before a quarter: you decide fast.</div></section>' % (NB, bars([3, 1, 0.05, 0.05], cls="gold")))
 
 
-def jc_against():
-    rows = "".join('<div class="vs"><span>%s</span><em><i style="width:%d%%"></i><i class="was" style="width:%d%%"></i></em><b>%s</b><small>%s</small></div>' % r for r in [
-        ("Reading time", 100, 71, "15 h 56", "11 h 20"), ("Days read", 100, 80, "15", "12"), ("Finished", 67, 100, "2", "3"), ("A typical sitting", 100, 72, "1 h 1", "44 min")])
-    return ('<section class="jc done"><h3>Against November %s</h3><div class="sum" style="font-size:40px">+4<small>h</small> 36<small>m</small></div>%s'
-            '<div class="says">More reading on three more days, one book fewer finished.</div>'
-            '<footer><span>Bright: December · faint: November</span></footer></section>' % (PROP, rows))
+def jc_against(year=False, tagged=True):
+    """One period beside another. The chips pick the other one: the one before, the same one a year back, or any."""
+    if year:
+        title, chips, summ, says, foot = "Against 2025", ["2025", "2024", "Other…"], '+76<small>h</small>', "More time and four more books; reading time is recorded from March 2025.", "Bright: 2026 · faint: 2025"
+        data = [("Reading time", 100, 69, "244 h", "168 h"), ("Days read", 100, 74, str(YEAR_READ), "141"), ("Finished", 100, 81, "21", "17"), ("A typical sitting", 100, 90, "52 min", "47 min")]
+    else:
+        title, chips, summ, says, foot = "Against November", ["November", "Dec 2025", "Other…"], '+4<small>h</small> 36<small>m</small>', "More reading on three more days, one book fewer finished.", "Bright: December · faint: November"
+        data = [("Reading time", 100, 71, "15 h 56", "11 h 20"), ("Days read", 100, 80, "15", "12"), ("Finished", 67, 100, "2", "3"), ("A typical sitting", 100, 72, "1 h 1", "44 min")]
+    rows = "".join('<div class="vs"><span>%s</span><em><i style="width:%d%%"></i><i class="was" style="width:%d%%"></i></em><b>%s</b><small>%s</small></div>' % r for r in data)
+    pick = '<div class="chips">%s</div>' % "".join('<span%s>%s</span>' % (' aria-current="true"' if i == 0 else "", c) for i, c in enumerate(chips))
+    return ('<section class="jc done"><h3>%s %s</h3><div class="sum" style="font-size:40px">%s</div>%s%s'
+            '<div class="says">%s</div><footer><span>%s</span></footer></section>' % (title, PROP if tagged else "", summ, pick, rows, says, foot))
+
+
+def year_days():
+    """2026 day by day, made up: level 0 to 3 by time read, 4 a day with a finish, None for days still to come. 1 January 2026 is a Thursday."""
+    import random
+    rnd = random.Random(11)
+    dec = {1: 3, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 2, 9: 2, 10: 2, 11: 2, 12: 2, 13: 4, 27: 3, 28: 2, 29: 4}
+    mlen = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    prob = [.34, .26, .45, .38, .22, .45, .18, .1, .34, .42, .46, 0]
+    days, on = [], False
+    for m, n in enumerate(mlen):
+        for d in range(1, n + 1):
+            if m == 11:
+                v = dec.get(d, 0) if d <= 29 else None
+            else:
+                on = rnd.random() < (prob[m] + (.25 if on else -.12))
+                v = (4 if rnd.random() < .1 else rnd.choice([1, 1, 2, 2, 3])) if on else 0
+            days.append(v)
+    for d in range(61, 73):                      # 3 to 14 March, the longest run
+        days[d] = days[d] or 2
+    days[60] = days[73] = 0
+    days[156] = 3                                # 6 June, the longest day
+    run = 0
+    for i, v in enumerate(days):                 # no other run reaches twelve
+        run = run + 1 if v else 0
+        if run > 9 and not 61 <= i < 73:
+            days[i], run = 0, 0
+    return days
+
+
+YEAR = year_days()
+YEAR_READ = sum(1 for v in YEAR if v)
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def ymap(a, b, labels):
+    """A stretch of the year as a commit map: a column a week, Monday on top."""
+    first = (3 + a) % 7
+    cells = '<i class="x"></i>' * first
+    for v in YEAR[a:b]:
+        cells += '<i class="%s"></i>' % ("f" if v is None else "l%d" % v)
+    weeks = -(-(first + b - a) // 7)
+    return ('<div class="ymonths">%s</div><div class="ymap" style="grid-template-columns:repeat(%d,1fr)">%s</div>'
+            % ("".join("<span>%s</span>" % m for m in labels), weeks, cells))
+
+
+def jc_yearmap(halves=False):
+    grid = (ymap(0, 181, MONTHS[:6]) + '<div style="height:10px"></div>' + ymap(181, 365, MONTHS[6:])) if halves else ymap(0, 365, MONTHS)
+    key = '<span class="ykey">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More &nbsp; <i class="l4"></i> Finished</span>'
+    return ('<section class="jc days"><div class="row"><div class="sum">%d<small>days read</small></div><span class="small">%s</span></div>'
+            '<div class="small" style="margin-top:4px">Of 363 so far</div><div style="margin-top:14px">%s</div>'
+            '<div class="small" style="margin-top:10px">%s</div>'
+            '<footer><span>Longest run</span><b style="color:#fff">12 days · 3 to 14 March</b></footer>'
+            '<footer style="border:0;margin-top:8px;padding:0"><span>Longest day</span><b style="color:#fff">3 h 5 min · 6 June</b></footer></section>'
+            % (YEAR_READ, PROP, grid, key))
+
+
+FIN_YEARS = [("2026", [0, 2, 3, 6, 8, 9, 12, 13, 13, 15, 17, 19, 21]), ("2025", [0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 16, 17]),
+             ("2023", [0, 1, 3, 4, 4, 6, 7, 9, 9, 10, 11, 12, 12]), ("2024", [0, 0, 1, 1, 2, 4, 4, 5, 6, 6, 7, 8, 9])]
+
+
+def jc_finyears():
+    w, h, top = 250, 150, 22
+    def pts(vals):
+        return " ".join("%.1f,%.1f" % (i * w / 12, h - v * h / top) for i, v in enumerate(vals))
+    lines = ""
+    for i, (y, vals) in reversed(list(enumerate(FIN_YEARS))):
+        end = h - vals[-1] * h / top
+        lines += ('<polyline points="%s" fill="none" stroke="%s" stroke-width="%s" stroke-linejoin="round" stroke-linecap="round"/>'
+                  '<text x="%d" y="%.1f" fill="%s" font-size="%s" font-weight="%s">%s · %d</text>'
+                  % (pts(vals), "#ffc489" if i == 0 else "#ffffff66", "3" if i == 0 else "1.6", w + 8, end + 4,
+                     "#fff" if i == 0 else "#ffffffb0", "12.5" if i == 0 else "11.5", "800" if i == 0 else "650", y, vals[-1]))
+    grid = "".join('<line x1="0" x2="%d" y1="%.1f" y2="%.1f" stroke="#ffffff1c"/>' % (w, h - v * h / top, h - v * h / top) for v in (0, 10, 20))
+    return ('<section class="jc fin"><h3>Finished %s</h3><div class="sum">21<small>finished</small></div>'
+            '<svg viewBox="-2 -6 318 164" style="width:100%%;display:block;margin-top:12px;font-family:Manrope">%s%s</svg>'
+            '<div class="axis" style="padding-right:21%%"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Dec</span></div>'
+            '<div class="says">2026 is your best year, 4 ahead of 2025.</div>'
+            '<footer><span>A tap on a year lights its line</span><span>See all ›</span></footer></section>' % (PROP, grid, lines))
+
+
+def jc_alltime_fin():
+    rows = "".join('<div class="mrow"><i style="width:%d%%"></i><span>%s</span><span>%d</span></div>' % (n * 100 // 21, y, n) for y, n in
+                   [("2026", 21), ("2025", 17), ("2024", 9), ("2023", 12)])
+    return ('<section class="jc fin"><h3>Finished %s</h3><div class="sum">59<small>finished</small></div>%s'
+            '<div class="says">2026 is your best year. A year opens it.</div></section>' % (PROP, rows))
+
+
+def jc_alltime_hours():
+    rows = "".join('<div class="mrow"><i style="width:%d%%"></i><span>%s</span><span>%s</span></div>' % r for r in [(100, "2026", "244 h"), (69, "2025 · from March", "168 h")])
+    return ('<section class="jc hours"><h3>Reading time %s</h3><div class="sum">412<small>h</small></div>%s'
+            '<div class="says">Counted from the first sitting a server holds, 9 March 2025. Earlier years have finishes only.</div></section>' % (PROP, rows))
 
 
 def jc_onthego():
@@ -408,10 +506,11 @@ def build_dashboard():
     page("dashboard", "Dashboard", '<p>BookOrbit opens on a dashboard of fourteen cards. Does yabai need one? Four answers, drawn on the Library as it ships.</p>', body)
 
 
-def tab_journal_head(view):
-    return ('<div class="row"><span style="display:flex;gap:12px;align-items:center"><span class="t-period">December <span class="muted" style="font-weight:600">2026</span></span>'
+def tab_journal_head(view, year=False):
+    return ('<div class="row"><span style="display:flex;gap:12px;align-items:center"><span class="t-period">%s</span>'
             '<span class="round">%s</span><span class="round" style="opacity:.45">%s</span></span>'
-            '<span style="display:flex;gap:8px">%s%s</span></div>' % (ic("back"), ic("fwd"), switch(["Overview", "Days"], view, 230), switch(["Month", "Year"], "Month", 230)))
+            '<span style="display:flex;gap:8px">%s%s</span></div>' % ("2026" if year else 'December <span class="muted" style="font-weight:600">2026</span>', ic("back"), ic("fwd"),
+                                                      switch(["Overview", "Days"], view, 230), switch(["Month", "Year"] + (["All"] if year else []), "Year" if year else "Month", 230 + 60 * year)))
 
 
 def build_journal():
@@ -426,7 +525,18 @@ def build_journal():
                  % (tab_journal_head("Overview"), jc_hours(), jc_rhythm(), jc_days(), jc_sittings()), 262, "journal")
     tab2 = tablet('<div class="sheet side" style="left:88px">%s<div class="cols2" style="gap:16px;margin-top:4px"><div>%s</div><div>%s</div></div></div>'
                   % (tab_journal_head("Days"), days_list(), jc_days()), 262, "journal")
+    yr = phone('<div class="sheet full">%s%s%s%s</div>' % (journal_head("Overview", "2026", alltime=True), jc_yearmap(True), jc_finyears(), jc_against(True)),
+               clock="var(--fg)", d="journal", tall=True)
+    allt = phone('<div class="sheet full">%s%s%s%s</div>' % (journal_head("Overview", "All time", alltime=True), jc_alltime_fin(), jc_alltime_hours(),
+                 '<div class="small" style="margin:18px 4px 0">Below, over all years: Days read by year, Ratings, Most read, Records.</div>'), clock="var(--fg)", d="journal", tall=True)
+    tab3 = tablet('<div class="sheet side" style="left:88px">%s%s<div class="cols2"><div>%s</div><div>%s</div></div></div>'
+                  % (tab_journal_head("Overview", True), jc_yearmap(), jc_finyears(), jc_against(True)), 262, "journal")
     body = LEGEND
+    body += ('<div class="cap">Phone · proposed, second round: the year at a glance, years side by side, all time</div><div class="frames">%s%s</div>'
+             % (sfig("prop", yr, "<b>Year.</b> <b>The year as one map</b>, a column a week, in place of the twelve small months: on a phone in two halves so a day stays big enough to tap. A day opens Days. <b>Finished</b> draws this year over every other year; a tap on a year lights its line. <b>Against 2025</b>: the chips pick the other year, “Other…” opens a list of every year with reading."),
+                sfig("prop", allt, "<b>All time.</b> A third scope beside Month and Year. Finished counts every year a finish date exists for; reading time starts where the sittings start, and the panel says so. The arrows have nothing to step through here and fade.")))
+    body += ('<div class="cap">Tablet · proposed, second round</div><div class="frames">%s</div>'
+             % sfig("prop", tab3, "<b>Year.</b> The map takes the full width above the two piles: 53 weeks in one row, as on a commit map. Under it Finished against the other years and Against 2025 start the piles.", "tabletwrap"))
     body += ('<div class="cap">Phone · built</div><div class="frames">%s%s</div>'
              % (sfig("built", over, "<b>Overview.</b> Month / Year stays, as you asked on 28 December; Overview / Days is a second switch beside it. New: one sentence under Reading time, <b>days in a row</b> as a line under the calendar, <b>Your rhythm</b>, <b>Sittings</b> (in the Most read light, not copper). A sitting is the sessions of one book less than ten minutes apart."),
                 sfig("built", days, "<b>Days.</b> Each day with its sittings: when, which book, from where to where, how long; the day’s total; Started and Finished marks; a gap line from three empty days. No device on a sitting: the Journal does not know it. A sitting opens the book’s reading log. Works in Year too, under month headings.")))
@@ -434,7 +544,7 @@ def build_journal():
              % (sfig("built", tab, "<b>Overview.</b> The two piles you chose on 28 December stay, not three columns: Reading time and Days, then Your rhythm and Sittings, then the rest. Both switches stand at the end of the period’s line.", "tabletwrap"),
                 sfig("built", tab2, "<b>Days.</b> The list on the left, the calendar on the right; a tap on a day scrolls the list to it.", "tabletwrap")))
     body += ('<div class="cap">Phone · what else the Journal can show</div><div class="frames">%s%s%s</div>'
-             % (sfig("prop", more, "<b>Three more panels.</b> <b>Against November</b>: the month beside the one before. <b>On the go</b>: every book you have open, time left, and the one that waits. <b>Records</b>: the longest sitting, day, book and run. All three are counted on the device from sittings and finishes the Journal already holds, so they are the same on Grimmory, Kavita and BookOrbit. They use lights the Journal has."),
+             % (sfig("prop", more, "<b>Three more panels.</b> <b>Against November</b>: the month beside the one before, or the one the chips pick: the same month a year back, or any month. <b>On the go</b>: every book you have open, time left, and the one that waits. <b>Records</b>: the longest sitting, day, book and run. All three are counted on the device from sittings and finishes the Journal already holds, so they are the same on Grimmory, Kavita and BookOrbit. They use lights the Journal has."),
                 sfig("nb", later, "<b>The goal and Where books stop.</b> From the first mockups, not in this run. The goal waits for your answer on where its number lives; Where books stop waits for “put down” as a state."),
                 sfig("nb", books, "<b>Books.</b> The third view: reading and stalled, finished (which read, how long, stars), put down. It needs reads as records, which the server work brings. With three views the switches take a line each on a phone.")))
     body += ('<div class="verdict"><h3>Where it stands</h3><ul>'

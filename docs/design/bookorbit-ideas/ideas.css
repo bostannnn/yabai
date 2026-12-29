@@ -254,3 +254,14 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .hrow { display: grid; grid-template-columns: 3px 1fr 20px; gap: 12px; padding: 12px 0; align-items: start; }
 .hrow > i { align-self: stretch; border-radius: 3px; max-height: 26px; }
 .rbar small { font-size: 11px; }
+
+/* second round, 29 December: the year map, the picker */
+.chips { display: flex; gap: 6px; margin-top: 12px; }
+.chips span { padding: 6px 12px; border-radius: 999px; background: #ffffff1f; font: 700 12px var(--font-sans); color: #fff; }
+.chips span[aria-current] { background: #fff; color: #16264d; }
+.ymonths { display: flex; font: 650 10.5px var(--font-sans); color: #ffffffb0; margin-bottom: 5px; } .ymonths span { flex: 1; }
+.ymap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 2px; }
+.ymap i, .ykey i { aspect-ratio: 1; border-radius: 22%; display: block; background: #ffffff14; }
+.ymap i.x { background: none; } .ymap i.f { background: none; box-shadow: inset 0 0 0 1px #ffffff26; }
+.ymap i.l1, .ykey i.l1 { background: #6ff3dc55; } .ymap i.l2, .ykey i.l2 { background: #2a9c94; } .ymap i.l3, .ykey i.l3 { background: #6ff3dcdd; } .ymap i.l4, .ykey i.l4 { background: #ffcf99; }
+.ykey { display: inline-flex; align-items: center; gap: 4px; } .ykey i { width: 10px; }

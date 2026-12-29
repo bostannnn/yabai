@@ -62,6 +62,18 @@ Already in the Journal and not listed: hours by hour, days read, days in a row, 
 most read, reading time by month. BookOrbit's counterparts (`reading-rhythm`, `session-length`, `finished-books`,
 `reading-calendar`) answered too and show the same kinds of figures.
 
+
+### Second round, drawn on 29 December after the owner went through BookOrbit's panels
+
+The owner compared twelve BookOrbit panels with the Journal and asked for four to be drawn. They are on `journal.html`, first section, marked Proposed; all four are counted on the device, so they work on every server.
+
+| What | How it is drawn | Open point |
+|---|---|---|
+| Against another month or year | The J1 panel with chips: the period before, the same one a year back, "Other…" for any | Reading time exists only from the first recorded sitting; older years compare by finishes alone |
+| All time | A third scope beside Month and Year: Finished and Reading time by year | Three labels beside Overview / Days are tight on a phone |
+| The year as one map | A column a week, like a commit map, in place of the twelve small months; two halves on a phone, one row on a tablet above the two piles | A full-width panel above two piles is new to the Journal's layout |
+| Finished against every year | This year's running count over the other years' lines; a tap on a year lights it | With many years the labels at the end crowd |
+
 ## Taken in from track A (the owner's answers, 29 December, `BOOKORBIT_PLAN.md`)
 
 - **Grimmory, Kavita and BookOrbit side by side; nothing is removed.** So every idea is judged per server, the Journal
