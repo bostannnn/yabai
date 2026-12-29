@@ -791,3 +791,9 @@ this plan's orchestrator runs it is the owner's to say.
   only; highlights are on the device only and not kept apart between two servers with the same book numbers; PDF,
   an offline download, a second device and two users never tried live; nothing ran on the owner's tablet or phone;
   no app tests or server walks (they come once before a version). The owner has not judged any screen.
+- **30 December, the owner:** "Let's merge to main, push with new version tag. I'll test on a device with new version
+  installed". Done as 0.65.0 (versionCode 74): `android/bookorbit-joined`, the updated drawings and this plan are
+  merged, `main` moved with a fast-forward and pushed with the tag. The pre-version app tests and server walks
+  (`CLAUDE.md`, "Which tests to run") were **not** run: the owner asked for the version to test it on the device. The
+  first install migrates the database from 37 to 38; there is no way back to 0.64.2 after that without losing data.
+

@@ -1,6 +1,6 @@
 # Roadmap
 
-29 December 2026. Android **0.64.2** (versionCode 73) is out. The owner's iPhone has **build 41**, whose checks for the version passed.
+30 December 2026. Android **0.65.0** (versionCode 74) is tagged, with BookOrbit and the new Journal screens; the owner tests it on the tablet. The owner's iPhone has **build 41**, whose checks for the version passed.
 
 ## Live plans
 
@@ -24,12 +24,14 @@ again (R7). The owner confirmed R7 for Android on 28 December and it is built on
 
 ## BookOrbit
 
-- [BookOrbit](docs/plans/BOOKORBIT_PLAN.md) — Researched on 29 December against the owner's server (3.14.0): it can be
-  the server for books and comics and holds everything the "server is the source of truth" rule names. The owner said
-  yes the same evening: Grimmory and Kavita stay, BookOrbit comes beside them, sign-in with an API key. Android slices
-  1 to 6 are being built on branches `bookorbit/*` (Codex writes and reviews); nothing is on `main`. The screen ideas
-  ([research](docs/plans/BOOKORBIT_IDEAS.md)) are being redrawn in the current look and wait for the owner. Next: read
-  the run's result, then the owner tries it on the emulator.
+- [BookOrbit](docs/plans/BOOKORBIT_PLAN.md) — On Android since 0.65.0 (30 December): BookOrbit as a third server beside
+  Grimmory and Kavita (sign-in with an API key, books and comics, reading state both ways, collections as shelves),
+  checked on the emulator against the owner's server (3.14.0). Next: the owner tries it on the tablet and judges the
+  screens; then the iPhone port. Open: what the plan lists under "Not verified", and the choices parked for the owner.
+- [Screens taken from BookOrbit](docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md) — In 0.65.0 on Android: the Journal's
+  rhythm, sittings and Days view, a book's read-only reading log, highlights and notes in the EPUB reader (on the
+  device only for now). Next: the owner judges them; highlights sync, then the parked ideas
+  ([research](docs/plans/BOOKORBIT_IDEAS.md): J5 pace over time and J6 time to finish first).
 
 ## Ideas without a date
 
