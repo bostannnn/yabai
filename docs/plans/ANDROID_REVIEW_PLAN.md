@@ -735,3 +735,18 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
    and opens the list that names it (now in `AppSearchPanel`'s rules).
 7. Lists' search: a found book shows its author and is found by it.
 8. "Search Kavita for …" right after a cold start on Lists: the words must wait until the Library is there.
+
+## Open: the Journal after turning months and years (reported 29 December 2026, on 0.64.1)
+
+- **Seen by the owner on the tablet:** after going through several months and years, April 2026 showed its cards in the wrong
+  places: the first card of the left column was missing from the top and lay under the third one, and the second card of the
+  right column stood about a hundred pixels too low. The other cards stood where an unscrolled page puts them.
+- **What that means:** single cards kept the place the pile gave them at an earlier scroll position, while the page itself was
+  back at its top. The cause is not found. `AppCardPile` gives each card its place through a derived state read in the card's
+  layer; 0.62.0 had a fault of the same family (cards that did not pile after Month and Year).
+- **To reproduce:** `LoopJournalPeriodsTest` (new, not yet run: the PC was off) turns a journal of eighteen months back and
+  forth with the pile scrolled and takes a picture at every step.
+- **The dates:** the Journal shows what the servers report, not only what was read in yabai. Kavita's reading history and
+  Grimmory's reading sessions carry reading done in any app, so days before the first build of yabai (7 April 2026) can be
+  right. A finished chapter without a session gets the day its progress last changed on the server, which a bulk "mark as read"
+  also sets. Not checked against the owner's data yet: open 1 to 6 April on the tablet and see which books and sources they hold.
