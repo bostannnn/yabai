@@ -505,3 +505,15 @@ this plan's orchestrator runs it is the owner's to say.
   (`bookorbit/3-source-readonly`), slice 4 is with Codex; screens slices 1 to 3 are committed
   (`screens/3-reading-log`), the highlights table is with Codex. Not done: the orchestrator has not read any of these
   diffs yet, nothing is merged, nothing is pushed.
+- **29 December, late evening. The screens run is finished: four slices on local branches.** `screens/1-journal-figures`
+  `01326919`, `screens/2-journal-days` `ceb8cdd7`, `screens/3-reading-log` `26521658`, `screens/4a-annotations-db`
+  `11d0c549` (from `main`), `screens/4-highlights` `9cd98723` with its plans in `11a6adb8`. Its report: 2987 unit tests,
+  detekt and lint pass on the PC; highlights were seen in the real debug app on the PC emulator (tablet and phone,
+  Paper). What the orchestrator checked itself: which files each slice changed (nothing under `ios/`, no token, none of
+  the server run's five files, the padding baseline only went down, no address or key), and two of the highlight
+  screenshots. Not checked by the orchestrator: the code line by line, the tests, the Journal screens running. Open in
+  highlights: the fix round (13 of 18 review findings) was not reviewed again; five findings were left; dark page
+  colours, continuous scroll, Delete, rotation and a server book were not tried. The Journal keeps Month / Year (the
+  owner's word of 28 December) and adds Overview / Days beside it; Books, the goal and "Where books stop" are not
+  built. The choices made without the owner, 1 to 27, are in `docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md` on
+  `screens/4-highlights`. Nothing is merged, pushed or installed; the owner judges the screens first.
