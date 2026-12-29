@@ -15,6 +15,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +81,7 @@ fun AppSegmentedRowScope.AppSegment(
     enabled: Boolean = true,
     loop: Boolean = true,
     solid: Boolean = false,
+    compact: Boolean = false,
     icon: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLoopColors.current
@@ -118,11 +121,37 @@ fun AppSegmentedRowScope.AppSegment(
                 indication = ripple(),
                 onClick = onClick,
             )
-            .padding(horizontal = AppSegmentedDefaults.segmentHorizontalPadding, vertical = 6.dp),
+            .padding(
+                horizontal = if (compact) AppSegmentedDefaults.trackPadding else AppSegmentedDefaults.segmentHorizontalPadding,
+                vertical = 6.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         this@AppSegment.SegmentContent(label, icon, enabled, selected, contentColor)
     }
+}
+
+/** Short labels in a pair of solid switches sharing one line. Keep the full label and touch height. */
+@Composable
+fun AppSegmentedRowScope.AppFittedSegment(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    wrap: Boolean = false,
+) {
+    AppSegment(
+        selected = selected, onClick = onClick, modifier = modifier, solid = true, compact = true,
+        label = {
+            BasicText(
+                text = text, style = LocalTextStyle.current.copy(color = LocalContentColor.current),
+                maxLines = if (wrap) Int.MAX_VALUE else 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = AppSegmentedDefaults.minimumFittedSize, maxFontSize = AppSegmentedDefaults.labelSize,
+                ),
+            )
+        },
+    )
 }
 
 @Composable
@@ -135,7 +164,7 @@ private fun AppSegmentedRowScope.SegmentContent(
 ) {
     val ink = if (enabled) contentColor else contentColor.copy(alpha = AppSegmentedDefaults.disabledAlpha)
     val style = MaterialTheme.typography.labelLarge.copy(
-        fontSize = if (graphic) 13.sp else 14.sp,
+        fontSize = if (graphic) 13.sp else AppSegmentedDefaults.labelSize,
         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
     )
     CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides style) {
@@ -156,6 +185,8 @@ private fun AppSegmentedRowScope.SegmentContent(
 }
 
 object AppSegmentedDefaults {
+    val labelSize = 14.sp
+    val minimumFittedSize = 12.sp
     val trackPadding: Dp = LoopLayout.segmentInset
     val segmentSpacing: Dp = 3.dp
     val segmentHeight: Dp = 38.dp

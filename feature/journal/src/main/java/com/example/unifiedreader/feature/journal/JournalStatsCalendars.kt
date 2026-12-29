@@ -61,6 +61,7 @@ internal fun JournalMonthReadingDaysPanel(
     nowEpochMillis: Long,
     onDaySelected: (JournalActivityDay) -> Unit,
     modifier: Modifier = Modifier,
+    includeMarks: Boolean = false,
 ) {
     val daysByKey = remember(overview) { overview.activityDays.associateBy(JournalActivityDay::localDayKey) }
     val most = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
@@ -86,7 +87,7 @@ internal fun JournalMonthReadingDaysPanel(
                         if (day == null) {
                             Spacer(cellSize)
                         } else {
-                            val activity = daysByKey[day.localDayKey]?.takeIf { it.heatValue > 0 }
+                            val activity = daysByKey[day.localDayKey].calendarActivity(includeMarks)
                             DayCell(
                                 day = day, activity = activity, share = (activity?.heatValue ?: 0).toFloat() / most.coerceAtLeast(1),
                                 today = day.localDayKey == today, future = day.localDayKey > today, showMinutes = !compact,
@@ -283,6 +284,7 @@ private fun DayAndMinutes(dayOfMonth: Int, readingMillis: Long, color: Color) {
 
 /** The line at a day's foot, as long as its [share] of the longest day. */
 private fun Modifier.timeLine(share: Float, color: Color): Modifier = drawBehind {
+    if (share <= 0f) return@drawBehind
     val inset = size.width * LineInset
     val bottom = size.height - 6.dp.toPx()
     val length = (size.width - inset * 2) * share.coerceIn(MinLine, 1f)
@@ -337,10 +339,7 @@ private fun JournalActivityDay.cellDescription(): String = listOfNotNull(
     finishedCount.takeIf { it > 0 }?.let { "$it finished" },
 ).joinToString(", ")
 
-private data class CalendarCell(
-    val localDayKey: Int,
-    val dayOfMonth: Int,
-)
+private data class CalendarCell(val localDayKey: Int, val dayOfMonth: Int)
 
 private fun monthCells(
     monthStartEpochMillis: Long,

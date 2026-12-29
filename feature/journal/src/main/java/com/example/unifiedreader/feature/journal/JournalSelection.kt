@@ -16,14 +16,21 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+internal enum class JournalView(val label: String) {
+    OVERVIEW("Overview"),
+    DAYS("Days"),
+}
+
 /** The month and the year the journal stands on, each kept while the other shows. */
 @Stable
 internal class JournalSelection(
     private val month: MutableLongState,
     private val year: MutableLongState,
     scope: MutableState<JournalStatsScope>,
+    view: MutableState<JournalView>,
 ) {
     var scope by scope
+    var view by view
     val period: JournalPeriod get() = scope.period
     val start: Long get() = shown.longValue
 
@@ -54,7 +61,8 @@ internal fun rememberJournalSelection(firstJournalAt: Long, now: Long): JournalS
     val month = rememberSaveable { mutableLongStateOf(periodBounds(JournalPeriod.MONTH, now).first) }
     val year = rememberSaveable { mutableLongStateOf(periodBounds(JournalPeriod.YEAR, now).first) }
     val scope = rememberSaveable { mutableStateOf(JournalStatsScope.MONTH) }
-    val selection = remember(month, year, scope) { JournalSelection(month, year, scope) }
+    val view = rememberSaveable { mutableStateOf(JournalView.OVERVIEW) }
+    val selection = remember(month, year, scope, view) { JournalSelection(month, year, scope, view) }
     val firstMonth = remember(firstJournalAt) { periodBounds(JournalPeriod.MONTH, firstJournalAt).first }
     LaunchedEffect(firstMonth) { selection.startNoEarlierThan(firstMonth) }
     return selection

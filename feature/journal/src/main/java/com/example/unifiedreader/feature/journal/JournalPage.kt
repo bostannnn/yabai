@@ -9,9 +9,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.journal.JournalItemSummary
 import com.example.unifiedreader.ui.components.AppCardPile
+import com.example.unifiedreader.ui.components.AppCardPileAnchor
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
-import com.example.unifiedreader.ui.components.rememberAppCardPileAnchor
 
 /** What a tap in a panel does: [open] a page of the side sheet, or turn the journal to a month of its year. */
 internal class JournalPageActions(val open: (JournalSheetPage) -> Unit, val openMonth: (Int) -> Unit)
@@ -68,7 +68,14 @@ internal const val JournalPanelsKey = "panels"
 
 /** Keep the bounded set of cards in one list item so pinned cards survive their natural scroll positions. */
 @Composable
-internal fun JournalPagePanels(page: JournalPage, now: Long, width: Dp, viewport: Dp, listState: LazyListState) {
+internal fun JournalPagePanels(
+    page: JournalPage,
+    now: Long,
+    width: Dp,
+    viewport: Dp,
+    listState: LazyListState,
+    anchor: AppCardPileAnchor,
+) {
     val wide = journalWide(width, currentAppWindowHeight(), LocalDensity.current.fontScale)
     val slots = remember(page, wide) { journalLayout(page.month, wide, page.slots) }
     val columnWidth = if (wide) (width - AppLayout.gridGap) / 2 else width
@@ -83,7 +90,7 @@ internal fun JournalPagePanels(page: JournalPage, now: Long, width: Dp, viewport
             if (top == null) 0f else (info.viewportStartOffset - top).toFloat()
         },
         after = AppLayout.contentBottom,
-        anchor = rememberAppCardPileAnchor(),
+        anchor = anchor,
         onReturn = { pixels -> listState.dispatchRawDelta(pixels) },
     ) { slot ->
         JournalPagePanel(page, slot, summary, now, columnWidth - AppLayout.inset * 2)

@@ -309,6 +309,36 @@ One row for a book in a list: a 40 wide cover, the title in the book serif at 18
   </div>
 </div>""", width=508)
 
+def timeline_mark(label, finished=False, stars=0):
+    icon = ic("check" if finished else "menu_book", 18)
+    tint = "var(--positive,var(--secondary))" if finished else "inherit"
+    rating = f'<span style="color:var(--highlight,#d79927);white-space:nowrap">{"★" * stars}{"☆" * (5-stars)}</span>' if stars else ""
+    return (f'<div style="border-top:1px solid var(--outline-variant);display:flex;align-items:center;gap:8px;'
+            f'padding:8px 0 8px 58px;min-height:48px;color:var(--on-surface-variant);font:650 13px/18px var(--font-sans)">'
+            f'<span style="display:flex;color:{tint}">{icon}</span>{label}{rating}</div>')
+
+
+def timeline_gap(label):
+    rule = '<i style="flex:1;border-top:1px solid var(--outline-variant)"></i>'
+    return (f'<div style="display:flex;align-items:center;gap:8px;margin-top:16px;'
+            f'color:var(--on-surface-variant);font:600 13px/18px var(--font-sans)">{rule}{label}{rule}</div>')
+
+
+comp("AppTimelineRows", "Lists", 200, """
+# Timeline marks and gaps
+
+Use these lines directly on the sheet between dated rows. [Journal Days](../JournalScreen/README.md#days) uses both.
+
+- `AppTimelineMark(text, icon, onClick)` puts an 18-unit icon before a quiet label. A trailing slot can hold a rating. Let the label wrap and give the whole width a tap target at least 48 tall. Set `indent` to align the icon with a cover above it. The list supplies the hairline.
+- `AppTimelineGap(text)` centres a quiet label between two equal hairlines. Leave 8 on either side of the words. It has no action or heading role.
+""", f"""
+<div class="yb yb-ground" style="padding:24px;width:460px">
+  {timeline_mark("Finished Star Courier #2", True, 4)}
+  {timeline_mark("Started The Lantern Keepers")}
+  {timeline_gap("12 days without reading")}
+</div>""", width=460)
+
+
 # ---------------------------------------------------------------- Text
 comp("AppSectionHeading", "Text", 200, """
 # AppSectionHeading
@@ -704,17 +734,29 @@ A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-
   <div style="display:flex;flex-direction:column;gap:8px"><div class="yb-tabs"><span class="yb-tab is-selected">Set in</span><span class="yb-tab">When</span><span class="yb-tab">About</span><span class="yb-tab">Genre</span></div><div class="yb-chip-row"><span class="yb-chip is-selected">Japan <span class="yb-count">96</span></span><span class="yb-chip">Tokyo <span class="yb-count">16</span></span><span class="yb-chip">Kyoto <span class="yb-count">2</span></span></div></div>
 </div>""", width=568)
 
-comp("AppSegmentedRow", "Actions", 200, """
+def fitted_switches():
+    def track(first, last, selected):
+        labels = "".join(
+            f'<span style="flex:1;padding:0 3px;height:38px;border-radius:32px;font-weight:{800 if word == selected else 700};'
+            + ('background:var(--primary);color:var(--on-primary)' if word == selected else '')
+            + f'">{word}</span>' for word in (first, last))
+        return f'<div class="yb-seg" style="flex:1;gap:3px;padding:3px;border-radius:32px">{labels}</div>'
+    return (f'<div style="display:flex;gap:8px;width:100%">{track("Overview", "Days", "Days")}'
+            f'{track("Month", "Year", "Month")}</div>')
+
+
+comp("AppSegmentedRow", "Actions", 240, """
 # AppSegmentedRow
 
 Follow [Loop selections](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite). Choose the control according to what changes.
 
 - Use view tabs for Books and Comics. Set a 46-unit minimum height, an 18-unit gap and a 3-unit underline on the selected tab.
 - For mutually exclusive text settings use a soft track with 3-unit insets and gaps. Each segment has a 38-unit minimum height. Use a tinted selection with an inset edge.
+- When two solid text switches share a line, use `AppFittedSegment` in each `AppSegmentedRow`. It keeps the 38-unit touch height, uses 3-unit side padding and fits each short label on one line from 14 down to 10 sp. Give both tracks equal width and leave 8 between them.
 - For Auto, Single and Spread use the matching Loop glyphs above 13-unit labels. Use 62-unit tiles with a 14-unit radius and 7-unit gaps. Keep options reachable when text scales.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px;width:420px">
-  <div class="yb-seg" style="width:240px"><span class="is-selected">Month</span><span>Year</span></div>
+  {fitted_switches()}
   <div class="yb-seg"><span>Small</span><span class="is-selected">Medium</span><span>Large</span></div>
 </div>""", width=468)
 

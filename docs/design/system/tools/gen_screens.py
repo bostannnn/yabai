@@ -1,6 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+from gen_components import fitted_switches, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
 from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer, heat_grid  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
@@ -1137,12 +1138,94 @@ One book's reading, session by session: a page of the book sheet (`AppSideSheet`
   <div class="yb-ground" style="display:flex;gap:40px;align-items:flex-start;padding:24px">{reading_log_entry}{reading_log}</div>
 </div>""", width=920, page=True)
 
-comp("JournalScreen", "Screens", 2600, """
+def days_header(phone):
+    arrows = "".join(f'<span class="yb-icon-btn" style="background:var(--surface-container);opacity:{alpha}">'
+                     f'{ic("keyboard_arrow_" + side)}</span>' for side, alpha in [("left", 1), ("right", .38)])
+    switches = fitted_switches()
+    return f"""
+    <div style="display:flex;align-items:center;gap:8px;min-height:48px">
+      <b style="font-size:{28 if phone else 36}px;letter-spacing:-.045em;flex:{1 if phone else 0};white-space:nowrap">December
+        <span style="font-weight:500;color:var(--on-surface-variant)">2026</span></b>{arrows}
+      {"" if phone else '<div style="width:488px;margin-left:auto">' + switches + '</div>'}
+    </div>{'<div style="margin-top:8px">' + switches + '</div>' if phone else ""}"""
+
+
+def days_calendar():
+    minutes = {14: 65, 27: 160, 28: 46, 29: 112}
+    cells = ['<i></i>']
+    for day in range(1, 32):
+        value = minutes.get(day, 0)
+        label = f"{value // 60}h {value % 60:02}" if value >= 60 else f"{value}m" if value else ""
+        color = "#ffc293" if day == 29 else "#50d6bc" if value else "#ffffff10"
+        line = f'<i style="height:3px;border-radius:4px;background:currentColor;width:{value/1.6}%"></i>' if value else ""
+        cells.append(f'<div style="border-radius:12px;padding:7px;display:grid;gap:3px;min-height:62px;background:{color};'
+                     f'color:{"#112832" if value else "#ffffff99"};{"outline:2px solid white" if day == 29 else ""}">'
+                     f'<b>{day} {"★" if day == 29 else ""}</b><span>{label}</span>{line}</div>')
+    return f"""
+    <div style="border-radius:24px;padding:20px;background:linear-gradient(145deg,#124d56,#12333f,#171822);color:white">
+      <b style="font-size:28px"><span style="font-size:52px;color:#72f9e1">4</span> days read</b>
+      <div style="display:flex;justify-content:space-between;margin:8px 0 16px">Of 29 so far<span>★ Finished</span></div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:13px">
+        {"".join(f'<b style="text-align:center">{d}</b>' for d in "MTWTFSS")}{"".join(cells)}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px">In a row now<b>3 days · best 3</b></div>
+    </div>"""
+
+
+def days_mock(phone):
+    def heading(text, total, top=24):
+        return (f'<div style="display:flex;justify-content:space-between;align-items:baseline;margin:{top}px 0 8px;'
+                f'font:650 14px/18px var(--font-sans)"><span style="color:var(--on-surface-variant)">{text}</span>{total}</div>')
+
+    def visit(time, book, line, length):
+        return (f'<div class="yb-book-row" style="padding:10px 0;border-top:1px solid var(--outline-variant);font-size:13px">'
+                f'<b style="width:44px;color:var(--on-surface-variant)">{time}</b>{cover(book)}<div style="flex:1;min-width:0">'
+                f'<div class="yb-book-title" style="font-size:18px">{COVERS[book][0]}</div><div class="yb-book-line">{line}</div>'
+                f'</div><b>{length}</b></div>')
+
+    rows = (heading("Today, Tuesday 29", "1 h 52 min", 0) + visit("23:10", 0, "31% to 34%", "41 min")
+            + visit("13:05", 5, "Pages 1 to 24", "18 min") + timeline_mark("Finished Star Courier #2", True, 4)
+            + visit("08:20", 0, "27% to 31%", "53 min") + heading("Yesterday, Monday 28", "46 min")
+            + visit("22:40", 0, "24% to 27%", "45 min") + visit("19:02", 2, "Opened briefly", "1 min")
+            + heading("Sunday 27", "2 h 40 min") + visit("14:15", 0, "8% to 24%", "2 h 40 min")
+            + timeline_mark("Started The Lantern Keepers") + timeline_gap("12 days without reading")
+            + heading("Monday 14", "1 h 5 min") + visit("21:30", 3, "Went back", "1 h 5 min"))
+    tabs = "".join(phone_tab(icon, label, label == "Journal") for icon, label in
+                   [("collections_bookmark", "Library"), ("view_list", "Lists"), ("history", "Journal"), ("settings", "Settings")])
+    dock = f'<div style="{PHONE_GLASS};left:16px;right:16px;padding:0 4px">{tabs}</div>'
+    frame = f"""
+    <div class="yb-device yb-ground" style="width:{393 if phone else 1280}px;height:{852 if phone else 900}px">
+      {statusbar()}<div class="yb-device-body">{"" if phone else rail("Journal")}
+        <div class="yb-pane" style="padding:8px {16 if phone else 24}px 0;display:flex;flex-direction:column">
+          {days_header(phone)}
+          <div style="display:grid;grid-template-columns:{"1fr" if phone else "1fr 1fr"};gap:16px;margin-top:16px;flex:1;grid-template-rows:minmax(0,1fr);min-height:0;align-items:start">
+            <div style="overflow:auto;height:100%;padding-bottom:{100 if phone else 24}px">{rows}</div>
+            {"" if phone else days_calendar()}
+          </div>{dock if phone else ""}
+        </div>
+      </div>
+    </div>"""
+    return "\n".join(line for line in frame.splitlines() if line.strip())
+
+
+comp("JournalScreen", "Screens", 4500, """
 # Journal
 
-The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026. The original panels take their light and figures from Loop 1.0’s scene `Yabai.html?view=journal`; how the panels pile as you scroll is [AppCardPile](../AppCardPile/README.md) and [the current prototype](../../../../loop-system/motion/index.html?idea=journal), which that scene does not show.
+The Journal opens on Overview. The month or year and its arrows stay above the lit panels or the Days list. Rebuilt on Loop on 25 December 2026. The original panels take their light and figures from Loop 1.0’s scene `Yabai.html?view=journal`; how the panels pile as you scroll is [AppCardPile](../AppCardPile/README.md) and [the current prototype](../../../../loop-system/motion/index.html?idea=journal), which that scene does not show.
 
-- **The period is the title.** "December 2026", its year quieter, then two round arrows; Month / Year is solid, at the end of the line, or on a line of its own on phones. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
+- **The period is the title.** "December 2026", its year quieter, then two round arrows. The solid switches share that line on a tablet and the next line on a phone. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
+
+## Days
+
+- **Switches.** On Android, [Overview / Days and Month / Year](../AppSegmentedRow/README.md) stay in view. Place them in that order after the arrows on a tablet. On a phone give them equal halves of the second line with 8 between them. The arrows and scope work in either view. Keep the chosen view on rotation and when opening a month.
+- **Dates.** List the period’s activity days newest first on the sheet, with the same gutters and bottom clearance as Overview. Use a group label such as “Today, Tuesday 29”, “Yesterday, Monday 28” or “Sunday 27”. In Year, open each represented month with a section heading such as “November” and include the month in every date, as in “Sunday 27 December”. Both kinds are headings for TalkBack. Put the calendar’s daily time at the end, such as “1 h 52 min”. Omit it when unknown or zero.
+- **Sittings.** Show each sitting once, newest first on its start date, even across midnight. The calendar still shares minutes across dates. In an [AppBookRow](../AppBookRow/README.md), place “23:10” before the 40-wide cover, then the title, with “41 min” or “2 h 40 min” at the end. TalkBack reads the row together, as in “23:10, The Lantern Road, 31% to 34%, 41 minutes”.
+- **One supporting line.** Use “31% to 34%” for a book and “Pages 1 to 24” for a comic with both pages. Otherwise use known percentages rounded to whole numbers. Leave out a forward range if both ends round to the same number. Say “Went back” for a reversal. At the same position, say “Opened briefly” only below two minutes. Omit the line for longer stays or unknown positions.
+- **[Marks and gaps](../AppTimelineRows/README.md).** Put “Finished Star Courier #2” with the book’s stars if rated, or “Started The Lantern Keepers”, under the matching sitting. With no sitting of that book, put the mark just below the date. Use the first recorded start in the entire journal, falling back to the earliest event or session. When a finish is the first trace, both marks appear. A finish alone adds no time or day read. Between two listed dates, show “12 days without reading” for three or more empty calendar days. Leave the ends of the period alone.
+- **Opening a book.** Tap a sitting or mark to open that book’s page in the Journal sheet. There is no device information or Books view. An empty period uses Overview’s empty state.
+- **Width.** Where Overview has two piles, use two equal columns 16 apart. Scroll the list on the left. The reading-days panel stays on the right. In Month, tap a listed date to jump to it. In Year, only months with reading open from the calendar. To reach a month with marks alone, use the arrows or switch to Month. Elsewhere show just the list.
+
+## Overview
+
 - **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages and Your rhythm rose, What you read blue, Finished copper, Most read and Sittings green with teal figures. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.
 - **A figure says what the panel is about** and usually replaces a heading: "12 days read", "1,113 pages", "1 finished", with one line under it. Details, or See all, sits at the end of that line and opens a side sheet (a bottom sheet on phones).
 - **Two piles on a wide Android tablet.** The owner chose [K · Two piles](../../../../loop-system/polish/src/round4-journal-pile.html) on 28 December 2026. Use two equal columns when content is at least 880 dp wide, the window is at least 480 dp tall (`height != AppWindowHeight.Compact`) and text is at most 125%, as in `journalWide`. Both start together under the period. Read across in pairs — Reading time and Days, Your rhythm and Sittings, Ratings and What you read, Finished and Pages, Most read and Lists finished. In Year, Reading time by month comes just before Most read. Skip missing panels before pairing. Each card keeps its own height.
@@ -1172,6 +1255,8 @@ Not built. These three were drawn before Loop and need a Loop mock first:
 - A book row in any of them opens the book page, where Reading log has its sessions (see Reading log).
 """, f"""
 <div class="yb" style="padding:16px;display:flex;flex-direction:column;gap:24px">
+  <div><div class="yb-caption" style="margin-bottom:8px">Days · phone</div>{days_mock(True)}</div>
+  <div><div class="yb-caption" style="margin-bottom:8px">Days · landscape tablet</div>{days_mock(False)}</div>
   <div><div class="yb-caption" style="margin-bottom:8px">Android Overview · the foot of Reading time and Days, then Your rhythm and Sittings</div>
     {journal_figures}</div>
   <div><div class="yb-caption" style="margin-bottom:8px">Before K · a month on a tablet, 1280 × 800</div>

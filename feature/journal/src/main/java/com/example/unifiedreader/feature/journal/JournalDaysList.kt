@@ -1,0 +1,198 @@
+package com.example.unifiedreader.feature.journal
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppBookRow
+import com.example.unifiedreader.ui.components.AppBookRowDefaults
+import com.example.unifiedreader.ui.components.AppBookRowLine
+import com.example.unifiedreader.ui.components.AppDivider
+import com.example.unifiedreader.ui.components.AppGroupLabel
+import com.example.unifiedreader.ui.components.AppIcons
+import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppSectionHeading
+import com.example.unifiedreader.ui.components.AppTimelineGap
+import com.example.unifiedreader.ui.components.AppTimelineMark
+import com.example.unifiedreader.ui.components.LocalAppDockInset
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
+import com.example.unifiedreader.ui.theme.LocalLoopColors
+import kotlinx.coroutines.launch
+
+/** Keep just this period, and defer its rows until the first visit to Days. */
+@Composable
+internal fun rememberJournalDays(
+    overview: JournalPeriodOverview,
+    history: JournalHistory,
+    now: Long,
+    view: JournalView,
+): List<JournalDaysRow> {
+    val rows = remember(overview, history, now) {
+        lazy(LazyThreadSafetyMode.NONE) { journalDays(overview, history.snapshot, now, history.sittings) }
+    }
+    return if (view == JournalView.DAYS) rows.value else emptyList()
+}
+
+@Composable
+internal fun JournalDaysList(
+    page: JournalPage,
+    rows: List<JournalDaysRow>,
+    now: Long,
+    state: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier) {
+        val wide = journalWide(maxWidth, currentAppWindowHeight(), LocalDensity.current.fontScale)
+        val bottom = AppLayout.contentBottom + LocalAppDockInset.current
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
+            LazyColumn(
+                state = state, modifier = Modifier.weight(1f).fillMaxHeight(),
+                contentPadding = PaddingValues(bottom = bottom),
+            ) {
+                itemsIndexed(rows, key = { _, row -> row.key }, contentType = { _, row -> row::class }) { index, row ->
+                    val before = rows.getOrNull(index - 1)
+                    when (row) {
+                        is JournalDaysRow.Month -> AppSectionHeading(
+                            row.label, if (before == null) Modifier else Modifier.padding(top = AppLayout.sectionGap),
+                        )
+                        is JournalDaysRow.Day -> DayHeading(row, before)
+                        is JournalDaysRow.Sitting -> SittingRow(row, page)
+                        is JournalDaysRow.Mark -> MarkRow(row, page)
+                        is JournalDaysRow.Gap -> AppTimelineGap(row.label, Modifier.padding(top = AppLayout.gridGap))
+                    }
+                }
+            }
+            if (wide) {
+                // In a short window the panel can be scrolled independently to reach its last week.
+                DaysCalendar(page, rows, now, state, Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = bottom))
+            }
+        }
+    }
+}
+
+internal fun JournalActivityDay?.calendarActivity(includeMarks: Boolean): JournalActivityDay? =
+    this?.takeIf { includeMarks || it.heatValue > 0 }
+
+@Composable
+private fun DaysCalendar(
+    page: JournalPage,
+    rows: List<JournalDaysRow>,
+    now: Long,
+    state: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    val overview = page.overview
+    val summary = remember(overview, page.daysRead, now) { overview.summary(now, page.daysRead) }
+    if (page.month) {
+        val indices = remember(rows) {
+            buildMap<Int, Int> {
+                rows.forEachIndexed { index, row -> if (row is JournalDaysRow.Day) put(row.day.localDayKey, index) }
+            }
+        }
+        val scope = rememberCoroutineScope()
+        JournalMonthReadingDaysPanel(
+            overview, summary, now, modifier = modifier, includeMarks = true,
+            onDaySelected = { day -> indices[day.localDayKey]?.let { index -> scope.launch { state.scrollToItem(index) } } },
+        )
+    } else {
+        JournalYearReadingDaysPanel(overview, summary, onMonthSelected = page.openMonth, modifier = modifier)
+    }
+}
+
+@Composable
+private fun DayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?) {
+    val top = when (before) {
+        null -> 0.dp
+        is JournalDaysRow.Month -> AppLayout.headingGap
+        else -> AppLayout.sectionGap
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(top = top, bottom = AppLayout.headingGap)
+            .semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        AppGroupLabel(row.label, Modifier.weight(1f).alignByBaseline())
+        row.duration?.let { Text(it, Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium) }
+    }
+}
+
+@Composable
+private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
+    val largeText = LocalDensity.current.fontScale >= DurationBelowScale
+    val duration = @Composable {
+        Text(row.duration, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    }
+    Column {
+        AppDivider()
+        AppBookRow(
+            title = row.title, titleMaxLines = 2,
+            modifier = Modifier.clearAndSetSemantics {
+                contentDescription = row.description
+                onClick {
+                    page.openItem(row.summary)
+                    true
+                }
+            },
+            leading = {
+                Text(
+                    row.time, maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = LocalLoopColors.current.muted, fontWeight = FontWeight.Bold,
+                )
+            },
+            cover = { page.covers.Cover(row.summary, Modifier.width(AppBookRowDefaults.coverWidth)) },
+            supporting = {
+                row.line?.let { AppBookRowLine(it, maxLines = 2) }
+                if (largeText) duration()
+            },
+            trailing = { if (!largeText) duration() },
+            onClick = { page.openItem(row.summary) },
+        )
+    }
+}
+
+@Composable
+private fun MarkRow(row: JournalDaysRow.Mark, page: JournalPage) {
+    val colors = LocalLoopColors.current
+    Column {
+        AppDivider()
+        AppTimelineMark(
+            text = row.label,
+            icon = if (row.finished) AppIcons.Check else AppIcons.MenuBook,
+            iconTint = if (row.finished) colors.positive else colors.muted,
+            indent = MarkTimeInset + AppBookRowDefaults.coverGap,
+            modifier = Modifier.semantics {
+                row.rating?.let { contentDescription = "${row.label}, ${journalRatingLabel(it)}" }
+            },
+            onClick = { page.open(JournalSheetPage.Item(row.itemId)) },
+        ) {
+            row.rating?.let { JournalStars(it) }
+        }
+    }
+}
+
+private const val DurationBelowScale = 1.3f
+private val MarkTimeInset = 44.dp
