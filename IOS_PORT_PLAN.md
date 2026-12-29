@@ -29,7 +29,8 @@ change, and the reviewer applies it.
   their launcher, windows off the screen, and one pixel per point. Scroll bars that always show break the picker too, but in another way. Left: GitHub's macOS 26.7.3 (this Mac has 26.6.2), its virtual display, or Swift 6.4.2.
 - **The next step is a trial on GitHub** with a probe that says where the strip and the picker stop, on `macos-26` and on `xcode-27`. It waits for the owner's word, because it is a push.
 - **The first-launch job:** the app was never at fault. GitHub's new simulator was still setting itself up when the app was opened. `ci-smoke.sh` starts it before the build and tries a second time; it passed here at once.
-- **Fewer Macs:** GitHub cancels a job after 15 minutes when no Mac is free, which happened to most of ours. The unsigned build and the first launch are one job now ("iPhone app"), and a change to the notes alone starts none.
+- **Not in:** GitHub cancels a job after 15 minutes when no Mac is free, which happened to most of ours. One job for the unsigned build and the first launch would need fewer Macs. That changes the workflow file, which the sign-in on
+  this Mac may not push (`gh auth refresh -h github.com -s workflow` allows it; the owner said not now). It waits on the local branch `claude/iphone-github-one-job`.
 - **The Journal follows Android 0.64.2** (the owner's decision of 29 December, passed on by the Android session): a day with nothing but finishes and no reading time is not a day read. No square, no star, not in a run; its books stay
   under Finished. Seen on both apps and not decided: a day's square rounds minutes up while its sheet rounds them down, and reading past midnight can say "Read 23:59" on its first day.
 
