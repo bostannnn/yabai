@@ -1,0 +1,4 @@
+{"results":[
+  {"fileId":2319,"status":"saved","progress":{"fileId":2319,"percentage":12.5,"updatedAt":"2025-11-12T04:50:59.530Z","text":{"cfi":"epubcfi(/6/8!/4/2/1:0)","page":null,"updatedAt":"2025-11-12T04:50:59.530Z"},"narration":{"seconds":null,"fragment":null,"sectionIndex":null,"percentage":null,"updatedAt":null},"kobo":{"source":null,"type":null,"value":null,"contentPercent":null},"koreader":null}},
+  {"fileId":5037,"status":"superseded","progress":{"fileId":5037,"percentage":13.3,"updatedAt":"2025-11-12T04:50:59.576Z","text":{"cfi":null,"page":4,"updatedAt":"2025-11-12T04:50:59.576Z"},"narration":{"seconds":null,"fragment":null,"sectionIndex":null,"percentage":null,"updatedAt":null},"kobo":{"source":null,"type":null,"value":null,"contentPercent":null},"koreader":null}}
+]}

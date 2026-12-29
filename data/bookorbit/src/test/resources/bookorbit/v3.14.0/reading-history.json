@@ -1,0 +1,119 @@
+{
+  "items": [
+    {
+      "id": 11,
+      "bookId": 3199,
+      "title": "Sample title 1",
+      "authors": [
+        "Sample authors 2"
+      ],
+      "seriesName": null,
+      "seriesIndex": null,
+      "format": "epub",
+      "pageCount": 203,
+      "coverVersion": "2025-10-22T23:23:49.958Z",
+      "startedOn": null,
+      "endedOn": "2025-09-15",
+      "outcome": "completed",
+      "readNumber": 1,
+      "completedReads": 1,
+      "progressPercent": null,
+      "sessions": 32,
+      "seconds": 13462,
+      "sources": [
+        "web"
+      ],
+      "rating": 4,
+      "ratingExact": null,
+      "cawpile": null,
+      "highlightCount": 0,
+      "journalCount": 0,
+      "removedAt": null
+    },
+    {
+      "id": 20,
+      "bookId": 4391,
+      "title": "Sample title 3",
+      "authors": [
+        "Sample authors 4"
+      ],
+      "seriesName": null,
+      "seriesIndex": null,
+      "format": "epub",
+      "pageCount": 123,
+      "coverVersion": "2025-10-22T23:24:08.984Z",
+      "startedOn": null,
+      "endedOn": "2025-03-09",
+      "outcome": "completed",
+      "readNumber": 1,
+      "completedReads": 1,
+      "progressPercent": null,
+      "sessions": 0,
+      "seconds": 0,
+      "sources": [],
+      "rating": 4,
+      "ratingExact": null,
+      "cawpile": null,
+      "highlightCount": 0,
+      "journalCount": 0,
+      "removedAt": null
+    },
+    {
+      "id": 12,
+      "bookId": 3489,
+      "title": "Sample title 5",
+      "authors": [
+        "Sample authors 6"
+      ],
+      "seriesName": null,
+      "seriesIndex": null,
+      "format": "epub",
+      "pageCount": 233,
+      "coverVersion": "2025-10-22T23:23:53.831Z",
+      "startedOn": null,
+      "endedOn": "2025-02-22",
+      "outcome": "completed",
+      "readNumber": 1,
+      "completedReads": 1,
+      "progressPercent": null,
+      "sessions": 0,
+      "seconds": 0,
+      "sources": [],
+      "rating": null,
+      "ratingExact": null,
+      "cawpile": null,
+      "highlightCount": 0,
+      "journalCount": 0,
+      "removedAt": null
+    }
+  ],
+  "offset": 0,
+  "limit": 3,
+  "total": 8,
+  "months": [
+    {
+      "month": "2025-09",
+      "reads": 1,
+      "completed": 1,
+      "rereads": 0,
+      "pages": 203,
+      "seconds": 13462
+    },
+    {
+      "month": "2025-02",
+      "reads": 4,
+      "completed": 4,
+      "rereads": 0,
+      "pages": 1053,
+      "seconds": 0
+    },
+    {
+      "month": "2021-02",
+      "reads": 2,
+      "completed": 2,
+      "rereads": 0,
+      "pages": 618,
+      "seconds": 0
+    }
+  ]
+}

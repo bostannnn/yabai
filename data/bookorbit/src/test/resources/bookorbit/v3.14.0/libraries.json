@@ -1,0 +1,167 @@
+[
+  {
+    "id": 2,
+    "name": "Sample name 1",
+    "icon": "Sample icon 2",
+    "displayOrder": 0,
+    "coverAspectRatio": "2/3",
+    "watch": false,
+    "metadataPrecedence": [
+      "embedded",
+      "opfFile",
+      "regex"
+    ],
+    "formatPriority": [
+      "epub",
+      "kepub",
+      "pdf",
+      "cbz",
+      "cbr",
+      "cb7",
+      "mobi",
+      "azw3",
+      "azw",
+      "fb2",
+      "djvu",
+      "m4b",
+      "mp3",
+      "m4a",
+      "opus",
+      "ogg",
+      "flac"
+    ],
+    "allowedFormats": [],
+    "organizationMode": "book_per_file",
+    "addedAtSource": "imported",
+    "readingThreshold": 0.25,
+    "markAsFinishedPercentComplete": 98,
+    "readOnly": true,
+    "fileRenameEnabled": false,
+    "bookMetadataFetchLastRunAt": null,
+    "bookMetadataFetchLastQueuedCount": null,
+    "scanMode": "auto",
+    "pollInterval": 300,
+    "koreaderHashRevision": 16,
+    "createdAt": "2025-10-22T14:13:24.665Z",
+    "updatedAt": "2025-11-12T04:20:30.432Z",
+    "accessLevel": null,
+    "bookCount": 2200,
+    "workCount": 2200,
+    "folders": [
+      {
+        "id": 2,
+        "createdAt": "2025-10-22T14:13:24.667Z"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Sample name 3",
+    "icon": "Sample icon 4",
+    "displayOrder": 0,
+    "coverAspectRatio": "2/3",
+    "watch": false,
+    "metadataPrecedence": [
+      "embedded",
+      "opfFile",
+      "regex"
+    ],
+    "formatPriority": [
+      "epub",
+      "kepub",
+      "pdf",
+      "cbz",
+      "cbr",
+      "cb7",
+      "mobi",
+      "azw3",
+      "azw",
+      "fb2",
+      "djvu",
+      "m4b",
+      "mp3",
+      "m4a",
+      "opus",
+      "ogg",
+      "flac"
+    ],
+    "allowedFormats": [],
+    "organizationMode": "book_per_file",
+    "addedAtSource": "imported",
+    "readingThreshold": 0.25,
+    "markAsFinishedPercentComplete": 98,
+    "readOnly": false,
+    "fileRenameEnabled": false,
+    "bookMetadataFetchLastRunAt": null,
+    "bookMetadataFetchLastQueuedCount": null,
+    "scanMode": "auto",
+    "pollInterval": 300,
+    "koreaderHashRevision": 0,
+    "createdAt": "2025-11-12T04:15:36.357Z",
+    "updatedAt": "2025-11-12T04:15:36.357Z",
+    "accessLevel": null,
+    "bookCount": 7268,
+    "workCount": 7268,
+    "folders": [
+      {
+        "id": 3,
+        "createdAt": "2025-11-12T04:15:36.359Z"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Sample name 5",
+    "icon": "Sample icon 6",
+    "displayOrder": 0,
+    "coverAspectRatio": "2/3",
+    "watch": false,
+    "metadataPrecedence": [
+      "embedded",
+      "opfFile",
+      "regex"
+    ],
+    "formatPriority": [
+      "epub",
+      "kepub",
+      "pdf",
+      "cbz",
+      "cbr",
+      "cb7",
+      "mobi",
+      "azw3",
+      "azw",
+      "fb2",
+      "djvu",
+      "m4b",
+      "mp3",
+      "m4a",
+      "opus",
+      "ogg",
+      "flac"
+    ],
+    "allowedFormats": [],
+    "organizationMode": "book_per_file",
+    "addedAtSource": "imported",
+    "readingThreshold": 0.25,
+    "markAsFinishedPercentComplete": 98,
+    "readOnly": false,
+    "fileRenameEnabled": false,
+    "bookMetadataFetchLastRunAt": null,
+    "bookMetadataFetchLastQueuedCount": null,
+    "scanMode": "auto",
+    "pollInterval": 300,
+    "koreaderHashRevision": 0,
+    "createdAt": "2025-11-12T04:16:54.345Z",
+    "updatedAt": "2025-11-12T04:16:54.345Z",
+    "accessLevel": null,
+    "bookCount": 2355,
+    "workCount": 2355,
+    "folders": [
+      {
+        "id": 4,
+        "createdAt": "2025-11-12T04:16:54.348Z"
+      }
+    ]
+  }
+]

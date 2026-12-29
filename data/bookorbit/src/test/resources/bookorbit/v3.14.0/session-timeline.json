@@ -1,0 +1,38 @@
+{
+  "year": 2026,
+  "week": 45,
+  "weekStart": "2025-09-16",
+  "weekEnd": "2025-09-22",
+  "items": [
+    {
+      "sessionId": 76,
+      "bookId": 3090,
+      "bookTitle": "Sample bookTitle 1",
+      "bookFormat": "Sample bookFormat 2",
+      "bookSource": "Sample bookSource 3",
+      "startedAt": "2025-09-18T08:00:57.000Z",
+      "endedAt": "2025-09-18T08:01:51.000Z",
+      "durationSeconds": 53
+    },
+    {
+      "sessionId": 77,
+      "bookId": 3090,
+      "bookTitle": "Sample bookTitle 4",
+      "bookFormat": "Sample bookFormat 5",
+      "bookSource": "Sample bookSource 6",
+      "startedAt": "2025-09-19T11:44:34.000Z",
+      "endedAt": "2025-09-19T11:55:31.000Z",
+      "durationSeconds": 656
+    },
+    {
+      "sessionId": 78,
+      "bookId": 3090,
+      "bookTitle": "Sample bookTitle 7",
+      "bookFormat": "Sample bookFormat 8",
+      "bookSource": "Sample bookSource 9",
+      "startedAt": "2025-09-20T06:29:43.000Z",
+      "endedAt": "2025-09-20T06:31:02.000Z",
+      "durationSeconds": 79
+    }
+  ]
+}

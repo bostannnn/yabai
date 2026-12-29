@@ -1,0 +1,4 @@
+[
+  {"id":1,"bookId":2351,"cfi":"epubcfi(/6/8!/4/2,/1:0,/1:10)","jumpFileId":2319,"pageno":null,"text":"Sample text 1","color":"blue","style":"highlight","note":"Sample note 1","chapterTitle":"Sample chapterTitle 1","origin":"web","pdf":null,"page":null,"positionStatus":"exact","chapterIndex":null,"highlightedAt":"2025-11-12T04:52:07.900Z","createdAt":"2025-11-12T04:52:07.900Z","updatedAt":"2025-11-12T04:52:07.952Z","starredAt":null},
+  {"id":2,"bookId":5069,"cfi":null,"jumpFileId":5037,"pageno":3,"text":"","color":"yellow","style":"highlight","note":"Sample note 2","chapterTitle":null,"origin":"web","pdf":null,"page":{"page":2},"positionStatus":null,"chapterIndex":null,"highlightedAt":"2025-11-12T04:52:07.996Z","createdAt":"2025-11-12T04:52:07.996Z","updatedAt":"2025-11-12T04:52:07.996Z","starredAt":null}
+]

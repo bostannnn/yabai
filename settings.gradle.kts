@@ -30,6 +30,7 @@ include(
     ":core:database",
     ":data:kavita",
     ":data:grimmory",
+    ":data:bookorbit",
     ":data:repository",
     ":source:core",
     ":source:grimmory",

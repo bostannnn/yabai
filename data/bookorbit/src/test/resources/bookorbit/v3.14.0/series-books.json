@@ -1,0 +1,220 @@
+{
+  "items": [
+    {
+      "id": 5069,
+      "libraryId": 3,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 1",
+      "seriesId": 6001,
+      "seriesName": "Sample seriesName 2",
+      "seriesIndex": "1",
+      "seriesUnit": null,
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 6001,
+          "seriesName": "Sample seriesName 3",
+          "seriesIndex": "1",
+          "unit": null,
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 4"
+      ],
+      "files": [
+        {
+          "id": 5037,
+          "format": "cbz",
+          "role": "primary",
+          "sizeBytes": 91374791
+        }
+      ],
+      "publishedDate": "2024-12-19",
+      "publishedYear": 2026,
+      "language": "en",
+      "genres": [],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": {
+        "status": "unread",
+        "source": "manual",
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2025-11-12T04:52:48.679Z"
+      },
+      "addedAt": "2025-11-12T04:18:43.091Z",
+      "updatedAt": "2025-11-12T04:18:45.588Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 64,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": null,
+      "publisher": "Sample publisher 5",
+      "editionName": null,
+      "pageCount": null,
+      "isbn13": null,
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": []
+    },
+    {
+      "id": 5070,
+      "libraryId": 3,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 6",
+      "seriesId": 6001,
+      "seriesName": "Sample seriesName 7",
+      "seriesIndex": "1",
+      "seriesUnit": null,
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 6001,
+          "seriesName": "Sample seriesName 8",
+          "seriesIndex": "1",
+          "unit": null,
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 9"
+      ],
+      "files": [
+        {
+          "id": 5038,
+          "format": "cbz",
+          "role": "primary",
+          "sizeBytes": 91374790
+        }
+      ],
+      "publishedDate": "2024-12-19",
+      "publishedYear": 2026,
+      "language": "en",
+      "genres": [],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-11-12T04:18:43.723Z",
+      "updatedAt": "2025-11-12T04:18:45.968Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 64,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": null,
+      "publisher": "Sample publisher 10",
+      "editionName": null,
+      "pageCount": null,
+      "isbn13": null,
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": []
+    },
+    {
+      "id": 5071,
+      "libraryId": 3,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 11",
+      "seriesId": 6001,
+      "seriesName": "Sample seriesName 12",
+      "seriesIndex": "2",
+      "seriesUnit": null,
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 6001,
+          "seriesName": "Sample seriesName 13",
+          "seriesIndex": "2",
+          "unit": null,
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 14"
+      ],
+      "files": [
+        {
+          "id": 5039,
+          "format": "cbz",
+          "role": "primary",
+          "sizeBytes": 86192703
+        }
+      ],
+      "publishedDate": "2025-01-23",
+      "publishedYear": 2026,
+      "language": "en",
+      "genres": [],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-11-12T04:18:44.786Z",
+      "updatedAt": "2025-11-12T04:18:46.871Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 64,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": null,
+      "publisher": "Sample publisher 15",
+      "editionName": null,
+      "pageCount": null,
+      "isbn13": null,
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": []
+    }
+  ],
+  "total": 9,
+  "page": 0,
+  "size": 3,
+  "seriesInfo": {
+    "id": 6001,
+    "name": "Sample name 16",
+    "sortName": "Sample sortName 17",
+    "sortNameSource": "auto",
+    "sortNameLanguage": "en",
+    "canEditSortName": false,
+    "bookCount": 9,
+    "workCount": 9,
+    "readCount": 0,
+    "ownedVolumeCount": 5,
+    "readVolumeCount": 0,
+    "authors": [
+      "Sample authors 18"
+    ],
+    "possibleGaps": [],
+    "expectedBookCount": null,
+    "unitCounts": {
+      "volume": 9,
+      "chapter": 0,
+      "issue": 0
+    },
+    "chapterReadCount": 0,
+    "chapterGaps": [],
+    "chapterGapPositions": [],
+    "kind": "books",
+    "firstYear": null,
+    "lastYear": null,
+    "undatedCount": 0
+  }
+}

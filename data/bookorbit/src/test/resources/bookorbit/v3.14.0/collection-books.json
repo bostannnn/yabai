@@ -1,0 +1,224 @@
+{
+  "items": [
+    {
+      "id": 2351,
+      "libraryId": 2,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 1",
+      "seriesId": 95,
+      "seriesName": "Sample seriesName 2",
+      "seriesIndex": "1",
+      "seriesUnit": null,
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 95,
+          "seriesName": "Sample seriesName 3",
+          "seriesIndex": "1",
+          "unit": null,
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 4"
+      ],
+      "files": [
+        {
+          "id": 2319,
+          "format": "epub",
+          "role": "primary",
+          "sizeBytes": 362357,
+          "mediaOverlay": {
+            "available": false,
+            "durationSeconds": null
+          }
+        }
+      ],
+      "publishedDate": "1966-11-15",
+      "publishedYear": 1968,
+      "language": "en",
+      "genres": [
+        "Sample genres 5",
+        "Sample genres 6",
+        "Sample genres 7"
+      ],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": {
+        "status": "unread",
+        "source": "manual",
+        "startedAt": null,
+        "finishedAt": null,
+        "updatedAt": "2025-11-12T04:52:48.724Z"
+      },
+      "addedAt": "2025-10-22T14:13:42.831Z",
+      "updatedAt": "2025-10-22T23:23:33.522Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 88,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": "Sample subtitle 8",
+      "publisher": "Sample publisher 9",
+      "editionName": null,
+      "pageCount": 200,
+      "isbn13": "9780000000002",
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": [
+        "Sample tags 10",
+        "Sample tags 11",
+        "Sample tags 12"
+      ]
+    },
+    {
+      "id": 2355,
+      "libraryId": 2,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 13",
+      "seriesId": 95,
+      "seriesName": "Sample seriesName 14",
+      "seriesIndex": "2",
+      "seriesUnit": null,
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 95,
+          "seriesName": "Sample seriesName 15",
+          "seriesIndex": "2",
+          "unit": null,
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 16"
+      ],
+      "files": [
+        {
+          "id": 2323,
+          "format": "epub",
+          "role": "primary",
+          "sizeBytes": 293952,
+          "mediaOverlay": {
+            "available": false,
+            "durationSeconds": null
+          }
+        }
+      ],
+      "publishedDate": "1980-11-15",
+      "publishedYear": 1982,
+      "language": "en",
+      "genres": [
+        "Sample genres 17",
+        "Sample genres 18"
+      ],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-10-22T14:13:43.218Z",
+      "updatedAt": "2025-10-22T23:23:33.859Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 88,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": "Sample subtitle 19",
+      "publisher": "Sample publisher 20",
+      "editionName": null,
+      "pageCount": 339,
+      "isbn13": "9780000000002",
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": [
+        "Sample tags 21",
+        "Sample tags 22",
+        "Sample tags 23"
+      ]
+    },
+    {
+      "id": 2350,
+      "libraryId": 2,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 24",
+      "seriesId": 95,
+      "seriesName": "Sample seriesName 25",
+      "seriesIndex": "4",
+      "seriesUnit": null,
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 95,
+          "seriesName": "Sample seriesName 26",
+          "seriesIndex": "4",
+          "unit": null,
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 27"
+      ],
+      "files": [
+        {
+          "id": 2318,
+          "format": "epub",
+          "role": "primary",
+          "sizeBytes": 363430,
+          "mediaOverlay": {
+            "available": false,
+            "durationSeconds": null
+          }
+        }
+      ],
+      "publishedDate": "1995-11-16",
+      "publishedYear": 1997,
+      "language": "en",
+      "genres": [
+        "Sample genres 28",
+        "Sample genres 29"
+      ],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-10-22T14:13:42.749Z",
+      "updatedAt": "2025-10-22T23:23:33.521Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 88,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": "Sample subtitle 30",
+      "publisher": "Sample publisher 31",
+      "editionName": null,
+      "pageCount": 196,
+      "isbn13": "9780000000002",
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": [
+        "Sample tags 32",
+        "Sample tags 33",
+        "Sample tags 34"
+      ]
+    }
+  ],
+  "total": 73,
+  "page": 0,
+  "size": 3
+}
