@@ -1,7 +1,9 @@
 # What yabai can take from BookOrbit
 
-Research and a design proposal (track B of the BookOrbit work), second round, 29 December 2026. **Nothing here is built or
-decided; every design choice is the owner's.** Track A (BookOrbit as a server) is the orchestrator's `BOOKORBIT_PLAN.md`.
+Research and a design proposal (track B of the BookOrbit work), 29 December 2026. **Every design choice is the owner's.**
+Four ideas were built on Android the same day (ideas 3 and 4, part of 1 and 7): branch `screens/4-highlights`, nothing
+merged, `SCREENS_FROM_BOOKORBIT_PLAN.md` on that branch. The pages `journal.html`, `book-log.html` and `highlights.html`
+now show the built screens, with what is not built and what is proposed marked as such. Track A (BookOrbit as a server) is the orchestrator's `BOOKORBIT_PLAN.md`.
 
 **The mockups: `docs/design/bookorbit-ideas/index.html`.** Eleven pages on the current look (`../loop.css`), phone and landscape
 tablet, with a Graphite / Paper switch. Serve `docs/design` (`python3 -m http.server --directory docs/design`) and open
@@ -24,6 +26,41 @@ Decide when back; my recommendation is first in each line. Nothing waits on thes
 5. **The goal with two book servers.** Recommended: one goal, kept on BookOrbit, counting finishes from every server;
    not shown while BookOrbit is not connected.
 6. **Audiobooks.** Recommended: not now. Worth its size only if your audiobooks move to BookOrbit.
+
+## What else the Journal can show (29 December, the owner's question)
+
+BookOrbit holds a lot about reading and the Journal shows little of it. What BookOrbit has and the Journal, with today's
+build, does not. Every route below was called on the owner's 3.14.0 with the key, `GET` only (**live**); nothing was
+changed. "On the device" means yabai can count it from the sessions and finishes the Journal already pulls, so it needs
+no new call and is the same on Grimmory, Kavita and BookOrbit.
+
+**Three questions, my recommendation first:**
+
+1. **Count on the device, or show BookOrbit's own figures?** Recommended: count on the device, as the Journal does. The
+   ready figures are open to a key today, but they cover BookOrbit only (about 15 of your 75 hours), and 47 statistics
+   routes changed in three weeks.
+2. **Which three first?** Recommended: Against last month, On the go, Records (drawn on `journal.html` as "proposed").
+3. **Reading by device (phone, tablet).** Recommended: not now. Only BookOrbit keeps a device on a sitting; yabai would
+   have to send a device name with each one, and Grimmory and Kavita would show nothing.
+
+| # | What it shows | BookOrbit's route (all open to a key, live) | On the device | Grimmory, Kavita | Take |
+|---|---|---|---|---|---|
+| J1 | **Against last month or year**: time, days read, finished, a typical sitting beside the period before | `user-statistics/reading-year` (`previousTotalSeconds`) | yes | yes | first; small |
+| J2 | **On the go**: every open book, how far, time left, which one waits | `user-statistics/nightstand` (percent, last read, time left, "stalled") | yes | yes | second; small |
+| J3 | **Records**: longest sitting, day, book and run, fastest book | `reading-history/summary` (`records`), `reading-year` (`longestStreak`) | yes | yes | third; small |
+| J4 | **Time by genre and author** | `user-statistics/genre-hours` | yes, from the books' genres | yes | after tidy genres: your BookOrbit has two; in the system as "not built" |
+| J5 | **Pace** over the weeks or months | closed (`activity-details/pace`) | yes (the reading log counts it already) | yes | small; in the system as "not built" |
+| J6 | **Time to finish** per finished book | closed (`activity-details/completion-speed`) | yes | yes | small; in the system as "not built" |
+| J7 | **The goal** and "likely by the year's end" | `reading-year` (`goalBooks`, `goalReachedOn`; yours is not set); the projection widget is closed | the count yes, the number no | no place for the number | waits for question 5 above |
+| J8 | **Where books stop**: started, a quarter, half, three quarters, finished | `user-statistics/where-you-stop` | yes, as a funnel | yes | after "put down" exists (question 3 above) |
+| J9 | **Re-reads and how reads ended** (finished, skimmed, put down) | `reading-history/summary` (`rereads`, `outcomes`) | no: needs reads as records | no | with the reading log's second half |
+| J10 | **By device and format** | `user-statistics/reading-calendar` (`parts`), `reading-timeline/calendar` (`devices`) | format yes, device no | format only | not now (question 3) |
+| J11 | **Highlights on a day** in Days | `reading-timeline/days` (`highlights`) | once highlights are on a server | **?** | after highlights sync |
+| no | Achievements, "reading DNA", a diversity score, the library's size | `achievements`, `dashboard/widgets/reading-dna`, `diversity-score`, `library-overview` | | | scores, not records |
+
+Already in the Journal and not listed: hours by hour, days read, days in a row, rhythm, sittings, pages, ratings, finished,
+most read, reading time by month. BookOrbit's counterparts (`reading-rhythm`, `session-length`, `finished-books`,
+`reading-calendar`) answered too and show the same kinds of figures.
 
 ## Taken in from track A (the owner's answers, 29 December, `BOOKORBIT_PLAN.md`)
 
@@ -52,13 +89,13 @@ Decide when back; my recommendation is first in each line. Nothing waits on thes
 
 | # | Idea | Mockup | Needs from the server | Grimmory | Size per app |
 |---|---|---|---|---|---|
-| 1 | A book's reading log: reads, sittings, pace, Not finished, Read again, change dates | `book-log.html` | reads as attempts: list, add, change, merge, remove (code; listing A) | one read, sittings only | medium |
+| 1 | **Built in part** (read only: figures, line, sittings). A book's reading log: reads, sittings, pace, Not finished, Read again, change dates | `book-log.html` | reads as attempts: list, add, change, merge, remove (code; listing A) | one read, sittings only | medium |
 | 2 | Journal › Books: reading, stalled, finished, put down | `journal.html` | the same reads | without "put down" | small |
-| 3 | Journal › Days: sittings per day, gaps, started and finished marks | `journal.html` | sittings (A) | yes | small |
-| 4 | Journal › Overview: rhythm, sittings, days in a row, where books stop, one sentence per card | `journal.html` | sittings; "stop" needs reads | all but "stop" | small each |
+| 3 | **Built.** Journal › Days: sittings per day, gaps, started and finished marks | `journal.html` | sittings (A) | yes | small |
+| 4 | **Built**, but for the goal and where books stop. Journal › Overview: rhythm, sittings, days in a row, where books stop, one sentence per card | `journal.html` | sittings; "stop" needs reads | all but "stop" | small each |
 | 5 | Goal for the year | `journal.html`, `dashboard.html` | one number in the user's settings (code; writing it **?**) | no place for it | small |
 | 6 | Figures on the Library's colour, Now card in the Journal | `dashboard.html` B and D | nothing new | yes | small |
-| 7 | Highlights, notes and bookmarks kept on the server, colours | `highlights.html` | EPUB and PDF highlights, comic page notes, EPUB and PDF bookmarks (A) | **?** | part of `READER_FEATURES_PLAN.md` |
+| 7 | **Built in part** (EPUB highlights, colours and notes, kept on the device). Highlights, notes and bookmarks kept on the server, colours | `highlights.html` | EPUB and PDF highlights, comic page notes, EPUB and PDF bookmarks (A) | **?** | part of `READER_FEATURES_PLAN.md` |
 | 8 | Notebook: every mark from every book, a folder in Lists | `highlights.html` | the same | **?** | small after 7 |
 | 9 | Series ladder: read, now, not yet, missing | `series.html` | volume numbers (both have them) | yes | small |
 | 10 | What next: three picks with a reason, by the time you have | `series.html` | nothing; counted on the device | yes | small |
@@ -101,9 +138,10 @@ there yet); BookOrbit adds only "listening counts as a sitting".
 
 ## Which routes another app may call (code, 3.14.0)
 
-- **Open to a key:** reading history, the timeline (31 days a call), a book's reading attempts (read and write), the
-  statistics lists (year, calendar, day, rhythm, nightstand, finished, genre hours, where you stop, sitting length),
-  dashboard widgets as a batch, achievements.
+- **Open to a key:** reading history and its summary, the timeline (31 days a call), a book's reading attempts (read and
+  write), the statistics lists (year, calendar, day, rhythm, nightstand, finished, genre hours, where you stop, sitting
+  length; all but "day" called live on 29 December), achievements, and the widgets library overview, "reading DNA",
+  diversity score, long wait and neglected gems (live). Dashboard widgets as a batch is a `POST` (code; not called).
 - **Closed (BookOrbit's own apps only):** single dashboard widgets (goal, streak, rhythm, highlight of the day, challenge),
   the year review, activity statistics, annotation colours.
 - That is the second reason to count on the device: the closed ones are exactly the ready-made figures.
@@ -126,6 +164,10 @@ must keep counting from what yabai pulled, not from BookOrbit's totals.
 ## Not verified
 
 - Writing the goal with a key, and the AI, audio, read-along and request routes: not tried.
+- The statistics routes were called once each for the year 2026 and read for their shape only; their figures were not
+  checked against yabai's Journal. Whether a session sent by yabai can carry a device name: not checked.
+- The redrawn pages follow the emulator screenshots (`/tmp/yabai-screens/seen/`, made-up reading, the Journal in a test
+  screen without rail and dock); the frame around them is drawn, not seen. The three proposed panels are drawings only.
 - Highlights were not seen live (the owner has none); their mockup follows code and docs.
 - Grimmory's side of highlights and bookmarks.
 - The mockups were checked in a desktop browser only, the tablet frames at 80% size. Nothing was built or run in either app.
