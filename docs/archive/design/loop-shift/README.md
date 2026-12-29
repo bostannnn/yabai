@@ -13,9 +13,9 @@ The reading area uses a silver surface, left-aligned jacket, tight grotesk title
 
 ## Source and verification
 
-Run `node docs/design/loop-shift/build.cjs` to generate the standalone file from the existing offline Loop demo. The build inserts the review controls and a scoped Library treatment. It leaves the original files unchanged and fails on unexpected source anchors. No network or runtime dependencies are required to try it.
+Run `node docs/archive/design/loop-shift/build.cjs` to generate the standalone file from the existing offline Loop demo. The build inserts the review controls and a scoped Library treatment. It leaves the original files unchanged and fails on unexpected source anchors. No network or runtime dependencies are required to try it.
 
 The other screens use Loop's existing flows. Books, page turns, downloads, accounts and sync use Loop's simulated data. The prototype does not connect to a real library.
 
-With Playwright Core and Chrome available, run `node docs/design/loop-shift/verify.cjs` for the two layouts. The checks cover title fit, control positions, comparing views, gestures, reading progress, switching shelves, catalogue tools, search, secondary navigation, device changes and dock behavior. `preview.cjs` renders the new design at both sizes. `inspect.cjs ../../../output/directions/Shift.html` reports DOM geometry.
+With Playwright Core and Chrome available, run `node docs/archive/design/loop-shift/verify.cjs` for the two layouts. The checks cover title fit, control positions, comparing views, gestures, reading progress, switching shelves, catalogue tools, search, secondary navigation, device changes and dock behavior. `preview.cjs` renders the new design at both sizes. `inspect.cjs ../../../output/directions/Shift.html` reports DOM geometry.
 

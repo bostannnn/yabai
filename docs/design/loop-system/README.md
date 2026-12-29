@@ -48,7 +48,7 @@ From `screens/`, run `node dock.cjs` with Playwright and local Chrome to check p
 
 ## Migration and limits
 
-Loop 06 and the final full study remain frozen references. Their editable content has been copied into this system and adapted to use shared values. No runtime import points to either study. The earlier [before and after gallery](../loop-full/compare.html), [native survey](../loop-full/SOURCES.md) and [original captures](../loop-06/reference/current-app/) remain in their original locations. The older Shelf system remains intact for existing tooling. Loop is the new visual direction.
+Loop 06 and the final full study remain frozen references. Their editable content has been copied into this system and adapted to use shared values. No runtime import points to either study. The earlier [before and after gallery](../../archive/design/loop-full/compare.html), [native survey](../../archive/design/loop-full/SOURCES.md) and [original captures](../../archive/design/loop-06/reference/current-app/) are kept as history in `docs/archive/design/`. The older Shelf system remains intact for existing tooling. Loop is the new visual direction.
 
 The fixed palettes retain their original base roles and order. The selected controls, status, typography, dimensions, motion and reading papers now use shared values. Specialist chart colours, cover sampling and some local spacing remain in the screen styles. Changing a token affects its consumers only. The reader uses the native paper and ink pairs. Contrast corrections and System behavior are described in [the theme contract](foundations/THEMES.md).
 

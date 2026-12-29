@@ -4,7 +4,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceA
 const dirs=['a','b','loop'], names={a:'A · Wide',b:'B · Stack',loop:'Loop · Refined'}
 const devices={phone:[390,844],side:[844,390],tablet:[1280,800]}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-const byId=id=>books[id-1], src=b=>b.cover.startsWith('blob:')?b.cover:'../loop-system/screens/base/'+b.cover
+const byId=id=>books[id-1], src=b=>b.cover.startsWith('blob:')?b.cover:'../../../design/loop-system/screens/base/'+b.cover
 const initQueue=[20,5,3,4,9,17,23,30], start=[12,7,8,2,16,6,9,22,32,14,26,10,1,11,24,17,28,21,4,35,3,20,5]
 const all=[...new Set(start.concat(books.map(b=>b.id)))]
 const times={20:37,5:309,3:72,4:128,9:110,17:553,23:290,30:225}
