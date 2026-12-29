@@ -49,7 +49,7 @@ import YabaiUI
       let result = try await queue.enqueue(item: item, items: members, canScheduleSource: canScheduleSource)
       try Task.checkCancellation()
       onResult(result)
-      if result.outcome == .Queued { try await checkSourceIfUnknown(item.sourceType) }
+      if result.outcome == .Queued { try await startup.checkIfUnknown(item.sourceType) }
     }
   }
 
@@ -73,7 +73,7 @@ import YabaiUI
       try Task.checkCancellation()
       onResult(result)
       if result.outcome == .Queued {
-        for source in ModelOrderedSet(items.map(\.sourceType)) { try await checkSourceIfUnknown(source) }
+        for source in ModelOrderedSet(items.map(\.sourceType)) { try await startup.checkIfUnknown(source) }
       }
     }
   }
@@ -88,7 +88,7 @@ import YabaiUI
     scope.launch { @MainActor [self] in
       try Task.checkCancellation()
       let members = item.isSeriesContainer() ? try await lookup.getSeriesMemberItems(item: item) : []
-      if !canScheduleSource(item.sourceType) { try await checkSourceIfUnknown(item.sourceType) }
+      if !canScheduleSource(item.sourceType) { try await startup.checkIfUnknown(item.sourceType) }
       try await waitForRemovals([item] + members)
       var attemptedRemoval = false
       let remove: @MainActor @Sendable () async throws -> Void = { [self] in
@@ -144,13 +144,8 @@ import YabaiUI
       try Task.checkCancellation()
       // Record the entire batch before the first probe can suspend.
       let unchecked = waiting.filter { isUnknown($0) && checkedForWaitingDownloads.insert($0) }
-      for source in unchecked { try await checkSourceIfUnknown(source) }
+      for source in unchecked { try await startup.checkIfUnknown(source) }
     }
-  }
-
-  private func checkSourceIfUnknown(_ source: SourceType) async throws {
-    try Task.checkCancellation()
-    if isUnknown(source) { _ = try await startup.retrySource(sourceType: source) }
   }
 
   private func isUnknown(_ source: SourceType) -> Bool {
@@ -234,7 +229,7 @@ import YabaiUI
         guard !failed else { return }
         var answered = false
         do {
-          try await checkSourceIfUnknown(item.sourceType)
+          try await startup.checkIfUnknown(item.sourceType)
           try await waitForRunningCheck(item.sourceType)
           guard connectivity.canScheduleDownload(item.sourceType) else {
             showToast(.init(text: "Can't reach \(item.sourceType.displayName())", icon: .error))

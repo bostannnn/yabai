@@ -26,6 +26,8 @@ import YabaiUI
       // Freeze the closing spring so the second tap cannot race its completion on a busy Mac.
       if open == nil { stage.still = 0.5 }
       return stage.frame(width: size.width, height: size.height).appTheme(DesignTokens.graphite)
+        // There is no flight with Reduce Motion, which GitHub's Mac has on.
+        .environment(\._accessibilityReduceMotion, false)
     }
     let host = NSHostingView(rootView: scene(page))
     let window = NSWindow(contentRect: CGRect(origin: .zero, size: size),
