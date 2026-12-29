@@ -20,17 +20,20 @@ change, and the reviewer applies it.
 
 ## Status
 
-**2026-12-29, afternoon: the tests that fail only on GitHub. One was a fault of the app, seven are still open**
+**2026-12-29, afternoon: the iPhone's checks run on the owner's Mac only, no longer on GitHub**
 
-- **The download test found a real fault.** A download asked about its server twice when both its steps found the server unknown at the same moment. Looking and asking are one step now
-  (`RemoteSourceConnectivityStartupCoordinator.checkIfUnknown`); `manyWhoFindAServerUnknownAskItOnce` fails without it. All 4,662 Swift tests pass here.
-- **Seven drawing tests fail on GitHub only,** and all of them scroll by themselves: the page strip and the page picker (`ReaderLoopControlsTests`, `PdfPageThumbnailsTest`), Lists (`ListFlightRenderTests`,
-  `ListPageWideRenderTests`) and the Library (`LibraryFoldViewportTests`, two). Ruled out here, each by a run that passed: a slower Mac (4 to 7 times), one test at a time, the whole bundle, the macOS 26.5 SDK in the tests and in
-  their launcher, windows off the screen, and one pixel per point. Scroll bars that always show break the picker too, but in another way. Left: GitHub's macOS 26.7.3 (this Mac has 26.6.2), its virtual display, or Swift 6.4.2.
-- **The next step is a trial on GitHub** with a probe that says where the strip and the picker stop, on `macos-26` and on `xcode-27`. It waits for the owner's word, because it is a push.
-- **The first-launch job:** the app was never at fault. GitHub's new simulator was still setting itself up when the app was opened. `ci-smoke.sh` starts it before the build and tries a second time; it passed here at once.
-- **Not in:** GitHub cancels a job after 15 minutes when no Mac is free, which happened to most of ours. One job for the unsigned build and the first launch would need fewer Macs. That changes the workflow file, which the sign-in on
-  this Mac may not push (`gh auth refresh -h github.com -s workflow` allows it; the owner said not now). It waits on the local branch `claude/iphone-github-one-job`.
+- **The owner's decision.** Of GitHub's last 36 iPhone runs 28 failed, 3 were cancelled and 5 passed, and it seldom has a free Mac. `ios.yml` starts by hand only, and `release-apk.yml` no longer tries to
+  build the iPhone app (none of the last eight releases had one attached). Android's checks and releases are unchanged. What to run here before a version: `ios/BUILDING.md`, "GitHub Actions". It includes
+  `ios/scripts/test-gen-tokens.py`, which finds design values that Android changed and the iPhone has not taken over.
+- **The download test had found a real fault.** A download asked about its server twice when both its steps found the server unknown at the same moment. Looking and asking are one step now
+  (`RemoteSourceConnectivityStartupCoordinator.checkIfUnknown`); `manyWhoFindAServerUnknownAskItOnce` fails without it.
+- **Fixed and seen passing on GitHub:** the download test; the two Lists tests (`ListFlightRenderTests`, `ListPageWideRenderTests`), which need an animation while that Mac has Reduce Motion on, so they ask for motion themselves now; and
+  the first launch, whose simulator starts before the build and gets a second try (`ci-smoke.sh`).
+- **Still failing there and left alone:** five scrolling tests (`ReaderLoopControlsTests`, two; `PdfPageThumbnailsTest`; `LibraryFoldViewportTests`, two), only on its macOS 26.7.3 with Swift 6.4.2. They pass on this Mac (26.6.2) and
+  on GitHub's macOS 27.0.1. The cause is not known. It is not SwiftUI's scrolling on 26.7.3: a small program with the app's own scroll commands passed there with both Swift compilers. So nothing points to a fault in the app, and the
+  owner's iPhone has iOS 27.2.1. Also ruled out: a slow Mac, the order of the tests, the SDK, windows off the screen, the display's resolution, Reduce Motion, scroll bars.
+- **Checked here after all this:** all 4,662 Swift tests, the installer's and the design values' tests, and the first launch on a new simulator.
+- **For whoever starts the workflow by hand:** the Swift tests have to stay on `macos-26`. On macOS 27.0.1 with Xcode 27.3 Apple's `ImageRenderer` still crashes ("no current update to enqueue action to").
 - **The Journal follows Android 0.64.2** (the owner's decision of 29 December, passed on by the Android session): a day with nothing but finishes and no reading time is not a day read. No square, no star, not in a run; its books stay
   under Finished. Seen on both apps and not decided: a day's square rounds minutes up while its sheet rounds them down, and reading past midnight can say "Read 23:59" on its first day.
 
