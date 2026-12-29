@@ -30,7 +30,7 @@ again (R7). The owner confirmed R7 for Android on 28 December and it is built on
   screens; then the iPhone port. Open: what the plan lists under "Not verified", and the choices parked for the owner.
 - [Screens taken from BookOrbit](docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md) — In 0.65.0 on Android: the Journal's
   rhythm, sittings and Days view, a book's read-only reading log, highlights and notes in the EPUB reader (on the
-  device only for now). Next: the owner judges them; highlights sync, then the parked ideas
+  device only for now). Next: the owner judges them. Planned, not started: highlights and notes sync with BookOrbit (`BOOKORBIT_PLAN.md`, "Next slice"); then the parked ideas
   ([research](docs/plans/BOOKORBIT_IDEAS.md): J5 pace over time and J6 time to finish first).
 
 ## Ideas without a date

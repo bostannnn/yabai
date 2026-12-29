@@ -797,3 +797,25 @@ this plan's orchestrator runs it is the owner's to say.
   (`CLAUDE.md`, "Which tests to run") were **not** run: the owner asked for the version to test it on the device. The
   first install migrates the database from 37 to 38; there is no way back to 0.64.2 after that without losing data.
 
+### Next slice, not started: highlights and notes sync with BookOrbit
+
+Added on the owner's word, 30 December ("add to plan, don't start yet"). In 0.65.0 highlights and notes are on the
+device only, which breaks the rule that the server is the source of truth. This slice closes that. It starts only when
+the owner says so; the orchestrator suggests it before the iPhone port.
+
+- **What it does:** a highlight or note made in yabai goes to BookOrbit, and one made in BookOrbit's web reader or on
+  another device comes back: text, colour, note, changes and deletions. A new device rebuilds them from the server.
+- **What is ready:** BookOrbit's annotation routes answer an API key (tried in the research, see "What was tried on the
+  owner's server"). The `annotations` table already has `remoteId`, `remoteUpdatedAtEpochMillis`, `syncState` and
+  `deletedAtEpochMillis`, empty, so no new database version is expected. Highlights already move with a book the server
+  merges into another.
+- **To settle first, with a live test both ways:** how each side writes a place in an EPUB (yabai stores a CFI range);
+  a highlight made in one reader must land on the same words in the other. Then: which colours BookOrbit has against
+  yabai's four, who wins when both sides changed one highlight, and what happens to highlights made before sync.
+- **Not in it:** PDF highlights, comic page notes and bookmarks (BookOrbit has them; yabai has no screen for them yet),
+  the Notebook, Grimmory and Kavita.
+- **Known limit that this makes matter:** highlights are not kept apart between two BookOrbit servers or users whose
+  books share numbers.
+- **How it runs:** as the other slices: Codex writes, a second Codex reviews, unit tests on the PC, then test writes on
+  book 2351 only, undone afterwards.
+
