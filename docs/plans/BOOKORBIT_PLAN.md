@@ -819,3 +819,21 @@ the owner says so; the orchestrator suggests it before the iPhone port.
 - **How it runs:** as the other slices: Codex writes, a second Codex reviews, unit tests on the PC, then test writes on
   book 2351 only, undone afterwards.
 
+### The owner's first look at 0.65.0 on the tablet (30 December, night)
+
+0.65.0 is released (the first release build failed on a download on GitHub's side; the second passed) and installed on
+the owner's tablet. The owner's words, a first slice, "probably more"; work on it starts on 31 December with the owner,
+nothing was started that night.
+
+1. **The key's permissions.** "I can access bookorbit, it asks for me to check download books in api ket, but i've made
+   api have administrative access, so it should have all permissions". To find out: what an administrative key answers
+   on the route the app uses to check "Download books", and whether the app reads a missing flag as "no" where the
+   server means "all". The test key used in the build was read and write plus "Download books", never administrative.
+2. **Columns that scroll together.** "moving all columns together with one scroll is weird (lists, journal) - we need to
+   make each column move separately based on my swaps". On a tablet the two piles of the Journal and the columns of
+   Lists move as one; each should scroll on its own under the finger. A layout decision: `docs/design/system/` first.
+3. **Three servers at once.** "it is all pretty chaotic when grimmory, kavita and bookorbit connected together -
+   journal is doubling etc". The emulator walk had only BookOrbit connected, so this was never seen. To find out: the
+   same book on two servers counted twice in the Journal (sittings, finishes, days read), and what else doubles
+   (Library, Lists, in progress). The owner dropped "one book server at a time" on 29 December; this is its cost.
+
