@@ -93,17 +93,17 @@ class SourceProfilesTest {
         val profile = SourceType.BOOKORBIT.profile
         assertEquals(
             setOf(
-                SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS,
+                SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
                 SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
             ),
             profile.capabilities,
         )
         assertEquals(SyncState.DIRTY, profile.localJournalWriteSyncState)
         assertEquals(SyncState.DIRTY, profile.remoteReadingSessionSyncState)
-        assertEquals(BookReaderFormats, profile.downloadFormats)
-        assertEquals(BookReaderFormats, profile.remoteStreamFormats)
+        assertEquals(AppReadableFormats, profile.downloadFormats)
+        assertEquals(AppReadableFormats, profile.remoteStreamFormats)
         assertEquals(true, profile.supportsManualReadStatus)
-        assertEquals(null, profile.seriesGrouping)
+        assertEquals(BookOrbitSeriesGrouping, profile.seriesGrouping)
         assertEquals(null, profile.newListKind)
         assertEquals(true, profile.libraryGridPagesFromDatabase && profile.libraryRecomputeOffMain && profile.libraryShelvesFromDatabase)
         val assets = Regex(checkNotNull(profile.serverAssetPathPattern))

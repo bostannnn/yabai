@@ -70,7 +70,11 @@ class LibrarySeriesPage(
         LibraryBrowseOption(LibrarySeriesOrder.UnreadFirst.mode.name, "Unread first", unreadFirst),
         LibraryBrowseOption(
             LibrarySeriesOrder.Number.mode.name,
-            if (kind == LibrarySeriesKind.Volumes) "Volume order" else "Issue order",
+            when (kind) {
+                LibrarySeriesKind.Volumes -> "Volume order"
+                LibrarySeriesKind.Issues -> "Issue order"
+                LibrarySeriesKind.Books -> "Book order"
+            },
             !unreadFirst,
         ),
     )

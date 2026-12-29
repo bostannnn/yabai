@@ -26,7 +26,11 @@ internal fun fixture(name: String) = checkNotNull(
 
 internal class OrbitStore : BookOrbitCredentialStore {
     override val sessionFlow = MutableStateFlow<BookOrbitStoredSession?>(null)
-    override suspend fun save(session: BookOrbitStoredSession) { sessionFlow.value = session }
+    var failSave = false
+    override suspend fun save(session: BookOrbitStoredSession) {
+        check(!failSave)
+        sessionFlow.value = session
+    }
     override suspend fun clear() { sessionFlow.value = null }
 }
 
@@ -72,6 +76,8 @@ internal class OrbitFixture : AutoCloseable {
     var downloadHeaders = Headers.Empty
     var libraries = fixture("libraries")
     val pages = ArrayDeque<String>()
+    var series = """{"items":[],"total":0}"""
+    var seriesBooks = """{"items":[],"total":0}"""
 
     private val client = HttpClient(MockEngine { request ->
         check(request.headers["X-Api-Key"] == key)
@@ -90,6 +96,9 @@ internal class OrbitFixture : AutoCloseable {
             "auth/me" -> respond(me, status)
             "libraries" -> respond(libraries)
             "books/query" -> respond(pages.removeFirst())
+            "series" -> respond(series)
+            "series/6001/books" -> respond(seriesBooks)
+            "cbz/files/5037/pages" -> respond(fixture("cbz-pages"))
             "books/3090/thumbnail" -> respond("image")
             "books/3090" -> respond(fixture("book-detail-epub"))
             "books/files/3058/download" -> respond("document", downloadStatus, downloadHeaders)

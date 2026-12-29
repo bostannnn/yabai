@@ -90,10 +90,10 @@ class LibraryShelvesStateComputer @Inject constructor(
         items: List<ReadableItem>,
         progressByItemId: Map<String, ItemProgressSummary>,
     ): List<NextInSeriesShelfItem> {
-        // Only comics with activity can seed a "Next in series" entry, so resolve continuations for
+        // Only series members with activity can seed a "Next in series" entry, so resolve continuations for
         // just those (and their series) instead of grouping/sorting every series in the catalog.
         val activeComicItemIds = items.asSequence()
-            .filter { item -> item.kind == ReadableItemKind.COMIC }
+            .filter { item -> item.kind == ReadableItemKind.COMIC || item.seriesGroupKey() != null }
             .filter { item -> progressByItemId[item.id]?.hasActivity == true }
             .mapTo(HashSet(), ReadableItem::id)
         if (activeComicItemIds.isEmpty()) return emptyList()
@@ -104,7 +104,7 @@ class LibraryShelvesStateComputer @Inject constructor(
         )
         return items
             .asSequence()
-            .filter { item -> item.kind == ReadableItemKind.COMIC }
+            .filter { item -> item.kind == ReadableItemKind.COMIC || item.seriesGroupKey() != null }
             .mapNotNull { currentItem ->
                 val progress = progressByItemId[currentItem.id] ?: return@mapNotNull null
                 if (!progress.hasActivity) return@mapNotNull null

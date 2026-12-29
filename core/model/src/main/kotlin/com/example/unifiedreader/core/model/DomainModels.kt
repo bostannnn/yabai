@@ -73,6 +73,7 @@ data class ReadableItem(
     val issueCount: Int? = null,
     val bookMetadata: BookMetadata? = null,
     val comicMetadata: ComicMetadata? = null,
+    val remoteSeries: RemoteSeries? = null,
 )
 
 data class ReadingProgress(
@@ -142,19 +143,13 @@ fun ReadableItem.isSeriesContainer(): Boolean =
 fun ReadableItem.supportsManualReadStatusAction(): Boolean =
     sourceType.profile.supportsManualReadStatus && !isSeriesContainer()
 
-fun ReadableItem.seriesGroupKey(): String? {
-    if (sourceType.profile.seriesGrouping == null || kind != ReadableItemKind.COMIC || isSeriesContainer()) {
-        return null
-    }
-    val seriesKey = remoteFileType?.takeIf(String::isNotBlank)
-        ?: comicMetadata?.series?.takeIf(String::isNotBlank)
-        ?: title.takeIf(String::isNotBlank)
-    return seriesKey?.let { "$libraryId::$it" }
-}
+fun ReadableItem.seriesGroupKey(): String? =
+    if (isSeriesContainer()) null else sourceType.profile.seriesGrouping?.keyOf?.invoke(this)
 
 fun ReadableItem.comicSeriesPreferenceKey(): String? {
     if (kind != ReadableItemKind.COMIC || sourceType.profile.seriesGrouping == null) return null
-    return if (isSeriesContainer()) remoteId?.takeIf(String::isNotBlank) else seriesGroupKey()
+    val key = if (isSeriesContainer()) remoteId?.takeIf(String::isNotBlank) else seriesGroupKey()
+    return key?.let { if (sourceType.profile.seriesGrouping?.globalSeriesIds == true) "$libraryId::$it" else it }
 }
 
 fun ReadableItem.belongsToSeries(

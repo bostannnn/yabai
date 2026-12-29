@@ -7,6 +7,7 @@ import java.io.File
 interface BookOrbitMediaApi {
     suspend fun getPageCount(fileId: Long): Int
     fun pageUrl(fileId: Long, index: Int): String
+    suspend fun downloadPage(fileId: Long, index: Int): ByteArray
     suspend fun downloadThumbnail(bookId: Long): ByteArray
     fun thumbnailUrl(bookId: Long): String
     fun coverUrl(bookId: Long): String
@@ -16,9 +17,14 @@ interface BookOrbitMediaApi {
 internal class MediaApi(private val http: BookOrbitHttp) : BookOrbitMediaApi {
     override suspend fun getPageCount(fileId: Long) = http.read<PageCountDto>("cbz/files/$fileId/pages").pageCount
 
-    override fun pageUrl(fileId: Long, index: Int): String {
+    override fun pageUrl(fileId: Long, index: Int) = http.url(pagePath(fileId, index))
+
+    override suspend fun downloadPage(fileId: Long, index: Int): ByteArray =
+        http.request(pagePath(fileId, index), HttpMethod.Get, null).body()
+
+    private fun pagePath(fileId: Long, index: Int): String {
         require(index >= 0)
-        return http.url("cbz/files/$fileId/pages/$index")
+        return "cbz/files/$fileId/pages/$index"
     }
 
     override suspend fun downloadThumbnail(bookId: Long): ByteArray =

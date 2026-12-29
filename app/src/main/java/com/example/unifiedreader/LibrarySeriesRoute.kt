@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.feature.library.LibrarySeriesDownloads
 import com.example.unifiedreader.feature.library.LibrarySeriesOffers
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
@@ -87,5 +88,6 @@ private fun rememberSeriesDownloads(
         remaining = missing
         busy = running
     }
+    if (remaining?.isEmpty() == true && issues.any(ReadableItem::isStreamOnly)) return null
     return remaining?.let { LibrarySeriesDownloads(it, busy, download, ::downloadSizeLabel, sizeOf, openQueue) }
 }

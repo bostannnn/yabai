@@ -154,6 +154,19 @@ class ComicReadingDirectionLibraryRowsTest {
         )
     }
 
+    @Test
+    fun bookOrbitOnlyOffersDirectionForLibrariesWithComics() {
+        val source = SourceType.BOOKORBIT
+        val rows = buildComicReadingDirectionLibraryRows(
+            listOf(
+                library(source, "3", "Comics", LibraryContentType.COMICS),
+                library(source, "2", "Books", LibraryContentType.BOOKS),
+            ),
+            ComicReadingDirectionPreferences(), source,
+        )
+        assertEquals(listOf(ReadingDirectionLibraryUiState(source.remoteLibraryId("3"), "Comics", ComicReadingDirection.LTR)), rows)
+    }
+
     private fun library(
         sourceType: SourceType,
         remoteId: String,

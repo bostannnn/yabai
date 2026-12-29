@@ -11,9 +11,12 @@ import com.example.unifiedreader.data.bookorbit.toLibrary
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerializationException
 
 data class BookOrbitConnection(val session: BookOrbitStoredSession, val libraries: List<Library>)
@@ -24,10 +27,12 @@ sealed interface BookOrbitSyncResult {
 }
 
 interface BookOrbitCatalogSyncer {
+    suspend fun showSeries(libraryId: String, grouped: Boolean) = Unit
     suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection
     suspend fun sync(request: BookOrbitStoredSession, onProgress: (SourceSyncProgress) -> Unit): BookOrbitSyncResult
 }
 
+@javax.inject.Singleton
 class BookOrbitCatalogSyncService @Inject constructor(
     private val server: BookOrbitServer,
     private val store: BookOrbitCredentialStore,
@@ -35,6 +40,34 @@ class BookOrbitCatalogSyncService @Inject constructor(
     private val reader: ReaderSessionStore?,
     private val reading: BookOrbitProgressSyncService? = null,
 ) : BookOrbitCatalogSyncer {
+    private val catalogLock = Mutex()
+
+    override suspend fun showSeries(libraryId: String, grouped: Boolean) {
+        val expected = checkNotNull(store.sessionFlow.value)
+        withContext(Dispatchers.IO) {
+            catalogLock.withLock {
+                val current = checkNotNull(store.sessionFlow.value)
+                check(current.sameAccountAndServer(expected))
+                val choice = current.librarySync
+                require(libraryId in choice.ids && libraryId in choice.seriesDefaults)
+                if (choice.showsSeries(libraryId) == grouped) return@withLock
+                // Leaving Settings must not cancel the save between Room and the server preference.
+                withContext(NonCancellable) {
+                    writer.regroupLibrary(SourceType.BOOKORBIT, libraryId, grouped)
+                    try {
+                        store.updateIfCurrent(current) { saved ->
+                            val overrides = saved.librarySync.seriesOverrides + (libraryId to grouped)
+                            saved.copy(librarySync = saved.librarySync.copy(seriesOverrides = overrides))
+                        }
+                    } catch (failure: Exception) {
+                        writer.regroupLibrary(SourceType.BOOKORBIT, libraryId, choice.showsSeries(libraryId))
+                        throw failure
+                    }
+                }
+            }
+        }
+    }
+
     override suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection = withContext(Dispatchers.IO) {
         runWithServerAddressFailover(request.baseUrl, request.backupBaseUrl, request.activeBaseUrl) { address ->
             val api = server.api(address, request)
@@ -47,11 +80,11 @@ class BookOrbitCatalogSyncService @Inject constructor(
     override suspend fun sync(
         request: BookOrbitStoredSession,
         onProgress: (SourceSyncProgress) -> Unit,
-    ): BookOrbitSyncResult {
+    ): BookOrbitSyncResult = catalogLock.withLock {
         val current = checkNotNull(store.sessionFlow.value)
         check(current.sameAccountAndServer(request))
         if (current.librarySync.needsChoice) return BookOrbitSyncResult.ChooseLibraries
-        return syncConfirmed(current, onProgress)
+        syncConfirmed(current, onProgress)
     }
 
     private suspend fun syncConfirmed(
@@ -104,7 +137,11 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 reading.afterCatalog(current, fetch.entries, serverIds)
             }
             store.updateIfCurrent(current) { saved ->
-                saved.copy(librarySync = saved.librarySync.copy(lastSyncedAt = System.currentTimeMillis()))
+                saved.copy(librarySync = saved.librarySync.copy(
+                    lastSyncedAt = System.currentTimeMillis(),
+                    seriesDefaults = connection.session.librarySync.seriesDefaults,
+                    comicLibraries = connection.session.librarySync.comicLibraries,
+                ))
             }
             BookOrbitSyncResult.Synced(connection.copy(session = checkNotNull(store.sessionFlow.value)), outcome)
         }
@@ -155,6 +192,11 @@ class BookOrbitCatalogSyncService @Inject constructor(
         aliases.forEach { (target, localId) ->
             if (SourceType.BOOKORBIT.remoteItemId(target.toString()) in seen) seen.add(localId)
         }
-        return Catalog(BookOrbitConnection(session, available), RemoteCatalogFetch(libraries, entries), seen)
+        val choice = session.librarySync.withContent(libraries, entries)
+        return Catalog(
+            BookOrbitConnection(session.copy(librarySync = choice), available.map { it.withContent(choice) }),
+            RemoteCatalogFetch(libraries.map { it.withContent(choice) }, api.withSeries(entries, choice)),
+            seen,
+        )
     }
 }

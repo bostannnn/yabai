@@ -1,6 +1,8 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
+import com.example.unifiedreader.core.database.dao.SeriesFile
+import com.example.unifiedreader.core.database.dao.SeriesUpdate
 import androidx.paging.PagingSource
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
@@ -546,6 +548,13 @@ private class FakeRemoteCatalogDao(
 ) : RemoteCatalogDao() {
     private val librariesState = MutableStateFlow(libraries)
     private val itemsState = MutableStateFlow(items)
+
+    override fun seriesFiles(sourceType: String): List<SeriesFile> =
+        itemsState.value
+            .filter { it.sourceType == sourceType }
+            .map { SeriesFile(id = it.id, libraryId = it.libraryId, remoteFileType = it.remoteFileType) }
+
+    override fun updateSeriesFiles(rows: List<SeriesUpdate>) = Unit
     private val observedLibrariesState = MutableStateFlow(observedLibraries)
     private val observedItemsState = MutableStateFlow(observedItems)
     private val syncGroupsState = MutableStateFlow<List<RemoteCatalogSyncGroupEntity>>(emptyList())

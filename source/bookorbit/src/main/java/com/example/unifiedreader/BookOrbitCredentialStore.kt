@@ -83,6 +83,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
             ids = decrypt(LIBRARIES).orEmpty().split(',').filter(String::isNotBlank).toSet(),
             confirmed = decrypt(CONFIRMED).toBoolean(),
             lastSyncedAt = decrypt(LAST_SYNC)?.toLongOrNull(),
+            seriesDefaults = decrypt(SERIES_DEFAULTS).seriesChoices(),
+            seriesOverrides = decrypt(SERIES_OVERRIDES).seriesChoices(),
+            comicLibraries = decrypt(COMIC_LIBRARIES).orEmpty().split(',').filter(String::isNotBlank).toSet(),
         ),
     )
 
@@ -98,6 +101,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         LIBRARIES to session.librarySync.ids.joinToString(",").ifEmpty { null },
         CONFIRMED to session.librarySync.confirmed.toString(),
         LAST_SYNC to session.librarySync.lastSyncedAt?.toString(),
+        SERIES_DEFAULTS to session.librarySync.seriesDefaults.encodedChoices(),
+        SERIES_OVERRIDES to session.librarySync.seriesOverrides.encodedChoices(),
+        COMIC_LIBRARIES to session.librarySync.comicLibraries.joinToString(",").ifEmpty { null },
     )
 
     private companion object {
@@ -111,5 +117,15 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         const val LIBRARIES = "sync_libraries"
         const val CONFIRMED = "libraries_confirmed"
         const val LAST_SYNC = "last_sync"
+        const val SERIES_DEFAULTS = "series_defaults"
+        const val SERIES_OVERRIDES = "series_overrides"
+        const val COMIC_LIBRARIES = "comic_libraries"
     }
 }
+
+private fun Map<String, Boolean>.encodedChoices() =
+    entries.joinToString(",") { (id, value) -> "$id=$value" }.ifEmpty { null }
+
+private fun String?.seriesChoices() = orEmpty().split(',').mapNotNull { entry ->
+    entry.substringAfter('=').toBooleanStrictOrNull()?.let { entry.substringBefore('=') to it }
+}.toMap()

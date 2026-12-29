@@ -64,6 +64,15 @@ abstract class BookOrbitSourceModule {
     @RemoteSourceKey(SourceType.BOOKORBIT)
     abstract fun journalPusher(source: BookOrbitSourceJournalPusher): SourceRemoteJournalPusher
 
+    @Module
+    @InstallIn(SingletonComponent::class)
+    object Pages {
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.BOOKORBIT)
+        fun comicPages(source: BookOrbitPageSource): SourceComicPages = SourceComicPages(source)
+    }
+
     companion object {
         @Provides
         @IntoMap

@@ -382,6 +382,9 @@ class RoomRemoteCatalogRepository(
             .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
     }
 
+    override suspend fun regroupLibrary(sourceType: SourceType, libraryId: String, grouped: Boolean) =
+        withContext(ioDispatcher) { remoteCatalogDao.regroupLibrary(sourceType.name, libraryId, grouped) }
+
     override suspend fun getStoredSourceCatalog(
         sourceType: SourceType,
     ): StoredRemoteCatalog = withContext(ioDispatcher) {
@@ -427,7 +430,7 @@ class RoomRemoteCatalogRepository(
             if (memberItemIds.isEmpty()) {
                 emptyList()
             } else {
-                remoteCatalogDao.getLibraryItemsByIds(memberItemIds).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+                getItemsByIds(memberItemIds)
             }
         }
     }

@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.belongsToSeries
 import com.example.unifiedreader.core.model.comicVolumeLabel
 import com.example.unifiedreader.core.model.facetMetadata
 import com.example.unifiedreader.core.model.isSeriesContainer
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.normalizedAuthors
@@ -42,6 +43,9 @@ internal data class LibraryBookPageText(
     /** Label to value: Format, Pages, Chapters, Language, Publisher, Published, Added. */
     val facts: List<Pair<String, String>>,
 )
+
+internal val ReadableItem.showSeriesLabel: String
+    get() = if (kind == ReadableItemKind.BOOK) "Show books" else "Show issues"
 
 internal val ReadableItem.isSeriesContainer: Boolean
     get() = isSeriesContainer()
@@ -107,7 +111,7 @@ internal fun libraryBookPageText(
     val started = progress?.hasStarted == true
     val finished = progress?.isComplete == true
     val primaryAction = when {
-        item.isSeriesContainer -> "Show issues"
+        item.isSeriesContainer -> item.showSeriesLabel
         finished -> "Read again"
         started -> listOfNotNull("Continue", progress?.positionLabel()).joinToString(" · ")
         else -> "Start reading"
@@ -119,7 +123,7 @@ internal fun libraryBookPageText(
         else -> null
     }
     val facts = buildList {
-        if (!item.isSeriesContainer) add("Format" to item.format.name)
+        if (!item.isSeriesContainer) add("Format" to (if (item.isStreamOnly()) item.remoteFileType ?: item.format.name else item.format.name))
         // A comic or a PDF has its pages. An EPUB has its printed edition's when its server knows
         // them, and its chapters once its reader has counted them.
         if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count -> add("Pages" to count.toString()) }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.ui.components.AppDialog
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
@@ -26,7 +27,7 @@ fun librarySeriesMissing(
     onDevice: Set<String>,
 ): List<ReadableItem> {
     val unread = issues.filterNot { progress[it.id]?.isComplete == true }
-    return unread.ifEmpty { issues }.filterNot { it.id in onDevice }
+    return unread.ifEmpty { issues }.filterNot { it.id in onDevice || it.isStreamOnly() }
 }
 
 /** Show the queue only when every missing file has already been requested. */

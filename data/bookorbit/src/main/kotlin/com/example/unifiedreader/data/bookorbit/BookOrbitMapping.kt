@@ -1,6 +1,9 @@
 package com.example.unifiedreader.data.bookorbit
 
 import com.example.unifiedreader.core.model.BookMetadata
+import com.example.unifiedreader.core.model.ComicMetadata
+import com.example.unifiedreader.core.model.RemoteSeries
+import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryContentType
@@ -32,9 +35,8 @@ fun BookOrbitLibrary.toLibrary(): Library {
     )
 }
 
-// Until grouping is per library, never expose a comic as an individual book.
 fun BookOrbitBook.hasSupportedPrimaryFile(): Boolean = when (primaryFile?.format?.lowercase()) {
-    "epub", "pdf" -> true
+    "epub", "pdf", "cbz", "cbr", "cb7" -> true
     else -> false
 }
 
@@ -53,15 +55,28 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
     val library = libraryId.requiredId()
     val file = checkNotNull(primaryFile)
     val fileId = file.id.requiredId()
-    val format = FormatType.valueOf(checkNotNull(file.format).uppercase())
+    val type = checkNotNull(file.format).uppercase()
+    // CB7 uses the image-stream reader only. Retain its real type for download and history policy.
+    val format = if (type == "CB7") FormatType.CBZ else FormatType.valueOf(type)
+    val comic = format.isComicReaderFormat()
+    val membership = seriesMemberships.firstOrNull { seriesId == null || it.seriesId == seriesId }
+    val series = (seriesName ?: membership?.seriesName)?.trim()?.takeIf(String::isNotEmpty)
+    val unit = seriesUnit ?: membership?.unit
+    val volume = seriesVolumeIndex ?: membership?.volumeIndex
+    val wholeVolume = unit.equals("volume", ignoreCase = true)
+    val index = (seriesIndex ?: membership?.seriesIndex ?: volume?.takeIf { wholeVolume })?.trim()?.ifBlank { null }
+    val ownTitle = title?.takeIf(String::isNotBlank) ?: file.filename?.takeIf(String::isNotBlank)
     val item = ReadableItem(
         id = source.remoteItemId(bookId.toString()),
         sourceType = source,
         libraryId = source.remoteLibraryId(library.toString()),
         remoteId = bookId.toString(),
         remoteFileId = fileId.toString(),
-        remoteFileType = format.name,
-        title = title?.takeIf(String::isNotBlank) ?: file.filename?.takeIf(String::isNotBlank) ?: "Book $bookId",
+        remoteFileType = type,
+        remoteSeries = (seriesId ?: membership?.seriesId)?.let {
+            RemoteSeries(it, index?.toDoubleOrNull()?.takeIf(Double::isFinite), grouped = comic)
+        },
+        title = ownTitle ?: "Book $bookId",
         format = format,
         pageCount = pageCount,
         coverUrl = if (hasCover == false) null else thumbnailUrl(bookId) + coverVersion
@@ -69,10 +84,21 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         description = description,
         addedAtEpochMillis = addedAt.toServerEpochMillisOrNull(),
         publishedYear = publishedYear ?: publishedDate?.take(YEAR_LENGTH)?.toIntOrNull(),
-        bookMetadata = BookMetadata(
+        comicMetadata = if (comic) ComicMetadata(
+            series = series,
+            issueTitle = ownTitle,
+            issueNumber = index?.let { if (wholeVolume) "v$it" else it },
+            volume = volume ?: index?.takeIf { wholeVolume },
+            writers = authors.filter(String::isNotBlank),
+            publishers = listOfNotNull(publisher),
+            genres = genres,
+            tags = tags,
+            languages = listOfNotNull(language),
+        ) else null,
+        bookMetadata = if (comic) null else BookMetadata(
             author = authors.firstOrNull(String::isNotBlank),
             authors = authors.filter(String::isNotBlank),
-            seriesName = (seriesName ?: seriesMemberships.firstOrNull()?.seriesName)?.trim()?.takeIf(String::isNotEmpty),
+            seriesName = series,
             publishers = listOfNotNull(publisher),
             genres = genres,
             tags = tags,
@@ -80,7 +106,7 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         ),
     )
     return BookOrbitCatalogEntry(
-        item, readingProgressFor(item.id), readStatus, personalRating, seriesIndex ?: seriesMemberships.firstOrNull()?.seriesIndex,
+        item, readingProgressFor(item.id), readStatus, personalRating, index,
     )
 }
 

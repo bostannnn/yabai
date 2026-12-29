@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadResult
@@ -31,7 +32,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
 
     final override fun supports(
         item: ReadableItem,
-    ): Boolean = item.sourceType == sourceType && item.format in supportedFormats
+    ): Boolean = item.sourceType == sourceType && item.format in supportedFormats && !item.isStreamOnly()
 
     final override fun storedDocumentUri(
         item: ReadableItem,

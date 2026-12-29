@@ -25,7 +25,7 @@ internal fun ReaderProgressSnapshot.orbitWrite(item: ReadableItem, count: Int?):
         percentage = fraction.coerceIn(0.0, 1.0) * PERCENT_SCALE,
         editedAt = Instant.ofEpochMilli(updatedAtEpochMillis).toString(),
         cfi = if (item.format == FormatType.EPUB) toRemoteEpubPosition()?.cfi else null,
-        page = page?.takeIf { item.format == FormatType.PDF && locatorType == LocatorType.PAGE },
+        page = page?.takeIf { item.format != FormatType.EPUB && locatorType == LocatorType.PAGE },
     )
 }
 
@@ -39,7 +39,7 @@ internal fun BookOrbitReadingProgress.position(
     // A bare CFI lacks the resource href Readium needs. Keep it for a round trip and let
     // the reader use its progression fallback. Never put Readium's JSON on the wire.
     val fragment = cfi?.takeIf { item.format == FormatType.EPUB && it.startsWith("epubcfi(") && it.endsWith(')') }
-    val index = page?.takeIf { item.format == FormatType.PDF && it >= 0 }
+    val index = page?.takeIf { item.format != FormatType.EPUB && it >= 0 }
     requireOrbit(index != null || percentage != null)
     return ReaderProgressSnapshot(
         itemId = item.id,

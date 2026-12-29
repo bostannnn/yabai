@@ -41,11 +41,12 @@ class LibrarySeriesStateTest {
                 "$prefix:$scopeKind:$BROWSE_SUFFIX",
                 computer.compute(input.copy(orderedItemScope = scope)).libraryBrowseContextKey,
             )
-            val selected = input.copy(selectedSeriesKeys = mapOf(source to "lib::series"), orderedItemScope = scope)
-            val seriesKind = if (source == SourceType.KAVITA) {
-                "series:bGliOjpzZXJpZXM"
-            } else {
-                "root"
+            val key = if (source == SourceType.BOOKORBIT) "9" else "lib::series"
+            val selected = input.copy(selectedSeriesKeys = mapOf(source to key), orderedItemScope = scope)
+            val seriesKind = when (source) {
+                SourceType.KAVITA -> "series:bGliOjpzZXJpZXM"
+                SourceType.BOOKORBIT -> "series:OQ"
+                else -> "root"
             }
             assertEquals("$prefix:$seriesKind:$BROWSE_SUFFIX", computer.compute(selected).libraryBrowseContextKey)
         }

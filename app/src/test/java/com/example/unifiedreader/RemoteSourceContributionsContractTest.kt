@@ -62,6 +62,7 @@ class RemoteSourceContributionsContractTest {
     fun `reader contributions preserve each server's implemented subset`() {
         assertBindings(SourceComicPages::class.java, mapOf(
             SourceType.KAVITA to KavitaPageSource::class.java,
+            SourceType.BOOKORBIT to BookOrbitPageSource::class.java,
         ))
         assertBindings(RemoteBookDescriptionSource::class.java, mapOf(
             SourceType.KAVITA to KavitaBookDescriptionSource::class.java,

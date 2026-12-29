@@ -60,9 +60,22 @@ internal class RemoteServerLibraries(
         update: AppUiStateUpdater,
         scope: CoroutineScope,
         sync: (Set<String>, Boolean) -> Unit,
-    ): ServerLibraryActions? = management?.let {
+    ): ServerLibraryActions? = management?.let { manager ->
         ServerLibraryActions(
             open = { open(form, update, scope) },
+            showSeries = { id, grouped ->
+                val expected = remoteSession.value
+                scope.launch {
+                    if (expected == null || remoteSession.value?.sameAccountAndServer(expected) != true) return@launch
+                    val result = runSuspendCatching { manager.showSeries(id, grouped) }
+                    val current = remoteSession.value as? LibrarySyncSession ?: return@launch
+                    if (!current.sameAccountAndServer(expected)) return@launch
+                    form.update(update) { connection ->
+                        if (result.isSuccess) connection.copy(librarySync = current.librarySync)
+                        else connection.copy(message = "Couldn’t save the library setting. Try again.", isError = true)
+                    }
+                }
+            },
             cancel = {
                 loading?.cancel()
                 form.update(update) { it.copy(libraryPicker = null) }

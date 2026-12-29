@@ -112,7 +112,9 @@ class AppBookOrbitCoordinator @Inject constructor(
         }
         val saved = checkNotNull(store.sessionFlow.value)
         check(saved.sameAccountAndServer(result.session))
-        SourceConnectExecutionResult.Success(result.libraries.size, result.libraries, ready.completed(saved))
+        SourceConnectExecutionResult.Success(
+            result.libraries.size, result.libraries.map { it.withContent(saved.librarySync) }, ready.completed(saved),
+        )
     }.getOrElse { failure ->
         val state = ready.failure(failure, connecting = true)
         SourceConnectExecutionResult.Failure(checkNotNull(state.message), state)

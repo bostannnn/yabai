@@ -19,6 +19,7 @@ class ServerLibraryActions(
     val open: () -> Unit,
     val sync: (Set<String>) -> Unit,
     val cancel: () -> Unit,
+    val showSeries: (String, Boolean) -> Unit = { _, _ -> },
 )
 
 data class LibraryPickerRequest(

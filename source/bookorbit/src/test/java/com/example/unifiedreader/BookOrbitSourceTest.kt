@@ -167,7 +167,7 @@ class BookOrbitSourceTest {
         assertEquals(1, writer.commits)
         pages += page(0, 2, card(2) + "," + card(3, format = "cbz"))
         assertTrue((sync() as SourceSyncExecutionResult.Success).connection.newerThanTested)
-        assertEquals("bookorbit:item:2", writer.rows.items.single().id)
+        assertEquals(setOf("bookorbit:item:2", "bookorbit:item:3"), writer.rows.items.map { it.id }.toSet())
         assertEquals(2, writer.commits)
     }
 

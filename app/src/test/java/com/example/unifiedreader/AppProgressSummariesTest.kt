@@ -47,6 +47,13 @@ class AppProgressSummariesTest {
     }
 
     @Test
+    fun `BookOrbit shows synced progress before the archive opens`() {
+        val issue = book.copy(format = FormatType.CBZ, sourceType = SourceType.BOOKORBIT)
+        val saved = ReaderProgressSnapshot(issue.id, LocatorType.PAGE, page = 4, percent = 0.25)
+        assertEquals(LibraryReadingStatus.IN_PROGRESS, summary(issue, saved).readingStatus())
+    }
+
+    @Test
     fun `the open last page of a comic is in progress until finished`() {
         for (format in listOf(FormatType.CBZ, FormatType.CBR)) {
             val comic = book.copy(format = format, pageCount = 10)

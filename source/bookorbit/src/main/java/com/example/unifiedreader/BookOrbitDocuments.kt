@@ -1,7 +1,8 @@
 package com.example.unifiedreader
 
 import android.content.Context
-import com.example.unifiedreader.core.model.BookReaderFormats
+import com.example.unifiedreader.core.model.AppReadableFormats
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
@@ -41,10 +42,13 @@ class BookOrbitContentRepository @Inject constructor(
     @ApplicationContext context: Context,
     store: BookOrbitCredentialStore,
     private val server: BookOrbitServer,
+    private val invalidation: DownloadedRemoteComicCacheInvalidationDispatcher = DownloadedRemoteComicCacheInvalidationDispatcher(),
 ) : RemoteDocumentDownloadRepository<BookOrbitStoredSession>(
-    context, SourceType.BOOKORBIT, "bookorbit-documents", BookReaderFormats, store,
+    context, SourceType.BOOKORBIT, "bookorbit-documents", AppReadableFormats, store,
     "Connect to BookOrbit before opening books.",
 ) {
+    override fun onStoredDocumentChanged(item: ReadableItem) = invalidation.invalidate(item.id)
+
     override suspend fun download(session: BookOrbitStoredSession, item: ReadableItem, remoteItemId: String, destination: File) =
         writeFileAtomically(destination, "BookOrbit download") { server.downloadFile(session, item, it) }
 }
@@ -56,7 +60,7 @@ class BookOrbitBookDescriptionSource @Inject constructor(
     override suspend fun fetch(item: ReadableItem): FetchedDescription? {
         val session = store.activeSessionFor(item)
         val bookId = item.remoteId?.toLongOrNull()
-        if (session == null || bookId == null) return null
+        if (session == null || bookId == null || item.isSeriesContainer()) return null
         return runSuspendCatching {
             server.withSession(session) { api -> FetchedDescription(api.catalog.getBook(bookId).description) }
         }.getOrNull()

@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -62,6 +63,7 @@ class SharedPreferencesAppActiveRouteStore @Inject constructor(
             selectedSource = selectedSource,
             selectedSeriesKeys = buildMap {
                 preferences.getString(KEY_SELECTED_KAVITA_SERIES_KEY, null)?.let { put(SourceType.KAVITA, it) }
+                preferences.getString(KEY_SELECTED_SERIES, null)?.let { put(selectedSource, it) }
             },
             readerItemId = preferences.getString(KEY_READER_ITEM_ID, null),
             readerFormat = readerFormat,
@@ -78,6 +80,7 @@ class SharedPreferencesAppActiveRouteStore @Inject constructor(
         // Kavita no longer has sections; drop the one older versions saved.
         .remove(KEY_KAVITA_LIBRARY_SECTION)
         .putNullableString(KEY_SELECTED_KAVITA_SERIES_KEY, snapshot.selectedSeriesKeys[SourceType.KAVITA])
+        .putNullableString(KEY_SELECTED_SERIES, snapshot.selectedSeriesKeys[snapshot.selectedSource])
         // Stump was removed; drop the series it kept.
         .remove(KEY_SELECTED_STUMP_SERIES_KEY)
         // A Kavita list picked in the library was kept before lists moved to Lists; cleared with any save.
@@ -112,6 +115,10 @@ private fun ReadableItem.toPersistedJson(): String = JSONObject()
     .put("isLocalImport", isLocalImport)
     .putNullable("remoteFileId", remoteFileId)
     .putNullable("remoteFileType", remoteFileType)
+    .putNullable("seriesId", remoteSeries?.id)
+    .putNullable("seriesNumber", remoteSeries?.number)
+    .putNullable("seriesOrder", remoteSeries?.serverOrder)
+    .putNullable("grouped", remoteSeries?.grouped)
     .put("title", title)
     .put("format", format.name)
     .put("kind", kind.name)
@@ -144,6 +151,9 @@ private fun JSONObject.toReadableItemOrNull(): ReadableItem? {
         isLocalImport = optBoolean("isLocalImport", false),
         remoteFileId = optNullableString("remoteFileId"),
         remoteFileType = optNullableString("remoteFileType"),
+        remoteSeries = optNullableLong("seriesId")?.let {
+            RemoteSeries(it, optDouble("seriesNumber").takeIf(Double::isFinite), optInt("seriesOrder"), optBoolean("grouped"))
+        },
         title = title,
         format = format,
         kind = kind,
@@ -250,6 +260,7 @@ private const val KEY_HAS_SNAPSHOT = "has_snapshot"
 private const val KEY_TOP_LEVEL = "top_level"
 private const val KEY_SELECTED_SOURCE = "selected_source"
 private const val KEY_KAVITA_LIBRARY_SECTION = "kavita_library_section"
+private const val KEY_SELECTED_SERIES = "selected_series_key"
 private const val KEY_SELECTED_KAVITA_SERIES_KEY = "selected_kavita_series_key"
 private const val KEY_SELECTED_STUMP_SERIES_KEY = "selected_stump_series_key"
 private const val KEY_SELECTED_KAVITA_READING_LIST_ID = "selected_kavita_reading_list_id"

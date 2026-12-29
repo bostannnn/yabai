@@ -47,6 +47,7 @@ interface RemoteSource {
 interface RemoteLibraryManagement {
     suspend fun loadLibraries(): List<Library>
     suspend fun select(ids: Set<String>)
+    suspend fun showSeries(libraryId: String, grouped: Boolean) = Unit
 }
 
 /** Choice and sync time belong to this particular server, even when its address changes. */

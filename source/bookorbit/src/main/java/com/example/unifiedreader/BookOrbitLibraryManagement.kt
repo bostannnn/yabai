@@ -10,8 +10,10 @@ class BookOrbitLibraryManagement internal constructor(
         val session = checkNotNull(store.sessionFlow.value)
         val result = syncer.connect(session)
         check(session.sameInstance(result.session) && store.sessionFlow.value?.sameAccountAndServer(session) == true)
-        return result.libraries
+        return result.libraries.map { it.withContent(session.librarySync) }
     }
+
+    override suspend fun showSeries(libraryId: String, grouped: Boolean) = syncer.showSeries(libraryId, grouped)
 
     override suspend fun select(ids: Set<String>) {
         require(ids.isNotEmpty())

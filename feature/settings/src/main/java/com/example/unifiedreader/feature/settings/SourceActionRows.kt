@@ -58,12 +58,13 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             },
             onClick = { onOpen(SourceTopic.Covers) },
         )
-        if (entry.readingDirectionLibraries.isNotEmpty() || entry.readerModeLibraries.isNotEmpty()) {
+        val grouping = !entry.connection.librarySync?.seriesDefaults.isNullOrEmpty()
+        if (grouping || entry.readingDirectionLibraries.isNotEmpty() || entry.readerModeLibraries.isNotEmpty()) {
             AppSettingsRowDivider()
             AppSettingsRow(
                 title = SourceTopic.ReadingDefaults.title,
                 icon = AppIcons.MenuBook,
-                supporting = "Layout and direction by library",
+                supporting = if (grouping) "Grouping and reading by library" else "Layout and direction by library",
                 onClick = { onOpen(SourceTopic.ReadingDefaults) },
             )
         }

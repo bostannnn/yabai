@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isComicReaderFormat
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.reader.core.ReaderChapterPosition
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -31,7 +32,11 @@ internal fun buildProgressSummaries(
             } else {
                 return@associateNotNull null
             }
-            buildItemProgressSummary(
+            if (comic && pageCount <= 0 && progress.percent != null && item.sourceType.profile.comicPageCountOnOpen) {
+                buildPercentProgressSummary(
+                    progress.percent, null, finished, progress.updatedAtEpochMillis,
+                )
+            } else buildItemProgressSummary(
                 pageIndex = pageIndex,
                 comic = comic,
                 pageCount = pageCount,

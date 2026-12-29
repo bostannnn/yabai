@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.covers.BOOKORBIT_COVER_DIRECTORY_NAME
 import com.example.unifiedreader.feature.library.covers.RemoteCoverCacheResolver
 import com.example.unifiedreader.feature.library.covers.RemoteCoverStorageDirectory
@@ -23,7 +24,13 @@ class BookOrbitCoverAccess @Inject constructor(
 
     // Build the request from the configured address and numeric ID, never from a cached URL.
     internal suspend fun thumbnail(address: String, session: BookOrbitStoredSession, item: ReadableItem): ByteArray =
-        server.api(address, session).media.downloadThumbnail(checkNotNull(item.remoteId?.toLongOrNull()))
+        server.api(address, session).media.downloadThumbnail(item.thumbnailId())
+
+    private fun ReadableItem.thumbnailId(): Long {
+        val id = if (isSeriesContainer()) coverUrl?.substringBefore('?')?.substringBeforeLast("/thumbnail")
+            ?.substringAfterLast('/') else remoteId
+        return checkNotNull(id?.toLongOrNull())
+    }
 }
 
 @Singleton

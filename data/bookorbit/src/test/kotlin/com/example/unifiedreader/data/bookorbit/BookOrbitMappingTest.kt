@@ -49,7 +49,7 @@ class BookOrbitMappingTest {
 
     @Test
     fun onlyThePrimaryFileCanMakeABookReadable() {
-        for (format in listOf("cbz", "CBR", "cb7", "audio", null)) {
+        for (format in listOf("audio", null)) {
             val files = listOf(BookOrbitBookFile(4, "epub", "extra"), BookOrbitBookFile(3, format, "primary"))
             assertNull(pdf.copy(files = files).toCatalogEntry { error("Unexpected cover") })
         }

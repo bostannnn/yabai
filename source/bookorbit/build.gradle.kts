@@ -17,6 +17,8 @@ dependencies {
     implementation(project(":data:bookorbit"))
     implementation(project(":data:repository"))
     implementation(project(":core:model"))
+    implementation(project(":core:common"))
+    implementation(project(":feature:reader-comics"))
     implementation(project(":core:network"))
     implementation(project(":feature:library"))
     implementation(project(":feature:library-covers"))
