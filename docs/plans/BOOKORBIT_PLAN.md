@@ -355,6 +355,9 @@ afterwards.
 | 1 | `bookorbit/1-signin-store` | Done, `e97a2528`. A sign-in is now saved by one writer at a time, so an older request cannot overwrite a newer one. Unit tests of `data:repository`, `source:core`, `source:grimmory`, `source:kavita` and the connection tests of `app` passed on the PC, and were repeated after the PC's restart on 29 December. The review found three ways a late or cancelled request could still win; all three fixed in the one fix round, which was not reviewed again. |
 | 2 | `bookorbit/2-data` | Done, `49285693`. The module `data:bookorbit`: every route of slices 3 to 6, tested against 30 recorded answers of 3.14.0 with the owner's titles and dates replaced. 44 tests and detekt passed on the PC after the restart. The review found eight things, among them two ways the key could end up in an error text and a half-read catalogue passing as complete; all fixed. Left: a download starts over after a break (the shared helper cannot resume), and `check-contract.main.kts` has not yet run against the live server. |
 | 3 | `bookorbit/3-source-readonly` | Done, `88289455` (four commits from `b7a9fcb1`; `main` of 29 December merged in first). BookOrbit is a third server: sign in with an address and a key, choose libraries, see the books, open EPUB and PDF. Comics are left out until slice 5. All unit tests and the debug build passed on the PC after each round. Two reviews, both "not ready", one fix round each: see below. No change to the database. |
+| 4 | `bookorbit/4-reading-state` | Done, `811eaf7a`; its fix round is the commit `815ac651` on the next branch, because slice 5 was written while slice 4 was reviewed. Progress, sittings, finished dates, re-reads, rating and note go to the server and come back; a new device rebuilds the Journal from the server. All unit tests and the debug build passed on the PC after the fix round. Review "not ready", one fix round: see below. No change to the database. |
+| 5 | `bookorbit/5-series` | Done, `e6008aaf`. Comics and manga grouped by series, read page by page from the server; "Show as" per library. All unit tests and the debug build passed. Review "not ready", one fix round. No change to the database. |
+| 6 | `bookorbit/6-lists` | Done, `c9e8ff98` (`faf763ab` the slice, `e10a4621` its fix round, `c9e8ff98` detekt and lint for the whole stack). Collections are shelves in Lists; Want to read is the server's status. Review "not ready", one fix round: see below. All unit tests, the debug build, detekt and lint passed on the PC on the last commit. No change to the database. |
 
 ### Slice 3: what the reviews found
 
@@ -401,10 +404,128 @@ Codex had to choose these; each follows what Kavita and Grimmory do beside it.
 way to sign out. The review found it could stop half way and leave the key in place with the books gone. It was taken
 out. Whether every server gets a "Remove server", and what it deletes, is the owner's to decide.
 
+### Slices 4 to 6: what the reviews found
+
+**Slice 4, fixed:** a book the server merged into another lost its unsent progress and Journal rows; an offline note,
+rating or "mark unread" overwrote a newer change made elsewhere; a late answer could roll a page turn back; an offline
+finish uploaded a day later became two finishes; after a switch to another user's key the pending rows went into that
+account (they are now set aside, as "Keep on this device" does); one failing book stopped all uploads; every sync asked
+the server about every book (now only about books whose card changed or that have unsent rows).
+
+**Slice 4, changed rule:** yabai does not put a status back after a progress write. What reading does to an on-hold or
+abandoned book is the server's rule; yabai shows the result.
+
+**Slice 4, left:** a finish day can shift when the time zone changes between reading and upload (the day would need its
+own column); no slower retries after repeated failures beyond what the app already has.
+
+**Slice 5, fixed:** a comic downloaded from one BookOrbit server could open as the same-numbered comic of another
+(downloads now belong to the server's `instanceId`); a series spread over two libraries or formats fell out of filters;
+a sync finishing while a streamed comic opened could leave the reader loading for good; book details and the series page
+could disagree on a series' members; un-ticking then failing a sync left settings and catalogue apart; a book that
+arrived incomplete in a full catalogue was treated as removed.
+
+**Slice 5, left:** a streamed page has no size limit and its request is not stopped on fast scrolling. Both are in the
+page loader Kavita uses too, and behave the same there.
+
+**Slice 6, fixed:** a shelf whose creation got no clear answer could be created twice (now it is sent once, and the next
+list of collections says whether it exists); adding to Want to read could overwrite "reading", "on hold" or any status
+yabai does not know (now only an unread book is changed); a list change waiting offline could undo a newer reading
+action; a removal sent again could take out a book added elsewhere meanwhile; a change made while a refresh waited for
+the network could be lost; after a switch to another user's key the cached shelves of the first user stayed visible.
+
+**Slice 6, changed rule: yabai does not delete a BookOrbit collection.** The review showed a delete could remove books
+yabai cannot see (other libraries, un-ticked ones). Deleting stays in BookOrbit; Grimmory's shelves keep their delete.
+The owner may want it back in a narrower form.
+
+### Detekt and lint (29 December 2026, night)
+
+They ran once at the end, as the rule says, and detekt had 119 findings in the code of slices 2 to 6 (81 in
+`source:bookorbit`: long and branching functions, return counts, numbers without a name, long lines). One more Codex
+round split the functions and named the numbers, with no baseline, no rule change and no suppression. One helper came
+back with the wrong return type and was corrected by hand. The last run on the PC, on `c9e8ff98`: all unit tests of the
+Android modules, the tests of `core:model`, `core:network`, `data:grimmory`, `data:kavita` and `data:bookorbit`, the
+debug build, detekt and lint, all passed. `source/bookorbit/lint-baseline.xml` is new and empty, as lint wants one per
+module. That refactor (63 files) was tested but not reviewed by a second session, and the app was not looked at again
+after it or after slice 6's fix round.
+
+### Slices 5 and 6: choices the owner has not seen
+
+Codex chose these; none was drawn first. The kit's rows, folders, sheets and dialogs are reused throughout.
+
+- **Settings › Reading defaults:** "Show as" with "Series" and "Single books", above Direction and Open as, per
+  library. Books start as single books, Comics and Manga as series.
+- **Library:** a BookOrbit series is a stack with "100 issues" or "12 volumes"; a comic is titled as Kavita's are.
+- **Lists:** BookOrbit's collections stand as shelves next to the others, labelled "BookOrbit shelf". A shelf can be
+  created, books added and removed, pinned, hidden; no rename, no order by hand, no delete. The editor says "Books and
+  comics stay in the order you add them."
+- **Want to read:** captions "Also saved to BookOrbit", "Also saved to Kavita and BookOrbit", "Built in · saved to
+  BookOrbit".
+- **Notices:** "BookOrbit shelf · Some books on this shelf aren't visible here." and "Couldn't create the shelf.
+  Refresh Lists to see if it was created."
+
+### What a slice stores (for the reading log and other work on top)
+
+No table or column was added. Slice 4 uses what the Journal already had:
+
+| State | Table and columns | Id of the server's record |
+|---|---|---|
+| Place in a book | `reading_progress`: `locatorType`, `cfi`, `page`, `percent`, `updatedAtEpochMillis`, `syncState` | The file id (`readable_items.remoteFileId`) |
+| A sitting | `journal_reading_sessions`: `startedAtEpochMillis`, `endedAtEpochMillis`, `durationMillis`, `syncState` | `remoteSessionId`: the row's own id when sent (a SHA-256 of it if longer than 64 characters), the server's number once pulled |
+| Started, finished, read again | `journal_reading_events`: `eventType`, `occurredAtEpochMillis`, `syncState` | `remoteEventId` = the id of the server's reading attempt |
+| Unread, finished flag | `reading_progress.isFinished`, `isExplicitUnreadReset` | The book id |
+| Rating (1 to 10, so 3.5 stars is 7) and note | `item_journal_entries`: `rating`, `reviewText`, `reviewedAtEpochMillis`, `syncState` | `remoteEntryId` = book id (`pending:<half-stars>` while an edit waits), `remoteReviewNoteId` = book id |
+| A shelf and its books | `server_lists` (`id = bookorbit:shelf:<collection>`, `kind = ServerShelf`, `orderMode = DateAdded`), `server_list_items` (`position`) | `remoteId` = collection id |
+| Want to read | `user_lists` row `list:want-to-read`, `user_list_entries` | The book's status `want_to_read` |
+| Unsent list changes | `list_settings` (`key`, `value`), per server, user, list and book | |
+
+The user id, the server's `instanceId`, the library choice, "Show as" per library and the marks that say which cards
+were already read live in the encrypted sign-in store, not in Room.
+
+### The look on the emulator (29 December 2026, evening)
+
+The debug build of slice 6 before its fix round, on the PC's tablet emulator (2560x1600) and at a phone's size
+(1080x2340), signed in to the owner's server with the `yabai-test` key. The emulator cannot reach the server, so the
+Mac passed the traffic on (`adb reverse` and a small forwarder that logged request lines only).
+
+- **First launch and sign-in:** BookOrbit is the third choice. The form takes the address and the key; the key was
+  accepted and "Libraries to sync" listed the three libraries.
+- **A real fault found and fixed:** the first sync stopped after the catalogue. The server refuses more than 100 rows a
+  page for the series list, a series' books and a collection's books (400); the client asked for 200. Books allow 200,
+  which is all the research had tried. Now 100. Also measured: book sittings allow 100 a page, the timeline 31 days.
+- **Sync:** the whole catalogue is 15,821 books now (2,200 + 10,600 + 3,021; it was 5,941 at the time of the research)
+  in 80 requests and about 12 seconds; with series, collections, reading state and the first covers about 260 requests
+  and 25 seconds. A second sync: about 165 requests, per-book questions only for the two books that had changed.
+- **Library:** the pile shows the seven books in progress with the server's percentages; Books 2,200 as single books;
+  Comics 1,079 and Manga 304 as series stacks with "100 issues", "12 volumes". Search finds books and series.
+- **Journal and Lists rebuilt from the server alone:** December with six days read and 1 h 47 min; Finished holds 8
+  books, as the server's history does; the 34 collections are shelves.
+- **Reading:** the test EPUB downloaded and opened; six page turns sent three progress writes and one sitting of 52
+  seconds, source `android`. The test comic streamed (30 pages, spreads, page strip); the server got page 7 (counted
+  from 0) and 26.67 %, and a sitting of 44 seconds. The server set both to "reading" by its own rule.
+- **Both directions:** after the two items were reset on the server, the next sync took them out of the pile and wrote
+  nothing.
+- **Settings:** "Libraries to sync · All 3 libraries"; "Reading defaults" with "Show as" (Series, Single books) above
+  Direction and Open as, per library, with the defaults the owner asked for.
+- **Phone size:** Settings, the Library with its pile and the Lists folders lay out as the other servers' do.
+
+Seen and not changed:
+
+- **An EPUB's place goes up as a percentage only.** The server's `text.cfi` stayed empty, so another device opens the
+  book at the same percentage, not at the same line. Grimmory's path has the same limit.
+- After a set-up that was interrupted, the Library first showed "Kavita isn't connected" with only BookOrbit and Local
+  in the rail; one tap on BookOrbit fixed it. Not looked into.
+- In Settings, BookOrbit stood first under Sources while it was the only server connected.
+- One sync failed with "Can't reach BookOrbit" when the link between the emulator and the Mac stalled. The server had
+  answered everything; "Try again" worked.
+- "Libraries to sync" asks again on every sync until one has finished.
+
+Not looked at: lists written from the app (a new shelf, adding a book, Want to read), a rating or a note, a finish, a
+PDF, a download for offline, the key without "Download books", a second device, anything after slice 6's fix round.
+
 ### The database
 
-Slices 1 to 3 changed nothing in Room. Version 38 belongs to the screens run (`screens/4a-annotations-db`); a slice of
-this stack that needs a migration merges that branch first and takes 39.
+Slices 1 to 6 changed nothing in Room: no table, no column, no migration, and `screens/4a-annotations-db` (version 38)
+is not merged into this stack. Later work here that needs a migration merges that branch first and takes 39.
 
 ## Not verified
 
@@ -418,6 +539,14 @@ this stack that needs a migration merges that branch first and takes 39.
 - Anything on the tablet or the phone: speed of sync, of page streaming, of covers.
 - The iPhone's cost; whether the iPhone already has R5a's guard.
 - How the owner's series look once the Comics scan is complete.
+- From the build run: lists written from the app (a new shelf, adding and removing a book, Want to read), a rating or
+  a note, a finish and a re-read from the app, a PDF, a download for offline, a key without "Download books", a second
+  device, a switch between two users. All of these have unit tests against recorded answers only.
+- The app after slice 6's fix round and after the detekt round: built and unit-tested, not opened.
+- `check-contract.main.kts` against the live server (no Kotlin runner on the Mac).
+
+The counts in the research sections above are of 29 December, midday (5,941 books). The Comics scan went on; in the
+evening the server had 15,821.
 
 ## Writes made on the owner's server (29 December 2026)
 
@@ -444,6 +573,24 @@ award achievements like any other client's.
 9 December and earlier the same day), the book's personal note has such a time where it had none, and the server's
 audit log lists these actions under the key's name. Checked afterwards: reading history counts 8 again, no highlights, no `yabai-test` collection, no session
 in that week.
+
+### The evening look, through the app
+
+The debug build wrote to the same two items, by reading in them. Nothing was written by hand except the undo.
+
+| Write | Undone |
+|---|---|
+| Positions on both files (three writes for the book, the comic's page) | Yes, deleted; both read 0 % again |
+| Session 133 on the book (52 seconds) and 134 on the comic (44 seconds), source `android` | Yes, both deleted; the book keeps its session from April |
+| Status "reading" on both, set by the server on the first position | Yes, set back to unread |
+| Reading attempts 26 and 27, opened by the server and closed as abandoned by the reset | Yes, both deleted |
+
+Checked afterwards: both unread at 0 %, no attempts, reading history counts 8, 34 collections. Not put back: the "last
+changed" time of the two statuses, and whatever the server's achievements and audit log made of it. No list, rating or
+note was written.
+
+The `yabai-test` key (90 days) is still valid. During this look it was once typed into the address field in clear on the
+emulator and seen in one screenshot, which was deleted; it was written nowhere. Revoking it is the owner's call.
 
 ## How this was read
 
