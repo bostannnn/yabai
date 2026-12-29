@@ -1,6 +1,6 @@
 # Journal
 
-The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026; the scene is `Yabai.html?view=journal`.
+The journal's month or year: the period with its arrows and Month / Year, then one lit panel for each thing it knows. Rebuilt on Loop on 25 December 2026. The panels' light and figures are Loop 1.0's scene `Yabai.html?view=journal`; how the panels pile as you scroll is [AppCardPile](../AppCardPile/README.md) and [the current prototype](../../../../loop-system/motion/index.html?idea=journal), which that scene does not show.
 
 - **The period is the title.** "December 2026", its year quieter, then two round arrows; Month / Year is solid, at the end of the line, or on a line of its own on phones. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
 - **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages rose, What you read blue, Finished copper, Most read plum. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.

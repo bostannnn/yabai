@@ -43,12 +43,22 @@ const SHEETS = {
     return new Menu(b, 'Show', all.slice(0, 4).map(row).join('') + (Library.source ? '<hr>' + all.slice(4).map(row).join('') : ''))
   },
   source: b => new Menu(b, 'Source', SOURCES.map((s, k) => '<button data-act="tosource" data-n="' + k + '" aria-pressed="' + (k === Library.source) + '">' + s.name + icon('check', 17, 2.4) + '</button>').join('') + '<button data-act="later" data-name="Local">Local files</button>'),
-  search() {
-    const s = new Sheet('Search', '<label class="field find">' + icon('search', 19) + '<input type="text" placeholder="Title, author or series" aria-label="Search the Library" autocomplete="off" spellcheck="false"></label><div class="hits"></div>'), input = $('input', s.node)
-    s.face.classList.add('tall')
+  search(lists) {
+    const name = lists ? 'Search lists and books' : 'Search ' + SOURCES[Library.source].name
+    const s = new SearchPage(name), input = $('input', s.node), has = (t, q) => t.toLowerCase().split(/\s+/).some((_, k, a) => a.slice(k).join(' ').startsWith(q))
     s.update = () => {
-      const q = input.value.trim().toLowerCase(), hits = q ? books.filter(b => !b.parent).sort((a, b) => (onKavita(b.id) - onKavita(a.id)) * (Library.source ? 1 : -1)).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => t.toLowerCase().split(/\s+/).some((_, k, a) => a.slice(k).join(' ').startsWith(q)))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, 5)
-      $('.hits', s.node).innerHTML = '<h4>' + (q ? hits.length ? count(hits.length, 'title') : 'Nothing found' : 'In progress') + '</h4>' + hits.map(i => bookRow(i, q ? B(i).author + ' · ' + SOURCES[+onKavita(i)].name : '')).join('')
+      const q = input.value.trim().toLowerCase(), hits = $('.hits', s.node)
+      if (lists) {
+        const names = q ? LISTS.filter(l => has(l.name, q)) : [], inside = q ? [...new Set(LISTS.flatMap(l => l.ids))].filter(i => has(B(i).title, q)) : []
+        hits.innerHTML = !q ? '<p class="quiet">Looks through every list and the books in them.</p>' : !names.length && !inside.length ? '<h4>No matches</h4>'
+          : (names.length ? '<h4>Lists</h4>' + names.map(l => pick(l.name, counted(l.ids) + ' · ' + (l.place || 'Your lists'), 'back')).join('') : '')
+          + (inside.length ? '<h4>Books in your lists</h4>' + inside.map(i => bookRow(i, B(i).author + ' · ' + LISTS.filter(l => l.ids.includes(i)).map(l => l.name).join(', '))).join('') : '')
+      } else {
+        const found = q ? books.filter(b => !b.parent).sort((a, b) => (onKavita(b.id) - onKavita(a.id)) * (Library.source ? 1 : -1)).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => has(t, q))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, pad() ? 7 : 3)
+        hits.innerHTML = '<h4>' + (q ? found.length ? count(found.length, 'title') : 'No matches' : 'Recently read') + '</h4>'
+          + (q ? found.map(i => bookRow(i, B(i).author + ' · ' + (B(i).percent ? percentOf(i) + '% read' : SOURCES[+onKavita(i)].name))).join('')
+            : '<div class="recent">' + found.map(i => '<button data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '">' + cover(i) + '<b>' + B(i).title + '</b><small>' + percentOf(i) + '% read</small></button>').join('') + '</div>')
+      }
       s.roller.y = 0
     }
     input.addEventListener('input', s.update)
@@ -66,7 +76,7 @@ const SHEETS = {
     s.update()
     return s
   },
-  more: () => new Sheet('Library', pick('Downloads', count(State.device.size) + ' on this device', 'downloads') + pick('Search', 'Title, author or series', 'search') + pick('Source', SOURCES[Library.source].name, 'source') + pick('Refresh', State.fresh || 'Today, 09:12', 'refresh')),
+  more: () => new Sheet('Library', pick('Downloads', count(State.device.size) + ' on this device', 'downloads') + pick('Source', SOURCES[Library.source].name, 'source') + pick('Refresh', State.fresh || 'Today, 09:12', 'refresh')),
   addlist(i) {
     const s = new Sheet('Add to list', '<div class="hits"></div>' + pick('New list', 'Name it and choose its books', 'newlist'), '<button class="go plain" data-act="back">Done</button>')
     s.i = i
