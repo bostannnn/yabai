@@ -494,6 +494,14 @@ this plan's orchestrator runs it is the owner's to say.
   are right on every server with real session times. Left out on purpose: "Not finished", "Read again" and date changes
   (they need reads as records, which server slice 4 brings), the Journal's Books view (the same), the goal (where its
   number lives is not verified), the dashboard (the owner's choice between four forms). Highlights need a Room
-  migration: the server run owns version 38 onwards until the orchestrator hands out a number. The mockups are not
+  migration (see the next entry for who takes which version). The mockups are not
   accepted; the owner judges the built screens. Status of that run: `docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md` on its
   branch (session local_17d27a88-a931-42d5-a42b-ba8239b8405f).
+- **29 December, evening. Room versions and where the runs stand.** Version 38 goes to highlights: one `annotations`
+  table on a database-only branch, `screens/4a-annotations-db`, cut from `main`. The server run takes 39 onwards and
+  merges that branch first, so the migrations chain whichever run lands first; this replaces "the server run owns 38".
+  The screens run does not touch the five files the server run changed (`ReaderDocument.kt`, `ReaderOpening.kt`,
+  `CatalogSourceTypes.kt` and the two source guard tests). By the branches: server slices 1 to 3 are committed
+  (`bookorbit/3-source-readonly`), slice 4 is with Codex; screens slices 1 to 3 are committed
+  (`screens/3-reading-log`), the highlights table is with Codex. Not done: the orchestrator has not read any of these
+  diffs yet, nothing is merged, nothing is pushed.
