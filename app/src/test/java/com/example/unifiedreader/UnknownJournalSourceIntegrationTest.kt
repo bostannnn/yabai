@@ -139,7 +139,7 @@ class UnknownJournalSourceIntegrationTest {
     }
 }
 
-private const val UNKNOWN = "BOOKORBIT"
+private const val UNKNOWN = "FUTURE_SERVER"
 private val NOW = Instant.parse("2026-12-10T12:00:00Z").toEpochMilli()
 private const val DURATION = 60_000L
 

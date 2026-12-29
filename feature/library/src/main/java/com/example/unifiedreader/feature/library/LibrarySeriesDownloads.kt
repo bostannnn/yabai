@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.ui.components.AppDialog
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
@@ -26,7 +27,7 @@ fun librarySeriesMissing(
     onDevice: Set<String>,
 ): List<ReadableItem> {
     val unread = issues.filterNot { progress[it.id]?.isComplete == true }
-    return unread.ifEmpty { issues }.filterNot { it.id in onDevice }
+    return unread.ifEmpty { issues }.filterNot { it.id in onDevice || it.isStreamOnly() }
 }
 
 /** Show the queue only when every missing file has already been requested. */
@@ -37,6 +38,19 @@ fun librarySeriesDownloadBatch(
 ): Pair<List<ReadableItem>, Boolean> {
     val remaining = missing.filterNot { it.id in queued || it.id in active }
     return if (remaining.isEmpty()) missing to missing.isNotEmpty() else remaining to false
+}
+
+/** An empty batch means “On this device” only when the entire series can be saved. */
+fun librarySeriesDownloadOffer(
+    issues: List<ReadableItem>,
+    progress: Map<String, ItemProgressSummary>,
+    onDevice: Set<String>,
+    queued: Set<String>,
+    active: Set<String>,
+): Pair<List<ReadableItem>, Boolean>? {
+    val missing = librarySeriesMissing(issues, progress, onDevice)
+    if (missing.isEmpty() && issues.any(ReadableItem::isStreamOnly)) return null
+    return librarySeriesDownloadBatch(missing, queued, active)
 }
 
 class LibrarySeriesDownloads(

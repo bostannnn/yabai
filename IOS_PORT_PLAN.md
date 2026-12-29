@@ -20,6 +20,13 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-29, 16:10: one page says where the current design stands**
+
+- [`docs/design/README.md`](docs/design/README.md) is the first page for any screen (the owner asked for one current reference; a design session wrote it). `ios/AGENTS.md`, which Codex reads, and `LOOP_NATIVE_PLAN.md` follow it now. The studies
+  before Loop moved to `docs/archive/design/`. No design value and nothing else under `ios/` changed.
+- Its table ["One look for both apps"](docs/design/README.md#one-look-for-both-apps) lists what the iPhone and the iPad still have to take over from Android: no pile on a series' page or beside a filter, the colour behind the iPad's clock and rail,
+  the tablet Library, the pile in every column of Lists and the Journal, and Android's opening movements. Nothing of it is started; each needs the owner's word.
+
 **2026-12-29, afternoon: the iPhone's checks run on the owner's Mac only, no longer on GitHub**
 
 - **The owner's decision.** Of GitHub's last 36 iPhone runs 28 failed, 3 were cancelled and 5 passed, and it seldom has a free Mac. `ios.yml` starts by hand only, and `release-apk.yml` no longer tries to

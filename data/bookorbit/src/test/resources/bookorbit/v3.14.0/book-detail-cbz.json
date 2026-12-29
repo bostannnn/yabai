@@ -1,0 +1,155 @@
+{
+  "id": 5069,
+  "libraryId": 3,
+  "libraryReadOnly": false,
+  "libraryName": "Sample libraryName 1",
+  "status": "present",
+  "folderPath": "/library/Sample Folder/Sample File.ext",
+  "addedAt": "2025-11-12T04:18:43.091Z",
+  "updatedAt": "2025-11-12T04:18:45.588Z",
+  "title": "Sample title 2",
+  "sortTitle": "Sample sortTitle 3",
+  "sortTitleSource": "Sample sortTitleSource 4",
+  "sortTitleLanguage": "Sample sortTitleLanguage 5",
+  "subtitle": null,
+  "description": "Sample description 6",
+  "isbn10": null,
+  "isbn13": null,
+  "publisher": "Sample publisher 7",
+  "publishedDate": "2024-12-19",
+  "publishedYear": 2026,
+  "editionName": null,
+  "originalPublishedYear": null,
+  "language": "en",
+  "pageCount": null,
+  "seriesId": 6001,
+  "seriesName": "Sample seriesName 8",
+  "seriesIndex": "1",
+  "seriesMemberships": [
+    {
+      "seriesId": 6001,
+      "seriesName": "Sample seriesName 9",
+      "seriesIndex": "1",
+      "unit": null,
+      "volumeIndex": null,
+      "displayOrder": 0,
+      "expectedBookCount": null,
+      "kind": "books"
+    }
+  ],
+  "rating": null,
+  "ratingExact": null,
+  "cawpile": null,
+  "personalNote": null,
+  "personalNoteUpdatedAt": null,
+  "coverSource": "extracted",
+  "coverMedia": [
+    "Sample coverMedia 10"
+  ],
+  "covers": {
+    "ebook": {
+      "source": "extracted",
+      "updatedAt": "2025-11-12T04:18:45.580Z",
+      "width": 1988,
+      "height": 3056
+    },
+    "audio": null
+  },
+  "coverAspectRatio": "2/3",
+  "coverVersion": "sample-coverVersion",
+  "hardcoverEditionId": null,
+  "lockedFields": [],
+  "authors": [
+    {
+      "id": 2348,
+      "name": "Sample name 11",
+      "sortName": null
+    }
+  ],
+  "genres": [],
+  "tags": [],
+  "genreRefs": [],
+  "tagRefs": [],
+  "files": [
+    {
+      "id": 5037,
+      "format": "cbz",
+      "role": "primary",
+      "sizeBytes": 91374791,
+      "absolutePath": "/library/Sample Folder/Sample File.ext",
+      "createdAt": "2025-11-12T04:18:43.102Z",
+      "filename": "Sample File.ext",
+      "fileHash": "sample-fileHash",
+      "contentVersion": "2025-11-12T04:18:43.102Z",
+      "durationSeconds": null,
+      "mediaOverlay": null
+    }
+  ],
+  "lastWrittenAt": null,
+  "metadataScore": 64,
+  "formatPriority": [
+    "epub",
+    "kepub",
+    "pdf",
+    "cbz",
+    "cbr",
+    "cb7",
+    "mobi",
+    "azw3",
+    "azw",
+    "fb2",
+    "djvu",
+    "m4b",
+    "mp3",
+    "m4a",
+    "opus",
+    "ogg",
+    "flac"
+  ],
+  "readStatus": {
+    "status": "unread",
+    "source": "manual",
+    "startedAt": null,
+    "finishedAt": null,
+    "updatedAt": "2025-11-12T04:52:48.679Z"
+  },
+  "comicMetadata": {
+    "issueNumber": "Sample issueNumber 12",
+    "volumeName": "Sample volumeName 13",
+    "pencillers": [
+      "Sample pencillers 14"
+    ],
+    "inkers": [
+      "Sample inkers 15"
+    ],
+    "colorists": [
+      "Sample colorists 16"
+    ],
+    "letterers": [
+      "Sample letterers 17"
+    ],
+    "coverArtists": [
+      "Sample coverArtists 18"
+    ],
+    "characters": [
+      "Sample characters 19",
+      "Sample characters 20",
+      "Sample characters 21"
+    ],
+    "teams": [
+      "Sample teams 22",
+      "Sample teams 23"
+    ],
+    "locations": [
+      "Sample locations 24",
+      "Sample locations 25",
+      "Sample locations 26"
+    ],
+    "storyArcs": []
+  },
+  "collections": [],
+  "linkedBooks": [],
+  "linkGroupId": null,
+  "linkIsLead": false,
+  "linkSelf": null
+}

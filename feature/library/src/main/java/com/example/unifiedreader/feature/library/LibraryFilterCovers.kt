@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.facetLibraries
 import com.example.unifiedreader.core.model.facetMetadata
 import com.example.unifiedreader.core.model.libraryEraSlot
 import com.example.unifiedreader.core.model.libraryPlaceCountry
@@ -133,7 +134,7 @@ internal class LibraryCoverIndex private constructor(
             // The books with the fewest genres lead: a genre's covers are then the ones it says most about.
             pool.map { book -> book to book.facetMetadata() }.sortedBy { (_, about) -> about.genres.size }.forEach { (book, about) ->
                 val places = about.tags + about.locations
-                add(LibraryFilterPanel.Library, listOf(book.libraryId), book)
+                add(LibraryFilterPanel.Library, book.facetLibraries, book)
                 add(LibraryFilterPanel.Genre, about.genres, book)
                 val countries = places.mapNotNull(::libraryPlaceCountry)
                 val periods = about.tags.mapNotNull { libraryEraSlot(it)?.label }

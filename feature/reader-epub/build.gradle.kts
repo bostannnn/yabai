@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.yabai.android.library)
     alias(libs.plugins.yabai.android.compose)
+    alias(libs.plugins.yabai.android.hilt)
 }
 
 android {
@@ -15,6 +16,7 @@ dependencies {
     implementation(project(":core:ui-components"))
     implementation(project(":core:ui-theme"))
     implementation(project(":core:model"))
+    implementation(project(":feature:annotations"))
     implementation(project(":feature:reader-core"))
     implementation(project(":feature:reader-preferences"))
     implementation(project(":feature:translation"))
@@ -29,12 +31,16 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    ksp(libs.hilt.compiler)
     implementation(libs.readium.shared)
     implementation(libs.readium.streamer)
     implementation(libs.readium.navigator)
     coreLibraryDesugaring(libs.android.desugar.jdk.libs)
 
     testImplementation(libs.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))

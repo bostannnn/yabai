@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadResult
@@ -27,17 +28,18 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     // share the link run into the server's time limit per file. Opening a book does not wait here.
     private val queueLock = Mutex()
     internal open val documentFiles = RemoteDocumentFiles()
-    internal val downloadDirectory: File get() = File(context.applicationContext.filesDir, storageDirectoryName)
+    private val paths = DocumentPaths()
+    internal val downloadDirectory: File get() = paths.directory
 
     final override fun supports(
         item: ReadableItem,
-    ): Boolean = item.sourceType == sourceType && item.format in supportedFormats
+    ): Boolean = item.sourceType == sourceType && item.format in supportedFormats && !item.isStreamOnly()
 
     final override fun storedDocumentUri(
         item: ReadableItem,
     ): Uri? {
         if (!supports(item)) return null
-        val file = localFileFor(item)
+        val file = paths.fileFor(item)
         return if (documentFiles.isStoredDocument(file)) {
             Uri.fromFile(file)
         } else {
@@ -59,11 +61,12 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
                 downloadedFromNetwork = false,
             )
         }
-        val file = localFileFor(item)
+        val file = paths.fileFor(item)
         var downloadedFromNetwork = false
         downloadLocks.withLock(file) {
             storedDocumentUri(item)?.let { return@withLock }
             val session = sessionStore.activeSessionFor(item) ?: error(missingSessionMessage)
+            if (file != paths.fileFor(item, session)) return@withLock
             val remoteItemId = item.remoteId ?: error("Unable to resolve ${sourceType.displayName()} item id.")
             download(
                 session = session,
@@ -74,6 +77,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
             onStoredDocumentChanged(item)
             downloadedFromNetwork = true
         }
+        if (file != paths.fileFor(item)) return null
         return storedDocumentUri(item)?.let { uri ->
             RemoteItemDownloadResult(
                 uri = uri,
@@ -85,6 +89,7 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
     final override suspend fun storedDocumentItemIds(
         items: List<ReadableItem>,
     ): Set<String> = withContext(Dispatchers.IO) {
+        val session = sessionStore.sessionFlow.value
         val directory = downloadDirectory
         val names = documentFiles.listDocumentNames(directory)?.toHashSet()
         if (names == null) {
@@ -96,17 +101,17 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         buildSet {
             for (item in items) {
                 if (!supports(item)) continue
-                val name = localFileFor(item).name
+                val name = paths.fileFor(item, session).name
                 if (name in names && documentFiles.isStoredDocument(File(directory, name))) add(item.id)
             }
-        }
+        }.takeIf { documentPrefix(session) == documentPrefix(sessionStore.sessionFlow.value) }.orEmpty()
     }
 
     final override suspend fun deleteStoredDocument(
         item: ReadableItem,
     ): Boolean = withContext(Dispatchers.IO) {
         if (!supports(item)) return@withContext false
-        val file = localFileFor(item)
+        val file = paths.fileFor(item)
         val deleted = file.exists() && file.delete()
         if (deleted) {
             onStoredDocumentChanged(item)
@@ -130,8 +135,14 @@ abstract class RemoteDocumentDownloadRepository<Session : StoredSourceSession>(
         extension: String,
     ): String = item.remoteDocumentCacheFileName(extension)
 
-    private fun localFileFor(item: ReadableItem): File =
-        File(downloadDirectory, cacheFileName(item, item.format.name.lowercase()))
+    protected open fun documentPrefix(session: Session?): String = ""
+
+    private inner class DocumentPaths {
+        val directory: File get() = File(context.applicationContext.filesDir, storageDirectoryName)
+
+        fun fileFor(item: ReadableItem, session: Session? = sessionStore.sessionFlow.value): File =
+            File(directory, documentPrefix(session) + cacheFileName(item, item.format.name.lowercase()))
+    }
 }
 
 internal open class RemoteDocumentFiles {
@@ -140,7 +151,7 @@ internal open class RemoteDocumentFiles {
     open fun isStoredDocument(file: File): Boolean = file.isFile && file.length() > 0L
 }
 
-internal fun ReadableItem.remoteDocumentCacheFileName(
+fun ReadableItem.remoteDocumentCacheFileName(
     extension: String,
 ): String = listOfNotNull(
     id.toSafeFileSegment(),

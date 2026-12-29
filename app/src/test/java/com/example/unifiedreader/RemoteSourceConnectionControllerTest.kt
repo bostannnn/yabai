@@ -18,7 +18,14 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteSourceConnectionControllerTest {
     @Test
-    fun `a failed library cache write keeps the successful sign-in and its libraries`() = runTest {
+    fun `a failed library cache write keeps the successful sign-in and its libraries`() =
+        checkSignInDuringCacheWrite(replaceAccount = false)
+
+    @Test
+    fun `a sign-in replaced while caching libraries is no longer reported as stored`() =
+        checkSignInDuringCacheWrite(replaceAccount = true)
+
+    private fun checkSignInDuringCacheWrite(replaceAccount: Boolean) = runTest {
         val fixture = RemoteSourceTestFixture(this)
         val returned = listOf(Library("kavita-library", SourceType.KAVITA, "Comics"))
         val syncer = FakeKavitaCatalogSyncer(connectionResult = KavitaCatalogConnectionResult(1, returned))
@@ -35,7 +42,10 @@ class RemoteSourceConnectionControllerTest {
                 libraries: List<Library>,
             ) {
                 attempted = libraries
-                throw IOException("Disk full")
+                if (!replaceAccount) throw IOException("Disk full")
+                kotlinx.coroutines.yield()
+                val store = fixture.kavitaCredentials
+                store.save(checkNotNull(store.sessionFlow.value).copy(username = "other"))
             }
         }
         val controller = RemoteSourceConnectionControllerFactory(
@@ -47,7 +57,8 @@ class RemoteSourceConnectionControllerTest {
 
         val connection = fixture.state.connection(SourceType.KAVITA)
         assertEquals(returned, attempted)
-        assertTrue(connection.hasStoredSession)
+        assertEquals("reader", connection.username)
+        assertEquals(!replaceAccount, connection.hasStoredSession)
         assertFalse(connection.isConnecting)
         assertFalse(connection.isError)
         assertNull(connection.activeAction)

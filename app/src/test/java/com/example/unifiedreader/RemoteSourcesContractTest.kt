@@ -11,11 +11,12 @@ import org.junit.Test
 class RemoteSourcesContractTest {
     @Test
     fun `Hilt binds exactly one matching implementation for every remote source`() = runTest {
-        val sources = RemoteSourceTestFixture(this).sources
+        val sources = RemoteSourceTestFixture(this).sources + (SourceType.BOOKORBIT to bookOrbitSource())
         // Every Hilt module that binds a server into the map; a server module moving out of app joins this list.
         val bindings = listOf(
             KavitaSourceModule::class.java,
             GrimmorySourceModule::class.java,
+            BookOrbitSourceModule::class.java,
         )
             .flatMap { module -> module.declaredMethods.toList() }
             .filter { it.returnType == RemoteSource::class.java }
@@ -31,6 +32,20 @@ class RemoteSourcesContractTest {
             assertEquals(source.javaClass, binding.parameterTypes.single())
             assertEquals(key, source.sourceType)
         }
+    }
+
+    private fun bookOrbitSource(): AppBookOrbitRemoteSource {
+        val store = object : BookOrbitCredentialStore {
+            override val sessionFlow = kotlinx.coroutines.flow.MutableStateFlow<BookOrbitStoredSession?>(null)
+            override suspend fun save(session: BookOrbitStoredSession) { sessionFlow.value = session }
+            override suspend fun clear() { sessionFlow.value = null }
+        }
+        val syncer = object : BookOrbitCatalogSyncer {
+            override suspend fun connect(request: BookOrbitStoredSession) = error("Unexpected sign-in")
+            override suspend fun sync(request: BookOrbitStoredSession, onProgress: (SourceSyncProgress) -> Unit) =
+                error("Unexpected sync")
+        }
+        return AppBookOrbitRemoteSource(AppBookOrbitCoordinator(syncer, store, RemoteSourceConnectivityPolicy()), store)
     }
 
     @Test

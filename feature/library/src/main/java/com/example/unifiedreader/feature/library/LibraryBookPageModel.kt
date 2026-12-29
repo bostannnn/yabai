@@ -3,10 +3,10 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
-import com.example.unifiedreader.core.model.belongsToSeries
 import com.example.unifiedreader.core.model.comicVolumeLabel
 import com.example.unifiedreader.core.model.facetMetadata
 import com.example.unifiedreader.core.model.isSeriesContainer
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.normalizedAuthors
@@ -42,6 +42,9 @@ internal data class LibraryBookPageText(
     /** Label to value: Format, Pages, Chapters, Language, Publisher, Published, Added. */
     val facts: List<Pair<String, String>>,
 )
+
+internal val ReadableItem.showSeriesLabel: String
+    get() = if (kind == ReadableItemKind.BOOK) "Show books" else "Show issues"
 
 internal val ReadableItem.isSeriesContainer: Boolean
     get() = isSeriesContainer()
@@ -107,7 +110,7 @@ internal fun libraryBookPageText(
     val started = progress?.hasStarted == true
     val finished = progress?.isComplete == true
     val primaryAction = when {
-        item.isSeriesContainer -> "Show issues"
+        item.isSeriesContainer -> item.showSeriesLabel
         finished -> "Read again"
         started -> listOfNotNull("Continue", progress?.positionLabel()).joinToString(" · ")
         else -> "Start reading"
@@ -119,7 +122,10 @@ internal fun libraryBookPageText(
         else -> null
     }
     val facts = buildList {
-        if (!item.isSeriesContainer) add("Format" to item.format.name)
+        if (!item.isSeriesContainer) {
+            val format = if (item.isStreamOnly()) item.remoteFileType ?: item.format.name else item.format.name
+            add("Format" to format)
+        }
         // A comic or a PDF has its pages. An EPUB has its printed edition's when its server knows
         // them, and its chapters once its reader has counted them.
         if (!item.isSeriesContainer) libraryItemPageCount(item, progress)?.let { count -> add("Pages" to count.toString()) }
@@ -298,33 +304,6 @@ internal fun plainTextDescription(raw: String): String = raw
     .replace(Regex("\n{2,}"), "\n")
     .trim()
 
-/** The book page's three rows of other books, each in its own order. */
-internal data class LibraryBookPageRelated(
-    val seriesName: String? = null,
-    val seriesPosition: LibrarySeriesPosition? = null,
-    val moreInSeries: List<ReadableItem> = emptyList(),
-    val authorName: String? = null,
-    val moreByAuthor: List<ReadableItem> = emptyList(),
-    val similar: List<ReadableItem> = emptyList(),
-    val issueIds: Set<String> = emptySet(),
-) {
-    fun partialDownloadLabel(available: Set<String>): String? {
-        val count = issueIds.count(available::contains)
-        return if (count in 1 until issueIds.size) "$count of ${issueIds.size} issues on device" else null
-    }
-}
-
-// Build the member set alongside the related rows, off the UI thread.
-// A filtered pool cannot establish how many issues are held in total.
-private fun seriesMemberIds(item: ReadableItem, pool: List<ReadableItem>): Set<String> {
-    val key = item.remoteId?.takeIf { item.isSeriesContainer } ?: return emptySet()
-    val members = pool.asSequence()
-        .filter { it.sourceType == item.sourceType && it.belongsToSeries(key) }
-        .map(ReadableItem::id)
-        .toSet()
-    return if (members.size == item.issueCount) members else emptySet()
-}
-
 /**
  * The rows under a book, from [pool] (the books of its source): the rest of its series in issue
  * order; more by its first author or writer, one book per series; and books that share at least
@@ -340,13 +319,7 @@ internal fun libraryBookPageRelated(
     }
     val itemFacets = item.facetMetadata()
     val seriesName = itemFacets.series.firstOrNull()?.takeUnless { item.isSeriesContainer }
-    val seriesMembers = seriesName?.let { name ->
-        candidates
-            .filter { other -> other.facetMetadata().series.any { it.equals(name, ignoreCase = true) } }
-            .let { members -> if (members.none { it.id == item.id }) members + item else members }
-            .distinctBy(ReadableItem::id)
-            .sortedInCanonicalSeriesIssueOrder()
-    }.orEmpty()
+    val seriesMembers = item.relatedSeriesMembers(candidates, seriesName)
     val seriesPosition = seriesMembers.indexOfFirst { it.id == item.id }
         .takeIf { seriesMembers.size > 1 && it >= 0 }
         ?.let { index -> LibrarySeriesPosition(index = index + 1, count = seriesMembers.size) }
@@ -399,6 +372,7 @@ internal fun libraryBookPageRelated(
         moreByAuthor = moreByAuthor,
         similar = similar,
         issueIds = seriesMemberIds(item, pool),
+        kind = if (item.kind == ReadableItemKind.BOOK) LibrarySeriesKind.Books else LibrarySeriesKind.Issues,
     )
 }
 

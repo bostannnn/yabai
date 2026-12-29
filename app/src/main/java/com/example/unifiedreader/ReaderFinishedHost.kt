@@ -51,7 +51,7 @@ internal fun ReaderFinishedHost(
             )
         ) {
             viewModel.saveJournalEntry(
-                item = journalItem,
+                item = journalItem.copy(editRating = false, editReview = reviewState.editedText),
                 rating = reviewState.selectedRating,
                 reviewText = reviewState.reviewText,
             )
@@ -76,7 +76,7 @@ internal fun ReaderFinishedHost(
         },
         onRatingSelected = { rating ->
             viewModel.saveJournalEntry(
-                item = journalItem,
+                item = journalItem.copy(editReview = false),
                 rating = rating,
                 reviewText = reviewState.reviewText,
             )

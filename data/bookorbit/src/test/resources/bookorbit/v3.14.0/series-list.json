@@ -1,0 +1,233 @@
+{
+  "items": [
+    {
+      "id": 5447,
+      "name": "Sample name 1",
+      "bookCount": 17,
+      "workCount": 17,
+      "readCount": 0,
+      "readingCount": 0,
+      "authors": [
+        "Sample authors 2"
+      ],
+      "coverBookIds": [
+        4777,
+        4780,
+        4783
+      ],
+      "lastAddedAt": "Sample lastAddedAt 3",
+      "libraryNames": [
+        "Sample libraryNames 4"
+      ],
+      "expectedBookCount": null,
+      "ownedVolumeCount": 17,
+      "readVolumeCount": 0,
+      "readingVolumeCount": 0,
+      "volumes": [
+        {
+          "index": 1,
+          "bookId": 4777,
+          "title": "Sample title 5",
+          "status": "unread"
+        },
+        {
+          "index": 2,
+          "bookId": 4780,
+          "title": "Sample title 6",
+          "status": "unread"
+        },
+        {
+          "index": 3,
+          "bookId": 4783,
+          "title": "Sample title 7",
+          "status": "unread"
+        }
+      ],
+      "volumesTruncated": false,
+      "gaps": [],
+      "gapCount": 0,
+      "nextBookId": 4777,
+      "nextIndex": "Sample nextIndex 8",
+      "nextTitle": "Sample nextTitle 9",
+      "nextUnit": "Sample nextUnit 10",
+      "nextVolumeIndex": null,
+      "unitCounts": {
+        "volume": 17,
+        "chapter": 0,
+        "issue": 0
+      },
+      "chapterReadCount": 0,
+      "chapterGaps": [],
+      "chapterGapCount": 0,
+      "chapterGapPositions": [],
+      "chapterGapPositionCount": 0,
+      "kind": "books",
+      "latestIssue": null,
+      "firstYear": null,
+      "lastYear": null,
+      "coverVersionByBookId": {
+        "4777": "Sample 4777 11",
+        "4780": "Sample 4780 12",
+        "4783": "Sample 4783 13",
+        "4786": "Sample 4786 14",
+        "4796": "Sample 4796 15"
+      }
+    },
+    {
+      "id": 5707,
+      "name": "Sample name 16",
+      "bookCount": 22,
+      "workCount": 22,
+      "readCount": 0,
+      "readingCount": 0,
+      "authors": [
+        "Sample authors 17"
+      ],
+      "coverBookIds": [
+        4916,
+        4918,
+        4920
+      ],
+      "lastAddedAt": "Sample lastAddedAt 18",
+      "libraryNames": [
+        "Sample libraryNames 19"
+      ],
+      "expectedBookCount": null,
+      "ownedVolumeCount": 22,
+      "readVolumeCount": 0,
+      "readingVolumeCount": 0,
+      "volumes": [
+        {
+          "index": 1,
+          "bookId": 4916,
+          "title": "Sample title 20",
+          "status": "unread"
+        },
+        {
+          "index": 2,
+          "bookId": 4918,
+          "title": "Sample title 21",
+          "status": "unread"
+        },
+        {
+          "index": 3,
+          "bookId": 4920,
+          "title": "Sample title 22",
+          "status": "unread"
+        }
+      ],
+      "volumesTruncated": false,
+      "gaps": [],
+      "gapCount": 0,
+      "nextBookId": 4916,
+      "nextIndex": "Sample nextIndex 23",
+      "nextTitle": "Sample nextTitle 24",
+      "nextUnit": "Sample nextUnit 25",
+      "nextVolumeIndex": null,
+      "unitCounts": {
+        "volume": 22,
+        "chapter": 0,
+        "issue": 0
+      },
+      "chapterReadCount": 0,
+      "chapterGaps": [],
+      "chapterGapCount": 0,
+      "chapterGapPositions": [],
+      "chapterGapPositionCount": 0,
+      "kind": "books",
+      "latestIssue": null,
+      "firstYear": null,
+      "lastYear": null,
+      "coverVersionByBookId": {
+        "4916": "Sample 4916 26",
+        "4918": "Sample 4918 27",
+        "4920": "Sample 4920 28",
+        "4922": "Sample 4922 29",
+        "4926": "Sample 4926 30"
+      }
+    },
+    {
+      "id": 14830,
+      "name": "Sample name 31",
+      "bookCount": 3,
+      "workCount": 3,
+      "readCount": 0,
+      "readingCount": 0,
+      "authors": [
+        "Sample authors 32",
+        "Sample authors 33",
+        "Sample authors 34"
+      ],
+      "coverBookIds": [
+        9481,
+        9483,
+        9486
+      ],
+      "lastAddedAt": "Sample lastAddedAt 35",
+      "libraryNames": [
+        "Sample libraryNames 36"
+      ],
+      "expectedBookCount": null,
+      "ownedVolumeCount": 3,
+      "readVolumeCount": 0,
+      "readingVolumeCount": 0,
+      "volumes": [
+        {
+          "index": 1,
+          "bookId": 9481,
+          "title": "Sample title 37",
+          "status": "unread"
+        },
+        {
+          "index": 2,
+          "bookId": 9483,
+          "title": "Sample title 38",
+          "status": "unread"
+        },
+        {
+          "index": 3,
+          "bookId": 9486,
+          "title": "Sample title 39",
+          "status": "unread"
+        }
+      ],
+      "volumesTruncated": false,
+      "gaps": [],
+      "gapCount": 0,
+      "nextBookId": 9481,
+      "nextIndex": "Sample nextIndex 40",
+      "nextTitle": "Sample nextTitle 41",
+      "nextUnit": null,
+      "nextVolumeIndex": null,
+      "unitCounts": {
+        "volume": 3,
+        "chapter": 0,
+        "issue": 0
+      },
+      "chapterReadCount": 0,
+      "chapterGaps": [],
+      "chapterGapCount": 0,
+      "chapterGapPositions": [],
+      "chapterGapPositionCount": 0,
+      "kind": "books",
+      "latestIssue": null,
+      "firstYear": null,
+      "lastYear": null,
+      "coverVersionByBookId": {
+        "9481": "Sample 9481 42",
+        "9483": "Sample 9483 43",
+        "9486": "Sample 9486 44"
+      }
+    }
+  ],
+  "total": 1174,
+  "facets": {
+    "all": 1174,
+    "notStarted": 1173,
+    "inProgress": 1,
+    "complete": 0,
+    "hasGaps": 35
+  },
+  "page": 0,
+  "size": 3
+}

@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.unifiedreader.core.database.dao.AnnotationDao
 import com.example.unifiedreader.core.database.dao.ImportedComicArchiveDao
 import com.example.unifiedreader.core.database.dao.DownloadQueueDao
 import com.example.unifiedreader.core.database.dao.ItemDetailsDao
@@ -17,6 +18,7 @@ import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
 import com.example.unifiedreader.core.database.dao.ListPreferenceDao
 import com.example.unifiedreader.core.database.dao.ServerListDao
 import com.example.unifiedreader.core.database.dao.UserListDao
+import com.example.unifiedreader.core.database.entity.AnnotationEntity
 import com.example.unifiedreader.core.database.entity.DownloadQueueEntryEntity
 import com.example.unifiedreader.core.database.entity.FinishedListEntity
 import com.example.unifiedreader.core.database.entity.ImportedComicArchiveEntity
@@ -66,8 +68,9 @@ import com.example.unifiedreader.core.database.entity.UserListEntryEntity
         LibraryTagChoiceEntity::class,
         ListPreferenceEntity::class,
         ListSettingEntity::class,
+        AnnotationEntity::class,
     ],
-    version = 37,
+    version = 38,
     exportSchema = true,
 )
 abstract class UnifiedReaderDatabase : RoomDatabase() {
@@ -82,6 +85,7 @@ abstract class UnifiedReaderDatabase : RoomDatabase() {
     abstract fun serverListDao(): ServerListDao
     abstract fun libraryTagChoiceDao(): LibraryTagChoiceDao
     abstract fun listPreferenceDao(): ListPreferenceDao
+    abstract fun annotationDao(): AnnotationDao
 }
 
 object UnifiedReaderDatabaseMigrations {
@@ -1020,4 +1024,5 @@ internal val allMigrations: Array<Migration> = arrayOf(
     MIGRATION_34_35,
     MIGRATION_35_36,
     MIGRATION_36_37,
+    MIGRATION_37_38,
 )

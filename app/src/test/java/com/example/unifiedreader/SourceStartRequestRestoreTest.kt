@@ -10,7 +10,7 @@ class SourceStartRequestRestoreTest {
     @Test
     fun `unknown saved server is omitted and every known request restores unchanged`() {
         SourceStartMode.entries.forEach { mode ->
-            assertNull(restoreSourceStartRequest("${mode.name}:BOOKORBIT"))
+            assertNull(restoreSourceStartRequest("${mode.name}:FUTURE_SERVER"))
             assertEquals(SourceStartRequest(mode), restoreSourceStartRequest("${mode.name}:"))
             SourceType.entries.forEach { source ->
                 assertEquals(SourceStartRequest(mode, source), restoreSourceStartRequest("${mode.name}:${source.name}"))

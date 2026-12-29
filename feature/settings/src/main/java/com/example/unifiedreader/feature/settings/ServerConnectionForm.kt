@@ -48,7 +48,9 @@ internal data class ServerConnectionFormState(
     val isError: Boolean,
     val canConnect: Boolean,
     val sourceType: SourceType,
-)
+) {
+    override fun toString() = "ServerConnectionFormState(source=$sourceType)"
+}
 
 enum class ServerConnectionAction {
     Connect,
@@ -95,7 +97,8 @@ internal fun ServerConnectionForm(
         modifier = modifier.widthIn(max = LoopSettingsLayout.formWidth).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
-        if (showDisplayName) {
+        val signIn = state.sourceType.signIn
+        if (showDisplayName && signIn == ServerSignIn.Account) {
             ServerField("Name", state.displayName, actions.onDisplayNameChanged, enabled)
         }
         ServerField(
@@ -120,8 +123,15 @@ internal fun ServerConnectionForm(
                 Text("Add backup URL")
             }
         }
-        ServerField("Username", state.username, actions.onUsernameChanged, enabled)
-        ServerPasswordField(state.password, state.hasStoredSession, enabled, actions.onPasswordChanged)
+        if (signIn == ServerSignIn.Account) {
+            ServerField("Username", state.username, actions.onUsernameChanged, enabled)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+            ServerPasswordField(signIn, state.password, state.hasStoredSession, enabled, actions.onPasswordChanged)
+            signIn.help?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = LocalLoopColors.current.muted)
+            }
+        }
         ServerFormAction(state, onConnect, onCancelConnect)
     }
 }
@@ -149,22 +159,31 @@ private fun ServerField(
 
 @Composable
 private fun ServerPasswordField(
+    signIn: ServerSignIn,
     password: String,
     hasStoredSession: Boolean,
     enabled: Boolean,
     onPasswordChanged: (String) -> Unit,
 ) {
-    var visible by rememberSaveable { mutableStateOf(false) }
+    var visible by if (signIn == ServerSignIn.Key) {
+        rememberSaveable(enabled) { mutableStateOf(false) }
+    } else {
+        rememberSaveable { mutableStateOf(false) }
+    }
     AppTextField(
         value = password,
-        onValueChange = onPasswordChanged,
+        onValueChange = { onPasswordChanged(signIn.input(it)) },
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         singleLine = true,
-        label = { Text("Password") },
+        label = { Text(signIn.secretLabel) },
         placeholder = { if (hasStoredSession) Text("Saved") },
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        keyboardOptions = if (signIn == ServerSignIn.Key) {
+            KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
+        } else {
+            KeyboardOptions(keyboardType = KeyboardType.Password)
+        },
         trailingIcon = {
             AppTextButton(onClick = { visible = !visible }, enabled = password.isNotEmpty() && enabled) {
                 Text(if (visible) "Hide" else "Show")

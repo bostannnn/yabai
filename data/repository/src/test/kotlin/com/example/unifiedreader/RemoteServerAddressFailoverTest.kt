@@ -1,13 +1,19 @@
 package com.example.unifiedreader
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.model.SourceType
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.LooperMode
 
 class RemoteServerAddressFailoverTest {
     @Test
@@ -75,6 +81,52 @@ class RemoteServerAddressFailoverTest {
 
         assertEquals("https://backup.example.com", result)
         assertEquals("https://backup.example.com", store.sessionFlow.value?.activeBaseUrl)
+    }
+
+    @Test
+    fun `late failover cannot change a different server or account or restore a cleared session`() = runTest {
+        val original = FailoverTestSession("Server", "https://old", "https://backup", username = "reader")
+        val replacements = listOf(
+            original.copy(baseUrl = "https://new"),
+            original.copy(backupBaseUrl = "https://replacement"),
+            original.copy(username = "other"),
+            original.copy(sourceType = SourceType.GRIMMORY),
+            null,
+        )
+        for (replacement in replacements) {
+            val store = FailoverTestSessionStore(original)
+            runWithStoredSessionAddressFailover(store, original, ::FailoverTestApi) { api, _ ->
+                if (api.baseUrl == original.baseUrl) throw IOException("offline")
+                if (replacement == null) store.clear() else store.save(replacement)
+            }
+            assertEquals(replacement, store.sessionFlow.value)
+        }
+    }
+
+    @Test
+    fun `failover only changes the address on the current session`() = runTest {
+        val original = FailoverTestSession("Server", "https://primary", "https://backup", username = "reader")
+        val renamed = original.copy(displayName = "Renamed")
+        val store = FailoverTestSessionStore(original)
+        runWithStoredSessionAddressFailover(store, original, ::FailoverTestApi) { api, _ ->
+            if (api.baseUrl == original.baseUrl) throw IOException("offline")
+            store.save(renamed)
+        }
+        assertEquals(renamed.copy(activeBaseUrl = original.backupBaseUrl), store.sessionFlow.value)
+    }
+
+    @Test
+    fun `a late request cannot undo an address reset or a newer selection`() = runTest {
+        val session = FailoverTestSession("Server", "https://primary", "https://backup", "https://backup", "reader")
+        val store = FailoverTestSessionStore(session)
+        for (address in listOf(null, session.baseUrl)) {
+            store.save(session)
+            runWithStoredSessionAddressFailover(store, session, ::FailoverTestApi) { api, _ ->
+                if (address == null && api.baseUrl == session.backupBaseUrl) throw IOException("offline")
+                store.save(session.copy(activeBaseUrl = address))
+            }
+            assertEquals(session.copy(activeBaseUrl = address), store.sessionFlow.value)
+        }
     }
 
     @Test
@@ -166,6 +218,32 @@ class RemoteServerAddressFailoverTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
+class StoredAddressRevisionTest {
+    @Test
+    fun `late backup cannot undo a reset back to the original null address`() = runBlocking {
+        val disk = ApplicationProvider.getApplicationContext<Context>().credentialPreferences("address_${System.nanoTime()}")
+        val store = object : EncryptedCredentialStore<FailoverTestSession>(disk, PrefixTestCredentialCipher(), "Test") {
+            override fun sessionFrom(fields: StoredSessionFields, decrypt: (String) -> String?) = null
+        }
+        val initial = FailoverTestSession("Server", "https://primary", "https://backup", username = "reader")
+        store.save(initial)
+        runWithStoredSessionAddressFailover(store, initial, ::FailoverTestApi) { api, _ ->
+            if (api.baseUrl == initial.baseUrl) throw IOException("offline")
+            runWithStoredSessionAddressFailover(store, initial, ::FailoverTestApi) { newer, _ ->
+                if (newer.baseUrl == initial.baseUrl) throw IOException("offline")
+            }
+            assertEquals(initial.backupBaseUrl, store.sessionFlow.value?.activeBaseUrl)
+            store.updateSession(resetAddress = true) { it?.copy(activeBaseUrl = null) }
+        }
+        assertEquals(initial, store.sessionFlow.value)
+        val revision = store.addressRevision
+        store.updateSession(resetAddress = true) { null }
+        assertEquals(revision + 1, store.addressRevision)
+    }
+}
+
 private data class FailoverTestApi(
     val baseUrl: String,
 )
@@ -177,7 +255,9 @@ private data class FailoverTestSession(
     override val activeBaseUrl: String? = null,
     override val username: String,
     override val sourceType: SourceType = SourceType.KAVITA,
-) : AddressedSession<FailoverTestSession> {
+) : AddressedSession<FailoverTestSession>, AccessTokenStoredSession {
+    override val accessToken = "access"
+    override val refreshToken: String? = null
     override fun withActiveBaseUrl(activeBaseUrl: String) = copy(activeBaseUrl = activeBaseUrl)
 }
 

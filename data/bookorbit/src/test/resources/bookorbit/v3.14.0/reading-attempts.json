@@ -1,0 +1,5 @@
+{"items":[
+  {"id":25,"bookId":5069,"startedOn":"2025-04-15","endedOn":"2025-04-17","outcome":"completed","origin":"manual","externalProvider":null,"externalId":null,"rating":null,"ratingExact":null,"totalSessions":0,"totalSeconds":0,"createdAt":"2025-11-12T04:51:34.705Z","updatedAt":"2025-11-12T04:51:34.705Z","cawpile":null},
+  {"id":24,"bookId":5069,"startedOn":"2025-11-12","endedOn":null,"outcome":null,"origin":"manual","externalProvider":null,"externalId":null,"rating":null,"ratingExact":null,"totalSessions":0,"totalSeconds":0,"createdAt":"2025-11-12T04:51:34.649Z","updatedAt":"2025-11-12T04:51:34.649Z","cawpile":null},
+  {"id":23,"bookId":5069,"startedOn":"2025-11-01","endedOn":"2025-11-03","outcome":"completed","origin":"bookorbit","externalProvider":null,"externalId":null,"rating":4,"ratingExact":3.5,"totalSessions":1,"totalSeconds":180,"createdAt":"2025-11-12T04:50:59.611Z","updatedAt":"2025-11-12T04:51:34.454Z","cawpile":null}
+],"page":1,"pageSize":20,"total":3}

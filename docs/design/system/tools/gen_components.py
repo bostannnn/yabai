@@ -309,6 +309,64 @@ One row for a book in a list: a 40 wide cover, the title in the book serif at 18
   </div>
 </div>""", width=508)
 
+def timeline_mark(label, finished=False, stars=0):
+    icon = ic("check" if finished else "menu_book", 18)
+    tint = "var(--positive,var(--secondary))" if finished else "inherit"
+    rating = f'<span style="color:var(--highlight,#d79927);white-space:nowrap">{"★" * stars}{"☆" * (5-stars)}</span>' if stars else ""
+    return (f'<div style="border-top:1px solid var(--outline-variant);display:flex;align-items:center;gap:8px;'
+            f'padding:8px 0 8px 58px;min-height:48px;color:var(--on-surface-variant);font:650 13px/18px var(--font-sans)">'
+            f'<span style="display:flex;color:{tint}">{icon}</span>{label}{rating}</div>')
+
+
+def timeline_gap(label):
+    rule = '<i style="flex:1;border-top:1px solid var(--outline-variant)"></i>'
+    return (f'<div style="display:flex;align-items:center;gap:8px;margin-top:16px;'
+            f'color:var(--on-surface-variant);font:600 13px/18px var(--font-sans)">{rule}{label}{rule}</div>')
+
+
+def fact_row(facts, columns=4):
+    cells = []
+    for start in range(0, len(facts), columns):
+        values = "".join(
+            f'<div style="flex:1"><b style="display:block;font:800 17px/21px var(--font-sans);letter-spacing:-.04em;font-variant-numeric:tabular-nums">{value}</b>'
+            f'<span class="yb-caption">{name}</span></div>' for value, name in facts[start:start + columns])
+        cells.append(f'<div style="display:flex;gap:8px">{values}</div>')
+    return '<div style="display:grid;gap:8px">' + "".join(cells) + '</div>'
+
+
+LOG_FACTS = [("6 h 12 min", "so far"), ("11", "sittings"), ("38 p/h", "pace"), ("5 h 9 min", "left")]
+
+comp("AppFactRow", "Lists", 320, """
+# AppFactRow
+
+Use `AppFactRow(facts)` to compare a handful of figures on the same ground, as in the [Reading log](../ReadingLog/README.md).
+
+- Pass only the available `AppFact(value, name)` pairs, in reading order. An empty list takes no space.
+- Each value sits above its quiet name. Use 17 extra bold with tabular figures and a small label. Read each pair together.
+- Share the width equally, with 8 between neighbours. Allow 84 per fact at normal text size. If there is less room or text reaches 130%, use pairs, with 8 between rows. A final unpaired fact takes the full width. Let long text wrap.
+""", f"""
+<div class="yb yb-ground" style="display:grid;padding:20px;gap:24px;width:400px">
+  {fact_row(LOG_FACTS)}
+  <div style="width:264px">{fact_row(LOG_FACTS, 2)}</div>
+  {fact_row([("6 h 12 min", "total"), ("11", "sittings"), ("19 days", "to finish")])}
+</div>""", width=440)
+
+
+comp("AppTimelineRows", "Lists", 200, """
+# Timeline marks and gaps
+
+Use these lines directly on the sheet between dated rows. [Journal Days](../JournalScreen/README.md#days) uses both.
+
+- `AppTimelineMark(text, icon, onClick)` puts an 18-unit icon before a quiet label. A trailing slot can hold a rating. Let the label wrap and give the whole width a tap target at least 48 tall. Set `indent` to align the icon with a cover above it. The list supplies the hairline.
+- `AppTimelineGap(text)` centres a quiet label between two equal hairlines. Leave 8 on either side of the words. It has no action or heading role.
+""", f"""
+<div class="yb yb-ground" style="padding:24px;width:460px">
+  {timeline_mark("Finished Star Courier #2", True, 4)}
+  {timeline_mark("Started The Lantern Keepers")}
+  {timeline_gap("12 days without reading")}
+</div>""", width=460)
+
+
 # ---------------------------------------------------------------- Text
 comp("AppSectionHeading", "Text", 200, """
 # AppSectionHeading
@@ -704,17 +762,29 @@ A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-
   <div style="display:flex;flex-direction:column;gap:8px"><div class="yb-tabs"><span class="yb-tab is-selected">Set in</span><span class="yb-tab">When</span><span class="yb-tab">About</span><span class="yb-tab">Genre</span></div><div class="yb-chip-row"><span class="yb-chip is-selected">Japan <span class="yb-count">96</span></span><span class="yb-chip">Tokyo <span class="yb-count">16</span></span><span class="yb-chip">Kyoto <span class="yb-count">2</span></span></div></div>
 </div>""", width=568)
 
-comp("AppSegmentedRow", "Actions", 200, """
+def fitted_switches():
+    def track(first, last, selected):
+        labels = "".join(
+            f'<span style="flex:1;padding:0 3px;height:38px;border-radius:32px;font-weight:{800 if word == selected else 700};'
+            + ('background:var(--primary);color:var(--on-primary)' if word == selected else '')
+            + f'">{word}</span>' for word in (first, last))
+        return f'<div class="yb-seg" style="flex:1;gap:3px;padding:3px;border-radius:32px">{labels}</div>'
+    return (f'<div style="display:flex;gap:8px;width:100%">{track("Overview", "Days", "Days")}'
+            f'{track("Month", "Year", "Month")}</div>')
+
+
+comp("AppSegmentedRow", "Actions", 240, """
 # AppSegmentedRow
 
 Follow [Loop selections](../../../../loop-system/screens/Yabai.html?view=choicesKit&mode=graphite). Choose the control according to what changes.
 
 - Use view tabs for Books and Comics. Set a 46-unit minimum height, an 18-unit gap and a 3-unit underline on the selected tab.
 - For mutually exclusive text settings use a soft track with 3-unit insets and gaps. Each segment has a 38-unit minimum height. Use a tinted selection with an inset edge.
+- When two solid text switches share a line, use `AppFittedSegment` in each `AppSegmentedRow`. It keeps the 38-unit touch height, uses 3-unit side padding and fits each short label on one line from 14 down to 10 sp. Give both tracks equal width and leave 8 between them.
 - For Auto, Single and Spread use the matching Loop glyphs above 13-unit labels. Use 62-unit tiles with a 14-unit radius and 7-unit gaps. Keep options reachable when text scales.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;display:flex;flex-direction:column;gap:16px;width:420px">
-  <div class="yb-seg" style="width:240px"><span class="is-selected">Month</span><span>Year</span></div>
+  {fitted_switches()}
   <div class="yb-seg"><span>Small</span><span class="is-selected">Medium</span><span>Large</span></div>
 </div>""", width=468)
 
@@ -1058,6 +1128,37 @@ Nothing to list, on a page or in a sheet: what is missing, one plain sentence of
   <button class="yb-btn is-filled" style="width:100%;margin-top:8px">Clear search<span data-icon="arrow_forward"></span></button>
 </div>""", width=468)
 
+def heat_grid(ink="var(--primary)"):
+    rows = []
+    for day, label in enumerate("MTWTFSS"):
+        cells = []
+        for hour in range(24):
+            weight = {(5, 22): .8, (5, 23): 1, (6, 0): .75, (6, 1): .3}.get((day, hour), 0)
+            if 17 <= hour < 22 and (day + hour) % 3:
+                weight = (hour - 16) / 12
+            alpha = .36 + .64 * weight if weight else .06
+            cells.append(f'<i style="aspect-ratio:1;border-radius:3px;background:{ink};opacity:{alpha:.3f}"></i>')
+        rows.append(f'<div style="display:grid;grid-template-columns:16px repeat(24,1fr);align-items:center;gap:2px">'
+                    f'<b style="opacity:.82">{label}</b>{"".join(cells)}</div>')
+    axis = "".join(f"<span>{h:02d}</span>" for h in range(0, 25, 6))
+    return (f'<div style="display:grid;gap:2px;font:600 11px/16px var(--font-sans)">{"".join(rows)}'
+            f'<div style="margin:6px 0 0 18px;display:flex;justify-content:space-between;opacity:.82">{axis}</div></div>')
+
+
+comp("AppHeatGrid", "Data", 260, """
+# AppHeatGrid
+
+Compare the same columns across several rows. [Your rhythm](../JournalScreen/README.md) uses seven weekdays and 24 hours.
+
+- Pass `AppHeatGrid(rows, axisLabels)`. Each `AppHeatGridRow` has a short label, a weight from 0 to 1 per column and a full spoken description. Use the same scale for all rows.
+- A 16 sp label column grows with text. Leave 2 dp between cells and rows. Cells are squares with a 3 dp radius, centred beside the label. Row labels and axis use the muted small label style.
+- Use the local action colour. Empty cells stay visible at 6% opacity. Positive weights rise linearly from 36% to 100%, or from 60% to 100% in High Contrast.
+- Place equally spaced axis labels 8 dp below the cells, from the first boundary to the last. For a day use 00, 06, 12, 18, 24.
+- TalkBack reads one description per row. Include the full label and the values it represents. The visible initials and axis are silent.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;max-width:480px">{heat_grid()}</div>""")
+
+
 comp("AppTimeline", "Selection", 480, """
 # AppTimeline
 
@@ -1070,6 +1171,62 @@ Time as one line down the start: a dot per pile (a century or a decade) in time 
 <div class="yb yb-ground" style="padding:20px;display:flex;flex-direction:column;max-width:420px">
   <h3 class="yb-sheet-label" style="margin-bottom:8px">When</h3>
   <div class="yb-timeline">{timeline_row("1800s", 198)}{timeline_row("1910s", 88)}{timeline_row("Russian Revolution", 31, "period")}{timeline_row("1940s", 140, "selected")}{timeline_row("World War II", 40, "period")}{timeline_row("1960s", 40)}{timeline_row("Future", 88)}</div>
+</div>""")
+
+HIGHLIGHT_NAMES = ("Yellow", "Blue", "Green", "Pink")
+HIGHLIGHT_PAGES = [line.split() for line in """Paper FAF7F0 1E1C19 FFBD00 2999FF 32BC60 FF609E
+Sepia F2E6CC 3B2E1C FFBF00 1889ED 1FA353 F35492
+Grey D8D8D4 212121 FFB900 178AFA 1EB859 FF5496
+Dusk 24272C D7D4CC EDB327 339DF6 40BD67 F0659E
+Black 000000 C9C6BF FFD66E 8FD6FF 9FE6A0 FFABCE""".splitlines()]
+HIGHLIGHT_DOTS = HIGHLIGHT_PAGES[-1][3:]
+
+
+def highlight_page(name, page, ink, *tints):
+    samples = "".join(
+        f'<span style="background:#{tint}4d;padding:2px 4px">{label}</span>'
+        for label, tint in zip(HIGHLIGHT_NAMES, tints))
+    return (f'<div style="background:#{page};color:#{ink};display:flex;align-items:center;gap:8px;padding:12px">'
+            f'<b style="width:54px">{name}</b>{samples}</div>')
+
+
+comp("AppHighlightColors", "Foundations", 300, """
+# AppHighlightColors
+
+Dots and quote bars use the solid colours in the first row. Each page uses the RGB tint in its own row at 30% opacity, applied once by Readium. Keep the page ink. Text contrast stays above 4.5:1 on all twenty combinations.
+
+| Use | Yellow | Blue | Green | Pink |
+|---|---|---|---|---|
+""" + "\n".join("| " + name + " | " + " | ".join("#" + t for t in tints) + " |"
+                 for name, *tints in [("Dots and bars", *HIGHLIGHT_DOTS)] + [(p[0], *p[3:]) for p in HIGHLIGHT_PAGES]),
+     '<div class="yb yb-ground" style="padding:12px;font:14px var(--font-sans)">' +
+     "".join(highlight_page(*p) for p in HIGHLIGHT_PAGES) + '</div>')
+
+
+def highlight_dot(label, color):
+    ring = "outline:2px solid currentColor;outline-offset:2px" if label == "Blue" else ""
+    return (f'<span title="{label}" style="width:48px;height:48px;display:grid;place-items:center">'
+            f'<i style="width:28px;height:28px;border-radius:50%;background:#{color};box-shadow:inset 0 0 0 1px #0002;{ring}"></i></span>')
+
+
+comp("AppColorDots", "Actions", 100, """
+# AppColorDots
+
+Choose one colour. Each 28 dp dot sits in a 48 dp target. The selected dot has a 2 dp ring in the content colour with 2 dp clear inside. TalkBack announces each colour as a radio button and reports the selection. See [the palette](../AppHighlightColors/README.md).
+""", '<div class="yb yb-ground" style="padding:20px;display:flex;color:var(--on-surface)">' +
+     "".join(highlight_dot(*pair) for pair in zip(HIGHLIGHT_NAMES, HIGHLIGHT_DOTS)) + '</div>')
+
+comp("AppHighlightRow", "Lists", 190, """
+# AppHighlightRow
+
+A 3 dp bar in the solid highlight colour runs beside the passage. Set the passage in the book face at 17/25, up to four lines. Below it put the optional note with a pencil, then the chapter and date in muted ink. Read the passage, note and metadata as one target. More opens the row menu separately.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;display:flex;gap:12px;max-width:440px">
+  <div style="flex:1">
+    <div style="border-inline-start:3px solid #8FD6FF;padding-inline-start:13px;font:17px/25px var(--font-book,serif)">A road is a promise somebody else made, and you keep it with your feet.</div>
+    <div style="margin:8px 0 0 16px;font-size:13px">{ic("edit", 14)} The whole book in one line?</div>
+    <div style="margin:8px 0 0 16px;color:var(--on-surface-variant);font-size:12px">Chapter 4 · today</div>
+  </div>{ic("more_horiz", 22)}
 </div>""")
 
 comp("Icons", "Foundations", 520, """

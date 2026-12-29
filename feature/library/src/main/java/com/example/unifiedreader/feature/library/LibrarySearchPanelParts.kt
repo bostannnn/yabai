@@ -52,7 +52,7 @@ internal fun SearchLabel(text: String, count: Int? = null) {
 
 /** The field names the series. Each result names the issue. */
 internal fun searchResultTitle(item: ReadableItem, inSeries: Boolean): String =
-    if (inSeries) itemSeriesBrowsePrimaryText(item) else itemPrimaryText(item)
+    item.gridTitle(preferIssueLabels = inSeries, includeSeries = false)
 
 @Composable
 internal fun LibrarySearchEmpty(inSeries: Boolean, onClear: () -> Unit) {

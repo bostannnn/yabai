@@ -1,0 +1,208 @@
+{
+  "items": [
+    {
+      "id": 4724,
+      "libraryId": 4,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 1",
+      "seriesId": 5341,
+      "seriesName": "Sample seriesName 2",
+      "seriesIndex": "1",
+      "seriesUnit": "volume",
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 5341,
+          "seriesName": "Sample seriesName 3",
+          "seriesIndex": "1",
+          "unit": "volume",
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 4"
+      ],
+      "files": [
+        {
+          "id": 4692,
+          "format": "cbz",
+          "role": "primary",
+          "sizeBytes": 545890568
+        }
+      ],
+      "publishedDate": null,
+      "publishedYear": 2021,
+      "language": "en",
+      "genres": [
+        "Sample genres 5",
+        "Sample genres 6",
+        "Sample genres 7"
+      ],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-11-12T04:16:55.314Z",
+      "updatedAt": "2025-11-12T04:17:06.069Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 74,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": null,
+      "publisher": "Sample publisher 8",
+      "editionName": null,
+      "pageCount": null,
+      "isbn13": null,
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": [
+        "Sample tags 9",
+        "Sample tags 10",
+        "Sample tags 11"
+      ]
+    },
+    {
+      "id": 4726,
+      "libraryId": 4,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 12",
+      "seriesId": 5341,
+      "seriesName": "Sample seriesName 13",
+      "seriesIndex": "2",
+      "seriesUnit": "volume",
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 5341,
+          "seriesName": "Sample seriesName 14",
+          "seriesIndex": "2",
+          "unit": "volume",
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 15"
+      ],
+      "files": [
+        {
+          "id": 4694,
+          "format": "cbz",
+          "role": "primary",
+          "sizeBytes": 521845206
+        }
+      ],
+      "publishedDate": null,
+      "publishedYear": 2021,
+      "language": "en",
+      "genres": [
+        "Sample genres 16",
+        "Sample genres 17",
+        "Sample genres 18"
+      ],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-11-12T04:16:55.588Z",
+      "updatedAt": "2025-11-12T04:17:05.515Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 74,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": null,
+      "publisher": "Sample publisher 19",
+      "editionName": null,
+      "pageCount": null,
+      "isbn13": null,
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": [
+        "Sample tags 20",
+        "Sample tags 21",
+        "Sample tags 22"
+      ]
+    },
+    {
+      "id": 4728,
+      "libraryId": 4,
+      "status": "present",
+      "coverAspectRatio": "2/3",
+      "title": "Sample title 23",
+      "seriesId": 5341,
+      "seriesName": "Sample seriesName 24",
+      "seriesIndex": "3",
+      "seriesUnit": "volume",
+      "seriesVolumeIndex": null,
+      "seriesMemberships": [
+        {
+          "seriesId": 5341,
+          "seriesName": "Sample seriesName 25",
+          "seriesIndex": "3",
+          "unit": "volume",
+          "volumeIndex": null,
+          "displayOrder": 0,
+          "expectedBookCount": null,
+          "kind": "books"
+        }
+      ],
+      "authors": [
+        "Sample authors 26"
+      ],
+      "files": [
+        {
+          "id": 4696,
+          "format": "cbz",
+          "role": "primary",
+          "sizeBytes": 569840937
+        }
+      ],
+      "publishedDate": null,
+      "publishedYear": 2021,
+      "language": "en",
+      "genres": [
+        "Sample genres 27",
+        "Sample genres 28",
+        "Sample genres 29"
+      ],
+      "rating": null,
+      "ratingExact": null,
+      "readingProgress": null,
+      "readStatus": null,
+      "addedAt": "2025-11-12T04:16:56.098Z",
+      "updatedAt": "2025-11-12T04:17:06.071Z",
+      "coverVersion": "sample-coverVersion",
+      "metadataScore": 74,
+      "hasCover": true,
+      "hasMetadataLocks": false,
+      "lockedFields": [],
+      "subtitle": null,
+      "publisher": "Sample publisher 30",
+      "editionName": null,
+      "pageCount": null,
+      "isbn13": null,
+      "hardcoverId": null,
+      "hardcoverEditionId": null,
+      "narrators": [],
+      "tags": [
+        "Sample tags 31",
+        "Sample tags 32",
+        "Sample tags 33"
+      ]
+    }
+  ],
+  "total": 2355,
+  "page": 0,
+  "size": 3
+}

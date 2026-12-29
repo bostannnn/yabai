@@ -11,6 +11,8 @@ interface StoredSourceSession {
     val backupBaseUrl: String?
     val activeBaseUrl: String?
     val username: String
+
+    fun sameAccount(other: StoredSourceSession): Boolean = username == other.username
 }
 
 /** A saved sign-in that can switch which of its addresses (main or backup) is in use. */
@@ -22,11 +24,39 @@ interface AddressedSession<Self : AddressedSession<Self>> : StoredSourceSession 
 interface SourceSessionStore<T : StoredSourceSession> {
     val sessionFlow: StateFlow<T?>
 
+    /** Persistent stores advance this under the writer lock on address changes and explicit resets. */
+    val addressRevision: Long get() = 0L
+
+    /** Capture before preparing a connection. Check inside updateSession, under the writer lock. */
+    fun beginSignIn(): () -> Boolean {
+        val previous = sessionFlow.value
+        return { sessionFlow.value === previous }
+    }
+
     suspend fun save(
         session: T,
     )
 
     suspend fun clear()
+
+    /** Return null to skip the write. Persistent stores serialize this with save and clear. */
+    suspend fun updateSession(resetAddress: Boolean = false, transform: (T?) -> T?) {
+        val current = sessionFlow.value
+        val next = transform(current) ?: return
+        if (next != current) save(next)
+    }
+}
+
+// A form may match just one address to edit the other. A late write must match both as originally configured.
+fun StoredSourceSession.sameAccountAndServer(other: StoredSourceSession): Boolean =
+    sourceType == other.sourceType && sameAccount(other) &&
+        baseUrl == other.baseUrl && backupBaseUrl == other.backupBaseUrl
+
+suspend fun <T : StoredSourceSession> SourceSessionStore<T>.updateIfCurrent(
+    expected: T,
+    transform: (T) -> T,
+) {
+    updateSession { current -> current?.takeIf { it.sameAccountAndServer(expected) }?.let(transform) }
 }
 
 fun <T : StoredSourceSession> SourceSessionStore<T>.activeSessionFor(

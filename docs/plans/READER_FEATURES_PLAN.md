@@ -1,8 +1,8 @@
 # Reader features: highlights, notes, bookmarks, search, read aloud
 
 Live handoff for the reader features that Readium supports and the app does not use yet. Asked for on 2026-12-12:
-"add TTS to a plan; I also want to implement other things that Readium supports, highlighting etc." Nothing here is
-built yet. Design system first for every step (`docs/design/system/`), as for every screen; mockups start from
+"add TTS to a plan; I also want to implement other things that Readium supports, highlighting etc." Step 1 is built on
+a branch since 29 December 2026 (see Status); the rest is not. Design system first for every step (`docs/design/system/`), as for every screen; mockups start from
 `docs/design/README.md` (the current look and `loop.css`). Loop 1.0's `Yabai.html` is still the drawing for the readers.
 
 ## What the EPUB reader has today (`feature:reader-epub`, Readium 3.1.2)
@@ -40,6 +40,28 @@ built yet. Design system first for every step (`docs/design/system/`), as for ev
   server copy of a book share their highlights.
 - Colours come from the design system (a new token set that works on all five page colours, like
   `EpubSelectionHighlight`); test the contrast the same way.
+
+**Built on 29 December 2026** (branch `screens/4-highlights`, not merged; the run is described in
+`SCREENS_FROM_BOOKORBIT_PLAN.md`). What was decided while building, where it differs from the lines above:
+
+- **The table** (Room 38, `annotations`, on its own branch `screens/4a-annotations-db` so the server work can merge it
+  first): `id` (a UUID made on the device), the book as the Journal keys it (`itemId`, `sourceType`, `libraryId`),
+  `kind` (`highlight`; a note is a highlight with a note, not a kind), `cfi` (an EPUB CFI range, empty when it cannot
+  be worked out for sure), `locatorJson` (what the device draws and jumps with), `text`, `note`, `color` (a name:
+  yellow, blue, green, pink), `style`, `chapterTitle`, `progression`, created and updated, and four empty columns for
+  a later sync (`remoteId`, `remoteUpdatedAtEpochMillis`, `syncState`, `deletedAtEpochMillis`). The shape follows what
+  BookOrbit and Grimmory take for an annotation. The DAO reads by `itemId`.
+- **The toolbar** has Highlight and Note as words, no row of colours: Android's selection toolbar cannot hold dots.
+  Highlight saves in the colour last picked; the colours are in the highlight's sheet, one tap further.
+- **Colours are kit constants** (`AppHighlightColors` with a system page), not tokens: four colours and their tint on
+  each of the five page colours, with a contrast test.
+- **A highlight with a note** is underlined in its colour. **The list** is the dock's new button beside Contents.
+- **Owner:** `feature:annotations` (model and Room-backed store); the reader's part is `EpubHighlights*.kt` and
+  `EpubSpineOrdinals.kt` in `feature:reader-epub`.
+- **Left open:** two highlights over the same words darken each other below the contrast the test asks for; a jump to
+  a highlight far away in the same chapter in continuous scroll may snap back (the review's reading of the code, not
+  seen); the dock with its extra button at 200% text on a narrow phone; a book with thousands of highlights parses all
+  locators on every change; fixed-layout EPUBs were not tried.
 
 ### 2. Bookmarks (EPUB, PDF, comics)
 
@@ -79,8 +101,8 @@ built yet. Design system first for every step (`docs/design/system/`), as for ev
 
 ## Open questions
 
-- **Sync with the servers?** Kavita and Grimmory may have annotation or bookmark APIs; check before step 1 fixes the
-  table. Version 1 can stay local; the key and the locator JSON must allow a sync later.
+- **Sync with the servers?** Version 1 is local. The table holds a CFI range and the columns a sync needs
+  (29 December 2026); the sync itself belongs to the server work (`BOOKORBIT_PLAN.md`).
 - **PDF:** `PdfRenderer` draws pages only. Text (for search, highlights, read aloud) needs Android 15's
   `getTextContents` or Readium's PDFium adapter (replaces the PDF reader). Decide before any PDF text feature.
 - **Journal:** should a highlight show up in the journal?
@@ -88,4 +110,8 @@ built yet. Design system first for every step (`docs/design/system/`), as for ev
 
 ## Status
 
-2026-12-12: plan written. Nothing built. Next: the design-system mocks for step 1, then the ownership decision.
+2026-12-12: plan written.
+
+2026-12-29: step 1 built for EPUB on `screens/4-highlights` (table on `screens/4a-annotations-db`), reviewed once,
+seen on the PC emulator on a tablet and a phone. Not merged, not on a device, not accepted by the owner. Next: the
+owner's look at it on the tablet; then step 2 (bookmarks) can share the table.

@@ -16,7 +16,6 @@ class SourceSessionServerAddressPreference<Session : StoredSourceSession>(
     private val clear: (Session) -> Session,
 ) : RemoteServerAddressPreference {
     override suspend fun preferPrimaryAddresses() {
-        val session = store.sessionFlow.value ?: return
-        if (session.activeBaseUrl != null) store.save(clear(session))
+        store.updateSession(resetAddress = true) { session -> session?.takeIf { it.activeBaseUrl != null }?.let(clear) }
     }
 }

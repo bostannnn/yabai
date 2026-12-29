@@ -38,14 +38,28 @@ internal fun ReadingDefaultsPage(
     contentTopInset: Dp,
     horizontalPadding: Dp,
 ) {
-    val rows = remember(entry.readingDirectionLibraries, entry.readerModeLibraries) {
-        buildReadingDefaultsRows(entry.readingDirectionLibraries, entry.readerModeLibraries)
+    val sync = entry.connection.librarySync
+    val libraries = entry.connection.availableLibraries
+    val rows = remember(entry.readingDirectionLibraries, entry.readerModeLibraries, sync, libraries) {
+        val defaults = buildReadingDefaultsRows(entry.readingDirectionLibraries, entry.readerModeLibraries)
+        if (sync == null || sync.seriesDefaults.isEmpty()) defaults else {
+            val byId = defaults.associateBy { it.libraryId }
+            libraries.filter { it.id in sync.seriesDefaults && it.id in sync.ids }
+                .sortedBy { it.title.lowercase() }
+                .map { library ->
+                    val row = byId[library.id] ?: ReadingDefaultsRow(library.id, library.title, null, null)
+                    row.copy(grouped = sync.showsSeries(library.id))
+                }
+        }
     }
     SettingsPageContainer(contentTopInset = contentTopInset, horizontalPadding = horizontalPadding) {
-        SettingsPageLine(if (rows.isEmpty()) "Sync this server to set how each of its libraries opens." else ReadingDefaultsNote)
+        if (rows.isEmpty()) SettingsPageLine("Sync this server to set how each of its libraries opens.")
+        else if (rows.any { it.direction != null || it.mode != null }) SettingsPageLine(ReadingDefaultsNote)
         rows.forEachIndexed { index, row ->
             if (index > 0) AppDivider(color = LocalLoopColors.current.hair)
-            LibraryDefaults(row, onLibraryDirectionSelected, onLibraryModeSelected)
+            LibraryDefaults(row, onLibraryDirectionSelected, onLibraryModeSelected) { grouped ->
+                if (grouped != row.grouped) entry.actions.libraries?.showSeries?.invoke(row.libraryId, grouped)
+            }
         }
     }
 }
@@ -55,9 +69,17 @@ private fun LibraryDefaults(
     row: ReadingDefaultsRow,
     onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
     onLibraryModeSelected: (String, ComicReaderMode) -> Unit,
+    onGroupingSelected: (Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
         AppSectionHeading(row.title)
+        row.grouped?.let { current ->
+            DefaultChoice(
+                "Show as", listOf(true, false), current, { if (it) "Series" else "Single books" },
+                { if (it) LoopIcons.PileN else LoopIcons.Book }, onGroupingSelected,
+            )
+        }
+        if (row.direction == null && row.mode == null) return@Column
         val direction: @Composable (Modifier) -> Unit = { modifier ->
             row.direction?.let { current ->
                 DefaultChoice(
@@ -123,6 +145,7 @@ internal data class ReadingDefaultsRow(
     val title: String,
     val direction: ComicReadingDirection?,
     val mode: ComicReaderMode?,
+    val grouped: Boolean? = null,
 )
 
 /** One row per library, joining the direction and layout lists on the library id. */

@@ -9,10 +9,10 @@ import com.example.unifiedreader.feature.lists.NewListServer
 
 class AppConnectionStateTest {
     @Test
-    fun `default connections contain exactly the two remote sources with their original defaults`() {
+    fun `default connections contain exactly the three remote sources with their original defaults`() {
         val state = AppUiState()
 
-        assertEquals(setOf(SourceType.KAVITA, SourceType.GRIMMORY), state.connections.keys)
+        assertEquals(setOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT), state.connections.keys)
         state.connections.forEach { (source, connection) ->
             assertEquals(RemoteSourceConnectionUiState(source), connection)
             assertSame(connection, state.connection(source))
@@ -43,7 +43,7 @@ class AppConnectionStateTest {
 
     @Test
     fun `ordered connections and visible source lists ignore map insertion order`() {
-        val expected = listOf(SourceType.KAVITA, SourceType.GRIMMORY)
+        val expected = listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT)
         val state = AppUiState(
             connections = expected.reversed().associateWith { source ->
                 RemoteSourceConnectionUiState(source, hasStoredSession = true, isSessionKnown = true)
@@ -55,10 +55,10 @@ class AppConnectionStateTest {
         assertEquals(expected, state.navigationConnectedServers.toList())
         // Smart lists follow the default rail order, with this device last.
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.LOCAL),
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT, SourceType.LOCAL),
             smartListSources(state),
         )
-        assertEquals(listOf(SourceType.KAVITA, SourceType.GRIMMORY), connectedListServers(state).toList())
+        assertEquals(expected, connectedListServers(state).toList())
     }
 
     @Test
@@ -68,7 +68,7 @@ class AppConnectionStateTest {
         )
 
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.GRIMMORY).map { RemoteSourceConnectionUiState(it) },
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT).map { RemoteSourceConnectionUiState(it) },
             state.orderedRemoteConnections(),
         )
         assertEquals(listOf(SourceType.LOCAL), smartListSources(state))

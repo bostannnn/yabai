@@ -18,6 +18,24 @@ class ListEditorSaveTest {
     )
 
     @Test
+    fun deleteConfirmationEndsWhenEligibilityOrListChanges() {
+        val state = ListsRouteState()
+        val shelf = ServerShelf("s", SourceType.GRIMMORY, RemoteShelf("1", "Mixed"),
+            UserListOrder.DateAdded, false, emptyList())
+        val list = shelf.toUserList(emptyMap())
+        state.openList(list.id)
+        state.deleteListId = list.id
+        state.openListSnapshot = list
+        assertEquals(list.id, state.deleteListId)
+        state.openListSnapshot = shelf.copy(sourceType = SourceType.BOOKORBIT).toUserList(emptyMap())
+        assertNull(state.deleteListId)
+        state.openListSnapshot = list
+        state.deleteListId = list.id
+        state.openList("other")
+        assertNull(state.deleteListId)
+    }
+
+    @Test
     fun failedSaveKeepsOrderAndRemovalsUntilRetry() {
         val state = ListsRouteState(openListId = draft.listId)
         state.editDraft = draft

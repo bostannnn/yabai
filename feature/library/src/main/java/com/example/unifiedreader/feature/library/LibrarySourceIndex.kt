@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.deriveSeriesGrouping
@@ -39,7 +40,11 @@ internal data class LibrarySourceIndex(
     fun resolveDownloadActionItems(
         selectedItem: ReadableItem,
     ): List<ReadableItem> = when {
-        selectedItem.isSeriesContainer() -> selectedItem.remoteId?.let(issueGroupsFor(selectedItem.sourceType)::get).orEmpty()
+        selectedItem.isSeriesContainer() -> {
+            val issues = selectedItem.remoteId?.let(issueGroupsFor(selectedItem.sourceType)::get).orEmpty()
+            if (selectedItem.sourceType.profile.streamOnlyFileTypes.isEmpty()) issues else issues.filterNot(ReadableItem::isStreamOnly)
+        }
+        selectedItem.isStreamOnly() -> emptyList()
         else -> listOf(selectedItem)
     }
 

@@ -278,13 +278,12 @@ class AppKavitaCoordinator @Inject constructor(
             availableLibraries = result.libraries,
             connection = preparation.activeConnection.copy(
                 password = "",
-                hasStoredSession = true,
                 isConnecting = false,
                 syncProgressFraction = null,
                 syncProgressLabel = null,
                 message = preparation.successConnectionMessage,
                 isError = false,
-            ),
+            ).withCurrentStoredFlag(kavitaCredentialStore.sessionFlow.value),
         )
     }.getOrElse { throwable ->
         remoteSourceConnectivityPolicy.markFromFailure(SourceType.KAVITA, throwable)
@@ -296,7 +295,7 @@ class AppKavitaCoordinator @Inject constructor(
                 syncProgressLabel = null,
                 message = "${preparation.failurePrefix}: ${throwable.userFacingMessage()}",
                 isError = true,
-            ),
+            ).withCurrentStoredFlag(kavitaCredentialStore.sessionFlow.value),
         )
     }
 

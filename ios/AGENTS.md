@@ -6,9 +6,12 @@ specification: the port must behave the same. Read these before writing code:
 - `../IOS_PORT_PLAN.md`: decisions, the order of work, the parity checklist and where work stopped.
 - `../ARCHITECTURE_RULES.md`: the ownership rules apply here unchanged (thin app shell, behaviour in the module
   that owns it, source-specific logic in per-source code, no side effects in dependency wiring).
-- `../docs/design/loop-system/`: Loop, the design. The rendered prototype (`screens/Yabai.html`) decides type, colour,
-  surfaces, icons, depth and motion; `../docs/plans/LOOP_NATIVE_PLAN.md` lists what is left and the agreed exceptions.
-- `../docs/design/system/`: the kit and layout rules. Where its look disagrees with Loop, Loop wins; say so in your report.
+- `../docs/design/README.md`: the first page for any screen. It says what the current look is and which source to open for
+  each screen. The frame, Library, Lists and Journal follow `loop-system/motion/index.html`. The first prototype,
+  `loop-system/screens/Yabai.html`, is out of date for those four and still the drawing for the readers, book details,
+  Settings, Filters and the sheets. `../docs/plans/LOOP_NATIVE_PLAN.md` lists what is left and the agreed exceptions.
+- `../docs/design/system/`: the kit and layout rules with the owner's dated decisions. Where sources disagree, a dated
+  decision there comes first, then the Android app, then the current prototype, then the first one. Say so in your report.
 
 ## Boundaries
 

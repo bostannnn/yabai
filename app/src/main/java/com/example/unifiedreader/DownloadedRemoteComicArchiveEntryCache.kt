@@ -27,6 +27,8 @@ class DownloadedRemoteComicArchiveEntryCache @Inject constructor() {
         pageEntryNamesByItemId[itemId] = Entry(uri, entryNames)
     }
 
+    internal fun itemIds(): List<String> = pageEntryNamesByItemId.keys.toList()
+
     fun invalidate(
         itemId: String,
     ) {

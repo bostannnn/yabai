@@ -12,19 +12,18 @@ class AppRemoteSourcesCoordinator @Inject constructor(
 
     fun initialize(updateState: AppUiStateUpdater) = controllers.values.forEach { it.initialize(updateState) }
 
-    fun onServerDisplayNameChanged(
+    internal fun libraryActions(
         source: SourceType,
-        displayName: String,
+        stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
-    ) {
+        scope: CoroutineScope,
+    ) = controllers[source]?.libraryActions(stateProvider, updateState, scope)
+
+    fun onServerDisplayNameChanged(source: SourceType, displayName: String, updateState: AppUiStateUpdater) {
         controllers.getValue(source).form.onDisplayNameChanged(displayName, updateState)
     }
 
-    fun onServerBaseUrlChanged(
-        source: SourceType,
-        baseUrl: String,
-        updateState: AppUiStateUpdater,
-    ) {
+    fun onServerBaseUrlChanged(source: SourceType, baseUrl: String, updateState: AppUiStateUpdater) {
         controllers.getValue(source).form.onBaseUrlChanged(baseUrl, updateState)
     }
 
@@ -36,11 +35,7 @@ class AppRemoteSourcesCoordinator @Inject constructor(
         controllers.getValue(source).form.onBackupBaseUrlChanged(backupBaseUrl, updateState)
     }
 
-    fun onServerUsernameChanged(
-        source: SourceType,
-        username: String,
-        updateState: AppUiStateUpdater,
-    ) {
+    fun onServerUsernameChanged(source: SourceType, username: String, updateState: AppUiStateUpdater) {
         controllers.getValue(source).form.onUsernameChanged(username, updateState)
     }
 

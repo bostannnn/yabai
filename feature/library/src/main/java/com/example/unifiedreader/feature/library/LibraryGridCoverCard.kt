@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.seriesCountLabel
+import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.volumeNumber
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppCoverShape
@@ -54,7 +56,7 @@ internal fun GridCoverCard(
     lengthLabel: String? = null,
     // The issue of a series to read next says so in place of its own progress.
     mark: String? = null,
-    title: String = itemPrimaryText(item),
+    title: String = item.gridTitle(false, false),
     coverSize: LibraryCoverSize,
     isSelectionMode: Boolean = false,
     isSelected: Boolean = false,
@@ -126,6 +128,7 @@ internal fun GridCoverCard(
 internal fun ReadableItem.gridTitle(preferIssueLabels: Boolean, includeSeries: Boolean): String = when {
     preferIssueLabels && includeSeries -> itemMixedIssueBrowsePrimaryText(this)
     preferIssueLabels -> itemSeriesBrowsePrimaryText(this)
+    sourceType.profile.seriesGrouping?.globalSeriesIds == true && !isSeriesContainer() -> itemMixedIssueBrowsePrimaryText(this)
     else -> itemPrimaryText(this)
 }
 

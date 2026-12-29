@@ -6,25 +6,18 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.example.unifiedreader.core.database.entity.ListPreferenceEntity
-import com.example.unifiedreader.core.database.entity.ListSettingEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-abstract class ListPreferenceDao {
+abstract class ListPreferenceDao : ListSettingsQueries {
     @Query("SELECT * FROM list_preferences")
     abstract fun observePreferences(): Flow<List<ListPreferenceEntity>>
-
-    @Query("SELECT * FROM list_settings")
-    abstract fun observeSettings(): Flow<List<ListSettingEntity>>
 
     @Query("SELECT * FROM list_preferences WHERE listId IN (:listIds)")
     abstract fun getPreferences(listIds: List<String>): List<ListPreferenceEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract fun upsertPreferences(preferences: List<ListPreferenceEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract fun upsertSetting(setting: ListSettingEntity)
 
     /**
      * Pins [listIds] in that order, from [atEpochMillis] a millisecond apart (a list pinned already

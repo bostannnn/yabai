@@ -1,6 +1,11 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runTest
@@ -525,6 +530,52 @@ class RemoteCoordinatorSupportTest {
     }
 
     @Test
+    fun `published sign-in requires the exact account and both configured addresses`() {
+        val stored = TestStoredSession("Server", "https://primary", "https://backup",
+            username = "reader", accessToken = "one", apiKey = null)
+        val connection = RemoteSourceConnectionUiState(
+            source = stored.sourceType,
+            username = " reader ",
+            baseUrl = stored.baseUrl,
+            backupBaseUrl = stored.backupBaseUrl.orEmpty(),
+        )
+        val saved = connection.withCurrentStoredFlag(stored)
+        assertTrue(saved.hasStoredSession)
+        assertFalse(saved.withCurrentStoredFlag(stored.copy(backupBaseUrl = null)).hasStoredSession)
+        assertFalse(saved.withCurrentStoredFlag(stored.copy(baseUrl = "https://new")).hasStoredSession)
+        assertFalse(saved.withCurrentStoredFlag(stored.copy(username = "other")).hasStoredSession)
+        assertFalse(saved.withCurrentStoredFlag(null).hasStoredSession)
+    }
+
+    @Test
+    fun `a sign-in superseded before save returns cannot report its account as stored`() = runTest {
+        val resumeFirst = CompletableDeferred<Unit>()
+        val store = TestStoredSessionStore { saved ->
+            if (saved.username == "first") resumeFirst.await()
+        }
+        val first = TestStoredSession("Server", "https://server", username = "first", accessToken = "one", apiKey = null)
+        val second = first.copy(username = "second", accessToken = "two")
+        suspend fun signIn(account: TestStoredSession) = persistRemoteSession(
+            sessionStore = store,
+            session = account,
+            fallbackSession = null,
+            displayName = account.displayName,
+            baseUrl = account.baseUrl,
+            username = account.username,
+            toStoredSession = { session, _, _, _ -> session },
+            restoreFallbackSession = { _, _, _, _ -> error("Unexpected fallback") },
+        )
+
+        val pending = async(start = CoroutineStart.UNDISPATCHED) { runSuspendCatching { signIn(first) } }
+        assertEquals(first, store.sessionFlow.value)
+        signIn(second)
+        assertEquals(second, store.sessionFlow.value)
+        resumeFirst.complete(Unit)
+        assertTrue(pending.await().exceptionOrNull() is IllegalStateException)
+        assertEquals(second, store.sessionFlow.value)
+    }
+
+    @Test
     fun `persist remote session falls back to updated saved session metadata`() = runTest {
         val store = TestStoredSessionStore()
         val fallbackSession = TestStoredSession(
@@ -582,7 +633,9 @@ private data class TestStoredSession(
     override val sourceType: SourceType = SourceType.KAVITA
 }
 
-private class TestStoredSessionStore : SourceSessionStore<TestStoredSession> {
+private class TestStoredSessionStore(
+    private val afterSave: suspend (TestStoredSession) -> Unit = {},
+) : SourceSessionStore<TestStoredSession> {
     private val sessionState = MutableStateFlow<TestStoredSession?>(null)
 
     override val sessionFlow: StateFlow<TestStoredSession?> = sessionState
@@ -591,6 +644,7 @@ private class TestStoredSessionStore : SourceSessionStore<TestStoredSession> {
         session: TestStoredSession,
     ) {
         sessionState.value = session
+        afterSave(session)
     }
 
     override suspend fun clear() {

@@ -23,7 +23,13 @@ import kotlinx.coroutines.withContext
 data class RemoteCatalogFetch<Entry>(
     val libraries: List<Library>,
     val entries: List<Entry>,
-)
+) {
+    // A per-sync policy is not part of the catalog's value.
+    internal var progressRemovals: (Set<String>) -> Set<String> = { it }
+        private set
+
+    fun withProgressRemovals(policy: (Set<String>) -> Set<String>) = copy().also { it.progressRemovals = policy }
+}
 
 data class RemoteCatalogSyncOutcome<Session>(
     val libraryCount: Int,
@@ -72,9 +78,10 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             items = items.map { item -> item.toEntity(updatedAtEpochMillis = nowEpochMillis) },
             stored = stored,
         )
-        if (delta != null) {
-            commitThenClearProgress(delta.removeItemIds, progressSyncStore) {
-                remoteCatalogWriter.applySourceCatalogDelta(delta)
+        val removed = fetch.progressRemovals(delta?.removeItemIds.orEmpty())
+        if (delta != null || removed.isNotEmpty()) {
+            commitThenClearProgress(removed, progressSyncStore) {
+                if (delta != null) remoteCatalogWriter.applySourceCatalogDelta(delta)
             }
         }
         delta != null
@@ -87,7 +94,7 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
             progressSyncStore = progressSyncStore,
         )
         onProgress(savingMessage, 0.92f)
-        commitThenClearProgress(staleItemIds, progressSyncStore) {
+        commitThenClearProgress(fetch.progressRemovals(staleItemIds), progressSyncStore) {
             remoteCatalogWriter.replaceSourceCatalog(
                 sourceType = sourceType,
                 libraries = libraries.map { library -> library.toEntity() },

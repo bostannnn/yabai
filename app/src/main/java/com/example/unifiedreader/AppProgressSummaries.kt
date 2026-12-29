@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isComicReaderFormat
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.reader.core.ReaderChapterPosition
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -26,18 +27,7 @@ internal fun buildProgressSummaries(
     val summary = when (progress.locatorType) {
         LocatorType.PAGE -> {
             val pageCount = sessionPageCount ?: item.pageCount ?: if (comic) localPageCountProvider(item) else 0
-            val pageIndex = progress.page ?: if (finished) {
-                (pageCount - 1).coerceAtLeast(0)
-            } else {
-                return@associateNotNull null
-            }
-            buildItemProgressSummary(
-                pageIndex = pageIndex,
-                comic = comic,
-                pageCount = pageCount,
-                isFinished = finished,
-                lastReadAtEpochMillis = progress.updatedAtEpochMillis,
-            )
+            pageSummary(item, progress, pageCount, comic, finished)
         }
 
         LocatorType.PERCENT -> buildPercentProgressSummary(
@@ -155,5 +145,36 @@ internal object AppViewModelTestAccess {
     ): ItemProgressSummary? = com.example.unifiedreader.buildItemProgressSummary(
         pageIndex = pageIndex,
         pageCount = pageCount,
+    )
+}
+
+private fun pageSummary(
+    item: ReadableItem,
+    progress: ReaderProgressSnapshot,
+    pageCount: Int,
+    comic: Boolean,
+    finished: Boolean,
+): ItemProgressSummary? {
+    val pageIndex = progress.page ?: if (finished) {
+        (pageCount - 1).coerceAtLeast(0)
+    } else {
+        return null
+    }
+    val withoutCount = comic && pageCount <= 0 && item.sourceType.profile.comicPageCountOnOpen
+    return if (withoutCount && !finished) {
+        val page = pageIndex.coerceAtLeast(0) + 1
+        ItemProgressSummary(
+            label = "Resume on page $page",
+            fraction = progress.percent?.toFloat()?.coerceIn(0f, UnfinishedComicMaximum) ?: 0f,
+            currentPage = page,
+            lastReadAtEpochMillis = progress.updatedAtEpochMillis,
+            pageWithoutCount = true,
+        )
+    } else buildItemProgressSummary(
+        pageIndex = pageIndex,
+        comic = comic,
+        pageCount = pageCount,
+        isFinished = finished,
+        lastReadAtEpochMillis = progress.updatedAtEpochMillis,
     )
 }

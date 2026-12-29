@@ -65,6 +65,7 @@ internal fun SourceSettingsPage(
             ServerProblemText(serverProblem(entry.sourceType, message, signedIn = true, unreachable = offline))
         }
         ServerRow(entry, onEdit = { onOpen(SourceTopic.Account) })
+        ServerNotices(connection)
         SourceLibraryPreview(entry, catalog, cover)
         SourceActionRows(entry, onOpen)
     }
@@ -73,11 +74,10 @@ internal fun SourceSettingsPage(
 /** A server you haven't signed in to: whose page this is, what signing in brings, and the form. */
 @Composable
 private fun SourceSignIn(entry: SourceSettingsEntry) {
-    val name = entry.sourceType.displayName()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
         SourceMark(entry.sourceType)
         Text(
-            "Sign in to read your $name library here and keep your place on every device.",
+            entry.sourceType.signInLine(),
             modifier = Modifier.weight(1f, fill = false).widthIn(max = LoopSettingsLayout.formWidth),
             style = MaterialTheme.typography.bodyMedium,
             color = LocalLoopColors.current.muted,
@@ -163,6 +163,17 @@ private fun ServerRow(entry: SourceSettingsEntry, onEdit: () -> Unit) {
 @Composable
 private fun SourceRowMark(entry: SourceSettingsEntry) {
     SourceMark(entry.sourceType, Modifier.padding(start = AppLayout.headingGap))
+}
+
+@Composable
+internal fun ServerNotices(connection: RemoteSourceConnectionUiState, modifier: Modifier = Modifier) {
+    val hasWarning = connection.downloadWarning != null || connection.uploadWarning != null
+    if (!connection.hasStoredSession || !hasWarning && !connection.newerThanTested) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        connection.uploadWarning?.let { ServerProblemText(ServerProblem(it)) }
+        connection.downloadWarning?.let { ServerProblemText(ServerProblem(it)) }
+        connection.versionLine?.let { SettingsPageLine(it) }
+    }
 }
 
 /** A line of the page's own, aligned with the group headings. */

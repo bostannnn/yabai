@@ -67,7 +67,7 @@ internal fun ListsDestination.SmartEditor(
             shelfNames = remember(storedShelves, connected) {
                 storedShelves.orEmpty()
                     .filter { shelf ->
-                        SourceCapability.SERVER_SHELVES in shelf.sourceType.profile.capabilities &&
+                        SourceCapability.SMART_SHELVES in shelf.sourceType.profile.capabilities &&
                             shelf.kind == UserListKind.ServerShelf && shelf.sourceType in connected
                     }
                     .map { shelf -> shelf.remote.name }
@@ -98,7 +98,7 @@ internal fun ListsDestination.ManualEditor(
             onDraftChange = { state.editDraft = it },
             entriesById = remember(openList) { openList.entries.associateBy { entry -> entry.itemId } },
             itemsById = itemsById,
-            canDelete = openList.kind == UserListKind.User || openList.kind == UserListKind.Smart || openList.server != null,
+            canDelete = openList.canDelete,
             cover = cover,
             onDelete = {
                 listsViewModel.deleteList(openList, onFailure = onShelfFailure)
@@ -134,7 +134,7 @@ internal fun ListsDestination.ListDialogs(openList: UserList?, catalog: ListsCat
     }
     NewListDialogs(connected)
     val onShelfFailure = rememberShelfFailureToast()
-    if (state.isRenameOpen && openList != null) {
+    if (state.isRenameOpen && openList?.canRename == true) {
         RenameListDialog(
             list = openList,
             onSave = { name, description ->
@@ -144,15 +144,15 @@ internal fun ListsDestination.ListDialogs(openList: UserList?, catalog: ListsCat
             onDismiss = { state.isRenameOpen = false },
         )
     }
-    if (state.isDeleteOpen && openList != null) {
+    if (openList?.canDelete == true && state.deleteListId == openList.id) {
         DeleteListDialog(
             list = openList,
             onDelete = {
-                state.isDeleteOpen = false
+                state.deleteListId = null
                 listsViewModel.deleteList(openList, onFailure = onShelfFailure)
                 state.back()
             },
-            onDismiss = { state.isDeleteOpen = false },
+            onDismiss = { state.deleteListId = null },
         )
     }
 }

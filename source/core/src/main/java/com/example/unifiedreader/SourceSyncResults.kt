@@ -34,6 +34,8 @@ sealed interface SourceSyncPreparation<out Request, out Session : StoredSourceSe
 }
 
 sealed interface SourceSyncExecutionResult {
+    data object ChooseLibraries : SourceSyncExecutionResult
+
     data class Success(
         val libraryCount: Int,
         val itemCount: Int,

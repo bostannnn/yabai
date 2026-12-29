@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import java.util.UUID
@@ -89,7 +90,18 @@ data class UserList(
     /** A Kavita reading list's first and last year, from its server; null for every other list. */
     val startYear: Int? = null,
     val endYear: Int? = null,
+    val wantToReadSync: String? = null,
 ) {
+    val fixedShelfOrder: Boolean
+        get() = kind == UserListKind.ServerShelf && server?.sourceType?.profile?.shelvesInAdditionOrder == true
+
+    val canRename: Boolean
+        get() = isEditable && kind != UserListKind.WantToRead &&
+            (kind != UserListKind.ServerShelf || server?.sourceType?.profile?.canRenameShelves != false)
+
+    val canDelete: Boolean
+        get() = isEditable && (kind == UserListKind.User || kind == UserListKind.Smart || server?.canDelete == true)
+
     val isReadingOrder: Boolean
         get() = order == UserListOrder.Custom
 
@@ -100,13 +112,11 @@ data class UserList(
     val isEditable: Boolean
         get() = !kind.worksItselfOut && server?.isOwned != false
 
-    /**
-     * The orders the list can take. A server's shelf keeps no order of its own, so it has no Your
-     * order; a server's reading list has only its own.
-     */
+    /** Fixed shelves and server reading lists have one order, so neither offers an order picker. */
     val orders: List<UserListOrder>
         get() = when (kind) {
-            UserListKind.ServerShelf, UserListKind.ServerCollection -> ShelfOrders
+            UserListKind.ServerShelf -> if (fixedShelfOrder) listOf(UserListOrder.DateAdded) else ShelfOrders
+            UserListKind.ServerCollection -> ShelfOrders
             UserListKind.Smart, UserListKind.ServerMagicShelf, UserListKind.Stalled, UserListKind.Finished -> RuleOrders
             UserListKind.ServerReadingList -> listOf(UserListOrder.Custom)
             else -> OwnOrders
@@ -124,7 +134,10 @@ data class ServerListRef(
     val sourceType: SourceType,
     val remoteId: String,
     val isOwned: Boolean,
-)
+    val hasHiddenBooks: Boolean = false,
+) {
+    val canDelete get() = sourceType.profile.canDeleteShelves
+}
 
 private val ShelfOrders = listOf(UserListOrder.DateAdded, UserListOrder.Title)
 private val RuleOrders = listOf(UserListOrder.DateAdded, UserListOrder.Title, UserListOrder.Published)
@@ -179,8 +192,10 @@ data class UserListDraft(
     val removedItemIds: Set<String> = emptySet(),
     /** What the list is: a server's shelf or reading list saves its name, removals and order on the server with Done. */
     val kind: UserListKind = UserListKind.User,
+    val fixedShelfOrder: Boolean = false,
+    val nameLocked: Boolean = false,
 ) {
-    /** A shelf or collection keeps no order on its server: the one chosen is kept here, not saved there. */
+    /** Shelves and collections never upload a manual order. */
     val isServerShelf: Boolean get() = kind == UserListKind.ServerShelf || kind == UserListKind.ServerCollection
 
     val isOnServer: Boolean
@@ -196,4 +211,6 @@ fun UserList.toDraft(): UserListDraft = UserListDraft(
     itemIds = (if (kind == UserListKind.ServerShelf || kind == UserListKind.ServerCollection) sortedEntries() else entries.sortedBy(UserListEntry::position))
         .map(UserListEntry::itemId),
     kind = kind,
+    fixedShelfOrder = fixedShelfOrder,
+    nameLocked = kind == UserListKind.ServerShelf && !canRename,
 )

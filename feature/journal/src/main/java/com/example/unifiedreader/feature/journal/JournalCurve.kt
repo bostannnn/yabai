@@ -186,13 +186,17 @@ private fun smoothPath(points: List<Offset>): Path = Path().apply {
         if (index == 0) {
             moveTo(point.x, point.y)
         } else {
-            val before = points[index - 1]
-            val middle = (before.x + point.x) / 2f
-            cubicTo(middle, before.y, middle, point.y, point.x, point.y)
+            journalCurveTo(points[index - 1], point)
         }
     }
 }
 
-private val CurveHeight = 84.dp
+/** Both Journal lines must stay within the two known positions, even at a reversal. */
+internal fun Path.journalCurveTo(before: Offset, point: Offset) {
+    val middle = (before.x + point.x) / 2f
+    cubicTo(middle, before.y, middle, point.y, point.x, point.y)
+}
+
+internal val CurveHeight = 84.dp
 private const val DaysInWeek = 7
 private const val FutureAlpha = 0.7f

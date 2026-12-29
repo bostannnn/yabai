@@ -89,6 +89,34 @@ class SourceProfilesTest {
     }
 
     @Test
+    fun `BookOrbit queues reading state for its book readers`() {
+        val profile = SourceType.BOOKORBIT.profile
+        assertEquals(
+            setOf(
+                SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
+                SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
+                SourceCapability.SERVER_SHELVES, SourceCapability.WANT_TO_READ,
+            ),
+            profile.capabilities,
+        )
+        assertEquals(SyncState.DIRTY, profile.localJournalWriteSyncState)
+        assertEquals(SyncState.DIRTY, profile.remoteReadingSessionSyncState)
+        assertEquals(AppReadableFormats, profile.downloadFormats)
+        assertEquals(AppReadableFormats, profile.remoteStreamFormats)
+        assertEquals(true, profile.supportsManualReadStatus)
+        assertEquals(BookOrbitSeriesGrouping, profile.seriesGrouping)
+        assertEquals(SourceListKind.Shelf, profile.newListKind)
+        assertEquals(true, profile.shelvesInAdditionOrder)
+        assertEquals(false, profile.canRenameShelves)
+        assertEquals(false, profile.refreshListsOnBook)
+        assertEquals(true, profile.libraryGridPagesFromDatabase && profile.libraryRecomputeOffMain && profile.libraryShelvesFromDatabase)
+        val assets = Regex(checkNotNull(profile.serverAssetPathPattern))
+        assertEquals(true, assets.matches("/api/v1/books/12/thumbnail"))
+        assertEquals(true, assets.matches("/prefix/api/v1/books/12/cover"))
+        assertEquals(false, assets.matches("/api/v1/books/files/12/download"))
+    }
+
+    @Test
     fun `local profile preserves every device fact`() {
         assertEquals(
             SourceProfile(

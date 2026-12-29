@@ -30,16 +30,13 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.navigation.SourceMark
-import com.example.unifiedreader.feature.navigation.navigationIcon
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppScreenBack
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
-import com.example.unifiedreader.ui.components.LoopPrimaryAction
 import com.example.unifiedreader.ui.components.LoopSecondaryAction
 import com.example.unifiedreader.ui.components.LoopSettingsLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -203,9 +200,7 @@ private fun SourceStartChoice(
 }
 
 /**
- * A server's connect page. Before signing in: the form. Once signed in from here, it starts the
- * first sync and shows it filling, with Open library ready at once, since books appear as they
- * arrive.
+ * After signing in, offer a library choice before the first sync on servers that support it.
  */
 @Composable
 private fun SourceConnectPage(
@@ -231,7 +226,7 @@ private fun SourceConnectPage(
             if (connection.hasStoredSession && !connection.isError) {
                 editingPending = false
                 connected(entry.sourceType)
-                entry.actions.onSync()
+                if (connection.librarySync?.needsChoice != true) entry.actions.onSync()
             }
         }
     }
@@ -258,57 +253,14 @@ private fun SourceConnectPage(
     } else {
         FirstSyncPage(
             entry, bar,
-            sync = firstSyncState(connection, entry.lastSyncedAtEpochMillis, startingSync = signingIn),
+            sync = firstSyncState(
+                connection, entry.lastSyncedAtEpochMillis,
+                startingSync = signingIn && connection.librarySync?.needsChoice != true,
+            ),
             onOpenLibrary = onOpenLibrary,
             onConnectAnother = onConnectAnother.takeIf { canConnectAnother },
             onEditDetails = { editingPending = true },
             preview = preview,
         )
-    }
-}
-
-@Composable
-private fun FirstSyncPage(
-    entry: SourceSettingsEntry,
-    bar: SourceStartBar,
-    sync: FirstSyncState,
-    onOpenLibrary: () -> Unit,
-    onConnectAnother: (() -> Unit)?,
-    onEditDetails: () -> Unit,
-    preview: @Composable () -> Unit,
-) {
-    SourceStartPage(
-        bar = bar,
-        statement = {
-            SourceHeading(entry.sourceType, sync.title)
-            when {
-                sync.failed -> ServerProblemLead(
-                    serverProblem(
-                        entry.sourceType, sync.detail.orEmpty(), signedIn = true,
-                        next = "You're signed in, so you can sync as soon as it answers.",
-                    ),
-                )
-                sync.running -> SourceStartLead("Books appear as they arrive, so you can start reading now.")
-                else -> sync.detail?.let { SourceStartLead(it) }
-            }
-        },
-    ) {
-        if (!sync.failed && !sync.notStarted) preview()
-        if (sync.running) {
-            AppProgressBar(fraction = entry.connection.syncProgressFraction, modifier = Modifier.fillMaxWidth())
-            Text(
-                sync.detail ?: "Syncing", Modifier.padding(top = AppLayout.headingGap, bottom = AppLayout.gridGap),
-                style = MaterialTheme.typography.bodyMedium, color = LocalLoopColors.current.muted,
-            )
-        }
-        val wide = Modifier.fillMaxWidth()
-        if (sync.failed || sync.notStarted) {
-            LoopPrimaryAction(if (sync.failed) "Try again" else "Sync now", AppIcons.Refresh, entry.actions.onSync, wide)
-            LoopSecondaryAction("Edit details", onEditDetails, wide)
-            LoopSecondaryAction("Open library", onOpenLibrary, wide)
-        } else {
-            LoopPrimaryAction("Open library", entry.sourceType.navigationIcon(), onOpenLibrary, wide)
-        }
-        if (onConnectAnother != null) LoopSecondaryAction("Connect another", onConnectAnother, wide)
     }
 }

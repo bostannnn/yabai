@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.ListRules
-import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.pill
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryBesideFrame
@@ -214,31 +213,6 @@ internal fun UserList.countLine(books: List<UserListBook>): String = when (kind)
     UserListKind.ServerCollection -> books.seriesSummaryLine()
     UserListKind.Finished -> books.finishedSummaryLine()
     else -> books.summaryLine()
-}
-
-/** "Your list · Kavita and Local", "Built in", "Smart list · updates itself", "Grimmory shelf · on the server". */
-internal fun UserList.headerCaption(books: List<UserListBook>): String = when (kind) {
-    UserListKind.Stalled, UserListKind.Finished -> "Updates itself · every source"
-    UserListKind.Smart -> "Smart list · updates itself"
-    UserListKind.ServerMagicShelf -> "${server?.sourceType?.displayName().orEmpty()} magic shelf · updates itself"
-    UserListKind.WantToRead -> "Built in · on this device"
-    UserListKind.ServerShelf, UserListKind.ServerReadingList, UserListKind.ServerCollection -> {
-        val noun = when (kind) {
-            UserListKind.ServerShelf -> "shelf"
-            UserListKind.ServerCollection -> "collection"
-            else -> "reading list"
-        }
-        val what = "${server?.sourceType?.displayName().orEmpty()} $noun"
-        if (isEditable) "$what · on the server" else "$what · someone else's, read-only"
-    }
-    UserListKind.User -> {
-        val sources = books.map { it.entry.sourceType.displayName() }.distinct()
-        when (sources.size) {
-            0 -> "Your list · on this device"
-            1 -> "Your list · ${sources.single()}"
-            else -> "Your list · ${sources.dropLast(1).joinToString(", ")} and ${sources.last()}"
-        }
-    }
 }
 
 /** "Page 4 of 74", from the page the reader saved, else the share read. */

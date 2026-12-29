@@ -1,0 +1,84 @@
+package com.example.unifiedreader
+
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.data.bookorbit.BookOrbitApi
+import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
+import com.example.unifiedreader.data.bookorbit.BookOrbitReadingAttempt
+import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
+import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.journal.JournalReadingEventType.FINISHED
+import java.time.LocalDate
+
+internal fun List<BookOrbitReadingAttempt>.match(day: LocalDate, claimed: Set<Long>): Long? =
+    firstOrNull { it.completed && it.endedOn == day.toString() && it.id !in claimed }?.id
+
+internal fun JournalReadingEvent.hasProgressReceipt() =
+    remoteEventId?.substringBefore(':') in setOf("put", "auto", "repair")
+
+// A progress PUT can close an existing open attempt. Snapshot only completed ids.
+// Persist the baseline on the DIRTY event before sending so a lost response is recoverable.
+internal suspend fun BookOrbitJournalStore.beforeCompletion(
+    api: BookOrbitApi, item: ReadableItem, journal: OrbitJournal?, status: BookOrbitReadStatus?,
+): JournalReadingEvent? {
+    val event = journal?.events?.filter { it.eventType == FINISHED && it.syncState == SyncState.DIRTY }
+        ?.maxByOrNull { it.occurredAtEpochMillis } ?: return null
+    return when {
+        event.hasProgressReceipt() && !event.remoteEventId.orEmpty().startsWith("put:") -> event
+        status.newerThan(event.occurredAtEpochMillis) && !journal.openedReread(status, event) -> {
+            mark(event, "superseded", clean = true)
+            null
+        }
+        else -> snapshotCompletion(api, item, event)
+    }
+}
+
+private suspend fun BookOrbitJournalStore.snapshotCompletion(
+    api: BookOrbitApi, item: ReadableItem, event: JournalReadingEvent,
+): JournalReadingEvent {
+    val attempts = api.confirmedAttempts(item.bookId)
+    // A previous PUT with no response is not proof of ownership of another device's
+    // completion. Rebase the receipt on a fresh list before retrying.
+    val ids = attempts.filter { it.completed }.mapNotNull { it.id }
+    return mark(event, "put:" + ids.joinToString(","))
+}
+
+internal fun BookOrbitReadStatus?.needsFinish() = when (this?.status) {
+    BookOrbitStatus.UNREAD.value, BookOrbitStatus.WANT_TO_READ.value, BookOrbitStatus.READING.value -> true
+    else -> false
+}
+
+internal suspend fun BookOrbitApi.finishStatus(
+    book: Long, event: JournalReadingEvent?, journal: OrbitJournal?, editedAt: Long,
+): BookOrbitReadStatus? {
+    val day = (event?.occurredAtEpochMillis ?: editedAt).localDay()
+    val start = event?.let { startedOn(it, checkNotNull(journal)) }
+    val receipt = reading.updateStatus(book, BookOrbitStatus.READ, start, day)
+    val confirmed = receipt?.takeIf { it.status != null } ?: catalog.getBook(book).readStatus
+    requireOrbit(confirmed?.status != null && !confirmed.needsFinish())
+    return confirmed
+}
+
+// Only the progress uploader can complete the status transition. A same-day attempt
+// may predate an unread reset and cannot confirm that a pending PATCH succeeded.
+internal suspend fun BookOrbitJournalStore.reconcileCompletion(
+    api: BookOrbitApi, book: Long, event: JournalReadingEvent, claimed: Set<Long>, waitForAttempt: Boolean = true,
+): Long? {
+    val receipt = checkNotNull(event.remoteEventId)
+    if (receipt.startsWith("put:") && api.catalog.getBook(book).readStatus.needsFinish()) return null
+    val day = event.occurredAtEpochMillis.localDay()
+    val baseline = receipt.substringAfterLast(':').split(',').mapNotNull { it.toLongOrNull() }.toSet()
+    val attempts = api.confirmedAttempts(book)
+    val additions = attempts.filter { it.completed && it.id !in baseline && it.id !in claimed }
+    val match = when {
+        additions.isNotEmpty() -> additions.match(day, claimed)
+        receipt.startsWith("repair:") -> null
+        else -> attempts.match(day, claimed)
+    }
+    if (match != null) {
+        mark(event, match.toString(), clean = true)
+    } else if (!waitForAttempt || additions.isNotEmpty() || receipt.startsWith("repair:")) {
+        mark(event, "superseded", clean = true)
+    }
+    return match
+}

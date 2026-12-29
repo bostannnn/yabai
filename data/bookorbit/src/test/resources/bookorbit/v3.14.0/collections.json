@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "userId": 1,
+    "name": "Sample name 1",
+    "icon": null,
+    "description": "Sample description 2",
+    "isPublic": false,
+    "coverAspectRatio": "2/3",
+    "syncToKobo": false,
+    "displayOrder": 0,
+    "createdAt": "2025-10-22T22:41:14.446Z",
+    "updatedAt": "2025-10-22T22:41:14.446Z",
+    "bookCount": 64,
+    "workCount": 64,
+    "isOwner": true
+  },
+  {
+    "id": 2,
+    "userId": 1,
+    "name": "Sample name 3",
+    "icon": null,
+    "description": "Sample description 4",
+    "isPublic": false,
+    "coverAspectRatio": "2/3",
+    "syncToKobo": false,
+    "displayOrder": 0,
+    "createdAt": "2025-10-22T22:41:14.446Z",
+    "updatedAt": "2025-10-22T22:41:14.446Z",
+    "bookCount": 42,
+    "workCount": 42,
+    "isOwner": true
+  },
+  {
+    "id": 3,
+    "userId": 1,
+    "name": "Sample name 5",
+    "icon": null,
+    "description": "Sample description 6",
+    "isPublic": false,
+    "coverAspectRatio": "2/3",
+    "syncToKobo": false,
+    "displayOrder": 0,
+    "createdAt": "2025-10-22T22:41:14.446Z",
+    "updatedAt": "2025-10-22T22:41:14.446Z",
+    "bookCount": 49,
+    "workCount": 49,
+    "isOwner": true
+  }
+]

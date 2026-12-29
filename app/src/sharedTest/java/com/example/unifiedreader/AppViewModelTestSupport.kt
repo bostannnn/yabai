@@ -1281,7 +1281,7 @@ class FakeJournalRepository : JournalRepository {
 private fun SourceType.localJournalWriteSyncState(): SyncState = when (this) {
     SourceType.KAVITA,
     SourceType.GRIMMORY -> SyncState.DIRTY
-    SourceType.LOCAL -> SyncState.CLEAN
+    SourceType.BOOKORBIT, SourceType.LOCAL -> SyncState.CLEAN
 }
 
 class FakeComicReaderPreferencesStore : ComicReaderPreferencesStore {
@@ -1368,6 +1368,12 @@ class FakeLibraryBrowsePreferencesStore(
     private val mutablePreferencesFlow = MutableStateFlow(initialPreferences)
 
     override val preferencesFlow: StateFlow<LibraryBrowsePreferences> = mutablePreferencesFlow
+
+    private val syncLibraries = mutableMapOf<SourceType, Set<String>>()
+    override suspend fun syncLibraryIds(source: SourceType) = syncLibraries[source].orEmpty()
+    override suspend fun setSyncLibraryIds(source: SourceType, ids: Set<String>) {
+        syncLibraries[source] = ids
+    }
 
     override suspend fun setFilters(
         sourceType: SourceType,

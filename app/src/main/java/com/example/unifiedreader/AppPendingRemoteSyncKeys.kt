@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.journal.ItemJournalEntry
@@ -28,7 +29,12 @@ internal fun pendingProgressKeys(
 internal fun pendingJournalKeys(
     snapshot: JournalSnapshot,
 ): List<PendingRemoteSyncKey> =
-    snapshot.entries.mapNotNull(ItemJournalEntry::pendingRemoteSyncKey) +
+    snapshot.events.mapNotNull { event ->
+        if (!event.sourceType.profile.syncReadingAttempts) return@mapNotNull null
+        event.syncState.takeIf(SyncState::isPendingSync)?.let {
+            PendingRemoteSyncKey(RemoteSyncArtifact.JOURNAL_ENTRY, event.itemId, it.name, event.occurredAtEpochMillis)
+        }
+    } + snapshot.entries.mapNotNull(ItemJournalEntry::pendingRemoteSyncKey) +
         snapshot.sessions.mapNotNull(JournalReadingSession::pendingRemoteSyncKey)
 
 internal fun ItemJournalEntry.pendingRemoteSyncKey(): PendingRemoteSyncKey? =

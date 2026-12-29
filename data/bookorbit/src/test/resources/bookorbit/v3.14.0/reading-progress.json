@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "fileId": 2319,
+      "percentage": 0,
+      "updatedAt": null,
+      "text": {
+        "cfi": null,
+        "page": null,
+        "updatedAt": null
+      },
+      "narration": {
+        "seconds": null,
+        "fragment": null,
+        "sectionIndex": null,
+        "percentage": null,
+        "updatedAt": null
+      },
+      "kobo": {
+        "source": null,
+        "type": null,
+        "value": null,
+        "contentPercent": null
+      },
+      "koreader": null
+    }
+  ]
+}

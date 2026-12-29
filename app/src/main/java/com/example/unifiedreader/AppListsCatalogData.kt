@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -10,7 +11,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.lists.FinishedBooks
-import com.example.unifiedreader.feature.lists.ServerShelf
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.finishedBooks
 import com.example.unifiedreader.feature.lists.listItemsById
@@ -36,7 +36,14 @@ internal class ListsCatalogData(
     val shelves: List<UserList>,
     private val inputs: ListsCatalogInputs,
 ) {
+    fun forOwners(owners: List<String?>) = takeIf { inputs.owners == owners }
     fun isFor(other: ListsCatalogInputs): Boolean = inputs.isSameAs(other)
+}
+
+@Composable
+internal fun AppListSnapshots.currentSnapshot(): ListSnapshot {
+    val observed by state.collectAsStateWithLifecycle()
+    return current(observed)
 }
 
 /**
@@ -53,36 +60,39 @@ internal fun rememberListsCatalogData(
     uiState: AppUiState,
     computeNowWhenMissing: Boolean,
 ): State<ListsCatalogData?> {
-    val stored by listsViewModel.lists.collectAsStateWithLifecycle()
-    val storedShelves by listsViewModel.shelves.collectAsStateWithLifecycle()
+    val snapshots = listsViewModel.snapshots
+    val current = snapshots.currentSnapshot()
     val inputs = ListsCatalogInputs(
-        stored = stored,
-        storedShelves = storedShelves,
+        snapshot = current,
         items = uiState.items,
         progress = uiState.progressByItemId,
         onDevice = uiState.locallyAvailableRemoteItemIds,
         connected = connectedListServers(uiState),
     )
-    val initial = remember {
-        listsViewModel.catalogData
-            ?: if (computeNowWhenMissing) inputs.catalogData().also { data -> listsViewModel.catalogData = data } else null
-    }
-    return produceState(initial, inputs.stored, inputs.storedShelves, inputs.items, inputs.progress, inputs.onDevice, inputs.connected) {
-        if (value?.isFor(inputs) == true) return@produceState
-        value = withContext(Dispatchers.Default) { inputs.catalogData() }
-            .also { data -> listsViewModel.catalogData = data }
+    return key(current.owners) {
+        val initial = remember {
+            snapshots.retained?.forOwners(current.owners)
+                ?: if (computeNowWhenMissing) inputs.catalogData().also { snapshots.retained = it } else null
+        }
+        produceState(initial, inputs.stored, inputs.storedShelves, inputs.items, inputs.progress, inputs.onDevice, inputs.connected) {
+            if (value?.isFor(inputs) == true) return@produceState
+            value = withContext(Dispatchers.Default) { inputs.catalogData() }.also { snapshots.retained = it }
+        }
     }
 }
 
 /** What [ListsCatalogData] is worked out from. */
 internal class ListsCatalogInputs(
-    val stored: List<UserList>,
-    val storedShelves: List<ServerShelf>?,
+    snapshot: ListSnapshot,
     val items: List<ReadableItem>,
     val progress: Map<String, ItemProgressSummary>,
     val onDevice: Set<String>,
     val connected: Set<SourceType>,
 ) {
+    val owners = snapshot.owners
+    val stored = snapshot.lists
+    val storedShelves = snapshot.shelves
+
     // The same instances, not equal contents: comparing the whole catalog would cost what it saves.
     fun isSameAs(other: ListsCatalogInputs): Boolean =
         stored === other.stored &&
@@ -90,7 +100,7 @@ internal class ListsCatalogInputs(
             items === other.items &&
             progress === other.progress &&
             onDevice === other.onDevice &&
-            connected == other.connected
+            connected == other.connected && owners == other.owners
 
     fun catalogData(): ListsCatalogData {
         val shelves = storedShelves.orEmpty()

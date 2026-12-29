@@ -81,7 +81,7 @@ fun LibraryItemPageButton(
                 )
                 val actions = listOf(
                     BookPageAction("Book details", LoopIcons.PageY, onClick = details),
-                    BookPageAction(if (item.isSeriesContainer) "Show issues" else "Read", LoopIcons.Book, onClick = onRead),
+                    BookPageAction(if (item.isSeriesContainer) item.showSeriesLabel else "Read", LoopIcons.Book, onClick = onRead),
                 ) + bookPageActions(item, actionContext.progressByItemId[item.id], actionContext) +
                     listOfNotNull(onSelect?.let { BookPageAction("Select", LoopIcons.Finish, onClick = it) })
                 actions.forEach { action ->

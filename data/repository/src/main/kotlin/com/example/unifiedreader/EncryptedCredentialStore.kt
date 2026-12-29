@@ -13,7 +13,9 @@ data class StoredSessionFields(
     val username: String,
     val accessToken: String,
     val refreshToken: String?,
-)
+) {
+    override fun toString() = "StoredSessionFields"
+}
 
 /**
  * A server's saved sign-in, encrypted in its own preferences file. The fields every server has are stored under the
@@ -33,8 +35,11 @@ abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
     private val sessionStore = EncryptedSourceSessionStore(
         preferences = preferences,
         cipher = cipher,
-        saveErrorMessage = "Unable to save $sourceName credentials.",
-        clearErrorMessage = "Unable to clear $sourceName credentials.",
+        errors = SessionWriteErrors(
+            save = "Unable to save $sourceName credentials.",
+            clear = "Unable to clear $sourceName credentials.",
+        ),
+        activeAddress = { it.activeBaseUrl },
         readSession = readSession@{ decrypt ->
             val fields = StoredSessionFields(
                 displayName = decrypt(CredentialKeys.DisplayName) ?: return@readSession null,
@@ -63,7 +68,14 @@ abstract class EncryptedCredentialStore<S : AccessTokenStoredSession>(
     override val sessionFlow: StateFlow<S?>
         get() = sessionStore.sessionFlow
 
+    override fun beginSignIn() = sessionStore.beginSignIn()
+
     override suspend fun save(session: S) = sessionStore.save(session)
+
+    override val addressRevision: Long get() = sessionStore.addressRevision
+
+    override suspend fun updateSession(resetAddress: Boolean, transform: (S?) -> S?) =
+        sessionStore.updateSession(resetAddress, transform)
 
     override suspend fun clear() = sessionStore.clear()
 }

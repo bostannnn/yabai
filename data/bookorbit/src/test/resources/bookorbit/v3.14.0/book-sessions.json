@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "id": 10,
+      "bookFileId": 2319,
+      "startedAt": "2025-03-13T06:17:59.000Z",
+      "endedAt": "2025-03-13T06:18:10.000Z",
+      "durationSeconds": 10,
+      "progressDelta": 2.2,
+      "endProgress": 16,
+      "format": "epub",
+      "source": "web",
+      "attemptId": null,
+      "sessionType": "read",
+      "device": null
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "pageSize": 25,
+  "stats": {
+    "totalSessions": 1,
+    "totalSeconds": 10,
+    "avgDurationSeconds": 10,
+    "firstSessionAt": "2025-03-13T06:17:59.000Z",
+    "lastSessionAt": "2025-03-13T06:17:59.000Z",
+    "lastReadAt": "2025-03-13T06:17:59.000Z",
+    "dailySummary": [
+      {
+        "day": "2025-03-13",
+        "totalMinutes": 0.2
+      }
+    ],
+    "paceProgressDelta": 2.2,
+    "paceDurationSeconds": 10,
+    "progressSummary": [
+      {
+        "day": "2025-03-13",
+        "endProgress": 16
+      }
+    ],
+    "latestEndProgress": 16,
+    "bySource": [
+      {
+        "bucket": "bookorbit",
+        "totalSeconds": 10,
+        "totalSessions": 1
+      }
+    ],
+    "longestSessionSeconds": 10,
+    "longestSessionAt": "2025-03-13T06:17:59.000Z",
+    "backtrackCount": 0
+  }
+}

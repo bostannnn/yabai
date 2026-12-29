@@ -779,11 +779,7 @@ class AppViewModel @Inject constructor(
     fun deleteItemJournal(itemId: String) = journalActions.delete(itemId)
 
     fun onServerDisplayNameChanged(source: SourceType, displayName: String) {
-        remoteSourcesCoordinator.onServerDisplayNameChanged(
-            source = source,
-            displayName = displayName,
-            updateState = ::updateUiState,
-        )
+        remoteSourcesCoordinator.onServerDisplayNameChanged(source, displayName, ::updateUiState)
     }
 
     fun onServerBaseUrlChanged(source: SourceType, baseUrl: String) {
@@ -817,6 +813,9 @@ class AppViewModel @Inject constructor(
             updateState = ::updateUiState,
         )
     }
+
+    internal fun serverLibraryActions(source: SourceType) =
+        remoteSourcesCoordinator.libraryActions(source, { uiState }, ::updateUiState, viewModelScope)
 
     fun cancelConnect(source: SourceType) = remoteSourcesCoordinator.cancelConnect(source, ::updateUiState)
 

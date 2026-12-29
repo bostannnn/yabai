@@ -16,6 +16,7 @@ class LibraryViewTest {
 
     @Test
     fun `only a server that sorts its books into libraries offers them, and a local library is all on this device`() {
+        assertEquals(everyView, libraryViews(SourceType.BOOKORBIT, listOf("1", "2")))
         assertEquals(everyView, libraryViews(SourceType.KAVITA, listOf("1", "2")))
         assertEquals(everyView.take(4), libraryViews(SourceType.KAVITA, listOf("1")))
         assertEquals(everyView.take(4), libraryViews(SourceType.GRIMMORY, listOf("1", "2")))

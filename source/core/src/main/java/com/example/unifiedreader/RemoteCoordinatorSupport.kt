@@ -1,5 +1,8 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.requiresUsername
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
+
 data class RemoteConnectionInput<Session : StoredSourceSession>(
     val displayName: String,
     val baseUrl: String,
@@ -9,7 +12,9 @@ data class RemoteConnectionInput<Session : StoredSourceSession>(
     val password: String?,
     val savedSession: Session?,
     val cleartextWarningMessage: String?,
-)
+) {
+    override fun toString() = "RemoteConnectionInput"
+}
 
 sealed interface RemoteConnectionInputPreparation<out Connection, out Session : StoredSourceSession> {
     data class Invalid<Connection>(
@@ -104,7 +109,8 @@ fun <Connection, Session : StoredSourceSession> prepareRemoteConnectInput(
     }
     val normalizedDisplayName = displayName.trim()
     val normalizedUsername = username.trim()
-    if (normalizedDisplayName.isBlank() || normalizedUsername.isBlank()) {
+    val requiresUsername = connection !is RemoteSourceConnectionUiState || connection.source.requiresUsername
+    if (normalizedDisplayName.isBlank() || (requiresUsername && normalizedUsername.isBlank())) {
         return RemoteConnectionInputPreparation.Invalid(
             connection = invalidConnection(missingRequiredFieldsMessage),
         )
@@ -259,7 +265,11 @@ suspend fun <StoredSession : StoredSourceSession, Session> persistRemoteSession(
         )
     }
     if (storedSession != null) {
+        // Fail early if another sign-in replaced this one during save. Publication checks again.
         sessionStore.save(storedSession)
+        check(sessionStore.sessionFlow.value?.sameAccountAndServer(storedSession) == true) {
+            "The saved sign-in changed. Please connect again."
+        }
     }
 }
 

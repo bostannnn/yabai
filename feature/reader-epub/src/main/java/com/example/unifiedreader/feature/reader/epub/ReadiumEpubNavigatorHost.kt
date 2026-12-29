@@ -2,7 +2,6 @@ package com.example.unifiedreader.feature.reader.epub
 
 import android.animation.ValueAnimator
 import android.content.res.Configuration
-import com.example.unifiedreader.feature.translation.ReaderTextSelection
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -12,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -88,6 +88,9 @@ internal fun ReadiumEpubNavigatorHost(
     val latestOnFootnoteActivated = rememberUpdatedState(onFootnoteActivated)
     val footnoteNavigationScope = rememberCoroutineScope()
     val latestTranslation = rememberUpdatedState(translation)
+    val highlights = LocalEpubHighlights.current
+    val latestProgress = rememberUpdatedState(bookProgress)
+    val attachedNavigator = remember(publication) { mutableStateOf<EpubNavigatorFragment?>(null) }
     val isLandscape = remember(
         configuration.orientation,
         configuration.screenWidthDp,
@@ -235,8 +238,12 @@ internal fun ReadiumEpubNavigatorHost(
         containerId,
         fragmentTag,
         usesSpreadMargins,
+        highlights,
     ) {
         var navigatorFragment: EpubNavigatorFragment? = null
+        val highlightSelection = highlights?.let {
+            EpubHighlightsSelection(footnoteNavigationScope, publication, it, { navigatorFragment }, { latestProgress.value })
+        }
         val footnoteNavigationJobs = mutableSetOf<Job>()
         val isScrollMode = preferences.layoutMode == EpubReaderLayoutMode.Scroll
         val reflow = if (!isScrollMode && publication.metadata.presentation.layout != EpubLayout.FIXED) {
@@ -404,9 +411,17 @@ internal fun ReadiumEpubNavigatorHost(
                 selectionActionModeCallback = EpubSelectionActionModeCallback(
                     delegate = curlHost.selectionActionModeCallback,
                     canTranslate = { latestTranslation.value?.openOnSelect == false },
+                    onHighlight = highlightSelection?.let { selection ->
+                        { withNote, finish ->
+                            selectionFollower.highlightStarted()
+                            selection.save(withNote, finish)
+                        }
+                    },
                     onTranslate = selectionFollower::translate,
-                    onSelectionChanged = selectionFollower::selectionChanged,
-                    onSelectionCleared = selectionFollower::selectionCleared,
+                    onSelectionChanged = { active ->
+                        highlightSelection?.changed(active)
+                        if (active) selectionFollower.selectionChanged() else selectionFollower.selectionCleared()
+                    },
                     onCopy = {
                         footnoteNavigationScope.withCurrentSelection(curlHost.navigator, null) { selection ->
                             activity.copyToClipboard(selection.text)
@@ -471,8 +486,11 @@ internal fun ReadiumEpubNavigatorHost(
             .replace(containerId, fragment, fragmentTag)
             .commitNowAllowingStateLoss()
         continuous?.bind(fragment.publicationView)
+        attachedNavigator.value = fragment
 
         onDispose {
+            highlightSelection?.dispose()
+            attachedNavigator.value = null
             pageTaps.handler = null
             facing?.clear()
             curlHost.facingPages = null
@@ -499,6 +517,8 @@ internal fun ReadiumEpubNavigatorHost(
             }
         }
     }
+
+    if (highlights != null) EpubHighlightsDecorations(attachedNavigator.value, highlights, preferences.theme)
 
     // When the card or sheet closes, the words stop being selected too.
     val translationOpen = translation?.isOpen == true

@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.model.applyLibraryFilters
 import com.example.unifiedreader.core.model.applyLibrarySearch
 import com.example.unifiedreader.core.model.applyLibrarySort
 import com.example.unifiedreader.core.model.libraryPageCount
+import com.example.unifiedreader.core.model.profile
 import java.math.BigDecimal
 import java.util.Locale
 
@@ -58,7 +59,12 @@ fun List<ReadableItem>.sortedInCanonicalSeriesIssueOrder(): List<ReadableItem> =
     )
     .map(IndexedValue<ReadableItem>::value)
 
-internal fun canonicalSeriesIssueComparator(): Comparator<ReadableItem> =
+internal fun canonicalSeriesIssueComparator(): Comparator<ReadableItem> = Comparator { left, right ->
+    val order = left.sourceType.profile.seriesGrouping?.issueOrder.takeIf { left.sourceType == right.sourceType }
+    (order ?: naturalSeriesOrder).compare(left, right)
+}
+
+private val naturalSeriesOrder =
     Comparator<ReadableItem> { left, right ->
         compareNaturalStrings(
             left.seriesIssueOrderKey(),

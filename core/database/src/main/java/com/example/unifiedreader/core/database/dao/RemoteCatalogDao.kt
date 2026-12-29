@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
@@ -27,50 +28,9 @@ import com.example.unifiedreader.core.model.LibraryGridRoot
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.deriveGridRootsWithMembers
+import com.example.unifiedreader.core.model.profile
 import kotlinx.coroutines.flow.Flow
 
-private const val READABLE_ITEM_LIBRARY_SELECT = """
-    SELECT
-        id,
-        sourceType,
-        libraryId,
-        remoteId,
-        isLocalImport,
-        remoteFileId,
-        remoteFileType,
-        title,
-        format,
-        kind,
-        pageCount,
-        coverUrl,
-        seriesCoverUrl,
-        CASE
-            WHEN description IS NULL THEN NULL
-            ELSE substr(description, 1, 512)
-        END AS description,
-        addedAtEpochMillis,
-        publishedYear,
-        bookAuthor,
-        bookAuthorsJson,
-        bookSeriesName,
-        bookPublishersJson,
-        bookGenresJson,
-        bookTagsJson,
-        bookLanguagesJson,
-        bookMoodsJson,
-        comicSeries,
-        comicIssueTitle,
-        comicVolume,
-        comicIssueNumber,
-        comicWritersJson,
-        comicPencillersJson,
-        comicPublishersJson,
-        comicGenresJson,
-        comicTagsJson,
-        comicLanguagesJson,
-        comicLocationsJson
-    FROM readable_items
-"""
 private const val SQLITE_BIND_SAFE_CHUNK_SIZE = 900
 
 @Dao
@@ -280,8 +240,8 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_grid_roots WHERE sourceType = :sourceType")
     protected abstract fun deleteGridRootsForSourceType(sourceType: String)
 
-    @Query("DELETE FROM library_grid_roots WHERE libraryId = :libraryId")
-    protected abstract fun deleteGridRootsForLibrary(libraryId: String)
+    @Query("DELETE FROM library_grid_roots WHERE sourceType = :sourceType AND libraryId IN (:ids)")
+    protected abstract fun deleteGridRootsForLibraries(sourceType: String, ids: List<String>)
 
     @Query(
         "SELECT DISTINCT value FROM library_root_facets " +
@@ -295,8 +255,8 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_root_facets WHERE sourceType = :sourceType")
     protected abstract fun deleteRootFacetsForSourceType(sourceType: String)
 
-    @Query("DELETE FROM library_root_facets WHERE libraryId = :libraryId")
-    protected abstract fun deleteRootFacetsForLibrary(libraryId: String)
+    @Query("DELETE FROM library_root_facets WHERE sourceType = :sourceType AND libraryId IN (:ids)")
+    protected abstract fun deleteRootFacetsForLibraries(sourceType: String, ids: List<String>)
 
     @Query(
         "SELECT itemId FROM library_root_members WHERE rootId = :rootId " +
@@ -310,8 +270,8 @@ abstract class RemoteCatalogDao {
     @Query("DELETE FROM library_root_members WHERE sourceType = :sourceType")
     protected abstract fun deleteRootMembersForSourceType(sourceType: String)
 
-    @Query("DELETE FROM library_root_members WHERE libraryId = :libraryId")
-    protected abstract fun deleteRootMembersForLibrary(libraryId: String)
+    @Query("DELETE FROM library_root_members WHERE sourceType = :sourceType AND libraryId IN (:ids)")
+    protected abstract fun deleteRootMembersForLibraries(sourceType: String, ids: List<String>)
 
     @Query(
         """
@@ -393,7 +353,10 @@ abstract class RemoteCatalogDao {
         deleteRootMembersForSourceType(sourceType)
         val source = runCatching { SourceType.valueOf(sourceType) }.getOrNull() ?: return
         val sourceItems = getLibraryItemsForSourceType(sourceType).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
-        val gridRoots = deriveGridRootsWithMembers(source, sourceItems)
+        insertRoots(deriveGridRootsWithMembers(source, sourceItems))
+    }
+
+    private fun insertRoots(gridRoots: List<LibraryGridRoot>) {
         if (gridRoots.isNotEmpty()) {
             val roots = gridRoots.map(LibraryGridRoot::root)
             insertOrReplaceGridRoots(roots.map(ReadableItem::toGridRootEntity))
@@ -402,30 +365,54 @@ abstract class RemoteCatalogDao {
         }
     }
 
-    /**
-     * Recompute grid roots for just the given libraries from their current readable_items. A series
-     * never spans libraries (its group key is prefixed by libraryId), so a per-library recompute is
-     * both correct and bounded — the delta path uses this instead of scanning the whole source.
-     */
+    @Query("SELECT id, libraryId, remoteFileType FROM readable_items WHERE sourceType = :sourceType")
+    protected abstract fun seriesFiles(sourceType: String): List<SeriesFile>
+
+    @Update(entity = ReadableItemEntity::class)
+    protected abstract fun updateSeriesFiles(rows: List<SeriesUpdate>)
+
+    /** Change only the grouping bit, preserving descriptions and every other catalog field. */
+    @Transaction
+    open fun regroupLibrary(sourceType: String, libraryId: String, grouped: Boolean) {
+        if (sourceType != SourceType.BOOKORBIT.name) return
+        val plan = seriesFiles(sourceType).regroupPlan(libraryId, grouped)
+        if (plan.updates.isEmpty()) return
+        updateSeriesFiles(plan.updates)
+        rebuildBatch(SourceType.BOOKORBIT, plan.libraries)
+    }
+
+    /** A global series can cross libraries. Rebuild the connected libraries together, including
+     * those linked by an old membership that a move or a removal just broke. */
+    private fun linkedLibraries(source: SourceType, ids: Set<String>): Set<String> {
+        if (source.profile.seriesGrouping?.globalSeriesIds != true) return ids
+        return seriesFiles(source.name).linkedLibraries(ids)
+    }
+
     @Transaction
     open fun rebuildGridRootsForLibraries(
         sourceType: String,
         libraryIds: Set<String>,
     ) {
         val source = runCatching { SourceType.valueOf(sourceType) }.getOrNull() ?: return
-        libraryIds.forEach { libraryId ->
-            deleteGridRootsForLibrary(libraryId)
-            deleteRootFacetsForLibrary(libraryId)
-            deleteRootMembersForLibrary(libraryId)
-            val items = getLibraryItemsForLibrary(libraryId).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
-            val gridRoots = deriveGridRootsWithMembers(source, items)
-            if (gridRoots.isNotEmpty()) {
-                val roots = gridRoots.map(LibraryGridRoot::root)
-                insertOrReplaceGridRoots(roots.map(ReadableItem::toGridRootEntity))
-                insertOrReplaceRootFacets(roots.flatMap(ReadableItem::toRootFacetEntities))
-                insertOrReplaceRootMembers(gridRoots.flatMap(LibraryGridRoot::toMemberEntities))
-            }
+        if (libraryIds.isEmpty()) return
+        val batches = if (source.profile.seriesGrouping?.globalSeriesIds == true) {
+            listOf(linkedLibraries(source, libraryIds))
+        } else {
+            libraryIds.map { setOf(it) }
         }
+        for (batch in batches) rebuildBatch(source, batch)
+    }
+
+    private fun rebuildBatch(source: SourceType, libraries: Set<String>) {
+        libraries.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).forEach { ids ->
+            deleteGridRootsForLibraries(source.name, ids)
+            deleteRootFacetsForLibraries(source.name, ids)
+            deleteRootMembersForLibraries(source.name, ids)
+        }
+        val items = libraries.flatMap { id ->
+            getLibraryItemsForLibrary(id).mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+        }
+        insertRoots(deriveGridRootsWithMembers(source, items))
     }
 
     /**
@@ -474,6 +461,12 @@ abstract class RemoteCatalogDao {
             getLibraryItemsByIds(chunk).forEach { item -> affectedLibraryIds.add(item.libraryId) }
         }
         upsertItems.forEach { item -> affectedLibraryIds.add(item.libraryId) }
+        if (preImageItemIds.isNotEmpty()) {
+            SourceType.entries.firstOrNull { it.name == sourceType }?.let { source ->
+                val linked = linkedLibraries(source, affectedLibraryIds)
+                if (linked !== affectedLibraryIds) affectedLibraryIds.addAll(linked)
+            }
+        }
 
         deleteLibrariesForSourceType(sourceType)
         insertOrReplaceLibraries(libraries)

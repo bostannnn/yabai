@@ -346,7 +346,7 @@ private val PanelsBeforePlacesAndTimes: Set<String> = setOf(
     "Format", "Library", "Location", "ReadingStatus", "Pages", "Author", "Series", "Publisher", "Genre", "Tag", "Language",
 )
 
-private fun MutablePreferences.writeEncodedValues(
+internal fun MutablePreferences.writeEncodedValues(
     key: Preferences.Key<String>,
     values: Iterable<String>,
 ) {
@@ -409,7 +409,7 @@ private fun encodeOrderedValues(
     return normalizedValues.joinToString(VALUES_DELIMITER, transform = ::encodeValue)
 }
 
-private fun decodeStringValues(
+internal fun decodeStringValues(
     value: String?,
 ): Set<String> = decodeValues(value)
     .map(::decodeValue)
@@ -545,7 +545,7 @@ private fun formatFilterStorageKey(
     sourceType: SourceType,
 ): String = "library_filter_formats_${sourceType.keySuffix()}"
 
-private fun librariesFilterStorageKey(
+internal fun librariesFilterStorageKey(
     sourceType: SourceType,
 ): String = "library_filter_libraries_${sourceType.keySuffix()}"
 

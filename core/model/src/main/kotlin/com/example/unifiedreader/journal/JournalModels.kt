@@ -106,25 +106,6 @@ data class ItemJournalEntry(
     val syncState: SyncState = SyncState.CLEAN,
 )
 
-data class JournalItemRef(
-    val itemId: String,
-    val sourceType: SourceType,
-    val libraryId: String,
-    val itemTitle: String,
-    val itemPrimaryText: String? = null,
-    val itemSecondaryText: String? = null,
-    val coverUrl: String?,
-    val itemKind: ReadableItemKind,
-    val format: FormatType,
-) {
-    val displayTitle: String
-        get() = itemPrimaryText?.takeIf(String::isNotBlank) ?: itemTitle
-
-    val displaySubtitle: String?
-        get() = itemSecondaryText?.takeIf(String::isNotBlank)
-            ?.takeUnless { it == displayTitle }
-}
-
 data class JournalStats(
     val booksFinished: Int = 0,
     val comicsFinished: Int = 0,
@@ -397,6 +378,8 @@ interface JournalRepository : JournalEventRecorder {
         syncState: SyncState,
         remoteReviewNoteId: String? = expected.remoteReviewNoteId,
     ) = Unit
+
+    suspend fun keepPendingEvents(itemIds: Set<String>) = Unit
 
     suspend fun markReadingSessionSyncState(
         sessionId: String,

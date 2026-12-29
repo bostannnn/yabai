@@ -12,14 +12,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.settings.ServerLibraryActions
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.settings.RemoteSourceSettingsActions
+import com.example.unifiedreader.feature.settings.ServerLibraryPicker
 import com.example.unifiedreader.feature.settings.SourceSettingsEntry
 import com.example.unifiedreader.feature.settings.SourceStartFlow
 import com.example.unifiedreader.feature.settings.SourceStartMode
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
+import com.example.unifiedreader.feature.settings.lastSyncOr
 import com.example.unifiedreader.feature.settings.showSourceChoice
 import com.example.unifiedreader.ui.theme.StatusIconsOver
 
@@ -42,6 +45,14 @@ internal fun rememberSourceStartRequest(): MutableState<SourceStartRequest?> {
     return rememberSaveable(stateSaver = SourceStartRequestSaver) {
         mutableStateOf(SourceStartRequest(SourceStartMode.FirstLaunch).takeIf { firstLaunchPending(context) })
     }
+}
+
+/** Shared by setup, Settings and both Library refresh actions. */
+@Composable
+internal fun ServerLibraryPickerHost(uiState: AppUiState, actionsFor: (SourceType) -> ServerLibraryActions?) {
+    val connection = uiState.connections.values.firstOrNull { it.libraryPicker != null } ?: return
+    val actions = actionsFor(connection.source) ?: return
+    ServerLibraryPicker(connection, actions)
 }
 
 /** The start flow over the whole app, while [request] is set. */
@@ -118,6 +129,7 @@ internal fun rememberSourceSettingsEntries(
                 onPasswordChanged = { viewModel.onServerPasswordChanged(source, it) },
                 onCancelConnect = { viewModel.cancelConnect(source) },
                 onConnect = { viewModel.connectServer(source) },
+                libraries = viewModel.serverLibraryActions(source),
                 onSync = { viewModel.refreshServerLibrary(source) },
                 onFastSync = if (source.profile.showsSettingsFastSyncAction) {
                     { viewModel.fastSyncServerLibrary(source) }
@@ -135,7 +147,7 @@ internal fun rememberSourceSettingsEntries(
         val connection = uiState.connection(source)
         SourceSettingsEntry(
             sourceType = source,
-            lastSyncedAtEpochMillis = syncTimes[source],
+            lastSyncedAtEpochMillis = connection.lastSyncOr(syncTimes[source]),
             connection = connection,
             connectivity = uiState.sourceConnectivityBySource[source] ?: SourceConnectivityState.Unknown,
             readingDirectionLibraries = readingDirectionLibrariesBySource[source].orEmpty(),
@@ -176,6 +188,6 @@ internal fun hasUnfinishedSource(uiState: AppUiState): Boolean {
     val syncTimes = rememberSourceSyncTimes()
     return uiState.navigationConnectedServers.any { source ->
         val session = uiState.connection(source)
-        session.hasStoredSession && session.showSourceChoice(SourceStartMode.AddSource, syncTimes[source])
+        session.hasStoredSession && session.showSourceChoice(SourceStartMode.AddSource, session.lastSyncOr(syncTimes[source]))
     }
 }

@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":data:repository"))
     implementation(project(":source:core"))
     implementation(project(":source:grimmory"))
+    implementation(project(":source:bookorbit"))
     implementation(project(":source:kavita"))
     implementation(project(":feature:library"))
     implementation(project(":feature:library-covers"))
@@ -86,6 +87,7 @@ dependencies {
     implementation(project(":feature:reader-epub"))
     implementation(project(":feature:downloads"))
     implementation(project(":feature:journal"))
+    implementation(project(":feature:annotations"))
     implementation(project(":feature:lists"))
     implementation(project(":feature:navigation"))
     implementation(project(":feature:updates"))
@@ -112,6 +114,7 @@ dependencies {
     coreLibraryDesugaring(libs.android.desugar.jdk.libs)
 
     testImplementation(libs.junit4)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)

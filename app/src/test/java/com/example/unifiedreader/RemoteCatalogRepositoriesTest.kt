@@ -1,6 +1,8 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
+import com.example.unifiedreader.core.database.dao.SeriesFile
+import com.example.unifiedreader.core.database.dao.SeriesUpdate
 import androidx.paging.PagingSource
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
@@ -546,6 +548,13 @@ private class FakeRemoteCatalogDao(
 ) : RemoteCatalogDao() {
     private val librariesState = MutableStateFlow(libraries)
     private val itemsState = MutableStateFlow(items)
+
+    override fun seriesFiles(sourceType: String): List<SeriesFile> =
+        itemsState.value
+            .filter { it.sourceType == sourceType }
+            .map { SeriesFile(id = it.id, libraryId = it.libraryId, remoteFileType = it.remoteFileType) }
+
+    override fun updateSeriesFiles(rows: List<SeriesUpdate>) = Unit
     private val observedLibrariesState = MutableStateFlow(observedLibraries)
     private val observedItemsState = MutableStateFlow(observedItems)
     private val syncGroupsState = MutableStateFlow<List<RemoteCatalogSyncGroupEntity>>(emptyList())
@@ -756,8 +765,8 @@ private class FakeRemoteCatalogDao(
         gridRootsState.value = gridRootsState.value.filterNot { it.sourceType == sourceType }
     }
 
-    protected override fun deleteGridRootsForLibrary(libraryId: String) {
-        gridRootsState.value = gridRootsState.value.filterNot { it.libraryId == libraryId }
+    protected override fun deleteGridRootsForLibraries(sourceType: String, ids: List<String>) {
+        gridRootsState.value = gridRootsState.value.filterNot { it.sourceType == sourceType && it.libraryId in ids }
     }
 
     private val rootFacetsState = MutableStateFlow<List<LibraryRootFacetEntity>>(emptyList())
@@ -778,8 +787,8 @@ private class FakeRemoteCatalogDao(
         rootFacetsState.value = rootFacetsState.value.filterNot { it.sourceType == sourceType }
     }
 
-    protected override fun deleteRootFacetsForLibrary(libraryId: String) {
-        rootFacetsState.value = rootFacetsState.value.filterNot { it.libraryId == libraryId }
+    protected override fun deleteRootFacetsForLibraries(sourceType: String, ids: List<String>) {
+        rootFacetsState.value = rootFacetsState.value.filterNot { it.sourceType == sourceType && it.libraryId in ids }
     }
 
     private val rootMembersState = MutableStateFlow<List<LibraryRootMemberEntity>>(emptyList())
@@ -797,8 +806,8 @@ private class FakeRemoteCatalogDao(
         rootMembersState.value = rootMembersState.value.filterNot { it.sourceType == sourceType }
     }
 
-    protected override fun deleteRootMembersForLibrary(libraryId: String) {
-        rootMembersState.value = rootMembersState.value.filterNot { it.libraryId == libraryId }
+    protected override fun deleteRootMembersForLibraries(sourceType: String, ids: List<String>) {
+        rootMembersState.value = rootMembersState.value.filterNot { it.sourceType == sourceType && it.libraryId in ids }
     }
 }
 

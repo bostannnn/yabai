@@ -29,9 +29,10 @@ class AppLibraryRefreshStateTest {
             connections = mapOf(
                 SourceType.KAVITA to RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true),
                 SourceType.GRIMMORY to RemoteSourceConnectionUiState(source = SourceType.GRIMMORY, hasStoredSession = true),
+                SourceType.BOOKORBIT to RemoteSourceConnectionUiState(source = SourceType.BOOKORBIT, hasStoredSession = true),
             ),
         )
-        listOf(SourceType.KAVITA, SourceType.GRIMMORY).forEach { source ->
+        listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT).forEach { source ->
             assertEquals(
                 LibraryRefreshTopBarState(isVisible = true, isEnabled = true, isRefreshing = false),
                 connected.copy(selectedSource = source).libraryRefreshTopBarState(),

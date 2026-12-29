@@ -64,9 +64,11 @@ class RoomUserListStore(
     private val dao: UserListDao,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
+    private val changes: WantToReadChanges? = null,
 ) : UserListStore {
+    private val entries = dao.observeEntries()
     override val lists: Flow<List<UserList>> =
-        combine(dao.observeLists(), dao.observeEntries()) { lists, entries ->
+        combine(dao.observeLists(), changes?.visibleEntries(entries) ?: entries) { lists, entries ->
             val entriesByList = entries.groupBy(UserListEntryEntity::listId)
             lists.map { list -> list.toModel(entriesByList[list.id].orEmpty()) }
         }
@@ -133,16 +135,16 @@ class RoomUserListStore(
         it.copy(keepNextDownloaded = keep)
     }
 
-    override suspend fun addItems(listId: String, items: List<ReadableItem>) = io {
+    override suspend fun addItems(listId: String, items: List<ReadableItem>) = editEntries(listId) {
         val at = now()
         dao.addEntries(listId, items.map { it.toEntity(at) }, at)
     }
 
-    override suspend fun removeItems(listId: String, itemIds: List<String>) = io {
+    override suspend fun removeItems(listId: String, itemIds: List<String>) = editEntries(listId) {
         dao.deleteEntries(listId, itemIds)
     }
 
-    override suspend fun restoreEntries(list: UserList, removed: List<UserListEntry>) = io {
+    override suspend fun restoreEntries(list: UserList, removed: List<UserListEntry>) = editEntries(list.id) {
         val positions = list.entries.associate { it.itemId to it.position }
         dao.restoreEntries(list.id, removed.map { it.toEntity(list.id) }, positions, now())
     }
@@ -151,7 +153,7 @@ class RoomUserListStore(
         dao.reorder(listId, orderedItemIds, now())
     }
 
-    override suspend fun deleteList(listId: String) = io {
+    override suspend fun deleteList(listId: String) = editEntries(listId) {
         // Want to read is always there; deleting it only empties it.
         if (listId == UserListIds.WantToRead) dao.deleteAllEntries(listId) else dao.deleteList(listId)
     }
@@ -168,6 +170,10 @@ class RoomUserListStore(
         dao.insertFinishedList(finished.toEntity())
     }
 
+    private suspend fun editEntries(listId: String, edit: () -> Unit) = withContext(ioDispatcher) {
+        if (listId == UserListIds.WantToRead && changes != null) changes.applyEdit(now(), edit) else edit()
+    }
+
     private suspend fun updateList(listId: String, change: (UserListEntity) -> UserListEntity) = io {
         val list = dao.getList(listId) ?: return@io
         dao.upsertList(change(list).copy(updatedAtEpochMillis = now()))
@@ -176,7 +182,7 @@ class RoomUserListStore(
     private suspend fun <T> io(block: () -> T): T = withContext(ioDispatcher) { block() }
 }
 
-internal fun wantToReadList(atEpochMillis: Long): UserListEntity = UserListEntity(
+fun wantToReadList(atEpochMillis: Long): UserListEntity = UserListEntity(
     id = UserListIds.WantToRead,
     name = "Want to read",
     description = null,
@@ -191,7 +197,7 @@ internal fun wantToReadList(atEpochMillis: Long): UserListEntity = UserListEntit
 private fun ReadableItem.toEntity(atEpochMillis: Long): UserListEntryEntity =
     toUserListEntry(position = 0, addedAtEpochMillis = atEpochMillis).toEntity("")
 
-internal fun UserListEntry.toEntity(listId: String): UserListEntryEntity = UserListEntryEntity(
+fun UserListEntry.toEntity(listId: String): UserListEntryEntity = UserListEntryEntity(
     listId = listId,
     itemId = itemId,
     position = position,

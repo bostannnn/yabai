@@ -72,20 +72,21 @@ internal data class JournalSummary(
     /** The period's days so far: all of a past one, up to today in the current one. */
     val daysSoFar: Int,
     val isCurrent: Boolean,
-    /** The run of reading days that reaches today or yesterday, from two days. */
-    val currentRun: JournalReadingRun?,
-    /** The period's longest run, from two days. */
+    /** The run of reading days that reaches today or yesterday, across period boundaries. */
+    val currentRun: Int?,
+    /** The period's longest run. */
     val longestRun: JournalReadingRun?,
     val pages: Int,
     val bookPages: Int,
     val comicPages: Int,
 ) {
+    val streak = JournalStreak(this)
     val millisPerReadingDay: Long?
         get() = if (readingMillis > 0L && readingDays > 0) readingMillis / readingDays else null
 }
 
 /** The period's figures as they stand at [nowEpochMillis]. */
-internal fun JournalPeriodOverview.summary(nowEpochMillis: Long): JournalSummary {
+internal fun JournalPeriodOverview.summary(nowEpochMillis: Long, daysRead: Set<Long>? = null): JournalSummary {
     val readingDays = activityDays.filter { day -> day.heatValue > 0 }
     val today = localDate(nowEpochMillis)
     val first = localDate(periodStartEpochMillis)
@@ -101,40 +102,19 @@ internal fun JournalPeriodOverview.summary(nowEpochMillis: Long): JournalSummary
         readingDays = readingDays.size,
         daysSoFar = daysSoFar,
         isCurrent = isCurrent,
-        currentRun = if (isCurrent) runReaching(readingDays, today) else null,
-        longestRun = longestReadingRun(readingDays)?.takeIf { run -> run.length >= 2 },
+        currentRun = if (isCurrent) {
+            currentReadingRun(today.toEpochDay(), daysRead ?: readingDays.mapTo(mutableSetOf()) { it.epochDay })
+        } else null,
+        longestRun = longestReadingRun(readingDays),
         pages = stats.pagesRead,
         bookPages = stats.bookPagesRead,
         comicPages = stats.comicPagesRead,
     )
 }
 
-/** The reading days in a row up to today, or up to yesterday when today has none yet. */
-private fun runReaching(days: List<JournalActivityDay>, today: LocalDate): JournalReadingRun? {
-    val byEpochDay = days.associateBy(JournalActivityDay::epochDay)
-    val last = byEpochDay[today.toEpochDay()] ?: byEpochDay[today.toEpochDay() - 1] ?: return null
-    var first = last
-    while (true) {
-        first = byEpochDay[first.epochDay - 1] ?: break
-    }
-    val length = (last.epochDay - first.epochDay + 1).toInt()
-    return JournalReadingRun(length = length, first = first, last = last).takeIf { length >= 2 }
-}
-
-/**
- * Under the days you read: "Every day since 17 Oct" (Month), "Longest run 4 days, 3–6 Oct",
- * "Of 25 so far".
- */
-internal fun JournalSummary.daysLine(period: JournalPeriod): String {
-    val run = currentRun
-    return when {
-        run != null && period == JournalPeriod.MONTH && run.first.dayOfMonth == 1 -> "Every day this month"
-        run != null && period == JournalPeriod.MONTH -> "Every day since ${formatShortDate(run.first.startEpochMillis())}"
-        longestRun != null -> "Longest run ${longestRun.length} days, ${longestRun.rangeLabel()}"
-        isCurrent -> "Of $daysSoFar so far${if (period == JournalPeriod.YEAR) " this year" else ""}"
-        else -> "Of $daysSoFar"
-    }
-}
+/** The run has its own line below the calendar. */
+internal fun JournalSummary.daysLine(period: JournalPeriod): String =
+    if (isCurrent) "Of $daysSoFar so far${if (period == JournalPeriod.YEAR) " this year" else ""}" else "Of $daysSoFar"
 
 /** Under the pages: "Books 1,403 · comics 38" when both were read. */
 internal fun JournalSummary.pagesLine(): String? =
@@ -248,9 +228,7 @@ internal fun JournalPeriodOverview.pagesBars(): List<JournalPagesBar> = when (pe
 internal val JournalMostReadGroup.barsCompare: Boolean
     get() = rows.map { row -> row.row.count }.distinct().size > 1
 
-private fun hourLabel(hour: Int): String = String.format(Locale.US, "%02d:00", hour)
-
-private fun localDate(epochMillis: Long): LocalDate =
+internal fun localDate(epochMillis: Long): LocalDate =
     Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
 
 private const val JournalOpenedOnlyMillis = 5 * 60_000L

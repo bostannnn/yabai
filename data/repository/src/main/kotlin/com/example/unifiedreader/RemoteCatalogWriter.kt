@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.entity.LibraryEntity
+import com.example.unifiedreader.core.database.entity.withSeriesGrouping
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
 import com.example.unifiedreader.core.model.ReadableItem
@@ -39,6 +40,13 @@ interface RemoteCatalogWriter {
     suspend fun getStoredSourceCatalog(
         sourceType: SourceType,
     ): StoredRemoteCatalog? = null
+
+    /** Room overrides this with a partial update in the same transaction as the grid roots. */
+    suspend fun regroupLibrary(sourceType: SourceType, libraryId: String, grouped: Boolean) {
+        val stored = checkNotNull(getStoredSourceCatalog(sourceType))
+        val changed = stored.items.filter { it.libraryId == libraryId }.mapNotNull { it.withSeriesGrouping(grouped) }
+        if (changed.isNotEmpty()) applySourceCatalogDelta(RemoteCatalogDelta(sourceType, stored.libraries, changed))
+    }
 
     suspend fun getCatalogSyncGroups(
         sourceType: SourceType,

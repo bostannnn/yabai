@@ -1,10 +1,12 @@
 package com.example.unifiedreader.feature.settings
 
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibrarySyncState
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.core.model.requiresUsername
 import com.example.unifiedreader.feature.settings.direction.ReadingDirectionLibraryUiState
 import com.example.unifiedreader.feature.settings.mode.ReaderModeLibraryUiState
 import com.example.unifiedreader.ui.components.AppStatusTone
@@ -17,7 +19,7 @@ data class RemoteSourceConnectionUiState(
     val backupBaseUrl: String = source.defaultBackupServerUrl(),
     val username: String = "",
     val password: String = "",
-    /** The server's libraries after a sign-in; Kavita lists them, Grimmory does not. */
+    /** The server's libraries after a sign-in; Kavita and BookOrbit list them. */
     val availableLibraries: List<Library> = emptyList(),
     val hasStoredSession: Boolean = false,
     /** False until the stored session (or its absence) has loaded after launch. */
@@ -29,12 +31,18 @@ data class RemoteSourceConnectionUiState(
     val coverPreload: CoverPreloadUiState = CoverPreloadUiState(),
     val message: String? = null,
     val isError: Boolean = false,
+    val newerThanTested: Boolean = false,
+    val uploadWarning: String? = null,
+    val downloadWarning: String? = null,
+    val librarySync: LibrarySyncState? = null,
+    val libraryPicker: LibraryPickerRequest? = null,
 ) {
+    // A draft credential can be an API key. Never include it in diagnostic state dumps.
+    override fun toString(): String = "RemoteSourceConnectionUiState(source=$source, hasStoredSession=$hasStoredSession)"
+
     val canSubmit: Boolean
-        get() = !isConnecting &&
-            displayName.isNotBlank() &&
-            baseUrl.isNotBlank() &&
-            username.isNotBlank() &&
+        get() = !isConnecting && baseUrl.isNotBlank() &&
+            (!source.requiresUsername || (displayName.isNotBlank() && username.isNotBlank())) &&
             (password.isNotBlank() || hasStoredSession)
 }
 
@@ -43,6 +51,10 @@ private fun SourceType.defaultServerName(): String = profile.displayName.takeUnl
 private fun SourceType.defaultServerUrl(): String = profile.defaultServerUrl
 
 private fun SourceType.defaultBackupServerUrl(): String = profile.defaultBackupServerUrl
+
+/** Servers with a sync selection keep the time with that selection, including a fresh null. */
+fun RemoteSourceConnectionUiState.lastSyncOr(sharedTime: Long?): Long? =
+    if (librarySync != null) librarySync.lastSyncedAt else sharedTime
 
 /** Everything a source page can do, bundled so the app wires one object per source. */
 data class RemoteSourceSettingsActions(
@@ -59,6 +71,7 @@ data class RemoteSourceSettingsActions(
     val onCancelCoverPreload: () -> Unit,
     val onClearCoverCache: () -> Unit,
     val onCancelConnect: () -> Unit = {},
+    val libraries: ServerLibraryActions? = null,
 )
 
 /** One remote source as the settings hub and its page see it. */
@@ -81,7 +94,7 @@ data class SourceHubStatus(
 
 /**
  * The line under a source's name on the hub: what it is doing, or when it last synced. Connected
- * and reachable is the good dot; everything else (signed out, offline, busy) the neutral one.
+ * and reachable is the good dot. A missing download permission gets a problem dot.
  */
 fun remoteSourceHubStatus(
     connection: RemoteSourceConnectionUiState,
@@ -98,6 +111,7 @@ fun remoteSourceHubStatus(
     !connection.hasStoredSession -> SourceHubStatus("Not connected", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Offline -> SourceHubStatus("Offline", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Checking -> SourceHubStatus("Checking", AppStatusTone.Neutral)
+    connection.downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
     lastSyncedAtEpochMillis != null -> SourceHubStatus(
         "Synced ${formatSettingsShortMoment(lastSyncedAtEpochMillis, nowEpochMillis)}",
         AppStatusTone.Good,

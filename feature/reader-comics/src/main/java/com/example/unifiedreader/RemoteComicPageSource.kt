@@ -60,9 +60,10 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
     private val prefetchLock = Any()
     private val previewVersionByCacheKeyFlow = MutableStateFlow<Map<String, Long>>(emptyMap())
 
-    protected abstract fun activeSessionFor(
-        item: ReadableItem,
-    ): Session?
+    protected abstract fun activeSessionFor(item: ReadableItem): Session?
+
+    protected open fun pageCacheNamespace(session: Session): String? = null
+    private val Session.cacheServer get() = pageCacheNamespace(this) ?: baseUrl
 
     protected abstract suspend fun downloadPageBytes(
         session: Session,
@@ -108,7 +109,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         val previewCacheKeys = pages
             .flatMap { page ->
                 val pageCacheKey = pageCacheKey(
-                    baseUrl = session.baseUrl,
+                    baseUrl = session.cacheServer,
                     itemKey = itemKey,
                     pageId = page.id,
                 )
@@ -132,7 +133,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
     ): ComicPageMetadata? {
         val session = activeSessionFor(item) ?: return null
         val cacheKey = pageCacheKey(
-            baseUrl = session.baseUrl,
+            baseUrl = session.cacheServer,
             itemKey = item.cacheIdentityKey(),
             pageId = page.id,
         )
@@ -175,7 +176,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         val session = activeSessionFor(item)
             ?: return ComicPageLoadResult.Failure(missingSessionMessage)
         val cacheKey = pageCacheKey(
-            baseUrl = session.baseUrl,
+            baseUrl = session.cacheServer,
             itemKey = item.cacheIdentityKey(),
             pageId = page.id,
         )
@@ -251,7 +252,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         }
         val session = activeSessionFor(item) ?: return ComicPagePreviewResult.Unavailable
         val cacheKey = pageCacheKey(
-            baseUrl = session.baseUrl,
+            baseUrl = session.cacheServer,
             itemKey = item.cacheIdentityKey(),
             pageId = page.id,
         )
@@ -321,7 +322,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         if (item.sourceType != sourceType) return null
         val session = activeSessionFor(item) ?: return null
         val pageCacheKey = pageCacheKey(
-            baseUrl = session.baseUrl,
+            baseUrl = session.cacheServer,
             itemKey = item.cacheIdentityKey(),
             pageId = page.id,
         )
@@ -350,7 +351,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         if (!pagePreviewStrategy.prefetchesDedicatedPreviewBytes || item.sourceType != sourceType || pages.isEmpty()) return
         val session = activeSessionFor(item) ?: return
         val prefetchKey = pagePreviewPrefetchKey(
-            baseUrl = session.baseUrl,
+            baseUrl = session.cacheServer,
             itemKey = item.cacheIdentityKey(),
             options = options,
         )
@@ -382,7 +383,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
                                     if (index >= pendingPages.size) return@launch
                                     val page = pendingPages[index]
                                     val pageCacheKey = pageCacheKey(
-                                        baseUrl = session.baseUrl,
+                                        baseUrl = session.cacheServer,
                                         itemKey = item.cacheIdentityKey(),
                                         pageId = page.id,
                                     )
@@ -457,7 +458,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         prefetchJobs.retarget(
             targets = candidateIndexes.map { pageIndex ->
                 val page = pages[pageIndex]
-                pageCacheKey(baseUrl = session.baseUrl, itemKey = itemKey, pageId = page.id) to suspend {
+                pageCacheKey(baseUrl = session.cacheServer, itemKey = itemKey, pageId = page.id) to suspend {
                     loadPageImage(
                         item = item,
                         page = page,
@@ -590,7 +591,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         val itemKey = retention.item.cacheIdentityKey()
         return retention.pageIds.mapTo(linkedSetOf()) { pageId ->
             pageCacheKey(
-                baseUrl = session.baseUrl,
+                baseUrl = session.cacheServer,
                 itemKey = itemKey,
                 pageId = pageId,
             )
@@ -780,12 +781,9 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         )
         suspend fun downloadAndCachePageBytes(): ByteArray? {
             val bytes = try {
-                val activeSession = activeSessionFor(item) ?: return null
-                downloadPageBytes(
-                    session = activeSession,
-                    item = item,
-                    page = page,
-                )
+                val activeSession = activeSessionFor(item)
+                if (activeSession == null || pageCacheNamespace(activeSession) != pageCacheNamespace(session)) return null
+                downloadPageBytes(activeSession, item, page)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {

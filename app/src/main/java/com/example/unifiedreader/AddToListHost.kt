@@ -8,12 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
+import com.example.unifiedreader.feature.lists.wantToReadNote
 import com.example.unifiedreader.feature.lists.AddToListSheet
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.NewListDialog
@@ -39,14 +39,14 @@ internal fun AddToListHost(
     onDismiss: () -> Unit,
     onBack: (() -> Unit)?,
 ) {
-    val lists by listsViewModel.lists.collectAsStateWithLifecycle()
-    val storedShelves by listsViewModel.shelves.collectAsStateWithLifecycle()
+    val snapshot = listsViewModel.snapshots.currentSnapshot()
+    val storedShelves = snapshot.shelves
     // A server's lists show when every book going in is that server's (Kavita's: issues, not whole series).
     val server = items.firstOrNull()?.sourceType?.takeIf { source ->
         source in connectedSources && source.profile.newListKind != null &&
             items.all { item -> item.sourceType == source && !item.isSeriesContainer() }
     }
-    LaunchedEffect(server) { if (server != null) listsViewModel.refreshShelves() }
+    LaunchedEffect(server) { if (server != null) listsViewModel.refreshShelves(fromBook = true) }
     val itemsById = remember(libraryItems) { libraryItems.associateBy(ReadableItem::id) }
     SideEffect { listsViewModel.catalog = itemsById }
     val shelves = remember(storedShelves, itemsById, server) {
@@ -59,15 +59,11 @@ internal fun AddToListHost(
     var isNewListOpen by rememberSaveable { mutableStateOf(false) }
     AddToListSheet(
         items = items,
-        lists = lists,
+        lists = snapshot.lists,
         serverLists = shelves,
         itemsById = itemsById,
         cover = cover,
-        wantToReadNote = "Also on Kavita's Want to read".takeIf {
-            items.any { item ->
-                item.sourceType in connectedSources && SourceCapability.WANT_TO_READ in item.sourceType.profile.capabilities
-            }
-        },
+        wantToReadNote = wantToReadNote(items.map { it.sourceType }.toSet().intersect(connectedSources)),
         onSetInList = { list, inList -> listsViewModel.setInList(list, items, inList, onFailure = onShelfFailure) },
         onNewList = { isNewListOpen = true },
         onDismiss = onDismiss,

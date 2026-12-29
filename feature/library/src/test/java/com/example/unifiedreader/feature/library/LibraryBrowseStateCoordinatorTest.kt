@@ -181,6 +181,12 @@ private class FakeLibraryBrowsePreferencesStore(
 
     override val preferencesFlow: StateFlow<LibraryBrowsePreferences> = state
 
+    private val syncLibraries = mutableMapOf<SourceType, Set<String>>()
+    override suspend fun syncLibraryIds(source: SourceType) = syncLibraries[source].orEmpty()
+    override suspend fun setSyncLibraryIds(source: SourceType, ids: Set<String>) {
+        syncLibraries[source] = ids
+    }
+
     override suspend fun setFilters(
         sourceType: SourceType,
         filters: LibraryFilterState,

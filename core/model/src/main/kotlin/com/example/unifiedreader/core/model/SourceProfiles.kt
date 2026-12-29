@@ -40,12 +40,25 @@ data class SourceProfile(
     val showsSettingsFastSyncAction: Boolean,
     val serverAssetPathFragments: List<String>,
     val serverAssetPathPattern: String?,
+    val comicPageCountOnOpen: Boolean = false,
+    val comicDefaultsRequireComics: Boolean = false,
+    val streamOnlyFileTypes: Set<String> = emptySet(),
+    val uploadsHiddenItems: Boolean = false,
+    val syncReadingAttempts: Boolean = false,
+    val independentJournalFields: Boolean = false,
+    val shelvesInAdditionOrder: Boolean = false,
+    val canDeleteShelves: Boolean = true,
+    val canRenameShelves: Boolean = true,
+    val refreshListsOnBook: Boolean = true,
+    val shelfDescription: String? = null,
+    val firstSyncLead: String = "Books appear as they arrive, so you can start reading now.",
 )
 
 val SourceType.profile: SourceProfile
     get() = when (this) {
         SourceType.KAVITA -> KavitaProfile
         SourceType.GRIMMORY -> GrimmoryProfile
+        SourceType.BOOKORBIT -> BookOrbitProfile
         SourceType.LOCAL -> LocalProfile
     }
 
@@ -119,6 +132,51 @@ private val GrimmoryProfile = SourceProfile(
     serverAssetPathFragments = emptyList(),
     serverAssetPathPattern = """.*/api/v1/media/book/[^/]+/thumbnail$""",
 )
+
+private val BookOrbitProfile = SourceProfile(
+    displayName = "BookOrbit",
+    firstSyncLead = "Getting your books from BookOrbit.",
+    startChoiceLine = "Books and comics from a BookOrbit server",
+    defaultServerUrl = "",
+    defaultBackupServerUrl = "",
+    serverUrlExample = "http://192.168.1.10:3000",
+    capabilities = setOf(
+        SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
+        SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
+        SourceCapability.SERVER_SHELVES, SourceCapability.WANT_TO_READ,
+    ),
+    comicPageCountOnOpen = true,
+    comicDefaultsRequireComics = true,
+    streamOnlyFileTypes = setOf("CB7"),
+    uploadsHiddenItems = true,
+    syncReadingAttempts = true,
+    independentJournalFields = true,
+    remoteStreamFormats = AppReadableFormats,
+    downloadFormats = AppReadableFormats,
+    supportsManualReadStatus = true,
+    epubHasPrintedPageCount = true,
+    filterPanels = AllLibraryFilterPanels,
+    localJournalWriteSyncState = SyncState.DIRTY,
+    remoteReadingSessionSyncState = SyncState.DIRTY,
+    libraryGridPagesFromDatabase = true,
+    libraryRecomputeOffMain = true,
+    libraryShelvesFromDatabase = true,
+    newListKind = SourceListKind.Shelf,
+    shelvesInAdditionOrder = true,
+    canRenameShelves = false,
+    canDeleteShelves = false,
+    refreshListsOnBook = false,
+    shelfDescription = "Books and comics stay in the order you add them.",
+    sharedListsTitle = "Public shelves of other people",
+    sharedListsUsePromotedCount = false,
+    emptyListsTitle = "Empty shelves",
+    seriesGrouping = BookOrbitSeriesGrouping,
+    showsSettingsFastSyncAction = false,
+    serverAssetPathFragments = emptyList(),
+    serverAssetPathPattern = """.*/api/v1/books/[0-9]+/(thumbnail|cover)$""",
+)
+
+val SourceType.requiresUsername: Boolean get() = this != SourceType.BOOKORBIT
 
 private val LocalProfile = SourceProfile(
     displayName = "Local",

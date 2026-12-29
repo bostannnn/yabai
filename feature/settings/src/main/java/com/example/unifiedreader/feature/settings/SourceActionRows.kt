@@ -32,6 +32,10 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             onClick = actions.onSync,
         )
         AppSettingsRowDivider()
+        if (entry.canChooseLibraries) {
+            LibraryChoiceRow(entry.connection, checkNotNull(actions.libraries).open)
+            AppSettingsRowDivider()
+        }
         actions.onFastSync?.let { fastSync ->
             SyncRow(
                 entry = entry,
@@ -54,16 +58,28 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             },
             onClick = { onOpen(SourceTopic.Covers) },
         )
-        if (entry.readingDirectionLibraries.isNotEmpty() || entry.readerModeLibraries.isNotEmpty()) {
+        val grouping = !entry.connection.librarySync?.seriesDefaults.isNullOrEmpty()
+        if (grouping || entry.readingDirectionLibraries.isNotEmpty() || entry.readerModeLibraries.isNotEmpty()) {
             AppSettingsRowDivider()
             AppSettingsRow(
                 title = SourceTopic.ReadingDefaults.title,
                 icon = AppIcons.MenuBook,
-                supporting = "Layout and direction by library",
+                supporting = if (grouping) "Grouping and reading by library" else "Layout and direction by library",
                 onClick = { onOpen(SourceTopic.ReadingDefaults) },
             )
         }
     }
+}
+
+@Composable
+private fun LibraryChoiceRow(connection: RemoteSourceConnectionUiState, choose: () -> Unit) {
+    AppSettingsRow(
+        title = "Libraries to sync",
+        icon = AppIcons.Shelf,
+        supporting = connection.libraryChoiceLine(),
+        enabled = !connection.isConnecting,
+        onClick = choose,
+    )
 }
 
 /** A sync that starts on a tap. While it runs the row says its step over a bar; while anything else runs it waits. */

@@ -3,12 +3,14 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryView
+import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.besides
 import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.core.model.libraryViews
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.withView
 import java.text.NumberFormat
 
@@ -42,6 +44,7 @@ internal data class LibraryGridHeading(
     val view: LibraryView = LibraryView.All,
     /** The menu's rows; none for a search, an empty catalog and Filters opened for a list. */
     val choices: List<LibraryViewChoice> = emptyList(),
+    val countSort: String = LibrarySortMode.ISSUE_COUNT.label,
 )
 
 /** One row of the heading's menu, with the [filters] that picking it applies. */
@@ -85,11 +88,7 @@ internal fun libraryGridHeading(
         searchActive -> LibraryGridHeading(title = "Results", count = shownCount?.let(::formatCount))
         totalCount == 0 -> LibraryGridHeading(title = "All titles", count = null)
         else -> {
-            val count = when {
-                filters.besides(view).isEmpty -> (if (view == LibraryView.All) whole ?: shownCount else shownCount)?.let(::formatCount)
-                shownCount != null && whole != null && whole > shownCount -> "${formatCount(shownCount)} of ${formatCount(whole)}"
-                else -> shownCount?.let(::formatCount)
-            }
+            val count = view.headingCount(filters, whole, shownCount)
             LibraryGridHeading(
                 title = view.title(kind, libraryTitlesById),
                 count = count,
@@ -102,7 +101,12 @@ internal fun libraryGridHeading(
                 },
             )
         }
-    }
+    }.copy(countSort = when {
+        source.profile.seriesGrouping?.globalSeriesIds != true -> LibrarySortMode.ISSUE_COUNT.label
+        kind == LibraryCatalogKind.Books -> "Number of books"
+        kind == LibraryCatalogKind.Mixed -> "Series size"
+        else -> LibrarySortMode.ISSUE_COUNT.label
+    })
 }
 
 @Suppress("LongParameterList") // Part of [libraryGridHeading].
@@ -146,3 +150,9 @@ private fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<S
 }
 
 internal fun formatCount(count: Int): String = NumberFormat.getIntegerInstance().format(count)
+
+private fun LibraryView.headingCount(filters: LibraryFilterState, whole: Int?, shownCount: Int?): String? = when {
+    filters.besides(this).isEmpty -> (if (this == LibraryView.All) whole ?: shownCount else shownCount)?.let(::formatCount)
+    shownCount != null && whole != null && whole > shownCount -> "${formatCount(shownCount)} of ${formatCount(whole)}"
+    else -> shownCount?.let(::formatCount)
+}

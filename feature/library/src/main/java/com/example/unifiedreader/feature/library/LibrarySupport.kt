@@ -28,6 +28,7 @@ data class ItemProgressSummary(
     val chapterTitle: String? = null,
     // Where each chapter starts, as a share of the book; empty when the reader didn't say.
     val chapterStarts: List<Float> = emptyList(),
+    val pageWithoutCount: Boolean = false,
 ) {
     /** Rounded, as the readers' own percentages are, so the card and the reader agree. */
     val percentLabel: String
@@ -43,7 +44,8 @@ data class ItemProgressSummary(
         }
 
     val detailLabel: String
-        get() = listOfNotNull(percentLabel, pageProgressLabel).joinToString(" · ")
+        get() = if (pageWithoutCount && fraction == 0f) "Page $currentPage"
+            else listOfNotNull(percentLabel, pageProgressLabel).joinToString(" · ")
 
     /**
      * Opened but not yet begun: under 1%, or still on the first page (a comic counts the page on
@@ -51,16 +53,20 @@ data class ItemProgressSummary(
      * nothing about it.
      */
     val isJustStarted: Boolean
-        get() = !isFinished && fraction < CompleteFraction &&
+        get() = if (pageWithoutCount) currentPage == 1 else !isFinished && fraction < CompleteFraction &&
             (fraction < JustStartedFraction || (currentPage == 1 && (pageCount ?: 0) > 1))
 
     /** What a tile says about progress: the percentage while the book is in progress, else nothing. */
     val tileLabel: String?
-        get() = percentLabel.takeUnless { isFinished || fraction >= CompleteFraction || isJustStarted }
+        get() = when {
+            isFinished || fraction >= CompleteFraction || isJustStarted -> null
+            pageWithoutCount && fraction == 0f -> detailLabel
+            else -> percentLabel
+        }
 
     /** How far the bar on a tile's cover fills, while the tile shows a percentage. */
     val tileBarFraction: Float?
-        get() = fraction.takeIf { tileLabel != null }
+        get() = fraction.takeIf { tileLabel != null && (!pageWithoutCount || it > 0f) }
 
     private companion object {
         const val CompleteFraction = 0.999f

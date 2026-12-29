@@ -28,6 +28,7 @@ class KeepUploadsOnDeviceUseCase @Inject constructor(
                     replacement = progress.copy(syncState = SyncState.CLEAN),
                 )
             }
+        journalRepository.keepPendingEvents(itemIds)
         SourceType.entries.filter { sourceType -> sourceType != SourceType.LOCAL }.forEach { sourceType ->
             journalRepository.getDirtyJournalEntriesForSource(sourceType)
                 .filter { entry -> entry.itemId in itemIds }

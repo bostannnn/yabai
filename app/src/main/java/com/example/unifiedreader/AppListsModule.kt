@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -15,10 +16,11 @@ import com.example.unifiedreader.feature.lists.ListsFilter
 import com.example.unifiedreader.feature.lists.ListsPlaceChoice
 import com.example.unifiedreader.feature.lists.ListsShowing
 import com.example.unifiedreader.feature.lists.ListsRouteState
+import com.example.unifiedreader.feature.lists.QueuedWantToRead
+import com.example.unifiedreader.feature.lists.WantToReadChanges
 import com.example.unifiedreader.feature.lists.RoomListPreferencesStore
 import com.example.unifiedreader.feature.lists.RoomUserListStore
 import com.example.unifiedreader.feature.lists.ServerListStores
-import com.example.unifiedreader.feature.lists.ServerShelf
 import com.example.unifiedreader.feature.lists.ServerShelfStore
 import com.example.unifiedreader.feature.lists.SmartListDraft
 import com.example.unifiedreader.feature.lists.SmartListSpec
@@ -38,6 +40,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,15 +55,15 @@ object AppListsModule {
     @Singleton
     fun provideUserListStore(
         database: UnifiedReaderDatabase,
-    ): UserListStore = RoomUserListStore(dao = database.userListDao())
+        mirrors: Set<@JvmSuppressWildcards QueuedWantToRead>,
+        @ApplicationScope scope: CoroutineScope,
+    ): UserListStore = RoomUserListStore(database.userListDao(), changes = WantToReadChanges(database, mirrors, scope))
 
     @Provides
     @Singleton
     fun provideServerListStores(
         sources: Map<SourceType, @JvmSuppressWildcards List<ServerShelfStore>>,
     ): ServerListStores = ServerListStores(
-        // Servers in declaration order, each server's stores in the order it lists them: today Kavita's reading
-        // lists and collections, then Grimmory's magic shelves and shelves.
         SourceType.entries.flatMap { source -> sources[source].orEmpty() },
     )
 
@@ -71,11 +74,7 @@ object AppListsModule {
     ): ListPreferencesStore = RoomListPreferencesStore(dao = database.listPreferenceDao())
 }
 
-/**
- * Hands the lists and the servers' lists to the composition and runs their changes. They are read
- * only while a screen or sheet that shows them is on screen (and five seconds after). A change to a
- * server's list goes to its server; when that fails, [onFailure] gets what the toast should say.
- */
+/** Exposes local and server lists and delegates changes to the store that owns each list. */
 @HiltViewModel
 class AppListsViewModel @Inject constructor(
     private val store: UserListStore,
@@ -86,32 +85,19 @@ class AppListsViewModel @Inject constructor(
     /** Where the Lists screen is; kept here so it is still there after a book from a list closes. */
     val routeState = ListsRouteState()
 
-    /**
-     * The library's books as the screen showing the lists last saw them, so a book taken out of
-     * Want to read can tell whether another book of its series is still there.
-     */
+    /** The last catalog shown, used to check whether a series still has a wanted book. */
     var catalog: Map<String, ReadableItem> = emptyMap()
 
-    /** The lists' catalog-wide part as last worked out, shown at once when a screen of lists opens again. */
-    internal var catalogData: ListsCatalogData? = null
+    internal val snapshots = AppListSnapshots(store, serverLists, viewModelScope) {
+        routeState.openListSnapshot = null
+    }
+    internal val catalogData get() = snapshots.retained
 
     /** Books Keep the next 3 downloaded has queued in this run of the app, so each is asked for once. */
     val keepDownloadedAsked: MutableSet<String> = HashSet()
 
-    // These start with the app and stay on (small tables and preferences), so the Lists and Journal tabs
-    // never open on their empty first values and fill in a moment later.
-    val lists: StateFlow<List<UserList>> = store.lists.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = emptyList(),
-    )
-
-    /** The servers' lists as last read (Kavita's reading lists, Grimmory's shelves); null until the database has answered. */
-    val shelves: StateFlow<List<ServerShelf>?> = serverLists.lists.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.Eagerly,
-        initialValue = null,
-    )
+    val lists = snapshots.lists
+    val shelves = snapshots.shelves
 
     /** What this device keeps about each list (pinned, hidden, last opened), by list id. */
     val preferences: StateFlow<Map<String, ListPreference>> = listPreferences.preferences.stateIn(
@@ -160,8 +146,8 @@ class AppListsViewModel @Inject constructor(
     }
 
     /** Reads every server's lists again unless that was done a few minutes ago; a failure keeps the last copy. */
-    fun refreshShelves() {
-        serverLists.all.forEach { store -> quietly { store.refresh() } }
+    fun refreshShelves(fromBook: Boolean = false) {
+        serverLists.forRefresh(fromBook).forEach { store -> quietly { store.refresh() } }
     }
 
     /** Reads one server list's books again as its page opens (at most every few minutes). */
@@ -324,7 +310,7 @@ class AppListsViewModel @Inject constructor(
                 onFailure("This list is unavailable")
                 null
             } else onServer(server, onFailure) {
-                server.rename(draft.listId, draft.name)
+                if (!draft.nameLocked) server.rename(draft.listId, draft.name)
                 server.removeFromShelf(draft.listId, draft.removedItemIds)
                 if (draft.isServerShelf) server.setOrder(draft.listId, draft.order) else server.reorder(draft.listId, draft.itemIds)
                 onServerSaved()
@@ -368,6 +354,7 @@ class AppListsViewModel @Inject constructor(
     }
 
     fun deleteList(list: UserList, onFailure: (String) -> Unit = {}) {
+        if (!list.canDelete) return
         serverLists.forList(list)?.let { serverStore ->
             onServer(serverStore, onFailure) { serverStore.delete(list.id) }
             return

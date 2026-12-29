@@ -6,6 +6,7 @@ import android.util.Log
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import java.net.URI
@@ -186,7 +187,7 @@ class RemoteCoverController @Inject constructor(
             } catch (throwable: Throwable) {
                 if (isActiveRequest(item, variant, requestNonce, requestSourceResetVersion)) {
                     Log.w(LOG_TAG, "Unable to cache ${item.sourceType} ${variant.name.lowercase()} cover for ${item.id}.", throwable)
-                    val message = "Unable to load ${item.sourceType.name.lowercase().replaceFirstChar(Char::titlecase)} covers: ${throwable.userFacingMessage()}"
+                    val message = "Unable to load ${item.sourceType.displayName()} covers: ${throwable.userFacingMessage()}"
                     if (lastErrorMessageBySource[item.sourceType] != message) {
                         lastErrorMessageBySource[item.sourceType] = message
                         onError(message)
@@ -326,9 +327,7 @@ class RemoteCoverController @Inject constructor(
         sourceResetVersion(item.sourceType) == requestSourceResetVersion &&
         sourceTypeByItemId[item.id] == item.sourceType
 
-    private fun sourceResetVersion(
-        sourceType: SourceType,
-    ): Long = sourceResetVersionBySource[sourceType] ?: 0L
+    private fun sourceResetVersion(sourceType: SourceType): Long = sourceResetVersionBySource[sourceType] ?: 0L
 
     private fun bumpSourceResetVersion(
         sourceType: SourceType,

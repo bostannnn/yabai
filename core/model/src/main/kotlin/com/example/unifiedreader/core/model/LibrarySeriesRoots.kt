@@ -55,10 +55,11 @@ fun deriveSeriesGrouping(
     sourceType: SourceType,
     items: List<ReadableItem>,
 ): LibrarySeriesGrouping {
-    if (sourceType.profile.seriesGrouping == null) return LibrarySeriesGrouping(rootItems = items)
+    val grouping = sourceType.profile.seriesGrouping ?: return LibrarySeriesGrouping(rootItems = items)
     return items.deriveSeriesGrouping(
         seriesKeyProvider = { item -> item.takeIf { it.sourceType == sourceType }?.seriesGroupKey() },
         membershipCheck = ReadableItem::belongsToSeries,
+        order = grouping.issueOrder,
         seriesContainerFactory = { key, issues -> buildSeriesContainer(sourceType, key, issues) },
     )
 }
@@ -66,9 +67,11 @@ fun deriveSeriesGrouping(
 private fun List<ReadableItem>.deriveSeriesGrouping(
     seriesKeyProvider: (ReadableItem) -> String?,
     membershipCheck: ReadableItem.(String) -> Boolean,
+    order: Comparator<ReadableItem>?,
     seriesContainerFactory: (String, List<ReadableItem>) -> ReadableItem,
 ): LibrarySeriesGrouping {
-    val issuesBySeriesKey = groupIssuesBySeriesKey(seriesKeyProvider, membershipCheck)
+    val groups = groupIssuesBySeriesKey(seriesKeyProvider, membershipCheck)
+    val issuesBySeriesKey = if (order == null) groups else groups.mapValues { (_, members) -> members.sortedWith(order) }
     val directItems = filterNot { item -> seriesKeyProvider(item) != null }
     val seriesItems = issuesBySeriesKey.map { (seriesKey, issues) ->
         seriesContainerFactory(seriesKey, issues)

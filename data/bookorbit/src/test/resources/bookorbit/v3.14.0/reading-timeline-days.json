@@ -1,0 +1,93 @@
+{
+  "timezone": "UTC",
+  "days": [
+    {
+      "day": "2025-11-12",
+      "seconds": 0,
+      "readingSeconds": 0,
+      "listeningSeconds": 0,
+      "removedSeconds": 0,
+      "sittings": [],
+      "more": null,
+      "milestones": [],
+      "highlights": [],
+      "journal": []
+    },
+    {
+      "day": "2025-10-26",
+      "seconds": 54,
+      "readingSeconds": 54,
+      "listeningSeconds": 0,
+      "removedSeconds": 0,
+      "sittings": [],
+      "more": null,
+      "milestones": [],
+      "highlights": [],
+      "journal": []
+    },
+    {
+      "day": "2025-10-25",
+      "seconds": 92,
+      "readingSeconds": 92,
+      "listeningSeconds": 0,
+      "removedSeconds": 0,
+      "sittings": [
+        {
+          "key": "Sample key 1",
+          "bookId": 3090,
+          "medium": "reading",
+          "startedAt": "2025-10-25T06:39:18.993Z",
+          "endedAt": "2025-10-25T06:40:51.350Z",
+          "crossesMidnight": false,
+          "seconds": 92,
+          "progressFrom": 32.6319,
+          "progressTo": 33.4949,
+          "devices": [
+            "Sample devices 2"
+          ],
+          "formats": [
+            "Sample formats 3"
+          ],
+          "sessions": [
+            {
+              "id": 127,
+              "startedAt": "2025-10-25T06:39:18.993Z",
+              "endedAt": "2025-10-25T06:40:51.350Z",
+              "durationSeconds": 92,
+              "secondsOnDay": 92,
+              "progressFrom": 32.6319,
+              "progressTo": 33.4949,
+              "endProgress": 33.4949,
+              "device": "web",
+              "sessionType": "read",
+              "format": "EPUB"
+            }
+          ],
+          "milestones": [],
+          "highlightCount": 0,
+          "highlights": [],
+          "titleDay": null
+        }
+      ],
+      "more": null,
+      "milestones": [],
+      "highlights": [],
+      "journal": []
+    }
+  ],
+  "books": [
+    {
+      "id": 3090,
+      "title": "Sample title 4",
+      "authors": [
+        "Sample authors 5"
+      ],
+      "libraryId": 2,
+      "libraryName": "Sample libraryName 6",
+      "pageCount": 482,
+      "hasCover": true,
+      "coverVersion": "2025-10-22T23:23:48.438Z"
+    }
+  ],
+  "nextCursor": "2025-10-25"
+}

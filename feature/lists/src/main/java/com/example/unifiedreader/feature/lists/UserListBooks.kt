@@ -26,7 +26,8 @@ data class UserListBook(
 const val StalledAfterMillis: Long = 21L * 24 * 60 * 60 * 1000
 
 /** The entries in the order the list shows them. */
-fun UserList.sortedEntries(): List<UserListEntry> = sortEntries(entries, order)
+fun UserList.sortedEntries(): List<UserListEntry> =
+    if (fixedShelfOrder) entries.sortedBy(UserListEntry::position) else sortEntries(entries, order)
 
 /** [entries] in [order]: Your order by position, Date added newest first, Title, Published oldest first (undated last). */
 fun sortEntries(entries: List<UserListEntry>, order: UserListOrder): List<UserListEntry> = when (order) {

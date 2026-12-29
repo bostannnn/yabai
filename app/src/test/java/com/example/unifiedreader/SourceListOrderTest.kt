@@ -18,13 +18,13 @@ class SourceListOrderTest {
     @Test
     fun `smart list picker follows the rail with Local last and preserves connected filtering`() {
         assertEquals(
-            listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.LOCAL),
+            listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.BOOKORBIT, SourceType.LOCAL),
             smartListSources(state),
         )
         val disconnected = state.withConnection(SourceType.GRIMMORY, RemoteSourceConnectionUiState(SourceType.GRIMMORY))
-        assertEquals(listOf(SourceType.KAVITA, SourceType.LOCAL), smartListSources(disconnected))
+        assertEquals(listOf(SourceType.KAVITA, SourceType.BOOKORBIT, SourceType.LOCAL), smartListSources(disconnected))
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.LOCAL),
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT, SourceType.LOCAL),
             smartListSources(state.copy(sourceOrder = SourceType.entries.toList())),
         )
     }
@@ -32,10 +32,10 @@ class SourceListOrderTest {
     @Test
     fun `list destinations follow the rail while preserving supported destinations and wording`() {
         val connected = connectedListServers(state)
-        assertEquals(listOf(SourceType.GRIMMORY, SourceType.KAVITA), connected.toList())
-        assertEquals(newListServers(connected).reversed(), newListServers(connected, order))
+        assertEquals(listOf(SourceType.GRIMMORY, SourceType.KAVITA, SourceType.BOOKORBIT), connected.toList())
+        assertEquals(connected.toList(), newListServers(connected, order).map { it.sourceType })
         assertEquals(
-            listOf(SourceType.KAVITA, SourceType.GRIMMORY),
+            listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT),
             connectedListServers(state.copy(sourceOrder = SourceType.entries.toList())).toList(),
         )
     }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
@@ -37,6 +38,10 @@ data class LibraryBrowsePreferences(
 
 interface LibraryBrowsePreferencesStore {
     val preferencesFlow: StateFlow<LibraryBrowsePreferences>
+
+    /** Persistent sync scope, independent of temporary browse filters. Empty means all libraries. */
+    suspend fun syncLibraryIds(source: SourceType): Set<String>
+    suspend fun setSyncLibraryIds(source: SourceType, ids: Set<String>)
 
     suspend fun setFilters(
         sourceType: SourceType,
@@ -93,7 +98,7 @@ class DataStoreLibraryBrowsePreferencesStore(
             if (error !is IOException) {
                 throw error
             }
-            emit(loadCurrentStartupPreferences())
+            emit(loadStartupLibraryBrowsePreferences(startupPreferences))
             delay(ioRetryDelayMillis)
             true
         }
@@ -106,6 +111,13 @@ class DataStoreLibraryBrowsePreferencesStore(
             started = SharingStarted.Eagerly,
             initialValue = startupSnapshot,
         )
+
+    override suspend fun syncLibraryIds(source: SourceType): Set<String> =
+        dataStore.data.first().readSyncLibraryIds(source)
+
+    override suspend fun setSyncLibraryIds(source: SourceType, ids: Set<String>) {
+        dataStore.edit { it.writeSyncLibraryIds(source, ids) }
+    }
 
     override suspend fun setFilters(
         sourceType: SourceType,
@@ -209,10 +221,6 @@ class DataStoreLibraryBrowsePreferencesStore(
             preferences = preferences,
         )
     }
-
-    private fun loadCurrentStartupPreferences(): LibraryBrowsePreferences = loadStartupLibraryBrowsePreferences(
-        startupPreferences = startupPreferences,
-    )
 }
 
 private val Context.libraryBrowsePreferencesDataStore: DataStore<Preferences> by preferencesDataStore(

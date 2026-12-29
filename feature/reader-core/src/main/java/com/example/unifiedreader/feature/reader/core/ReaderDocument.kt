@@ -68,11 +68,15 @@ fun rememberReaderDocument(
 fun readerFileMissingFailure(item: ReadableItem): ReaderOpenFailure =
     if (item.sourceType == SourceType.LOCAL) ReaderOpenFailure.LocalFileGone else ReaderOpenFailure.ServerUnreachable(item.sourceType)
 
+/** Only a source-authored instruction, never a raw transport error. */
+class DownloadDeniedException(val explanation: String) : IllegalStateException(explanation)
+
 /** What a failure while getting or reading [item]'s file means to the reader. */
 fun readerOpenFailureOf(
     error: Throwable,
     item: ReadableItem,
 ): ReaderOpenFailure = when {
+    error is DownloadDeniedException -> ReaderOpenFailure.DownloadDenied(error.explanation)
     error is FileNotFoundException || error is SecurityException ->
         if (item.sourceType == SourceType.LOCAL) ReaderOpenFailure.LocalFileGone else ReaderOpenFailure.DownloadGone
     error is IOException && item.sourceType != SourceType.LOCAL -> ReaderOpenFailure.ServerUnreachable(item.sourceType)

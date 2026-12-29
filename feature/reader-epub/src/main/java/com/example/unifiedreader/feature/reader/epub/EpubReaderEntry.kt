@@ -339,6 +339,7 @@ fun EpubReaderScreen(
         )
 
         is EpubPublicationState.Ready -> {
+            val highlights = LocalEpubHighlights.current
             val overlayState = rememberReaderOverlayState(
                 key = "epub-overlay-${item.id}",
                 initiallyVisible = !state.publication.isEpubContinuousScroll(layoutMode),
@@ -469,14 +470,22 @@ fun EpubReaderScreen(
                     EpubNoteReturnPill(
                         noteReturn = noteVisit.place,
                         currentHref = currentHref,
-                        covered = isTocSheetOpen || isPreferencesPaneOpen,
+                        covered = isTocSheetOpen || isPreferencesPaneOpen || highlights?.panel != null,
                         dockVisible = overlayState.isVisible,
                         onReturn = { jump -> navigationRequest = EpubLocatorNavigationRequest(seekRequestId++, jump.locator) },
                         onEnd = noteVisit::end,
                     )
+                    val footnoteType = rememberEpubFootnoteType(typographyMode, fontFamily, fontSize, lineHeight)
+                    highlights?.let {
+                        EpubHighlightsSheets(it, footnoteType, state.publication) { locator ->
+                            noteVisit.end()
+                            readerTouched = true
+                            navigationRequest = EpubLocatorNavigationRequest(seekRequestId++, locator)
+                        }
+                    }
                     EpubFootnoteCard(
                         footnote = footnoteContent,
-                        type = rememberEpubFootnoteType(typographyMode, fontFamily, fontSize, lineHeight),
+                        type = footnoteType,
                         onDismissRequest = { footnoteContent = null },
                         onGoToNote = { link ->
                             footnoteContent = null
@@ -578,6 +587,7 @@ fun EpubReaderScreen(
                             isTocOpen = isTocSheetOpen,
                             isPreferencesOpen = isPreferencesPaneOpen,
                             onBack = closeReader,
+                            onHighlightsClick = highlights?.let { it::showList },
                             onTocClick = {
                                 overlayState.show()
                                 isPreferencesPaneOpen = false

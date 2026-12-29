@@ -9,6 +9,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.feature.downloads.downloadDataSourceFor
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.reader.comics.ComicPagesUnavailableDiagnostic
@@ -52,15 +53,14 @@ class DownloadedRemoteComicPageSource @Inject constructor(
 
     init {
         cacheInvalidationDispatcher.register(::invalidateItemCaches)
+        cacheInvalidationDispatcher.registerSource { source ->
+            archiveEntryCache.itemIds().filter { remoteItemSourceType(it) == source }.forEach(::clearDownloadedItem)
+        }
     }
 
-    fun hasStoredDocument(
-        item: ReadableItem,
-    ): Boolean = storedDocumentUriFor(item) != null && item.format.isComicReaderFormat()
+    fun hasStoredDocument(item: ReadableItem): Boolean = storedDocumentUriFor(item) != null && item.format.isComicReaderFormat()
 
-    override fun getPages(
-        item: ReadableItem,
-    ): List<ComicPageSpec> {
+    override fun getPages(item: ReadableItem): List<ComicPageSpec> {
         val uri = storedDocumentUriFor(item)?.takeIf { item.format.isComicReaderFormat() } ?: return emptyList()
         val cachedEntryNames = archiveEntryCache.get(item.id, uri.toString()).orEmpty()
         return if (cachedEntryNames.isNotEmpty()) {
@@ -124,9 +124,7 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         )
     }
 
-    override fun observePages(
-        item: ReadableItem,
-    ): Flow<List<ComicPageSpec>> = flow {
+    override fun observePages(item: ReadableItem): Flow<List<ComicPageSpec>> = flow {
         val initialPages = getPages(item)
         emit(initialPages)
         val resolvedPages = resolvedArchivePagesFor(item) ?: return@flow
@@ -277,20 +275,20 @@ class DownloadedRemoteComicPageSource @Inject constructor(
         )
     }
 
-    private fun storedDocumentUriFor(
-        item: ReadableItem,
-    ): Uri? = remoteDownloadDataSources.downloadDataSourceFor(item)
+    private fun storedDocumentUriFor(item: ReadableItem): Uri? = remoteDownloadDataSources.downloadDataSourceFor(item)
         ?.storedDocumentUri(item)
 
-    private fun invalidateItemCaches(
-        itemId: String,
-    ) {
+    private fun invalidateItemCaches(itemId: String) {
+        clearDownloadedItem(itemId)
+        ZipComicArchiveCodec.clearLocalArchiveCache(context)
+        RarComicArchiveCodec.clearLocalArchiveCache(context)
+    }
+
+    private fun clearDownloadedItem(itemId: String) {
         entryCacheCoordinator.invalidate(itemId)
         archiveDiagnosticsByItemId.remove(itemId)
         archiveFormatByItemId.remove(itemId)
         clearItem(itemId)
-        ZipComicArchiveCodec.clearLocalArchiveCache(context)
-        RarComicArchiveCodec.clearLocalArchiveCache(context)
     }
 }
 
