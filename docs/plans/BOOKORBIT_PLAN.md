@@ -36,6 +36,7 @@ was still adding files) and Manga (892 CBZ). 565 series. One user.
 | Thing | Result | Evidence |
 |---|---|---|
 | Sign-in with an API key | `X-Api-Key: bok_…` on every call. `GET /auth/me` says `authenticationMethod: "api_key"` and the key's permissions. The owner's key reads and writes and may download | tried |
+| What the key needs | Made under Settings > You > API keys: access **Read and write**, the libraries yabai should show, and one extra permission, **Download books** (`library_download`), for whole files. Nothing else: lists, covers, comic pages, EPUB content, progress, sessions, status, ratings, highlights, bookmarks and collections asked for no permission. No call in these tests answered 403 for a missing one. A key expires after 90 days unless set otherwise | tried, docs |
 | Server version and identity | `GET /app-info`: version, a stable `instanceId`, and `features`, a list of capability names that is only ever added to. `GET /server-identity` needs no key: `product: "bookorbit"`, `protocolVersion: 1` | tried, code |
 | Libraries | `GET /libraries`: id, name, book count, cover shape, the percent at which a book counts as finished (98 here) | tried |
 | All books | `POST /books/query` (every library at once) or `POST /libraries/{id}/books`, 200 a page, sorted as asked. A card carries title, authors, series, number, unit, files with format and size, ISBN, rating, read status with its dates, percent read. **5,941 books came in 6 seconds and 6.5 MB** (31 calls from the Mac; says nothing about the tablet) | tried |
@@ -103,6 +104,12 @@ What three weeks looked like (code, route tables of 3.12.0 and 3.14.0 compared):
   personal statistics kept `session-timeline` and lost most of its other open routes.
 - The closed list did not grow.
 - The owner's server changed version while it was being tested. Nothing announced it.
+
+The release notes of 3.13.0 and 3.14.0 (docs) list features and name no change to the API and no removal; the 47
+routes went without a word. 3.14.0's "Timeline of everything you read" is the `reading-timeline` module: `days` (a
+page of reading days, each with its sittings, their start, end and seconds, the day's finishes and re-reads as
+"milestones", highlights and achievements), `calendar` and `days/{day}`. It is open to a key and is the best single
+call for the Journal on a new device (tried: `days` and `calendar`).
 
 So the routes the official apps depend on are the safe ones, and yabai stays on those. A breaking update is still
 possible at any time. How yabai notices and what it does:
@@ -307,7 +314,15 @@ highlight, bookmark or reading attempt. The book had one session from April 2026
 | Book: one highlight with a note (edited once), one bookmark, a personal note `yabai-test`. Comic: one page note. A bookmark on the comic was refused | Yes: deleted, the two highlights also removed from the trash, the note cleared |
 | Collection `yabai-test` with four books (the two above and two more comics; only their membership) | Yes, deleted |
 
-**What could not be put back:** the "last changed" time of the two statuses now says 29 December 12:05 UTC (they said
+**Achievements, found afterwards and not undone.** The writes made the server work out the account's achievements.
+About sixteen carry 29 December 12:04 to 12:05 UTC as their date. Some exist only because of the tests ("Bookmarked",
+"Curator" from the collection, "Full Orbit" from the session sent as `android`, probably "First Verdict" and "Two
+Worlds"); others the account had earned already and they were only stamped now (library size, genres, "Finish your
+first book"). The only route that removes achievements, `POST /achievements/reset`, clears all of them, also those
+from 8 to 12 December, so it was not called. The owner decides whether to reset. For yabai it means: its writes will
+award achievements like any other client's.
+
+**What else could not be put back:** the "last changed" time of the two statuses now says 29 December 12:05 UTC (they said
 9 December and earlier the same day), the book's personal note has such a time where it had none, and the server's
 audit log lists these actions under the key's name. Checked afterwards: reading history counts 8 again, no highlights, no `yabai-test` collection, no session
 in that week.
