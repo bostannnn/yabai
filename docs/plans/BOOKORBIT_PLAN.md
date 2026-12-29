@@ -521,3 +521,9 @@ this plan's orchestrator runs it is the owner's to say.
   So no iPhone slice starts until Android is finished and the owner has judged it; the iPhone orchestrator keeps
   `ios/` until then. The same day the owner asked the ideas session for two things: the drawings brought in line with
   what was built, and a ranked list of what else BookOrbit's data can add to the Journal.
+- **29 December, the owner on more for the Journal:** the ideas session listed eleven more panels (J1 to J11 in
+  `BOOKORBIT_IDEAS.md` on `claude/bookorbit-ideas-0c82dc`, `5864e5bf`, not merged here; the drawings there now carry
+  Built, Not built and Proposed stamps). The owner: "J5 and J6 sounds interesting" (pace over time, time to finish;
+  both counted on the device) and "let's finishing building on androud what is currently is building before adding
+  anything new". So nothing new is started; J5 and J6 go first when the Journal is taken up again. The session's three
+  questions are not answered.
