@@ -49,6 +49,7 @@ ICONS = {
     "check": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     "star": '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z"/>',
     "close": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "quote": '<path d="M5 17v-4a5 5 0 0 1 5-5M5 17h4v-4H5M14 17v-4a5 5 0 0 1 5-5M14 17h4v-4h-4"/>',
     "head": '<path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/>',
 }
 
@@ -67,6 +68,19 @@ def tone(h):
 
 
 NEW = '<span class="new">new</span>'
+
+
+def tag(kind, more=""):
+    return '<span class="tag %s">%s%s</span>' % (kind, {"built": "Built", "nb": "Not built", "prop": "Proposed"}[kind], more)
+
+
+BUILT, NB, PROP = tag("built"), tag("nb"), tag("prop")
+LEGEND = ('<p class="legend">%s on Android, on the branch <b>screens/4-highlights</b>: not merged, not on your tablet yet, drawn here from the emulator screenshots. '
+          '%s was in the mockups and is still only a drawing. %s is new on 29 December.</p>' % (BUILT, NB, PROP))
+
+
+def sfig(kind, inner, caption, cls=""):
+    return '<figure class="%s st-%s"><div class="stamp">%s</div>%s<figcaption>%s</figcaption></figure>' % (cls, kind, tag(kind), inner, caption)
 STARS = lambda s: '<span style="color:var(--highlight);letter-spacing:1px">%s</span>' % s
 
 
@@ -169,68 +183,213 @@ def tab_library(under=""):
     return tablet(back + sheet, 262)
 
 
-def journal_head(view, period="December", size=26):
-    seg = "".join('<span%s>%s</span>' % (' aria-current="true"' if v == view else "", v) for v in ["Overview", "Days", "Books"])
+def switch(items, cur, w=None):
+    return '<span class="sw"%s>%s</span>' % (' style="width:%dpx"' % w if w else "",
+                                             "".join('<span%s>%s</span>' % (' aria-current="true"' if v == cur else "", v) for v in items))
+
+
+def journal_head(view, period="December", size=26, books=False, alltime=False):
+    """The Journal's header as built: the period and its arrows, then Overview / Days and Month / Year side by side.
+    books=True draws the planned third view; three labels do not fit beside Month / Year, so the switches take a line each."""
+    views = ["Overview", "Days"] + (["Books"] if books else [])
     return ('<div class="row"><span class="t-period" style="font-size:%dpx">%s <span class="muted" style="font-weight:600">%s</span></span>'
             '<span style="display:flex;gap:8px"><span class="round">%s</span><span class="round" style="opacity:.45">%s</span></span></div>'
-            '<div class="seg" style="margin-top:14px">%s</div>' % (size, period, "" if period == "2026" else "2026", ic("back"), ic("fwd"), seg))
+            '<div class="sws%s">%s%s</div>' % (size, period, "" if period in ("2026", "All time") else "2026", ic("back"), ic("fwd"),
+                                               " stack" if books else "", switch(views, view),
+                                               switch(["Month", "Year"] + (["All"] if alltime else []), {"2026": "Year", "All time": "All"}.get(period, "Month"))))
 
 
-HOURS = [38, 52, 84, 6, 2, 2, 3, 4, 3, 5, 4, 14, 22, 9, 3, 2, 3, 24, 20, 30, 6, 4, 46, 62]
+HOURS = [16, 2, 0, 0, 0, 0, 0, 0, 5, 3, 0, 4, 0, 5, 9, 8, 7, 0, 0, 3, 0, 62, 18, 19]
 
 
 def jc_hours(says=True):
-    return ('<section class="jc hours"><div class="row"><div><h3>Reading time</h3><div class="sum">18<small>h</small> 3<small>m</small></div></div>'
-            '<span class="small" style="text-align:right">98 min per<br>reading day</span></div>%s%s<div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>'
-            '<footer><span>Peak · 02:00–03:00</span><b>217 min</b></footer></section>'
-            % ('<div class="says">Two thirds of it after ten in the evening. %s</div>' % NEW if says else "", bars(HOURS, 2)))
+    return ('<section class="jc hours"><div class="row"><div><h3>Reading time</h3><div class="sum">15<small>h</small> 56<small>m</small></div></div>'
+            '<span class="small" style="text-align:right">About 1 h 3 min<br>on a day you read</span></div>'
+            '<div class="row" style="margin-top:14px;font:740 14px Manrope"><span>By hour</span><span>Details ›</span></div>%s'
+            '<div class="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>'
+            '<footer><span>Peak · 21:00–22:00</span><b>5 h 11 min</b></footer>%s</section>'
+            % (bars(HOURS, 21), '<div class="says">Most of your reading was between 21:00 and 00:00.</div>' if says else ""))
 
 
 def jc_goal():
     return ('<section class="jc done"><div class="row"><div><h3>2026 goal %s</h3><div class="sum">21<small>of 24 books</small></div></div>'
             '<span class="ring" style="--v:.875;--ringbg:#1b2f66;--ringfg:#fff;color:#b7ccff"><b>88%%</b></span></div>'
             '<div class="says">Three to go in three days: 22 is likely. Last year 17.</div>'
-            '<footer><span>Kept on the server</span><span>Change</span></footer></section>' % NEW)
+            '<footer><span>Kept on the server</span><span>Change</span></footer></section>' % NB)
 
 
 def jc_days():
     cells = ""
-    read = {1: 2, 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 2, 9: 1, 10: 2, 13: 2, 26: 2, 27: 3, 28: 2, 29: 3}
+    read = {1: 3, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 2, 9: 2, 10: 2, 11: 2, 12: 2, 13: 4, 27: 3, 28: 2, 29: 4}
     for d in range(1, 32):
         v = read.get(d, 0)
-        bg = ["#ffffff14", "#6ff3dc55", "#6ff3dc99", "#6ff3dcdd"][v]
-        cells += '<i style="height:34px;border-radius:10px;display:grid;place-items:center;font:700 12px Manrope;font-style:normal;background:%s;color:%s">%d</i>' % (bg, "#062b28" if v > 1 else "#ffffffc0", d)
-    return ('<section class="jc days"><div class="row"><div class="sum">14<small>days read</small></div></div>'
+        bg = ["#ffffff14", "#6ff3dc55", "#2a9c94", "#6ff3dcdd", "#ffcf99"][v]
+        cells += ('<i style="height:34px;border-radius:10px;display:grid;place-items:center;font:700 12px Manrope;font-style:normal;background:%s;color:%s%s">%d</i>'
+                  % (bg, "#062b28" if v > 2 else "#ffffffd0", ";outline:2px solid #fff" if d == 29 else "", d))
+    return ('<section class="jc days"><div class="row"><div class="sum">15<small>days read</small></div><span class="small">★ Finished</span></div>'
+            '<div class="small" style="margin-top:4px">Of 29 so far</div>'
             '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:14px"><i></i>%s</div>'
-            '<footer><span>In a row now %s</span><b>4 days · best 12</b></footer></section>' % (cells, NEW))
+            '<footer><span>In a row now</span><b style="color:#fff">3 days · best 9</b></footer></section>' % cells)
+
+
+def heat_v(r, h):
+    v = 0
+    if h in (21, 22, 23):
+        v = [.75, .7, .35, .6, .3, .5, .55][r] * (1 if (r + h) % 3 else .6)
+    if r == 6 and 13 <= h <= 16:
+        v = 1 if h < 16 else .7
+    if r == 1 and h in (8, 9, 11, 14, 15):
+        v = .5
+    if r in (2, 3, 5) and h == 0:
+        v = .6
+    return v
 
 
 def jc_rhythm():
-    import math
     rows = ""
     for r, d in enumerate("MTWTFSS"):
         rows += "<b>%s</b>" % d
         for hcol in range(24):
-            base = HOURS[hcol] / 84
-            v = base * (1.25 if r >= 5 else .8) * (.55 + .45 * abs(math.sin(r * 2.1 + hcol * 1.7)))
-            a = min(1, v * 1.25)
-            rows += '<i style="background:rgb(255 192 216 / %.2f)"></i>' % (a if a > .07 else .06)
-    return ('<section class="jc daily"><h3>Your rhythm %s</h3><div class="sum" style="font-size:34px;letter-spacing:-.05em">Saturday nights</div>'
+            rows += '<i style="background:rgb(255 192 216 / %.2f)"></i>' % max(.06, heat_v(r, hcol))
+    return ('<section class="jc daily"><h3>Your rhythm</h3><div class="sum" style="font-size:34px;letter-spacing:-.05em">Sunday afternoons</div>'
             '<div class="heat">%s</div><div class="axis" style="padding-left:18px"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>'
-            '<div class="says">You almost never read on weekday mornings.</div></section>' % (NEW, rows))
+            '<div class="says">Almost none of your reading is on weekday mornings.</div></section>' % rows)
 
 
 def jc_sittings():
-    rows = "".join('<div><span>%s</span><em><i style="width:%d%%"></i></em><span>%d</span></div>' % (l, w, n) for l, w, n in
-                   [("Under 15 min", 38, 9), ("15–30 min", 100, 24), ("30–60 min", 58, 14), ("Over an hour", 21, 5)])
-    return ('<section class="jc most"><h3>Sittings %s</h3><div class="sum">22<small>min, a typical one</small></div><div class="bkt">%s</div>'
-            '<div class="says">52 sittings. The longest: 2 h 40 on Sunday the 27th.</div></section>' % (NEW, rows))
+    rows = "".join('<div class="mrow"><i style="width:%d%%"></i><span>%s</span><span>%d</span></div>' % (max(13, n * 100 // 7), l, n) for l, n in
+                   [("Under 15 min", 1), ("15–30 min", 3), ("30–60 min", 6), ("Over an hour", 7)])
+    return ('<section class="jc sits"><h3>Sittings</h3><div class="sum" style="font-size:42px">1 h 1 min</div><div style="font:720 16px Manrope;color:#6ff3dc;margin:2px 0 8px">a typical sitting</div>%s'
+            '<div class="says">Of 17 sittings, the longest was 2 h 40 min on Sunday 27 December.</div></section>' % rows)
 
 
 def jc_stop():
     return ('<section class="jc rated"><h3>Where books stop %s</h3><div class="sum">4<small>put down this year</small></div>%s'
             '<div class="axis even"><span>0–25%%</span><span>25–50</span><span>50–75</span><span>75–99</span></div>'
-            '<div class="says">Three of four before a quarter: you decide fast.</div></section>' % (NEW, bars([3, 1, 0.05, 0.05], cls="gold")))
+            '<div class="says">Three of four before a quarter: you decide fast.</div></section>' % (NB, bars([3, 1, 0.05, 0.05], cls="gold")))
+
+
+def jc_against(year=False, tagged=True):
+    """One period beside another. The chips pick the other one: the one before, the same one a year back, or any."""
+    if year:
+        title, chips, summ, says, foot = "Against 2025", ["2025", "2024", "Other…"], '+76<small>h</small>', "More time and four more books; reading time is recorded from March 2025.", "Bright: 2026 · faint: 2025"
+        data = [("Reading time", 100, 69, "244 h", "168 h"), ("Days read", 100, 74, str(YEAR_READ), "141"), ("Finished", 100, 81, "21", "17"), ("A typical sitting", 100, 90, "52 min", "47 min")]
+    else:
+        title, chips, summ, says, foot = "Against November", ["November", "Dec 2025", "Other…"], '+4<small>h</small> 36<small>m</small>', "More reading on three more days, one book fewer finished.", "Bright: December · faint: November"
+        data = [("Reading time", 100, 71, "15 h 56", "11 h 20"), ("Days read", 100, 80, "15", "12"), ("Finished", 67, 100, "2", "3"), ("A typical sitting", 100, 72, "1 h 1", "44 min")]
+    rows = "".join('<div class="vs"><span>%s</span><em><i style="width:%d%%"></i><i class="was" style="width:%d%%"></i></em><b>%s</b><small>%s</small></div>' % r for r in data)
+    pick = '<div class="chips">%s</div>' % "".join('<span%s>%s</span>' % (' aria-current="true"' if i == 0 else "", c) for i, c in enumerate(chips))
+    return ('<section class="jc done"><h3>%s %s</h3><div class="sum" style="font-size:40px">%s</div>%s%s'
+            '<div class="says">%s</div><footer><span>%s</span></footer></section>' % (title, PROP if tagged else "", summ, pick, rows, says, foot))
+
+
+def year_days():
+    """2026 day by day, made up: level 0 to 3 by time read, 4 a day with a finish, None for days still to come. 1 January 2026 is a Thursday."""
+    import random
+    rnd = random.Random(11)
+    dec = {1: 3, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 2, 9: 2, 10: 2, 11: 2, 12: 2, 13: 4, 27: 3, 28: 2, 29: 4}
+    mlen = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    prob = [.34, .26, .45, .38, .22, .45, .18, .1, .34, .42, .46, 0]
+    days, on = [], False
+    for m, n in enumerate(mlen):
+        for d in range(1, n + 1):
+            if m == 11:
+                v = dec.get(d, 0) if d <= 29 else None
+            else:
+                on = rnd.random() < (prob[m] + (.25 if on else -.12))
+                v = (4 if rnd.random() < .1 else rnd.choice([1, 1, 2, 2, 3])) if on else 0
+            days.append(v)
+    for d in range(61, 73):                      # 3 to 14 March, the longest run
+        days[d] = days[d] or 2
+    days[60] = days[73] = 0
+    days[156] = 3                                # 6 June, the longest day
+    run = 0
+    for i, v in enumerate(days):                 # no other run reaches twelve
+        run = run + 1 if v else 0
+        if run > 9 and not 61 <= i < 73:
+            days[i], run = 0, 0
+    return days
+
+
+YEAR = year_days()
+YEAR_READ = sum(1 for v in YEAR if v)
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def ymap(a, b, labels):
+    """A stretch of the year as a commit map: a column a week, Monday on top."""
+    first = (3 + a) % 7
+    cells = '<i class="x"></i>' * first
+    for v in YEAR[a:b]:
+        cells += '<i class="%s"></i>' % ("f" if v is None else "l%d" % v)
+    weeks = -(-(first + b - a) // 7)
+    return ('<div class="ymonths">%s</div><div class="ymap" style="grid-template-columns:repeat(%d,1fr)">%s</div>'
+            % ("".join("<span>%s</span>" % m for m in labels), weeks, cells))
+
+
+def jc_yearmap(halves=False):
+    grid = (ymap(0, 181, MONTHS[:6]) + '<div style="height:10px"></div>' + ymap(181, 365, MONTHS[6:])) if halves else ymap(0, 365, MONTHS)
+    key = '<span class="ykey">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> More &nbsp; <i class="l4"></i> Finished</span>'
+    return ('<section class="jc days"><div class="row"><div class="sum">%d<small>days read</small></div><span class="small">%s</span></div>'
+            '<div class="small" style="margin-top:4px">Of 363 so far</div><div style="margin-top:14px">%s</div>'
+            '<div class="small" style="margin-top:10px">%s</div>'
+            '<footer><span>Longest run</span><b style="color:#fff">12 days · 3 to 14 March</b></footer>'
+            '<footer style="border:0;margin-top:8px;padding:0"><span>Longest day</span><b style="color:#fff">3 h 5 min · 6 June</b></footer></section>'
+            % (YEAR_READ, PROP, grid, key))
+
+
+FIN_YEARS = [("2026", [0, 2, 3, 6, 8, 9, 12, 13, 13, 15, 17, 19, 21]), ("2025", [0, 1, 2, 3, 5, 6, 8, 9, 11, 12, 14, 16, 17]),
+             ("2023", [0, 1, 3, 4, 4, 6, 7, 9, 9, 10, 11, 12, 12]), ("2024", [0, 0, 1, 1, 2, 4, 4, 5, 6, 6, 7, 8, 9])]
+
+
+def jc_finyears():
+    w, h, top = 250, 150, 22
+    def pts(vals):
+        return " ".join("%.1f,%.1f" % (i * w / 12, h - v * h / top) for i, v in enumerate(vals))
+    lines = ""
+    for i, (y, vals) in reversed(list(enumerate(FIN_YEARS))):
+        end = h - vals[-1] * h / top
+        lines += ('<polyline points="%s" fill="none" stroke="%s" stroke-width="%s" stroke-linejoin="round" stroke-linecap="round"/>'
+                  '<text x="%d" y="%.1f" fill="%s" font-size="%s" font-weight="%s">%s · %d</text>'
+                  % (pts(vals), "#ffc489" if i == 0 else "#ffffff66", "3" if i == 0 else "1.6", w + 8, end + 4,
+                     "#fff" if i == 0 else "#ffffffb0", "12.5" if i == 0 else "11.5", "800" if i == 0 else "650", y, vals[-1]))
+    grid = "".join('<line x1="0" x2="%d" y1="%.1f" y2="%.1f" stroke="#ffffff1c"/>' % (w, h - v * h / top, h - v * h / top) for v in (0, 10, 20))
+    return ('<section class="jc fin"><h3>Finished %s</h3><div class="sum">21<small>finished</small></div>'
+            '<svg viewBox="-2 -6 318 164" style="width:100%%;display:block;margin-top:12px;font-family:Manrope">%s%s</svg>'
+            '<div class="axis" style="padding-right:21%%"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Dec</span></div>'
+            '<div class="says">2026 is your best year, 4 ahead of 2025.</div>'
+            '<footer><span>A tap on a year lights its line</span><span>See all ›</span></footer></section>' % (PROP, grid, lines))
+
+
+def jc_alltime_fin():
+    rows = "".join('<div class="mrow"><i style="width:%d%%"></i><span>%s</span><span>%d</span></div>' % (n * 100 // 21, y, n) for y, n in
+                   [("2026", 21), ("2025", 17), ("2024", 9), ("2023", 12)])
+    return ('<section class="jc fin"><h3>Finished %s</h3><div class="sum">59<small>finished</small></div>%s'
+            '<div class="says">2026 is your best year. A year opens it.</div></section>' % (PROP, rows))
+
+
+def jc_alltime_hours():
+    rows = "".join('<div class="mrow"><i style="width:%d%%"></i><span>%s</span><span>%s</span></div>' % r for r in [(100, "2026", "244 h"), (69, "2025 · from March", "168 h")])
+    return ('<section class="jc hours"><h3>Reading time %s</h3><div class="sum">412<small>h</small></div>%s'
+            '<div class="says">Counted from the first sitting a server holds, 9 March 2025. Earlier years have finishes only.</div></section>' % (PROP, rows))
+
+
+def jc_onthego():
+    def r(c, t, sub, right, warm=False):
+        return ('<div class="og">%s<div><b>%s</b><span>%s</span></div><span class="r"%s>%s</span></div>'
+                % (cov(c, "", "width:34px"), t, sub, ' style="color:#ffd02e"' if warm else "", right))
+    return ('<section class="jc fin"><h3>On the go %s</h3><div class="sum">3<small>books open</small></div>%s%s%s'
+            '<div class="says">One has waited 23 days. About 20 hours of reading are open.</div></section>'
+            % (PROP, r(15, "The Lantern Road", "34% · read today", "12 h left"), r(9, "A Field Guide to Fog", "12% · read yesterday", "3 h left"),
+               r(8, "Quiet Engines", "41% · last read 6 Dec", "23 days", True)))
+
+
+def jc_records():
+    rows = "".join('<div class="rec"><span>%s</span><b>%s</b><small>%s</small></div>' % r for r in [
+        ("Longest sitting", "2 h 40 min", "The Lantern Road · 27 Dec"), ("Longest day", "3 h 5 min", "Saturday 6 June"),
+        ("Fastest book", "18 min", "Star Courier #3 · one sitting"), ("Longest book", "684 pages", "The Lantern Keepers · 22 days"),
+        ("Longest run", "12 days", "3 to 14 March")])
+    return ('<section class="jc rated"><h3>Records of 2026 %s</h3>%s<div class="says">In Year. In Month the same panel says “the best of December”.</div></section>' % (PROP, rows))
 
 
 def sit(t, c, title, sub, dur, comic=False):
@@ -240,21 +399,21 @@ def sit(t, c, title, sub, dur, comic=False):
 
 def days_list():
     return (
-        '<div class="dayh">Today, Tuesday 29<span>1 h 52 min</span></div>'
-        + sit("23:10", 15, "The Lantern Road", "31% to 34% · this phone", "41 min")
-        + sit("13:05", 26, "Star Courier #3", "Pages 1 to 24 · finished", "18 min", True)
+        '<div class="dayh">Today, Tuesday 29<span>1 h 44 min</span></div>'
+        + sit("13:40", 15, "The Lantern Road", "31% to 34%", "41 min")
+        + sit("11:05", 26, "Star Courier #3", "Pages 1 to 24", "18 min", True)
         + '<div class="mark">%s Finished Star Courier #3 · %s</div>' % (ic("check", "color:var(--positive)"), STARS("★★★★"))
-        + sit("08:20", 15, "The Lantern Road", "27% to 31% · tablet", "53 min")
-        + '<div class="dayh">Monday 28<span>46 min</span></div>'
-        + sit("22:40", 15, "The Lantern Road", "24% to 27% · this phone", "38 min")
-        + sit("19:02", 9, "A Field Guide to Fog", "Opened briefly", "8 min")
+        + sit("08:20", 15, "The Lantern Road", "27% to 31%", "45 min")
+        + '<div class="dayh">Yesterday, Monday 28<span>39 min</span></div>'
+        + sit("22:40", 15, "The Lantern Road", "24% to 27%", "38 min")
+        + sit("19:02", 9, "A Field Guide to Fog", "Opened briefly", "1 min")
         + '<div class="dayh">Sunday 27<span>2 h 40 min</span></div>'
-        + sit("14:15", 15, "The Lantern Road", "8% to 24% · tablet", "2 h 40")
+        + sit("14:15", 15, "The Lantern Road", "8% to 24%", "2 h 40 min")
         + '<div class="mark">%s Started The Lantern Road</div>' % ic("book")
-        + '<div class="gapline">12 days without reading</div>'
-        + '<div class="dayh">Sunday 13<span>1 h 5 min</span></div>'
-        + sit("21:30", 1, "The Lantern Keepers", "88% to 100% · 2nd read", "1 h 5")
-        + '<div class="mark">%s Finished The Lantern Keepers · 2nd read · %s</div>' % (ic("check", "color:var(--positive)"), STARS("★★★★★")))
+        + '<div class="gapline">13 days without reading</div>'
+        + '<div class="dayh">Sunday 13<span>25 min</span></div>'
+        + sit("21:10", 1, "The Lantern Keepers", "94% to 100%", "25 min")
+        + '<div class="mark">%s Finished The Lantern Keepers · %s</div>' % (ic("check", "color:var(--positive)"), STARS("★★★★★")))
 
 
 def brow(c, title, sub, right, state="", comic=False):
@@ -283,9 +442,9 @@ def books_list():
 def build_index():
     cards = [
         ("dashboard", "Dashboard: four ways, one of them none", "The pile on the colour already says what you read. What is missing is a few figures and what comes next.", "My pick: figures on the colour + a Now card in the Journal. No Home."),
-        ("journal", "One Journal, three views", "Overview (the lit cards, with five new ones), Days (BookOrbit's Timeline), Books (its History and nightstand).", "Take. This is how statistics, My Reading and Timeline live together."),
-        ("book-log", "A book's reading log", "Every read of one book: dates, time, sittings, pace, stars. Not finished, Read again, change a date.", "Take. It is also where a wrong record gets fixed."),
-        ("highlights", "Highlights, notes, a Notebook", "Colours and a note in the reader, a book's marks, and all of them in one folder in Lists.", "Take the sync and the Notebook; the reader part is already planned."),
+        ("journal", "The Journal", "Built: rhythm, sittings, days in a row, the Days view. Proposed: against last month, on the go, records. Not built: Books, the goal.", "Partly built on Android. Three more panels proposed."),
+        ("book-log", "A book’s reading log", "Built, read only: figures, a line, every sitting. Not built: separate reads, Not finished, Read again, changing a date.", "Half built on Android. The half that fixes the record is open."),
+        ("highlights", "Highlights, notes, a Notebook", "Built: highlight, colour, note and a list in the EPUB reader, kept on the device. Not built: the server, bookmarks, the Notebook.", "Built on Android for EPUB. Sending them to the server comes next."),
         ("series", "Series and what to read next", "A ladder of volumes: read, next, missing. A What next sheet with a reason for each pick.", "Take the ladder. What next is small and can wait."),
         ("listening", "Listening and read aloud", "An audiobook player, a mini player over the dock, switching between reading and listening.", "Later, and only if audiobooks move to BookOrbit. Large."),
         ("companion", "AI help, Discover, requests", "Who is this, a recap without spoilers, missing volumes, asking the server for a book.", "Recap: maybe. Discover and requests: no, they belong on the server."),
@@ -347,33 +506,53 @@ def build_dashboard():
     page("dashboard", "Dashboard", '<p>BookOrbit opens on a dashboard of fourteen cards. Does yabai need one? Four answers, drawn on the Library as it ships.</p>', body)
 
 
+def tab_journal_head(view, year=False):
+    return ('<div class="row"><span style="display:flex;gap:12px;align-items:center"><span class="t-period">%s</span>'
+            '<span class="round">%s</span><span class="round" style="opacity:.45">%s</span></span>'
+            '<span style="display:flex;gap:8px">%s%s</span></div>' % ("2026" if year else 'December <span class="muted" style="font-weight:600">2026</span>', ic("back"), ic("fwd"),
+                                                      switch(["Overview", "Days"], view, 230), switch(["Month", "Year"] + (["All"] if year else []), "Year" if year else "Month", 230 + 60 * year)))
+
+
 def build_journal():
-    over = phone('<div class="sheet full">%s%s%s%s%s%s%s</div>' % (journal_head("Overview"), jc_hours(), jc_goal(), jc_days(), jc_rhythm(), jc_sittings(), jc_stop()),
+    rest = '<div class="small" style="margin:18px 4px 0">Below, as before: Ratings, Pages, What you read, Finished, Most read, Lists finished.</div>'
+    over = phone('<div class="sheet full">%s%s%s%s%s%s</div>' % (journal_head("Overview"), jc_hours(), jc_days(), jc_rhythm(), jc_sittings(), rest),
                  clock="var(--fg)", d="journal", tall=True)
     days = phone('<div class="sheet full">%s%s</div>' % (journal_head("Days"), days_list()), clock="var(--fg)", d="journal", tall=True)
-    books = phone('<div class="sheet full">%s%s</div>' % (journal_head("Books", "2026"), books_list()), clock="var(--fg)", d="journal", tall=True)
-    tab = tablet('<div class="sheet side" style="left:88px"><div class="row"><span class="t-period">December <span class="muted" style="font-weight:600">2026</span></span>'
-                 '<span style="display:flex;gap:10px;align-items:center"><span class="seg" style="width:330px"><span aria-current="true">Overview</span><span>Days</span><span>Books</span></span>'
-                 '<span class="round">%s</span><span class="round" style="opacity:.45">%s</span></span></div>'
-                 '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;align-items:start"><div>%s%s</div><div>%s%s</div><div>%s%s</div></div></div>'
-                 % (ic("back"), ic("fwd"), jc_hours(), jc_sittings(), jc_goal(), jc_days(), jc_rhythm(), jc_stop()), 262, "journal")
-    tab2 = tablet('<div class="sheet side" style="left:88px"><div class="row"><span class="t-period">December <span class="muted" style="font-weight:600">2026</span></span>'
-                  '<span class="seg" style="width:330px"><span>Overview</span><span aria-current="true">Days</span><span>Books</span></span></div>'
-                  '<div class="cols2" style="gap:44px;margin-top:4px"><div>%s</div><div>%s%s</div></div></div>'
-                  % (days_list(), jc_days(), '<div class="small" style="margin-top:14px">On the tablet the month stays beside the days: touch a day in the calendar and the list jumps to it.</div>'), 262, "journal")
-    body = ('<div class="cap">Phone · the three views</div><div class="frames">%s%s%s</div>'
-            % (fig(over, "<b>Overview.</b> The lit cards you have, plus five: the goal, days in a row (a line in Days read), your rhythm, sittings, where books stop. Each new card ends in one plain sentence, BookOrbit’s best habit."),
-               fig(days, "<b>Days.</b> BookOrbit’s Timeline. Each day with its sittings: when, which book, from where to where, on which device, how long. Gaps, a book opened briefly, started and finished marks. A sitting opens the book’s log."),
-               fig(books, "<b>Books.</b> BookOrbit’s History and nightstand in one list: what you read now and what stalled, what you finished (which read, how long, stars), what you put down. A row opens the book’s log.")))
-    body += ('<div class="cap">Tablet</div><div class="frames">%s%s</div>'
-             % (fig(tab, "<b>Overview.</b> Three columns of cards where the phone has one.", "tabletwrap"),
-                fig(tab2, "<b>Days.</b> The list on the left, the month on the right.", "tabletwrap")))
-    body += ('<div class="verdict"><h3>How statistics, My Reading and the Timeline live together</h3><ul>'
-             '<li>BookOrbit has four pages for one subject: Statistics, My Reading, Timeline, History. In yabai they are <b>one place, the Journal, with one switch</b>. The period arrows work in all three views.</li>'
-             '<li><b>Overview</b> answers “how much and when”, <b>Days</b> “what did I do on that day”, <b>Books</b> “what happened to each book”. All three lead to the same <b>reading log</b> of one book.</li>'
-             '<li><b>Data:</b> all of it comes from sittings and reads the server already gives (tried by track A with a key). yabai keeps counting on the device, so Grimmory gets the same views; only the goal and “put down” need BookOrbit.</li>'
-             '<li><b>Left out:</b> hours by genre, device and format split, reading against listening. They need tidy metadata or audiobooks; cheap to add later as cards.</li></ul></div>')
-    page("journal", "One Journal, three views", '<p>Your choice: the Journal keeps its lit cards and gains two views. Pieces marked new are the proposal; the rest is the Journal as it ships.</p>', body)
+    more = phone('<div class="sheet full">%s%s%s%s</div>' % (journal_head("Overview"), jc_against(), jc_onthego(), jc_records()), clock="var(--fg)", d="journal", tall=True)
+    later = phone('<div class="sheet full">%s%s%s</div>' % (journal_head("Overview"), jc_goal(), jc_stop()), clock="var(--fg)", d="journal", tall=True)
+    books = phone('<div class="sheet full">%s%s</div>' % (journal_head("Books", "2026", books=True), books_list()), clock="var(--fg)", d="journal", tall=True)
+    tab = tablet('<div class="sheet side" style="left:88px">%s<div class="cols2" style="margin-top:6px"><div>%s%s</div><div>%s%s</div></div></div>'
+                 % (tab_journal_head("Overview"), jc_hours(), jc_rhythm(), jc_days(), jc_sittings()), 262, "journal")
+    tab2 = tablet('<div class="sheet side" style="left:88px">%s<div class="cols2" style="gap:16px;margin-top:4px"><div>%s</div><div>%s</div></div></div>'
+                  % (tab_journal_head("Days"), days_list(), jc_days()), 262, "journal")
+    yr = phone('<div class="sheet full">%s%s%s%s</div>' % (journal_head("Overview", "2026", alltime=True), jc_yearmap(True), jc_finyears(), jc_against(True)),
+               clock="var(--fg)", d="journal", tall=True)
+    allt = phone('<div class="sheet full">%s%s%s%s</div>' % (journal_head("Overview", "All time", alltime=True), jc_alltime_fin(), jc_alltime_hours(),
+                 '<div class="small" style="margin:18px 4px 0">Below, over all years: Days read by year, Ratings, Most read, Records.</div>'), clock="var(--fg)", d="journal", tall=True)
+    tab3 = tablet('<div class="sheet side" style="left:88px">%s%s<div class="cols2"><div>%s</div><div>%s</div></div></div>'
+                  % (tab_journal_head("Overview", True), jc_yearmap(), jc_finyears(), jc_against(True)), 262, "journal")
+    body = LEGEND
+    body += ('<div class="cap">Phone · proposed, second round: the year at a glance, years side by side, all time</div><div class="frames">%s%s</div>'
+             % (sfig("prop", yr, "<b>Year.</b> <b>The year as one map</b>, a column a week, in place of the twelve small months: on a phone in two halves so a day stays big enough to tap. A day opens Days. <b>Finished</b> draws this year over every other year; a tap on a year lights its line. <b>Against 2025</b>: the chips pick the other year, “Other…” opens a list of every year with reading."),
+                sfig("prop", allt, "<b>All time.</b> A third scope beside Month and Year. Finished counts every year a finish date exists for; reading time starts where the sittings start, and the panel says so. The arrows have nothing to step through here and fade.")))
+    body += ('<div class="cap">Tablet · proposed, second round</div><div class="frames">%s</div>'
+             % sfig("prop", tab3, "<b>Year.</b> The map takes the full width above the two piles: 53 weeks in one row, as on a commit map. Under it Finished against the other years and Against 2025 start the piles.", "tabletwrap"))
+    body += ('<div class="cap">Phone · built</div><div class="frames">%s%s</div>'
+             % (sfig("built", over, "<b>Overview.</b> Month / Year stays, as you asked on 28 December; Overview / Days is a second switch beside it. New: one sentence under Reading time, <b>days in a row</b> as a line under the calendar, <b>Your rhythm</b>, <b>Sittings</b> (in the Most read light, not copper). A sitting is the sessions of one book less than ten minutes apart."),
+                sfig("built", days, "<b>Days.</b> Each day with its sittings: when, which book, from where to where, how long; the day’s total; Started and Finished marks; a gap line from three empty days. No device on a sitting: the Journal does not know it. A sitting opens the book’s reading log. Works in Year too, under month headings.")))
+    body += ('<div class="cap">Tablet · built</div><div class="frames">%s%s</div>'
+             % (sfig("built", tab, "<b>Overview.</b> The two piles you chose on 28 December stay, not three columns: Reading time and Days, then Your rhythm and Sittings, then the rest. Both switches stand at the end of the period’s line.", "tabletwrap"),
+                sfig("built", tab2, "<b>Days.</b> The list on the left, the calendar on the right; a tap on a day scrolls the list to it.", "tabletwrap")))
+    body += ('<div class="cap">Phone · what else the Journal can show</div><div class="frames">%s%s%s</div>'
+             % (sfig("prop", more, "<b>Three more panels.</b> <b>Against November</b>: the month beside the one before, or the one the chips pick: the same month a year back, or any month. <b>On the go</b>: every book you have open, time left, and the one that waits. <b>Records</b>: the longest sitting, day, book and run. All three are counted on the device from sittings and finishes the Journal already holds, so they are the same on Grimmory, Kavita and BookOrbit. They use lights the Journal has."),
+                sfig("nb", later, "<b>The goal and Where books stop.</b> From the first mockups, not in this run. The goal waits for your answer on where its number lives; Where books stop waits for “put down” as a state."),
+                sfig("nb", books, "<b>Books.</b> The third view: reading and stalled, finished (which read, how long, stars), put down. It needs reads as records, which the server work brings. With three views the switches take a line each on a phone.")))
+    body += ('<div class="verdict"><h3>Where it stands</h3><ul>'
+             '<li><b>Built:</b> Overview with four additions, and Days. Seen on the emulator with made-up reading, in a test screen without the rail, the dock and the colour behind; here they are drawn inside the app’s frame.</li>'
+             '<li><b>Everything built is counted on the device</b> from sessions and finishes pulled from the servers. No new server call, nothing kept only on the device.</li>'
+             '<li><b>Proposed next, in this order:</b> Against last month, On the go, Records. Then Time by genre and Pace, which the design system already describes as not built. The full list with routes is in <b>BOOKORBIT_IDEAS.md</b>, “What else the Journal can show”.</li>'
+             '<li><b>Not taken from BookOrbit:</b> achievements, “reading DNA”, a diversity score. They answer a key, but they are scores, not records.</li></ul></div>')
+    page("journal", "The Journal", '<p>What was built from the first mockups, what was not, and three panels proposed on 29 December.</p>', body)
 
 
 def log_body(edge=True):
@@ -409,7 +588,41 @@ def details_behind():
             % cov(15, "", "width:150px;margin:0 auto"))
 
 
+def log_built():
+    chart = ('<svg viewBox="0 0 340 70" style="width:100%;margin-top:16px;display:block"><path d="M0 68H340" stroke="var(--hair)"/>'
+             '<path d="M10 58 C110 54 180 50 230 48 C270 46 280 30 300 26 C315 23 322 12 334 8" fill="none" stroke="var(--action)" stroke-width="2.5" stroke-linecap="round"/><circle cx="334" cy="8" r="4.5" fill="var(--action)"/></svg>'
+             '<div class="row small"><span>27 Dec</span><span>today · 34%</span></div>')
+    def day(name, total, rows):
+        return ('<div class="dayh" style="font-weight:650;color:var(--muted);margin-top:14px">%s<span style="color:var(--fg)">%s</span></div>%s'
+                % (name, total, "".join('<div class="srow"><span><b>%s</b></span><span>%s</span><span><b>%s</b></span></div>' % r for r in rows)))
+    return ('<div class="row"><span class="t-panel">Reading log</span><span class="round">%s</span></div>'
+            '<div style="display:flex;gap:14px;align-items:center;margin-top:14px">%s<div style="flex:1"><div class="bk" style="font-size:23px;line-height:1.05">The Lantern Road</div>'
+            '<div class="small">Oona Fitch</div><span class="state act" style="margin-top:6px">● Reading</span></div></div>'
+            '<div class="facts"><div><b>4 h 44 min</b>so far</div><div><b>4</b>sittings</div><div><b>38 p/h</b>pace</div><div><b>12 h</b>left</div></div>%s'
+            '<div class="t-section" style="margin-top:20px;font-size:19px">Sittings<span class="muted" style="font-weight:650;font-size:14px;margin-left:6px">4</span></div>%s%s%s'
+            % (ic("close"), cov(15, "", "width:58px"), chart,
+               day("Today", "1 h 26 min", [("13:40", "31% to 34%", "41 min"), ("08:20", "27% to 31%", "45 min")]),
+               day("Yesterday", "38 min", [("22:40", "24% to 27%", "38 min")]),
+               day("Sunday 27 December", "2 h 40 min", [("14:15", "8% to 24%", "2 h 40 min")])))
+
+
+def bookpage_body():
+    return ('<div class="grab" style="top:0;margin-bottom:16px"></div><div class="row"><span class="t-panel">Reading journal</span><span class="round">%s</span></div>'
+            '<div style="display:flex;gap:16px;margin-top:14px">%s<div><div class="t-panel" style="font-size:21px">The Lantern Keepers</div><div class="small">Finished 13 Dec · 18 sessions · 17 h 32 min</div></div></div>'
+            '<div class="row" style="margin-top:20px;font:700 14px Manrope"><span>Your rating</span><span style="color:var(--action)">Clear rating</span></div>'
+            '<div style="text-align:center;font-size:34px;letter-spacing:10px;margin-top:8px">%s</div>'
+            '<div style="font:700 13px Manrope;margin-top:14px">Review</div><div style="height:64px;border-radius:18px;background:var(--raised);margin-top:8px;padding:14px 16px;color:var(--muted);font:600 15px Manrope">Write a review</div>'
+            '<div class="row oline" style="margin-top:18px"><div><b style="font:740 16px Manrope">Reading log</b><div class="small">18 sittings · 17 h 32 min · last read 13 Dec</div></div>%s</div>'
+            '<div style="color:var(--danger);font:700 14px Manrope;margin-top:20px">Remove from journal</div>'
+            '<div class="btn main" style="display:flex;margin-top:18px;height:50px">Done ✓</div>' % (ic("close"), cov(1, "", "width:86px"), STARS("★★★★★"), ic("fwd")))
+
+
 def build_book_log():
+    behind = '<div class="sheet full">%s%s</div>' % (journal_head("Days"), days_list())
+    b1 = phone(behind + '<div class="scrim"></div><div class="panel-sheet edge" style="top:64px;padding-top:12px">%s</div>' % bookpage_body(), clock="var(--fg)", d=None)
+    b2 = phone(behind + '<div class="scrim"></div><div class="panel-sheet edge" style="top:64px;padding-top:22px">%s</div>' % log_built(), clock="var(--fg)", d=None)
+    bt = tablet('<div class="sheet side" style="left:88px">%s<div class="cols2" style="gap:16px;margin-top:4px"><div>%s</div><div>%s</div></div></div><div class="scrim" style="opacity:.5"></div><div class="panel-sheet edge">%s</div>'
+                % (tab_journal_head("Days"), days_list(), jc_days(), log_built()), 262, "journal")
     p1 = phone(details_behind() + '<div class="scrim"></div><div class="panel-sheet edge" style="top:64px;padding-top:22px">%s</div>' % log_body(), 262, d=None)
     p2 = phone(details_behind() + '<div class="scrim"></div><div class="panel-sheet edge">%s</div>' % edit_body(), 262, d=None)
     ask = ('<div class="grab" style="top:0;margin-bottom:18px"></div><span class="t-panel">Did you finish these?</span>'
@@ -417,21 +630,21 @@ def build_book_log():
            '<div style="margin-top:10px">%s%s%s</div><div class="row" style="margin-top:14px"><span class="btn">Ask later</span><span class="btn main">Keep all as finished</span></div>'
            % tuple('<div class="lrow">%s<div class="t"><b class="bk">%s</b><span class="small">%s</span></div><span class="chip">No</span><span class="chip" aria-current="true">Yes</span></div>' % (cov(c, "", "width:38px"), t, s)
                    for c, t, s in [(20, "How to Lose a Moon", "9 Nov · date only"), (27, "A Short History of Doors", "14 Apr · date only"), (31, "Letters to a Lighthouse", "14 Apr · date only")]))
-    p3 = phone('<div class="sheet full">%s%s</div><div class="scrim"></div><div class="panel-sheet edge">%s</div>' % (journal_head("Books", "2026"), books_list(), ask), clock="var(--fg)", d=None)
-    t = tablet('<div class="backpane" style="width:760px;display:flex;gap:34px;align-items:flex-start;padding-top:60px;padding-left:40px">%s<div><div class="bk" style="font-size:44px;line-height:1">The Lantern Road</div>'
-               '<div style="font:600 17px Manrope;margin-top:8px">Oona Fitch · Lantern, book 2</div><div class="line" style="margin-top:22px;width:360px"><i style="width:34%%"></i></div>'
-               '<div class="small" style="margin-top:8px">34%% · Page 232 of 684 · 5 h 9 min left</div><div style="display:flex;gap:10px;margin-top:22px"><span class="btn glass">Continue</span><span class="btn glass">Reading log</span></div></div></div>'
-               '<div class="panel-sheet edge">%s</div>' % (cov(15, "", "width:230px"), log_body()), 262)
-    body = ('<div class="cap">Phone</div><div class="frames">%s%s%s</div>'
-            % (fig(p1, "<b>The log.</b> A sheet from the edge over the book’s details. Time, sittings, pace, time left; how the reading went (the flat stretch is the twelve days off); every read of the book; every sitting."),
-               fig(p2, "<b>Changing a read.</b> Dates, stars and how it ended, per read. This is where “finished by mistake” becomes Not finished, and a second reading gets its own stars."),
-               fig(p3, "<b>Did you finish these?</b> yabai’s own addition: reads the server calls finished with no sitting behind them, asked once, from the Books view.")))
-    body += '<div class="cap">Tablet</div><div class="frames">%s</div>' % fig(t, "<b>The log beside the book.</b> The same sheet at the right edge, one width (AppSideSheet). It opens from the book’s details, from a row in Books and from a sitting in Days.", "tabletwrap")
-    body += ('<div class="verdict"><h3>Why this one first</h3><ul>'
-             '<li>It is the only place that <b>fixes</b> the record: Not finished, Read again, a wrong date, a doubled sitting. Your BookOrbit already shows doubled sittings and April finishes with a date only.</li>'
-             '<li><b>Server:</b> BookOrbit keeps reads as attempts with their own dates, outcome and half stars; list, add, change, merge and remove are open to a key (code; listing tried by track A). Grimmory has one finish date per book: there the log shows one read and the sittings.</li>'
-             '<li><b>Rule of the house:</b> every change here is written to the server, so a new device shows the same log.</li></ul></div>')
-    page("book-log", "A book’s reading log", '<p>BookOrbit has a Reading Log tab on every book. yabai shows a book’s sittings nowhere and cannot say “I did not finish this”.</p>', body)
+    p3 = phone('<div class="sheet full">%s%s</div><div class="scrim"></div><div class="panel-sheet edge">%s</div>' % (journal_head("Books", "2026", books=True), books_list(), ask), clock="var(--fg)", d=None)
+    body = LEGEND
+    body += ('<div class="cap">Phone · built, read only</div><div class="frames">%s%s</div>'
+             % (sfig("built", b1, "<b>Where it opens from.</b> A “Reading log” row on the book’s page inside the Journal, and a tap on a sitting in Days. Not from the library’s book details yet."),
+                sfig("built", b2, "<b>The log.</b> Four figures: time, sittings, pace, time left (a finished book shows its total and the days it took). A line of how the reading went. Every sitting by day, eight first, then “Show earlier”. Nothing here can be changed, and all reads of a book are counted together.")))
+    body += '<div class="cap">Tablet · built</div><div class="frames">%s</div>' % sfig("built", bt, "<b>The log beside Days.</b> The same sheet at the right edge. Closing it returns to the list.", "tabletwrap")
+    body += ('<div class="cap">Phone · not built</div><div class="frames">%s%s%s</div>'
+             % (sfig("nb", p1, "<b>Reads and actions.</b> Each read of the book on its own (2nd read, 1st read with its stars), Finished, Not finished, add a sitting, and the log opening from the book’s details."),
+                sfig("nb", p2, "<b>Changing a read.</b> Dates, stars and how it ended, per read. This is where “finished by mistake” becomes Not finished."),
+                sfig("nb", p3, "<b>Did you finish these?</b> Reads the server calls finished with no sitting behind them, asked once, from the Books view.")))
+    body += ('<div class="verdict"><h3>Where it stands</h3><ul>'
+             '<li><b>Built:</b> the log as a page you read. It is counted on the device from the sittings the Journal holds; it writes nothing.</li>'
+             '<li><b>Not built, and the reason to go on:</b> the log is still the only place that could <b>fix</b> the record: Not finished, Read again, a wrong date, a doubled sitting. That needs reads as records on the server (BookOrbit’s attempts: list, add, change, merge, remove are open to a key). Grimmory has one finish date per book: there the log stays as it is now.</li>'
+             '<li><b>Rule of the house:</b> every change would be written to the server, so a new device shows the same log.</li></ul></div>')
+    page("book-log", "A book’s reading log", '<p>BookOrbit has a Reading Log tab on every book. yabai now has the read-only half of it.</p>', body)
 
 
 QUOTES = [("", "The fog does not hide the hill; it only asks you to remember it.", "A Field Guide to Fog · ch. 2 · 3 March", ""),
@@ -451,20 +664,57 @@ def reader_page(sel=True, now=False):
             % ('<mark class="%s">A road is a promise somebody else made, and you keep it with your feet.</mark>' % ("sel" if sel else "now" if now else "b")))
 
 
+DOTS = ['#ffd66e', '#8fd6ff', '#9fe6a0', '#ffabce']
+
+
+def hl_sheet(passage, note, sel=0, grab=True):
+    dots = "".join('<i class="dot" style="width:34px;height:34px;background:%s%s"></i>' % (c, ";outline:2.5px solid var(--fg);outline-offset:3px" if i == sel else "") for i, c in enumerate(DOTS))
+    return ('%s<div class="row"><span class="t-panel">Highlight</span><span class="round">%s</span></div>'
+            '<div class="bk" style="font-size:17px;line-height:1.45;margin-top:10px">%s</div><div style="display:flex;gap:22px;margin:18px 6px 0">%s</div>'
+            '<div style="font:700 13px Manrope;color:var(--muted);margin-top:18px">Note</div>'
+            '<div style="min-height:58px;border-radius:18px;background:var(--raised);margin-top:8px;padding:14px 16px;font:600 15px Manrope">%s</div>'
+            '<div class="row" style="margin-top:14px"><span class="btn main" style="flex:1">Copy</span><span style="flex:1;text-align:center;color:var(--danger);font:700 14px Manrope">Delete</span></div>'
+            % ('<div class="grab" style="top:0;margin-bottom:16px"></div>' if grab else "", ic("close"), passage, dots, note))
+
+
+def hl_row(col, passage, note, meta):
+    return ('<div class="hrow"><i style="background:%s"></i><div><div class="bk" style="font-size:17px;line-height:1.45">%s</div>%s<div class="small" style="margin-top:5px">%s</div></div>%s</div>'
+            % (col, passage, '<div style="font:600 14px Manrope;margin-top:5px">%s %s</div>' % (ic("edit", "width:14px;height:14px;vertical-align:-2px"), note) if note else "", meta, ic("more")))
+
+
+def hl_list(grab=True):
+    return ('%s<div class="row"><span class="t-panel">Highlights<span class="muted" style="font-weight:650;font-size:15px;margin-left:8px">3</span></span><span class="round">%s</span></div>'
+            '<div class="chap">The Keeper’s Glass</div>%s<div class="chap">The North Gate</div>%s%s'
+            % ('<div class="grab" style="top:0;margin-bottom:16px"></div>' if grab else "", ic("close"),
+               hl_row(DOTS[2], "She counted the lamps the way other people count their money", "", "The Keeper’s Glass · yesterday"),
+               hl_row(DOTS[1], "A road is a promise somebody else made, and you keep it with your feet.", "The whole book in one line?", "The North Gate · today"),
+               hl_row(DOTS[0], "the marsh was already taking the light", "", "The North Gate · today")))
+
+
+def reader_bars():
+    return ('<div class="rbar"><span>%s</span><span style="text-align:center;line-height:1.15">The Lantern Road<br><small style="font-weight:600;color:var(--muted)">Chapter 4 · The North Gate</small></span><span class="bk" style="font-size:17px">Aa</span></div>'
+            '<div class="rbar low"><span style="display:flex;gap:16px">%s%s</span><span>34%%</span><span style="flex:1;height:3px;border-radius:3px;background:var(--hair);margin:0 12px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:34%%;background:var(--action);border-radius:3px"></i></span><span>232 / 684</span></div>'
+            % (ic("back"), ic("lists"), ic("quote", "color:var(--action)")))
+
+
 def build_highlights():
-    pop = ('<div class="pop" style="left:22px;right:22px;top:318px;justify-content:space-between"><span style="display:flex;gap:8px">'
-           '<i class="dot" style="background:#ffd66e"></i><i class="dot" style="background:#8fd6ff;outline:2px solid var(--fg);outline-offset:2px"></i><i class="dot" style="background:#9fe6a0"></i><i class="dot" style="background:#ffabce"></i></span>'
-           '<span style="display:flex;gap:14px;align-items:center">%s Note<span>Copy</span>%s</span></div>' % (ic("note"), ic("speak")))
-    p1 = phone(reader_page() + '<div class="rbar"><span>%s</span><span>The Lantern Road</span><span style="display:flex;gap:12px">%s%s</span></div>%s' % (ic("back"), ic("mark"), ic("more"), pop), d=None, clock="var(--fg)")
+    pop = '<div class="pop" style="left:60px;top:196px;padding:12px 20px;gap:22px;border-radius:999px;font-size:14px"><span>Highlight</span><span>Note</span><span>Copy</span></div>'
+    b1 = phone(reader_page() + pop, d=None, clock="var(--fg)")
+    b2 = phone(reader_page(False).replace('<mark class="b">', '<mark class="b" style="border-bottom:2px solid #8fd6ff">') + '<div class="scrim" style="opacity:.4"></div><div class="panel-sheet edge">%s</div>'
+               % hl_sheet("A road is a promise somebody else made, and you keep it with your feet.", "The whole book in one line?", 1), d=None, clock="var(--fg)")
+    b3 = phone(reader_page(False) + reader_bars() + '<div class="scrim" style="opacity:.4"></div><div class="panel-sheet edge">%s</div>' % hl_list(), d=None, clock="var(--fg)")
+    spread = reader_page(False).replace('class="page"', 'class="page" style="column-count:2;column-gap:90px;padding:120px 80px 90px"')
+    bt = ('<div class="tablet">%s%s<div class="panel-sheet" style="position:absolute;left:18px;top:104px;width:420px;padding:22px;z-index:6;border-radius:30px">%s</div></div>'
+          % (spread, reader_bars(), hl_list(False)))
     marks = ('<div class="grab" style="top:0;margin-bottom:18px"></div><div class="row"><span class="t-panel">Marks</span><span class="round">%s</span></div>'
              '<div class="seg" style="margin-top:12px"><span aria-current="true">Highlights 14</span><span>Notes 3</span><span>Bookmarks 2</span></div><div style="margin-top:6px">%s%s</div>'
              '<div class="row" style="margin-top:6px"><span class="small">Kept on the server</span><span class="btn">Export</span></div>' % (ic("close"), quote(QUOTES[1]), quote(QUOTES[2])))
     p2 = phone(reader_page(False) + '<div class="scrim"></div><div class="panel-sheet edge">%s</div>' % marks, d=None, clock="var(--fg)")
     nb_sheet = ('<div class="grab"></div><div class="row" style="padding-top:26px"><span class="h2">Notebook<small>61</small></span><span class="joined"><button>%s</button><button>%s</button></span></div>'
                 '<div class="chips" style="margin-top:14px"><span class="chip" aria-current="true">All</span><span class="chip">Highlights</span><span class="chip">Notes</span><span class="chip">Bookmarks</span></div>'
-                '<div class="panel" style="margin-top:16px"><div class="t-caption">From a year ago today %s</div><p class="quote" style="margin-top:8px">%s</p><div class="qmeta">%s</div></div>'
+                '<div class="panel" style="margin-top:16px"><div class="t-caption">From a year ago today</div><p class="quote" style="margin-top:8px">%s</p><div class="qmeta">%s</div></div>'
                 '<div class="h2" style="margin-top:22px;font-size:17px">The Lantern Road<small>14</small></div>%s%s</div>'
-                % (ic("search", "color:var(--highlight)"), ic("filter", "color:var(--highlight)"), NEW, QUOTES[0][1], "A Field Guide to Fog · 29 December 2025", quote(QUOTES[1]), quote(QUOTES[2])))
+                % (ic("search", "color:var(--highlight)"), ic("filter", "color:var(--highlight)"), QUOTES[0][1], "A Field Guide to Fog · 29 December 2025", quote(QUOTES[1]), quote(QUOTES[2])))
     nb_back = ('<div class="on-colour" style="padding:56px 16px 0"><div class="row"><span class="gbtn glass">%s Lists</span><span class="gbtn glass">%s</span></div>'
                '<div style="display:flex;align-items:flex-end;gap:14px;margin-top:16px"><div style="position:relative;width:96px;height:112px">%s%s%s</div>'
                '<div><div class="t-title" style="font-size:26px;line-height:30px">Notebook</div><div class="small">61 marks in 9 books · fills itself</div></div></div></div>'
@@ -473,17 +723,22 @@ def build_highlights():
     t = tablet('<div class="backpane" style="width:380px;padding-top:26px">%s</div><div class="sheet side" style="left:468px">%s'
                % (nb_back.replace('class="on-colour" style="padding:56px 16px 0"', 'style="padding:0"'),
                   nb_sheet.replace('<div class="grab"></div>', "").replace("padding-top:26px", "")), 38, "lists")
-    body = ('<div class="cap">Phone</div><div class="frames">%s%s%s</div>'
-            % (fig(p1, "<b>In the reader.</b> Select, pick a colour, add a note. Four colours, the last one stays chosen. The page itself is the Loop 1.0 reader, unchanged."),
-               fig(p2, "<b>A book’s marks.</b> A sheet from the edge: highlights, notes, bookmarks of this book. A touch jumps to the place."),
-               fig(p3, "<b>The Notebook.</b> A folder in Lists that fills itself, like Finished: every mark from every book, with one line from a year ago on top. On the colour: the pile of the books it comes from.")))
-    body += '<div class="cap">Tablet</div><div class="frames">%s</div>' % fig(t, "<b>The Notebook on the tablet.</b> The folder on the colour, its marks on the side sheet.", "tabletwrap")
-    body += ('<div class="verdict"><h3>What is new here, and what is not</h3><ul>'
-             '<li>Highlights, notes and bookmarks in the reader are already in <b>READER_FEATURES_PLAN.md</b>. From BookOrbit come three things: <b>they live on the server</b>, <b>colours</b>, and <b>one Notebook across all books</b>.</li>'
-             '<li><b>Server:</b> BookOrbit stores a highlight with its place for EPUB and PDF, a note on a comic page, and bookmarks for EPUB and PDF (tried by track A with a key; a comic page bookmark is refused). Grimmory: to be checked by the plan’s owner.</li>'
-             '<li><b>Not taken:</b> the daily review of ten, starring, bulk restyle, Readwise. The line “from a year ago” is the one piece of it worth having.</li>'
-             '<li>Your BookOrbit has no highlights yet, so this page is drawn from its code and docs, not from a live look.</li></ul></div>')
-    page("highlights", "Highlights, notes and a Notebook", '<p>BookOrbit keeps every highlight, note and bookmark on the server and shows them in one place. yabai would write them from the reader and rebuild them on a new device.</p>', body)
+    body = LEGEND
+    body += ('<div class="cap">Phone · built, EPUB</div><div class="frames">%s%s%s</div>'
+             % (sfig("built", b1, "<b>Select.</b> Android’s toolbar holds words only, so it says Highlight, Note, Copy. Highlight uses the colour you picked last (yellow at first). With “translate on select” on, the translation card still opens beside it."),
+                sfig("built", b2, "<b>A highlight’s sheet.</b> The four colours live here, one tap away, not in the toolbar: yellow, blue, green, pink. The note saves while you type; a highlight with a note is underlined. Delete asks nothing."),
+                sfig("built", b3, "<b>The book’s highlights.</b> The quotation marks beside Contents in the dock. By chapter: the colour as a bar, the passage, the note under a pencil, chapter and day. A tap jumps to the place; the dots open Edit and Delete.")))
+    body += '<div class="cap">Tablet · built</div><div class="frames">%s</div>' % sfig("built", bt, "<b>On a spread.</b> The list and a highlight’s sheet are floating panels over the two pages. A selection on the right-hand page works too.", "tabletwrap")
+    body += ('<div class="cap">Not built</div><div class="frames">%s%s</div>'
+             % (sfig("nb", p2, "<b>Notes and bookmarks beside highlights, Export, and the server.</b> What is built keeps highlights <b>on the device only</b>: a new device would not have them. Sending them to BookOrbit is the next step."),
+                sfig("nb", p3, "<b>The Notebook.</b> A folder in Lists that fills itself: every mark from every book, with one line from a year ago on top.")))
+    body += '<div class="frames" style="margin-top:34px">%s</div>' % sfig("nb", t, "<b>The Notebook on the tablet.</b> The folder on the colour, its marks on the side sheet.", "tabletwrap")
+    body += ('<div class="verdict"><h3>Where it stands</h3><ul>'
+             '<li><b>Built:</b> highlight, colour, note, list, jump, edit, delete, in the EPUB reader. Seen on the emulator in Paper with a two-chapter test book.</li>'
+             '<li><b>Against your rule:</b> highlights are a device-only fact until they are sent to a server. The table already has the columns for it. BookOrbit stores an EPUB highlight with its place, colour and note (tried by track A with a key); Grimmory’s side is not checked.</li>'
+             '<li><b>Not built:</b> PDF and comics, bookmarks, export, the Notebook.</li>'
+             '<li><b>Not taken:</b> the daily review of ten, starring, bulk restyle, Readwise.</li></ul></div>')
+    page("highlights", "Highlights, notes and a Notebook", '<p>BookOrbit keeps every highlight, note and bookmark on the server and shows them in one place. yabai now has highlights and notes in the EPUB reader.</p>', body)
 
 
 def build_series():

@@ -128,14 +128,14 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
   box-shadow: inset 0 1px 0 #ffffff3d, inset 0 0 0 1px #ffffff1a; }
 .jc.hours { --c0: #21124f; --c1: #6531c4; --c2: #1f46b8; } .jc.days { --c0: #0e3640; --c1: #11808a; --c2: #0c5a58; }
 .jc.done { --c0: #16264d; --c1: #3c63d6; --c2: #1b3a86; } .jc.daily { --c0: #4b1230; --c1: #c93a72; --c2: #7a1f58; }
-.jc.most { --c0: #4a1c12; --c1: #d2562a; --c2: #84301a; } .jc.rated { --c0: #4c3006; --c1: #c18a14; --c2: #80500c; }
+.jc.fin { --c0: #4a1c12; --c1: #d2562a; --c2: #84301a; } .jc.sits { --c0: #0f3a31; --c1: #1a8a66; --c2: #0c5a4c; } .jc.rated { --c0: #4c3006; --c1: #c18a14; --c2: #80500c; }
 .jc h3 { font: 740 15px var(--font-sans); letter-spacing: -.02em; margin: 0; }
 .jc .sum { font: 800 52px/1 var(--font-sans); letter-spacing: -.065em; margin-top: 6px; }
 .jc .sum small { font: 720 17px var(--font-sans); letter-spacing: -.03em; margin-left: 8px; color: #ffffffd0; }
 .jc .says { font: 650 13.5px/1.35 var(--font-sans); color: #ffffffd9; margin-top: 8px; }
 .jc footer { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid #ffffff2e; font: 680 13.5px var(--font-sans); }
 .jc footer b { color: #ffd02e; }
-.jc.days .sum { color: #6ff3dc; } .jc.done .sum { color: #b7ccff; } .jc.daily .sum { color: #ffc0d8; } .jc.rated .sum { color: #ffd53d; } .jc.most .sum { color: #ffc489; }
+.jc.days .sum { color: #6ff3dc; } .jc.done .sum { color: #b7ccff; } .jc.daily .sum { color: #ffc0d8; } .jc.rated .sum { color: #ffd53d; } .jc.fin .sum { color: #ffc489; } .jc.sits .sum { color: #6ff3dc; }
 .bars { display: flex; align-items: flex-end; gap: 3px; height: 96px; margin-top: 16px; border-bottom: 1px solid #ffffff40; }
 .bars i { flex: 1; border-radius: 3px 3px 0 0; background: linear-gradient(#67dcff, #2a8bff); }
 .bars i.peak { background: #ffd02e; }
@@ -221,3 +221,47 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .steps i { flex: 1; height: 3px; border-radius: 3px; background: #ffffff55; } .steps i.on { background: #fff; }
 .wall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 22px; }
 .wall .cover { width: 100%; box-shadow: 0 4px 10px rgb(0 0 0 / .4); }
+
+/* ---- Built, not built, proposed (29 December) ---- */
+.tag { font: 800 10px var(--font-sans); letter-spacing: .07em; text-transform: uppercase; border-radius: 999px; padding: 3px 8px; margin-left: 6px; vertical-align: 2px; white-space: nowrap; }
+.tag.built { background: var(--positive); color: #062b24; }
+.tag.prop { background: var(--action); color: var(--on-action); }
+.tag.nb { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
+.jc .tag.nb { color: #fff; box-shadow: inset 0 0 0 1.5px #ffffffb0; }
+.legend { max-width: 900px !important; margin-top: 12px !important; line-height: 2; }
+.legend .tag { margin-left: 0; }
+.stamp { margin-bottom: 14px; } .stamp .tag { margin-left: 0; font-size: 11.5px; padding: 5px 11px; }
+.st-nb .phone, .st-nb .tablet { outline: 2px dashed var(--muted); outline-offset: 13px; }
+.st-nb { margin-left: 6px !important; margin-right: 6px !important; }
+.sws { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.sws.stack { grid-template-columns: 1fr; }
+.sw { display: flex; background: var(--raised); border-radius: 999px; padding: 3px; font: 700 13.5px var(--font-sans); box-sizing: border-box; }
+.sw > span { flex: 1; text-align: center; padding: 9px 6px; border-radius: 999px; color: var(--muted); white-space: nowrap; }
+.sw > span[aria-current] { background: var(--action); color: var(--on-action); }
+.mrow { position: relative; height: 38px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; font: 700 13.5px var(--font-sans); margin-top: 8px; }
+.mrow i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 10px; background: #ffffff26; }
+.mrow span { position: relative; }
+.vs { display: grid; grid-template-columns: 104px 1fr 58px 50px; gap: 8px; align-items: center; margin-top: 12px; font: 680 12.5px var(--font-sans); color: #ffffffd0; }
+.vs em { display: grid; gap: 3px; } .vs em i { display: block; height: 7px; border-radius: 7px; background: #b7ccff; } .vs em i.was { background: #ffffff40; }
+.vs b { text-align: right; color: #fff; font-weight: 800; } .vs small { text-align: right; color: #ffffff99; font: 650 11.5px var(--font-sans); }
+.og { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #ffffff26; }
+.og b { display: block; font: 560 16px/1.15 var(--font-book); } .og span { font: 600 12.5px var(--font-sans); color: #ffffffc4; } .og .r { font-weight: 750; color: #fff; }
+.rec { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 0; border-top: 1px solid #ffffff26; font: 680 13px var(--font-sans); }
+.rec span { color: #ffffffd0; } .rec b { font: 800 17px var(--font-sans); letter-spacing: -.03em; color: #ffd53d; text-align: right; }
+.rec small { grid-column: 1 / 3; font: 600 12px var(--font-sans); color: #ffffffa8; }
+.oline { padding: 14px 0; border-top: 1px solid var(--hair); }
+.chap { font: 760 16px var(--font-sans); margin-top: 16px; border-bottom: 1px solid var(--hair); padding-bottom: 8px; }
+.hrow { display: grid; grid-template-columns: 3px 1fr 20px; gap: 12px; padding: 12px 0; align-items: start; }
+.hrow > i { align-self: stretch; border-radius: 3px; max-height: 26px; }
+.rbar small { font-size: 11px; }
+
+/* second round, 29 December: the year map, the picker */
+.chips { display: flex; gap: 6px; margin-top: 12px; }
+.chips span { padding: 6px 12px; border-radius: 999px; background: #ffffff1f; font: 700 12px var(--font-sans); color: #fff; }
+.chips span[aria-current] { background: #fff; color: #16264d; }
+.ymonths { display: flex; font: 650 10.5px var(--font-sans); color: #ffffffb0; margin-bottom: 5px; } .ymonths span { flex: 1; }
+.ymap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 2px; }
+.ymap i, .ykey i { aspect-ratio: 1; border-radius: 22%; display: block; background: #ffffff14; }
+.ymap i.x { background: none; } .ymap i.f { background: none; box-shadow: inset 0 0 0 1px #ffffff26; }
+.ymap i.l1, .ykey i.l1 { background: #6ff3dc55; } .ymap i.l2, .ykey i.l2 { background: #2a9c94; } .ymap i.l3, .ykey i.l3 { background: #6ff3dcdd; } .ymap i.l4, .ykey i.l4 { background: #ffcf99; }
+.ykey { display: inline-flex; align-items: center; gap: 4px; } .ykey i { width: 10px; }
