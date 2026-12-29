@@ -405,14 +405,18 @@ does keep an order (of adding), and 3.12.0 had no call to change or move a sessi
 
 Joined by the orchestrator on 29 December 2026 from `docs/plans/BOOKORBIT_IDEAS.md` (the full research, the comparison
 of BookOrbit's Timeline with the Journal, and the reasons) and its three sketches in `docs/design/bookorbit-ideas/`
-(`home.html`, `journal.html`, `reads.html`; made-up numbers, Loop's Graphite look, phone and landscape tablet).
+(made-up numbers and fixture books).
 **Proposals only: no screen is decided, and a visual decision changes `docs/design/system/` before code.**
 
-**The three sketches are in the Loop 1.0 look and are being redrawn** (the owner, 29 December: the agents drew the older
-look). The current look is in `docs/design/README.md`, on `main` since `0737c60b`. It has no "Continue reading" card and
-no shelves, so B4 as sketched ("three cards beside Continue reading") does not fit and is drawn again in two forms,
-in the two-layer Library and as a Home screen of its own, for the owner to choose. The ideas and what they need from the
-server do not depend on the look.
+**Redrawn on 29 December, evening, in the current look:** eleven pages in `docs/design/bookorbit-ideas/` (written by
+its `build.py`; serve `docs/design` with `python3 -m http.server --directory docs/design` and open `/bookorbit-ideas/`),
+phone and landscape tablet, Graphite and Paper. The first three Loop 1.0 sketches are gone. Looked at by the
+orchestrator: the dashboard and the reading log pages, in Graphite, show the pile on the book's colour and the four-tab
+dock; the other nine pages and Paper were not looked at. `BOOKORBIT_IDEAS.md` was rewritten for the owner's answers
+of that evening and opens with six questions for the owner, each with a recommendation. The dashboard is now drawn
+four ways (nothing new; a strip of three figures on the Library's colour; a Home of its own; a Now card on top of the
+Journal). The table below is the first round's and keeps its numbering; where it differs from `BOOKORBIT_IDEAS.md`,
+that file is newer.
 
 The principle both tracks reached separately: **yabai takes BookOrbit's records, not its statistics.** The ready-made
 statistics pages are among the 46 closed routes or changed within three weeks; sessions, reads, progress and ratings
