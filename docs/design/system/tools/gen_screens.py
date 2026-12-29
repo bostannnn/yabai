@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import fitted_switches, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
+from gen_components import fact_row, LOG_FACTS, fitted_switches, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
 from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer, heat_grid  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
@@ -1034,109 +1034,85 @@ journal_added = f"""
 </div>"""
 
 
-# ------------------------------------------------------------------ Reading log (a page of the book sheet)
-def log_figure(value, label, line):
-    return (f'<div style="display:flex;flex-direction:column;gap:2px"><span style="font:600 20px/26px var(--font-sans)">{value}</span>'
-            f'<span style="font:600 13px/18px var(--font-sans)">{label}</span><span class="yb-caption">{line}</span></div>')
-
-
+# ------------------------------------------------------------------ Reading log
 def log_day(day, total):
-    return (f'<div style="display:flex;align-items:baseline;gap:8px;padding-top:12px"><span style="flex:1;font:600 14px/20px var(--font-sans)">{day}</span>'
-            f'<span class="yb-caption">{total}</span></div>')
+    return (f'<div style="display:flex;align-items:baseline;gap:8px;padding:16px 0 8px">'
+            f'<span style="flex:1;font:600 14px/20px var(--font-sans)">{day}</span><span class="yb-caption">{total}</span></div>')
 
 
-def log_session(time, length, reached, change):
-    return (f'<div style="display:grid;grid-template-columns:48px 1fr auto 44px;align-items:center;gap:12px;min-height:36px;font:500 14px/20px var(--font-sans);font-variant-numeric:tabular-nums">'
-            f'<span style="color:var(--on-surface-variant)">{time}</span><span>{length}</span>'
-            f'<span class="yb-caption">{change}</span><span style="text-align:right">{reached}</span></div>')
+def log_sitting(time, line, length):
+    return (f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;'
+            f'border-top:1px solid var(--outline-variant);font:500 13px/18px var(--font-sans);font-variant-numeric:tabular-nums">'
+            f'<span>{time}</span><span style="color:var(--on-surface-variant)">{line}</span><b>{length}</b></div>')
 
 
-def log_gap(text):
-    line = '<i style="flex:1;height:1px;background:color-mix(in srgb,var(--outline-variant) 60%,transparent)"></i>'
-    return f'<div style="display:flex;align-items:center;gap:12px;padding-top:12px">{line}<span class="yb-caption" style="font-style:italic">{text}</span>{line}</div>'
-
-
-def log_chart(minutes, reached, width=360, height=120):
-    top = max(minutes)
-    step = width / len(minutes)
-    bars = "".join(
-        f'<rect x="{round(i * step + 2, 1)}" y="{round(height - m / top * height, 1)}" width="{round(step - 4, 1)}" height="{round(m / top * height, 1)}" rx="2" fill="var(--outline)" opacity=".55"/>'
-        for i, m in enumerate(minutes) if m)
-    pts = [(round(i * step + step / 2, 1), round(height - r / 100 * height, 1)) for i, r in enumerate(reached)]
-    path = " ".join(f"{'M' if i == 0 else 'L'}{x} {y}" for i, (x, y) in enumerate(pts))
-    end = pts[-1]
-    return (f'<svg viewBox="0 0 {width} {height}" style="width:100%;height:auto;overflow:visible">'
-            f'<line x1="0" y1="{height}" x2="{width}" y2="{height}" stroke="var(--outline-variant)" stroke-width="1"/>'
-            f'{bars}<path d="{path}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>'
-            f'<circle cx="{end[0]}" cy="{end[1]}" r="4.5" fill="var(--primary)"/></svg>')
-
-
-LOG_MINUTES = [2, 14, 3, 75, 40, 0, 0, 0, 27, 0, 26, 0, 0, 12, 0, 13, 0, 0, 29, 30, 37, 8, 5, 0, 0, 30, 0, 1, 16, 6, 36, 9, 39, 0, 0, 0, 0, 1, 1]
-LOG_REACHED = []
-for _m in LOG_MINUTES:
-    LOG_REACHED.append(round((LOG_REACHED[-1] if LOG_REACHED else 0) + _m * 0.062, 1))
 reading_log = f"""
 <section class="yb-sheet" style="height:auto">
-  <div class="yb-panel-header has-back"><button class="yb-icon-btn">{ic("arrow_back")}</button><div class="yb-panel-header-text"><h2 class="yb-panel-title">Reading log</h2><span class="yb-panel-sub">The Lantern Keepers</span></div><button class="yb-icon-btn">{ic("close")}</button></div>
-  <div class="yb-sheet-body">
-    <div class="yb-progress"><i style="width:33%"></i></div>
-    <span class="yb-caption" style="font-weight:500">33% · about 12 h 30 min left</span>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px 20px;padding-top:12px">
-      {log_figure("7 h 13 min", "Time read", "50 sessions, about 9 min each")}
-      {log_figure("23 days", "You read", "Of 39 since 4 Nov")}
-      {log_figure("38 pages", "An hour", "5.3% of the book")}
-      {log_figure("1 h 15 min", "Best day", "7 Nov · longest run 6 days")}
+  <div class="yb-panel-header has-back"><button class="yb-icon-btn">{ic("arrow_back")}</button>
+    <div class="yb-panel-header-text"><h2 class="yb-panel-title">Reading log</h2></div><button class="yb-icon-btn">{ic("close")}</button></div>
+  <div class="yb-sheet-body" style="gap:0">
+    <div style="display:flex;gap:14px;align-items:center;margin:8px 0 16px">{cover(0, 58, 8)}
+      <div><div style="font:500 23px/25px var(--font-book, Georgia, serif)">The Lantern Keepers</div>
+      <div class="yb-caption">Oona Fitch</div><span class="yb-pill is-good" style="color:var(--primary)">Reading</span></div>
     </div>
-    <div class="yb-divider" style="margin:12px 0 0"></div>
-    <h3 class="yb-sheet-label" style="padding-top:12px">Through the book</h3>
-    {log_chart(LOG_MINUTES, LOG_REACHED)}
-    <div class="yb-caption" style="display:flex;justify-content:space-between"><span>4 Nov</span><span>Minutes a day · the line is your place</span><span>Today</span></div>
-    <div class="yb-divider" style="margin:12px 0 0"></div>
-    <h3 class="yb-sheet-label" style="padding-top:12px">Sessions</h3>
-    {log_day("Today", "1 min")}
-    {log_session("19:32", "1 min", "33%", "")}
-    {log_day("Yesterday", "1 min")}
-    {log_session("16:52", "1 min", "33%", "+0.9%")}
-    {log_gap("4 days without reading")}
-    {log_day("Sunday 6 December", "38 min")}
-    {log_session("22:28", "7 min", "34%", "+0.5%")}
-    {log_session("21:56", "26 min", "33%", "+1.7%")}
-    {log_session("21:45", "5 min", "31%", "+0.5%")}
-    {log_day("Saturday 5 December", "9 min")}
-    {log_session("22:12", "6 min", "31%", "+0.5%")}
-    {log_session("21:52", "2 min", "30%", "+0.1%")}
-    {log_session("21:51", "Under a minute", "30%", "Went back")}
-    <button class="yb-btn is-text" style="align-self:flex-start;padding:0 8px;margin-left:-8px">Show earlier · 42</button>
+    {fact_row(LOG_FACTS)}
+    <svg viewBox="0 0 360 84" style="width:100%;margin-top:16px" fill="none" stroke-width="2.5" stroke-linecap="round">
+      <path d="M0 83H360" stroke="var(--outline-variant)" stroke-width="1"/>
+      <path d="M4 76 L40 70 L68 65 L84 67" stroke="var(--primary)"/>
+      <path d="M84 67 H228" stroke="var(--highlight,var(--tertiary,var(--primary)))" stroke-dasharray="2 5"/>
+      <path d="M228 67 L230 63 L260 29 L300 23 L330 14 L356 8" stroke="var(--primary)"/>
+      <circle cx="356" cy="8" r="4" fill="var(--primary)"/>
+    </svg>
+    <div class="yb-caption" style="display:flex;justify-content:space-between;margin-top:8px"><span>17 Dec</span>
+      <span style="color:var(--highlight,var(--tertiary,var(--primary)))">no reading</span><span>today · 34%</span></div>
+    <h3 style="margin:24px 0 0">Sittings <span class="yb-caption">11</span></h3>
+    {log_day("Today", "1 h 34 min")}
+    {log_sitting("23:10", "31% to 34%", "41 min")}
+    {log_sitting("08:20", "27% to 31%", "53 min")}
+    {log_day("Yesterday", "38 min")}
+    {log_sitting("22:40", "24% to 27%", "38 min")}
+    {log_day("Sunday 27 December", "2 h 40 min")}
+    {log_sitting("14:15", "8% to 24%", "2 h 40 min")}
+    {log_day("Saturday 26 December", "30 min")}
+    {log_sitting("21:00", "6% to 8%", "30 min")}
+    {timeline_gap("4 days without reading")}
+    {log_day("Monday 21 December", "15 min")}
+    {log_sitting("19:45", "Went back", "5 min")}
+    {log_sitting("18:20", "5% to 7%", "10 min")}
+    {log_day("Sunday 20 December", "10 min")}
+    {log_sitting("15:12", "4% to 5%", "10 min")}
+    <button class="yb-btn is-text" style="align-self:flex-start">Show earlier · 3</button>
   </div>
 </section>"""
 reading_log_entry = f"""
 <div class="yb-sheet" style="height:auto;padding-bottom:12px">
-  <div class="yb-sheet-section" style="padding:16px 20px 0"><h3 class="yb-sheet-label">Reading</h3>
-    <div class="yb-progress"><i style="width:33%"></i></div>
-    <span class="yb-caption" style="font-weight:500">33% · about 12 h 30 min left</span>
-  </div>
-  {row("Reading log", "50 sessions · 7 h 13 min · last read today", dense=True)}
-  <div class="yb-sheet-section" style="padding:0 20px"><h3 class="yb-sheet-label">In your lists</h3></div>
-  {row("Book club picks", "Your list · 1 book", dense=True)}
+  <div class="yb-panel-header"><h2 class="yb-panel-title">Reading journal</h2></div>
+  <div class="yb-caption" style="padding:0 20px 8px">Review</div>
+  <div style="padding:0 20px 20px">The storm chapter is worth reading twice.</div>
+  {row("Reading log", "11 sittings · 6 h 12 min · last read today")}
 </div>"""
 
-comp("ReadingLog", "Screens", 1500, """
+comp("ReadingLog", "Screens", 1200, """
 # Reading log
 
-One book's reading, session by session: a page of the book sheet (`AppSideSheet`, `AppPanelHeader` with Back and the book's name under "Reading log"). It shows what the journal already holds for the book; nothing new is recorded for it.
+A read-only page of the Android [Journal](../JournalScreen/README.md) sheet. It uses the book’s whole history, even across months and repeat readings. Opening it records nothing.
 
-- **How you get there.** The book page's Reading section has one `AppSettingsRow` under the progress line: "Reading log", then "50 sessions · 7 h 13 min · last read today". A book with no sessions has no row. The journal's book rows open the book page as before, so the log is one tap further from What you read, Finished and a journal day.
-- **The top** repeats the book page's bar line ("33% · about 12 h 30 min left"; only the percentage when the pace isn't known; a finished book says "Finished 12 Dec · 19 days").
-- **Four figures**, two to a row: Time read (with the sessions and their average), You read (days read of the days since the first session), An hour (pages, with the share of the book under it; only the share where the book has no pages) and Best day (with the longest run of days). A figure with nothing to say steps aside and the last one widens.
-- **Through the book**: one chart, 120 tall. A bar per day from the first session to today, minutes read, `outline`; over them the place reached, a 2 wide `primary` line from 0 to 100% of the chart's height, with a dot at today. No toggles and no legend: the line under it says what the two are.
-- **Sessions**, newest first, under a day heading ("Sunday 6 December", the day's total at the end; Today and Yesterday by name). A session is one line: when it began, how long, how far it moved, where it ended. A session that moved back says "Went back"; one that didn't move says nothing. Days with no reading between two days of five or more show as one quiet line, "4 days without reading". The first 8 sessions show, then "Show earlier · 42".
-- **Read twice**: each finish starts the list again under "Read again from 3 March"; the figures count the latest reading, and the first line of the earlier one says "First reading · 9 h 40 min".
-- **Not here**: adding, editing or deleting a session, export, and which device a session came from. The servers the app reads don't give the device, and the journal has no editing yet.
+- **Open the log** from the Reading journal page. After Review, one `AppSettingsRow` says “Reading log” with “11 sittings · 6 h 12 min · last read today” below. Use yesterday or a short date for earlier reading. Hide the row without sittings. In Days a sitting opens the log directly and a mark opens Reading journal.
+- **Sheet.** Keep the same bottom sheet on a phone and right-edge sheet on a tablet, with 20 inside. The header says “Reading log”. Back returns to the preceding page. From Days the sheet closes back to the list.
+- **Book.** A 58-wide cover, title in the book face, author when known and an `AppStatusPill` below. Say “Finished 12 Dec” for the latest finish, even if the sitting ended later. Say “Reading” if there is no finish or a new sitting began after it.
+- **[Facts](../AppFactRow/README.md).** Show reading time (“so far”, or “total” when finished), sitting count, pace and time left. Count active time only. Pace needs at least 30 minutes in forward sittings. When both pages are known, the page must advance. Without a page count, allow two percentage points per minute, rounded up, plus one point of slack. Omit a larger jump and its time from pace. Show pages per hour (“38 p/h”) or “6% an hour” without a page count. Use the latest place and unrounded pace for “left”. Hide an estimate that rounds to zero. A finish replaces the estimate with “19 days” over “to finish”, counting both the first and last date. Leave out unknown figures.
+- **Line.** Plot known sitting ends by time. Start at the first known place and end with a dot at the last. A finish gives a final point at 100%. Hide the chart below two points. Fit the height to the lowest and highest places, with 5% padding at each edge and a minimum span of five percentage points. Draw breaks as flat dashes in the highlight colour. Below, show the first known date and “no reading” under the longest visible break. End with the finish date, “today · 34%” for a known latest place, or “16 Dec · 34%” for an earlier observation. Cap unfinished percentages at 99%. Give TalkBack the same dates, progress and breaks.
+- **Sittings.** Put the count beside the heading. Group newest first under Today, Yesterday or “Sunday 6 December”, with the total at the end. Count a sitting on the day it began. Use the [Days](../JournalScreen/README.md#days) time, range or “Went back” and a strong duration. No cover or action on the row. When one sitting ends at least five calendar dates before the next begins, count the full days between them, as in “4 days without reading”. Show eight sittings, then “Show earlier · 42” to reveal the rest.
+
+## Not here
+
+Separate reads, Finished and Not finished actions, Read again, changing dates, adding, editing or deleting a sitting, export and the device used.
 """, f"""
 <div class="yb" style="padding:16px">
-  <div class="yb-caption" style="margin-bottom:8px">The book page's Reading section with its new row, and the log it opens</div>
-  <div class="yb-ground" style="display:flex;gap:40px;align-items:flex-start;padding:24px">{reading_log_entry}{reading_log}</div>
+  <div class="yb-caption" style="margin-bottom:8px">The row on Reading journal and the page it opens</div>
+  <div class="yb-ground" style="display:flex;gap:24px;align-items:flex-start;padding:20px">{reading_log_entry}{reading_log}</div>
 </div>""", width=920, page=True)
+
 
 def days_header(phone):
     arrows = "".join(f'<span class="yb-icon-btn" style="background:var(--surface-container);opacity:{alpha}">'
@@ -1217,11 +1193,11 @@ The Journal opens on Overview. The month or year and its arrows stay above the l
 ## Days
 
 - **Switches.** On Android, [Overview / Days and Month / Year](../AppSegmentedRow/README.md) stay in view. Place them in that order after the arrows on a tablet. On a phone give them equal halves of the second line with 8 between them. The arrows and scope work in either view. Keep the chosen view on rotation and when opening a month.
-- **Dates.** List the period’s activity days newest first on the sheet, with the same gutters and bottom clearance as Overview. Use a group label such as “Today, Tuesday 29”, “Yesterday, Monday 28” or “Sunday 27”. In Year, open each represented month with a section heading such as “November” and include the month in every date, as in “Sunday 27 December”. Both kinds are headings for TalkBack. Put the calendar’s daily time at the end, such as “1 h 52 min”. Omit it when unknown or zero.
+- **Dates.** List only dates with a sitting or a mark, newest first on the sheet, with the same gutters and bottom clearance as Overview. Use a group label such as “Today, Tuesday 29”, “Yesterday, Monday 28” or “Sunday 27”. In Year, open each represented month with a section heading such as “November” and include the month in every date, as in “Sunday 27 December”. Both kinds are headings for TalkBack. Sum the full reading time of the sittings listed under each heading and put the total at the end, such as “1 h 52 min”. Leave it out on dates with marks alone.
 - **Sittings.** Show each sitting once, newest first on its start date, even across midnight. The calendar still shares minutes across dates. In an [AppBookRow](../AppBookRow/README.md), place “23:10” before the 40-wide cover, then the title, with “41 min” or “2 h 40 min” at the end. TalkBack reads the row together, as in “23:10, The Lantern Road, 31% to 34%, 41 minutes”.
-- **One supporting line.** Use “31% to 34%” for a book and “Pages 1 to 24” for a comic with both pages. Otherwise use known percentages rounded to whole numbers. Leave out a forward range if both ends round to the same number. Say “Went back” for a reversal. At the same position, say “Opened briefly” only below two minutes. Omit the line for longer stays or unknown positions.
-- **[Marks and gaps](../AppTimelineRows/README.md).** Put “Finished Star Courier #2” with the book’s stars if rated, or “Started The Lantern Keepers”, under the matching sitting. With no sitting of that book, put the mark just below the date. Use the first recorded start in the entire journal, falling back to the earliest event or session. When a finish is the first trace, both marks appear. A finish alone adds no time or day read. Between two listed dates, show “12 days without reading” for three or more empty calendar days. Leave the ends of the period alone.
-- **Opening a book.** Tap a sitting or mark to open that book’s page in the Journal sheet. There is no device information or Books view. An empty period uses Overview’s empty state.
+- **One supporting line.** Use “31% to 34%” for a book and “Pages 1 to 24” for a comic with both pages. Otherwise use known percentages rounded to whole numbers, capped at 99% until completion. Leave out a forward range if both ends round to the same number. Say “Went back” for a reversal. At the same position, say “Opened briefly” only below two minutes. Omit the line for longer stays or unknown positions.
+- **[Marks and gaps](../AppTimelineRows/README.md).** Put “Finished Star Courier #2” with the book’s stars if rated, or “Started The Lantern Keepers”, under the matching sitting. With no sitting of that book, put the mark just below the date. Use the first recorded start in the entire journal, falling back to the earliest event or session. Omit “Started” when the same book has a “Finished” mark on that date. A finish alone adds no time or day read. Between two listed dates, show “12 days without reading” for three or more empty calendar days. Leave the ends of the period alone.
+- **Opening a book.** Tap a sitting to open the book’s [Reading log](../ReadingLog/README.md) directly. A mark opens its Reading journal page. There is no device information or Books view. An empty period uses Overview’s empty state.
 - **Width.** Where Overview has two piles, use two equal columns 16 apart. Scroll the list on the left. The reading-days panel stays on the right. In Month, tap a listed date to jump to it. In Year, only months with reading open from the calendar. To reach a month with marks alone, use the arrows or switch to Month. Elsewhere show just the list.
 
 ## Overview
@@ -1252,7 +1228,7 @@ Not built. These three were drawn before Loop and need a Loop mock first:
 - **Pace**: pages an hour as a 2 wide `primary` line with a dot and its figure at each point: the month's weeks, the year's months. The caption gives the period's pace and the one before. It counts only sessions that moved forward in a book with pages (an EPUB's pages are its share read times its page count); a point with under 30 minutes of such reading is left out and the line passes over it, and the panel steps aside under two points.
 - **Time to finish**: the period's finished books, the latest first: cover, title, "9 days · 6 h 40 min" (first session to the finish, and the time in sessions), and under them a 4 tall `outline` bar as long as the days against the longest. Five, then Show all. A book with a finish and no sessions shows the days alone; "The same day" for one day.
 - **Time by genre**: the period's reading time under each genre, the longest first: name, a 12 tall bar against the longest (the first `primary`, the rest `outline`), the time. Six, then Show all. A book counts under each of its genres, so the bars add up to more than the reading time, and the caption says so. Books without genres are left out. Bars, not a treemap: the theme has one accent, and names and times stay readable at every size.
-- A book row in any of them opens the book page, where Reading log has its sessions (see Reading log).
+- A book row in any of them opens the book page, where [Reading log](../ReadingLog/README.md) shows its sittings.
 """, f"""
 <div class="yb" style="padding:16px;display:flex;flex-direction:column;gap:24px">
   <div><div class="yb-caption" style="margin-bottom:8px">Days · phone</div>{days_mock(True)}</div>

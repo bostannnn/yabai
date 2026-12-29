@@ -26,10 +26,16 @@ internal sealed interface JournalDaysRow {
         val duration = day.readingMillis.takeIf { it > 0L }?.let(::formatJournalMinutes)
     }
 
-    class Sitting(val summary: JournalItemSummary, sitting: JournalSitting, val time: String) : JournalDaysRow {
+    class Sitting(
+        val summary: JournalItemSummary,
+        sitting: JournalSitting,
+        clock: SimpleDateFormat,
+        finished: Boolean,
+    ) : JournalDaysRow {
+        val time = clock.format(Date(sitting.startedAtEpochMillis))
         override val key = "sitting:${sitting.startedKey}"
         val title = summary.daysTitle()
-        val line = sitting.supportingLine()
+        val line = sitting.supportingLine(finished)
         val duration = formatJournalMinutes(sitting.readingMillis)
         val description = listOfNotNull(time, title, line, spokenDuration(sitting.readingMillis))
             .joinToString(", ")
@@ -49,7 +55,7 @@ internal sealed interface JournalDaysRow {
     }
 }
 
-/** Day totals follow the calendar. A sitting is shown in full, once, on the day it began. */
+/** Each heading counts the full sittings listed under it, including time after midnight. */
 internal fun journalDays(
     overview: JournalPeriodOverview,
     snapshot: JournalSnapshot,
@@ -60,23 +66,29 @@ internal fun journalDays(
     val clock = SimpleDateFormat("HH:mm", Locale.US)
     val today = localDate(now).toEpochDay()
     val year = overview.period == JournalPeriod.YEAR
-    val byDay = sittings.startingIn(overview).asReversed().groupBy { localDateKey(it.startedAtEpochMillis) }
     val books = snapshot.itemSummaries.associateBy { it.item.itemId }
+    val byDay = sittings.startingIn(overview).asReversed().filter { it.item.itemId in books }
+        .groupBy { localDateKey(it.startedAtEpochMillis) }
     val marks = snapshot.daysMarks(overview, books).groupBy { localDateKey(it.at) }
     return buildList {
         var newer: JournalActivityDay? = null
         for (day in overview.activityDays.sortedByDescending(JournalActivityDay::epochDay)) {
-            val gap = newer?.let { it.epochDay - day.epochDay - 1 } ?: 0L
+            val visits = byDay[day.localDayKey].orEmpty()
+            val dayMarks = marks[day.localDayKey].orEmpty()
+            if (visits.isEmpty() && dayMarks.isEmpty()) continue
+            val lastRead = visits.maxOfOrNull { it.endedAtEpochMillis }?.let { localDate(it).toEpochDay() } ?: day.epochDay
+            val gap = newer?.let { it.epochDay - lastRead - 1 } ?: 0L
             if (gap >= MinimumGapDays) add(JournalDaysRow.Gap(gap, day.epochDay))
             if (year && day.month != newer?.month) add(JournalDaysRow.Month(longMonthName(day.month), day.year, day.month))
-            add(JournalDaysRow.Day(day, day.heading(today, year)))
-            val visits = byDay[day.localDayKey].orEmpty()
-            val grouped = marks[day.localDayKey].orEmpty().bySitting(visits)
+            val listed = day.copy(readingMillis = visits.sumOf(JournalSitting::readingMillis))
+            add(JournalDaysRow.Day(listed, day.heading(today, year)))
+            val grouped = dayMarks.bySitting(visits)
             addAll(grouped[null].orEmpty())
             for (visit in visits) {
-                val summary = books[visit.item.itemId] ?: continue
-                add(JournalDaysRow.Sitting(summary, visit, clock.format(Date(visit.startedAtEpochMillis))))
-                addAll(grouped[visit.startedKey].orEmpty())
+                val summary = books.getValue(visit.item.itemId)
+                val visitMarks = grouped[visit.startedKey].orEmpty()
+                add(JournalDaysRow.Sitting(summary, visit, clock, visitMarks.any { it.finished }))
+                addAll(visitMarks)
             }
             newer = day
         }
@@ -93,7 +105,7 @@ private fun JournalActivityDay.heading(today: Long, year: Boolean): String {
     return prefix + if (year) date else date.substringBeforeLast(' ')
 }
 
-private fun JournalSitting.supportingLine(): String? {
+private fun JournalSitting.supportingLine(finished: Boolean): String? {
     val comic = item.itemKind == ReadableItemKind.COMIC
     val hasPercent = fromPercent != null && toPercent != null
     val pages = fromPage != null && toPage != null && (comic || !hasPercent)
@@ -104,13 +116,16 @@ private fun JournalSitting.supportingLine(): String? {
         to < from -> "Went back"
         to == from -> "Opened briefly".takeIf { readingMillis < BriefReadMillis }
         pages -> "Pages $fromPage to $toPage".takeIf { comic }
-        else -> percentRange(from, to)
+        else -> percentRange(from, to, finished)
     }
 }
 
-private fun percentRange(from: Double, to: Double): String? {
-    val first = (from * PercentScale).roundToInt()
-    val last = (to * PercentScale).roundToInt()
+internal fun journalPlacePercent(share: Double, finished: Boolean = false): Int =
+    if (finished && share >= 1.0) PercentScale else (share * PercentScale).roundToInt().coerceAtMost(PercentScale - 1)
+
+private fun percentRange(from: Double, to: Double, finished: Boolean): String? {
+    val first = journalPlacePercent(from)
+    val last = journalPlacePercent(to, finished)
     return if (first == last) null else "$first% to $last%"
 }
 

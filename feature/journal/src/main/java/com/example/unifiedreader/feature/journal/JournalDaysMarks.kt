@@ -31,14 +31,23 @@ internal fun JournalSnapshot.daysMarks(
             marks.add(JournalDatedMark(at, JournalDaysRow.Mark(id, "Finished $title", rating, true, "finish:${event.id}")))
         }
     }
+    marks.addStarts(traces, books, period)
+    return marks
+}
+
+private fun MutableList<JournalDatedMark>.addStarts(
+    traces: Map<String, FirstTrace>,
+    books: Map<String, JournalItemSummary>,
+    period: LongRange,
+) {
+    val finishes = mapTo(mutableSetOf()) { it.row.itemId to localDateKey(it.at) }
     for ((id, trace) in traces) {
         val at = trace.at
-        if (at in period) {
+        if (at in period && (id to localDateKey(at)) !in finishes) {
             val title = books[id]?.daysTitle() ?: continue
-            marks.add(JournalDatedMark(at, JournalDaysRow.Mark(id, "Started $title", null, false, "start:$id")))
+            add(JournalDatedMark(at, JournalDaysRow.Mark(id, "Started $title", null, false, "start:$id")))
         }
     }
-    return marks
 }
 
 internal val JournalSitting.startedKey: String get() = sessions.first().id

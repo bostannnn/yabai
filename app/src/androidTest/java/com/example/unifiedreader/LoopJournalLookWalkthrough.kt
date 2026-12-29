@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -43,16 +45,30 @@ class LoopJournalLookWalkthrough {
         val snapshot = lookSnapshot()
         rule.setContent {
             UnifiedReaderTheme(theme) {
-                Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background).statusBarsPadding()) {
-                    JournalScreen(snapshot, listOf(SourceType.LOCAL), onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> })
+                // The app's front sheet gives its content this colour.
+                CompositionLocalProvider(LocalContentColor provides LocalLoopColors.current.onBackground) {
+                    Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background).statusBarsPadding()) {
+                        JournalScreen(
+                        snapshot, listOf(SourceType.LOCAL),
+                        onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> },
+                    )
+                    }
                 }
             }
         }
-        Thread.sleep((arguments.getString("holdSeconds")?.toLongOrNull() ?: DefaultHoldSeconds) * 1_000L)
+        // The test's clock draws the frames: without stepping it, taps would change nothing on screen.
+        val seconds = arguments.getString("holdSeconds")?.toLongOrNull() ?: DefaultHoldSeconds
+        val until = System.currentTimeMillis() + seconds * 1_000L
+        rule.mainClock.autoAdvance = false
+        while (System.currentTimeMillis() < until) {
+            rule.mainClock.advanceTimeBy(FrameMillis)
+            Thread.sleep(FrameMillis)
+        }
     }
 }
 
 private const val DefaultHoldSeconds = 300L
+private const val FrameMillis = 32L
 private const val Minute = 60_000L
 
 private class LookBook(val id: String, val title: String, val comic: Boolean, val pages: Int, val rating: Int?)
@@ -67,39 +83,50 @@ private val LookBooks = listOf(
     LookBook("moon", "How to Lose a Moon", comic = false, pages = 280, rating = null),
 )
 
-/** One sitting or part of one: days before today, the clock, minutes, and where it began and ended in the book. */
-private class LookVisit(val book: Int, val daysAgo: Int, val hour: Int, val minute: Int, val minutes: Int, val from: Double, val to: Double)
+/** One session: days before today, the clock as 2310 for 23:10, minutes, and where it began and ended, in percent. */
+private class LookVisit(val book: Int, val daysAgo: Int, clock: Int, val minutes: Int, fromPercent: Double, toPercent: Double) {
+    val hour = clock / 100
+    val minute = clock % 100
 
-private fun lookVisits(): List<LookVisit> = buildList {
+    // The journal keeps a place as a share of 1.
+    val from = fromPercent / 100.0
+    val to = toPercent / 100.0
+}
+
+private fun lookVisits(): List<LookVisit> = lookRecentVisits() + lookKeepersVisits() + lookOrchardVisits()
+
+private fun lookRecentVisits(): List<LookVisit> = listOf(
     // The Lantern Road: begun two days ago, with a long Sunday; two sessions eight minutes apart make one sitting.
-    add(LookVisit(0, 2, 14, 15, 160, 8.0, 24.0))
-    add(LookVisit(0, 1, 22, 40, 38, 24.0, 27.0))
-    add(LookVisit(0, 0, 8, 20, 30, 27.0, 29.5))
-    add(LookVisit(0, 0, 8, 58, 15, 29.5, 31.0))
-    add(LookVisit(0, 0, 13, 40, 41, 31.0, 34.0))
+    LookVisit(0, 2, 1415, 160, 8.0, 24.0),
+    LookVisit(0, 1, 2240, 38, 24.0, 27.0),
+    LookVisit(0, 0, 820, 30, 27.0, 29.5),
+    LookVisit(0, 0, 858, 15, 29.5, 31.0),
+    LookVisit(0, 0, 1340, 41, 31.0, 34.0),
     // A Field Guide to Fog: opened briefly yesterday.
-    add(LookVisit(1, 1, 19, 2, 1, 12.0, 12.0))
-    add(LookVisit(1, 40, 21, 10, 35, 0.0, 12.0))
+    LookVisit(1, 1, 1902, 1, 12.0, 12.0),
+    LookVisit(1, 40, 2110, 35, 0.0, 12.0),
     // Star Courier #3: one sitting today, finished.
-    add(LookVisit(4, 0, 11, 5, 18, 0.0, 100.0))
-    // The Lantern Keepers: evenings over three weeks, finished sixteen days ago; then twelve days without reading.
+    LookVisit(4, 0, 1105, 18, 0.0, 100.0),
+)
+
+/** The Lantern Keepers: evenings over three weeks, finished sixteen days ago; then twelve days without reading. */
+private fun lookKeepersVisits(): List<LookVisit> = buildList {
     var place = 0.0
-    for (day in 37 downTo 16) {
-        if (day % 5 == 0) continue
-        val late = day % 3 == 0
+    for (day in (37 downTo 16).filter { it % 5 != 0 }) {
         val minutes = if (day % 7 < 2) 95 else 25 + day % 4 * 12
-        val step = (100.0 - place) / ((day - 15).coerceAtLeast(1)) + 0.4
-        val next = (place + step).coerceAtMost(100.0)
-        add(LookVisit(2, day, if (late) 23 else 21, if (late) 30 else 10, minutes, place, if (day == 16) 100.0 else next))
+        val next = (place + (100.0 - place) / (day - 15) + 0.4).coerceAtMost(100.0)
+        add(LookVisit(2, day, if (day % 3 == 0) 2330 else 2110, minutes, place, if (day == 16) 100.0 else next))
         place = next
     }
-    // The Salt Orchard: weekend afternoons and nights in the two months before, finished 45 days ago.
-    place = 0.0
-    for (day in 80 downTo 45) {
-        if (day % 2 == 0 && day % 7 != 0) continue
-        val minutes = if (day % 7 == 0) 140 else 20 + day % 5 * 9
+}
+
+/** The Salt Orchard: weekend afternoons and nights in the two months before, finished 45 days ago. */
+private fun lookOrchardVisits(): List<LookVisit> = buildList {
+    var place = 0.0
+    for (day in (80 downTo 45).filter { it % 2 != 0 || it % 7 == 0 }) {
+        val sunday = day % 7 == 0
         val next = (place + 100.0 / 22).coerceAtMost(100.0)
-        add(LookVisit(3, day, if (day % 7 == 0) 15 else 22, 5, minutes, place, if (day == 45) 100.0 else next))
+        add(LookVisit(3, day, if (sunday) 1505 else 2205, if (sunday) 140 else 20 + day % 5 * 9, place, if (day == 45) 100.0 else next))
         place = next
     }
 }
@@ -126,13 +153,18 @@ private fun lookSnapshot(): JournalSnapshot {
             item.format, type, from, to, lookPage(book, from), lookPage(book, to), book.pages, at,
         )
         val events = buildList {
-            sessions.firstOrNull()?.let { add(event(JournalReadingEventType.STARTED, it.startedAtEpochMillis, 0.0, it.toPercent ?: 0.0)) }
-            sessions.drop(1).forEach { session ->
-                add(event(JournalReadingEventType.CONTINUED, session.endedAtEpochMillis, session.fromPercent ?: 0.0, session.toPercent ?: 0.0))
+            sessions.firstOrNull()?.let {
+                add(event(JournalReadingEventType.STARTED, it.startedAtEpochMillis, 0.0, it.toPercent ?: 0.0))
             }
-            sessions.lastOrNull()?.takeIf { it.toPercent == 100.0 }?.let { add(event(JournalReadingEventType.FINISHED, it.endedAtEpochMillis, 0.0, 100.0)) }
+            sessions.drop(1).forEach { session ->
+                val from = session.fromPercent ?: 0.0
+                add(event(JournalReadingEventType.CONTINUED, session.endedAtEpochMillis, from, session.toPercent ?: from))
+            }
+            sessions.lastOrNull()?.takeIf { it.toPercent == 1.0 }?.let {
+                add(event(JournalReadingEventType.FINISHED, it.endedAtEpochMillis, 0.0, 1.0))
+            }
             // Marked as read on a server: a finish with no reading behind it.
-            if (book.id == "moon") add(event(JournalReadingEventType.FINISHED, lookTime(50, 12, 0), 0.0, 100.0))
+            if (book.id == "moon") add(event(JournalReadingEventType.FINISHED, lookTime(50, 12, 0), 0.0, 1.0))
         }
         val entry = book.rating?.let { rating ->
             val at = events.last().occurredAtEpochMillis
@@ -151,7 +183,7 @@ private fun lookSnapshot(): JournalSnapshot {
     )
 }
 
-private fun lookPage(book: LookBook, percent: Double): Int = (book.pages * percent / 100.0).toInt().coerceAtLeast(1)
+private fun lookPage(book: LookBook, percent: Double): Int = (book.pages * percent).toInt().coerceAtLeast(1)
 
 private fun lookTime(daysAgo: Int, hour: Int, minute: Int): Long = Calendar.getInstance().apply {
     add(Calendar.DAY_OF_YEAR, -daysAgo)

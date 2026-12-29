@@ -32,19 +32,31 @@ class JournalDaysModelTest {
     }
 
     @Test
-    fun `the calendar splits midnight but only the starting day has the sitting`() {
-        val rows = days(listOf(figureSession(journalDate("2026-12-28", 23, 55), 15)))
-        val headings = rows.filterIsInstance<JournalDaysRow.Day>()
-        assertEquals(listOf("10 min", "5 min"), headings.map { it.duration })
+    fun `an overnight sitting counts in full under its start and leaves no empty heading`() {
+        val session = figureSession(journalDate("2026-12-08", 23, 30), 95)
+        val rows = days(listOf(session))
+        val heading = rows.filterIsInstance<JournalDaysRow.Day>().single()
+        assertEquals("Tuesday 8", heading.label)
+        assertEquals("1 h 35 min", heading.duration)
         val sitting = rows.filterIsInstance<JournalDaysRow.Sitting>().single()
-        assertEquals("23:55", sitting.time)
-        assertEquals("15 min", sitting.duration)
-        assertEquals(headings.last(), rows[rows.indexOf(sitting) - 1])
-        val crossing = days(listOf(figureSession(journalDate("2026-11-30", 23, 55), 15)))
-        val december = crossing.filterIsInstance<JournalDaysRow.Day>().single()
-        assertEquals("Tuesday 1", december.label)
-        assertEquals("10 min", december.duration)
-        assertTrue(crossing.none { it is JournalDaysRow.Sitting || it is JournalDaysRow.Mark })
+        assertEquals("23:30", sitting.time)
+        assertEquals(heading.duration, sitting.duration)
+        assertTrue(days(listOf(figureSession(journalDate("2026-11-30", 23, 55), 15))).isEmpty())
+        val finish = figureEvent(session.endedAtEpochMillis, JournalReadingEventType.FINISHED)
+        val marked = days(listOf(session), listOf(finish))
+        assertEquals("Wednesday 9", (marked.first() as JournalDaysRow.Day).label)
+        assertNull((marked.first() as JournalDaysRow.Day).duration)
+        assertEquals("Finished book", (marked[1] as JournalDaysRow.Mark).label)
+    }
+
+    @Test
+    fun `a same day finish hides only that books start`() {
+        val morning = journalDate("2026-12-29", 9)
+        val sessions = listOf(figureSession(morning, 30), figureSession(morning + FullHour, 10, "other"))
+        val start = figureEvent(morning, JournalReadingEventType.STARTED)
+        val finish = figureEvent(morning + 29 * TestMinute, JournalReadingEventType.FINISHED)
+        val marks = days(sessions, listOf(start, finish)).filterIsInstance<JournalDaysRow.Mark>()
+        assertEquals(listOf("Started other", "Finished book"), marks.map { it.label })
     }
 
     @Test
@@ -100,7 +112,7 @@ class JournalDaysModelTest {
         val mixed = days(listOf(earlier, figureSession(now - FullHour, 10, "other")), listOf(finish))
         assertEquals("Finished book", (mixed[1] as JournalDaysRow.Mark).label)
         val firstTrace = days(emptyList(), listOf(finish))
-        assertEquals(listOf("Finished book", "Started book"), firstTrace.filterIsInstance<JournalDaysRow.Mark>().map { it.label })
+        assertEquals(listOf("Finished book"), firstTrace.filterIsInstance<JournalDaysRow.Mark>().map { it.label })
         assertEquals(0, (firstTrace.first() as JournalDaysRow.Day).day.heatValue)
     }
 
@@ -204,7 +216,7 @@ class JournalDaysModelTest {
             assertEquals(titles, visits.map { it.title })
             assertEquals(titles, visits.map { it.description.split(", ")[1] })
             val marks = rows.filterIsInstance<JournalDaysRow.Mark>()
-            assertEquals(titles.flatMap { listOf("Finished $it", "Started $it") }, marks.map { it.label })
+            assertEquals(titles.map { "Finished $it" }, marks.map { it.label })
         }
     }
 

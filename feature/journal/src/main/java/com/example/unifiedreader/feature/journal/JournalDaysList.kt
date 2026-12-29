@@ -79,7 +79,7 @@ internal fun JournalDaysList(
                         is JournalDaysRow.Month -> AppSectionHeading(
                             row.label, if (before == null) Modifier else Modifier.padding(top = AppLayout.sectionGap),
                         )
-                        is JournalDaysRow.Day -> DayHeading(row, before)
+                        is JournalDaysRow.Day -> JournalDayHeading(row, before)
                         is JournalDaysRow.Sitting -> SittingRow(row, page)
                         is JournalDaysRow.Mark -> MarkRow(row, page)
                         is JournalDaysRow.Gap -> AppTimelineGap(row.label, Modifier.padding(top = AppLayout.gridGap))
@@ -124,14 +124,14 @@ private fun DaysCalendar(
 }
 
 @Composable
-private fun DayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?) {
+internal fun JournalDayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?, modifier: Modifier = Modifier) {
     val top = when (before) {
         null -> 0.dp
         is JournalDaysRow.Month -> AppLayout.headingGap
         else -> AppLayout.sectionGap
     }
     Row(
-        Modifier.fillMaxWidth().padding(top = top, bottom = AppLayout.headingGap)
+        modifier.fillMaxWidth().padding(top = top, bottom = AppLayout.headingGap)
             .semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
@@ -142,6 +142,7 @@ private fun DayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?) {
 
 @Composable
 private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
+    val openLog = { page.open(JournalSheetPage.ReadingLog(row.summary.item.itemId)) }
     val largeText = LocalDensity.current.fontScale >= DurationBelowScale
     val duration = @Composable {
         Text(row.duration, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -153,7 +154,7 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
             modifier = Modifier.clearAndSetSemantics {
                 contentDescription = row.description
                 onClick {
-                    page.openItem(row.summary)
+                    openLog()
                     true
                 }
             },
@@ -169,7 +170,7 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
                 if (largeText) duration()
             },
             trailing = { if (!largeText) duration() },
-            onClick = { page.openItem(row.summary) },
+            onClick = openLog,
         )
     }
 }
