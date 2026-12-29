@@ -63,6 +63,14 @@ most read, reading time by month. BookOrbit's counterparts (`reading-rhythm`, `s
 `reading-calendar`) answered too and show the same kinds of figures.
 
 
+### Status: parked on 29 December
+
+The owner parked the Journal proposals until the build of the four screens is done ("We'll discuss more after build is done"). Nothing here is decided or scheduled. To pick up:
+
+1. The owner chooses among the four drawings below (comparison picker, All time, the year map, finished against every year) and the three before them (On the go, Records, and the plain Against panel).
+2. Open points to settle first: three scopes on a phone, a full-width panel above the tablet's two piles, crowded labels with many years, and whether figures are counted on the device (recommended) or taken from BookOrbit.
+3. A chosen panel goes into `docs/design/system/` first, then into the build plan.
+
 ### Second round, drawn on 29 December after the owner went through BookOrbit's panels
 
 The owner compared twelve BookOrbit panels with the Journal and asked for four to be drawn. They are on `journal.html`, first section, marked Proposed; all four are counted on the device, so they work on every server.
