@@ -288,6 +288,72 @@ over a partial one.
 7. **Pin the server's version?** The owner's server, the owner's call.
 8. **Kavita:** decide after the Comics scan is done and slice 5 has been tried.
 
+## The owner's answers (29 December 2026, evening)
+
+- **Go ahead** with BookOrbit as a server, books and comics, in the order of the slices.
+- **Accept the server's rules** for short sessions and finishing: nothing under 10 seconds, finished at 98 %.
+- **Grimmory and Kavita stay as they are today. Neither is removed.** So slice 8 loses its second half (removing
+  Kavita) and is no longer on the path; pushing Kavita's history to BookOrbit stays possible later.
+- Proposed to the owner the same evening, **not yet confirmed**:
+  - Sign in with an API key.
+  - Series: slice 3 shows every BookOrbit library flat, with the series as a filter, as Grimmory does. Slice 5 then
+    groups Comics and Manga by series as Kavita does and leaves Books flat (grouping per library, choice (b)).
+  - Comics without a unit show as issues by number ("#12"); Manga as the volumes the server names.
+  - A BookOrbit list keeps the order of adding; no reordering at first.
+  - Pin the server's version and update on purpose, after the contract check.
+  - With Grimmory staying: allow Grimmory and BookOrbit side by side and drop "one book server at a time", so
+    slice 7 (the switch) is not needed. This reverses the owner's earlier answer and needs their word.
+
+### Later the same evening
+
+- **Confirmed:** sign in with an API key. Grimmory and BookOrbit side by side; "one book server at a time" is
+  withdrawn, so slice 7 (the switch) is not needed.
+- **Changed by the owner:** Comics and Manga must be grouped by series, never shown flat; "maybe per-library
+  settings". Proposed in answer: each BookOrbit library has "Show as: series or single books", preset from what it
+  holds (comics: series; books: single books) and changeable in Settings. That is grouping per library (choice (b)),
+  so it moves forward: slice 3 shows the Books library only, and Comics and Manga appear with slice 5, grouped.
+- **Proposed instead of "#12":** show a comic as yabai shows Kavita's today: the series, then the file's own title
+  from the server, and "Volume N" for a volume. No label is invented.
+- Still open: the list order (4) and pinning the version (5).
+
+### Confirmed by the owner (29 December 2026, late)
+
+- **Grouping per library:** each BookOrbit library has "Show as: series or single books", preset from what it holds.
+  The owner wants the setting **next to the per-library reading direction (left to right, right to left) in
+  Settings**. Books first (slice 3); Comics and Manga appear grouped with slice 5.
+- **Comics are shown as Kavita's are today:** the series, then the file's own title, "Volume N" for a volume.
+- **A BookOrbit list keeps the order of adding;** it is not reordered in yabai.
+- Open: pinning the server's version (the owner's server).
+
+So the path is slices 1 to 6, then highlights and bookmarks in the reader-features plan. Slice 7 is dropped, slice 8
+is off the path.
+
+## The build run (started 29 December 2026, the owner away)
+
+The owner's words: "Can you orchestrate codex and opus agents to build and review this new feature?" and, asked
+beforehand: **slices 1 to 6; Codex only** (Codex writes, a second Codex session reviews, no Claude agents); test on
+the **PC emulator** (a signed build for the tablet goes through GitHub now, so nothing is installed on the tablet in
+this run); test writes go to **the owner's own account, on the same two items** (book 2351, comic 5069), undone
+afterwards.
+
+- Orchestrated from the session in the worktree `bookorbit-server-2a0685`. One slice at a time, each on its own
+  branch stacked on the last: `bookorbit/1-signin-store`, `bookorbit/2-data`, `bookorbit/3-source-readonly`,
+  `bookorbit/4-reading-state`, `bookorbit/5-series`, `bookorbit/6-lists`. Nothing is merged into `main`, pushed,
+  tagged, released or installed.
+- Codex: `STEFANIA_MEMORY=off codex exec -C . -s workspace-write -c model_provider=openai -m gpt-6.3-astra -c
+  model_reasoning_effort=high -o <report> "<brief>"`. Briefs, reports, logs and reviews: `/tmp/yabai-bookorbit/` on
+  the Mac.
+- Per slice: brief, Codex writes, the unit tests of the changed modules on the PC (`tools/pc-gradle.sh`), one Codex
+  review of the diff, one fix round, commit. At the end, once: all unit tests, detekt, lint, and a look at the
+  running app on the PC emulator against the owner's BookOrbit.
+- Android only. The iPhone follows by its own orchestrator.
+
+### Status of the run
+
+| Slice | Branch | State |
+|---|---|---|
+| 1 | `bookorbit/1-signin-store` | started |
+
 ## Not verified
 
 - User name and password sign-in, token renewal (code only; no password was entered anywhere).
@@ -342,6 +408,12 @@ of BookOrbit's Timeline with the Journal, and the reasons) and its three sketche
 (`home.html`, `journal.html`, `reads.html`; made-up numbers, Loop's Graphite look, phone and landscape tablet).
 **Proposals only: no screen is decided, and a visual decision changes `docs/design/system/` before code.**
 
+**The three sketches are in the Loop 1.0 look and are being redrawn** (the owner, 29 December: the agents drew the older
+look). The current look is in `docs/design/README.md`, on `main` since `0737c60b`. It has no "Continue reading" card and
+no shelves, so B4 as sketched ("three cards beside Continue reading") does not fit and is drawn again in two forms,
+in the two-layer Library and as a Home screen of its own, for the owner to choose. The ideas and what they need from the
+server do not depend on the look.
+
 The principle both tracks reached separately: **yabai takes BookOrbit's records, not its statistics.** The ready-made
 statistics pages are among the 46 closed routes or changed within three weeks; sessions, reads, progress and ratings
 are open and tried. The Journal keeps counting on the device from what it pulls, so the same figures work on Grimmory
@@ -377,25 +449,33 @@ What each track answered for the other:
 - `dashboard/widgets/batch`, which track B read as open in code, answered 404 to a plain `GET` with the key (the
   orchestrator's check; the method was not looked up). Nothing proposed depends on it.
 
-### The joined order, proposed
+### The joined order
 
-1. Slice 1 (the sign-in store's safe write) and slice 2 (`data:bookorbit`), Android.
-2. Slice 3 (read only): the owner browses and reads from BookOrbit.
-3. Slice 4 with B1: reading state both ways, reads of a book, "Not finished". Needs the owner's choice on what counts
-   as finished, and the Loop mockup of B1 accepted first.
-4. Slice 5 (series and streamed pages), then slice 6 (lists).
-5. B2, then B3 and B4, each after its mockup is accepted. B2 may be moved earlier: it waits for nothing on the server.
-6. Slice 7 (switch from Grimmory), slice 8 (move from Kavita): each a plan of its own when its turn comes.
+The server slices run as the owner set them the same evening ("The build run" above): 1 to 6 on Android, slice 7
+dropped, slice 8 off the path. The screen pieces are **not** part of that run. Each waits for its mockup in the current
+look and the owner's word:
 
-The iPhone follows each slice after Android, from fixtures generated by the Kotlin.
+1. B1 (reads of a book, "Not finished") belongs with slice 4's data, which the run builds without new screens; its
+   screen follows once accepted.
+2. B2 (rhythm, sittings, days in a row) waits for nothing on the server.
+3. B3 (goal) after B1, and once it is known where the goal's number lives and that a key may write it.
+4. B4 (the dashboard question) after B2 and B3.
 
-## Status
+The iPhone follows each slice after Android, from fixtures generated by the Kotlin; whether the iPhone orchestrator or
+this plan's orchestrator runs it is the owner's to say.
 
-- **29 December 2026.** Research done in two sessions (`claude/bookorbit-server-2a0685`, `claude/bookorbit-ideas-0c82dc`),
-  read and spot-checked by the orchestrator and joined on `claude/ecstatic-kalam-0a0045`. **Nothing is built. Waiting
-  for the owner's yes and the choices above and in `BOOKORBIT_IDEAS.md` ("Open questions for the owner").**
-- The owner's answers so far: BookOrbit stays; their own account is used for tests; a key `yabai-test` (read and write,
-  all libraries, "Download books", 90 days) exists and its place is outside the repo.
-- Open from the tests: about sixteen achievements on the owner's account carry 29 December; reset or keep is the
-  owner's call.
-- iPhone: `ios/` and its plans still belong to the iPhone orchestrator; nothing of this touches them yet.
+### Orchestrator's log
+
+- **29 December 2026, afternoon.** Research in two sessions, read and spot-checked (the key signs in; `reading-timeline`
+  answers a key; the test collection is gone and the test book is unread again). Joined here.
+- **Evening.** The owner gave the go-ahead and answered the choices directly in the server session (above). They saw
+  that the sketches used Loop 1.0; a third session wrote the design reference and archived the older studies
+  (`claude/design-system-current-e6fb24`). Checked by the orchestrator (no code, no `ios/`, no token value changed;
+  nothing live links to the moved folders; `:core:ui-components:testDebugUnitTest` passed on the PC) and merged into
+  local `main` as `0737c60b`, since the owner called it done and every new session is cut from `main`. Not pushed.
+- **The owner left for a few hours** with: the server session builds slices 1 to 6 with Codex; the ideas session redraws
+  in the current look and looks further. Nothing else is merged into `main`; the BookOrbit documents and code stay on
+  their branches until the owner is back.
+- Waiting for the owner: the achievements stamped by the tests (reset or keep); pinning the server's version; the
+  account's time zone on BookOrbit; the dashboard question; the book face in `tokens.json` (Crimson Pro, reported as
+  agreed, touches the iPhone's generated tokens, so not done here); who runs the iPhone's slices.
