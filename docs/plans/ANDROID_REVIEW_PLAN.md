@@ -771,3 +771,18 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   "days read" or in a run. Its books stay under Finished and in the counts of finished books. A day with reading time keeps
   its star, also when some of its finishes were only marked. Not changed: the pages of such a finish still count in Pages.
   The iPhone's session is told.
+
+## Open: what the Journal calls finished (the owner, 29 December 2026)
+
+- **Seen:** Ведьма (Надежда Тэффи) stands under Finished on 1 November 2026, and the owner did not read it. Its sheet on the
+  tablet: two sessions, 26 October 01:01 (4 pages, 12 sec) and 1 November 18:12 (16 sec), 28 seconds in all.
+- **Cause:** finished means "the last page was on screen", nothing more. In the EPUB reader `EpubReaderProgress.record` saves
+  `isFinished = isAtBookEnd` as soon as the last screen shows after a touch (the comics and PDF readers do the same with their
+  last page), and `buildJournalEvent` turns that into a FINISHED event. A Grimmory session that ends at 99.5 % or more does
+  the same on the way in, and a book marked as read on a server arrives as a finish too. Time spent is never asked.
+- **Same family, seen on 29 December:** three whole books finished within a minute (10 April), five volumes in two to six
+  minutes each (14 April), the pages of marked books counted in Pages.
+- **Proposed, not built, the owner chooses:** (A) a finish counts in the Journal only when the book's reading time is plausible
+  for its length, otherwise the book shows as opened and its sheet offers "Mark as finished"; this also settles marked books
+  and their pages. (B) the readers finish a book only on the turn past its last page. (C) "Not finished" in a book's sheet, so
+  one finish can be taken back without removing the sessions.
