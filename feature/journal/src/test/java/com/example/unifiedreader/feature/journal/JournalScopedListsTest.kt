@@ -32,6 +32,41 @@ class JournalScopedListsTest {
     private val scoped = records.forJournalSource(choice, JournalStateComputer { finish })
 
     @Test
+    fun mixedListChangesMonthWhenClosingServerIsFilteredOut() {
+        val midnight = journalDate("2027-01-01")
+        val across = figureSession(midnight - 10 * TestMinute, 30, books[1].id).copy(sourceType = GRIMMORY)
+        val at = across.endedAtEpochMillis
+        val event = figureEvent(at, JournalReadingEventType.FINISHED).copy(itemId = across.itemId, sourceType = GRIMMORY)
+        // This session continues past the counted start, but ends before the actual finish.
+        val earlier = figureSession(midnight - 35 * TestMinute, 30, books[0].id).copy(sourceType = BOOKORBIT)
+        val snapshot = JournalSnapshot(sessions = listOf(earlier, across), events = listOf(event))
+        val lists = listOf(mixed.copy(finishedAtEpochMillis = at))
+        for (tab in listOf(JournalSourceChoice.All, choice, JournalSourceChoice(BOOKORBIT))) {
+            val shown = lists.forJournalSource(tab, snapshot).single()
+            assertEquals(across.startedAtEpochMillis, shown.finishedAtEpochMillis)
+            assertEquals(if (tab.source == null) FullHour else 30 * TestMinute, shown.readMillis)
+            assertEquals(books.filter { tab.source == null || it.sourceType == tab.source }, shown.books)
+        }
+    }
+
+    @Test
+    fun savedOverlapDoublesTimeInAll() {
+        val session = figureSession(first, 30, books[1].id).copy(sourceType = GRIMMORY)
+        val both = listOf(session, session.copy(id = "other-device"))
+        val lists = listOf(mixed.copy(books = listOf(books[1]), itemIds = listOf(session.itemId), bookCount = 1))
+        val complete = JournalSnapshot(sessions = both)
+        for (tab in listOf(JournalSourceChoice.All, choice)) {
+            assertEquals(30 * TestMinute, lists.forJournalSource(tab, complete).single().readMillis)
+        }
+        val incomplete = lists.single().copy(readMillis = FullHour + TestMinute)
+        assertSame(incomplete, listOf(incomplete).forJournalSource(JournalSourceChoice.All, complete).single())
+        for (remaining in listOf(both.take(1), emptyList())) {
+            val partial = JournalSnapshot(sessions = remaining)
+            assertSame(lists.single(), lists.forJournalSource(JournalSourceChoice.All, partial).single())
+        }
+    }
+
+    @Test
     fun `source counts its members and series but only time through completion`() {
         val lists = listOf(mixed)
         val list = lists.forJournalSource(choice, scoped).single()

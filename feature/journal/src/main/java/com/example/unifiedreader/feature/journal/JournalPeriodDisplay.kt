@@ -30,7 +30,8 @@ internal fun rememberJournalPeriodDisplay(
                 val reading = display.history.reading
                 val overview = reading.overview(display.snapshot, period, start, sourceOrder)
                 val bounds = overview.periodStartEpochMillis until overview.periodEndEpochMillis
-                val finished = lists?.forJournalSource(display.choice, reading)?.filter { it.finishedAtEpochMillis in bounds }
+                val finished = lists?.forJournalSource(display.choice, display.listRecords, reading)
+                    ?.filter { it.finishedAtEpochMillis in bounds }
                 val page = JournalPage(overview, display.history, covers, finished, listCover, actions)
                 JournalPeriodDisplay(display, page)
             }

@@ -32,6 +32,24 @@ class ListsColumnPlacesTest {
     private fun open(plan: ListsColumnPlan) = plan.columns.also { places.deals.commit(plan, complete = true) }
 
     @Test
+    fun twoColumnsDiscardThirdFolderAndItsNeighbours() {
+        val third = ListsLead("folder:8", 17)
+        val three = listOf(listOf("folder:0"), listOf("folder:1"), listOf("folder:2", third.key, "folder:11"))
+        val leads = listOf(ListsLead("folder:0", 5), ListsLead("folder:1", 8), third)
+        places.record(server.key, leads, 2, three)
+        val two = listOf(listOf("folder:0", third.key), listOf("folder:1"))
+        assertEquals(ListsPositions(listOf(third, null), 0), places.positions(server.key, two))
+        val pair = listOf(ListsLead("folder:0", 1), ListsLead("folder:1", 2))
+        places.record(server.key, pair, 1, two)
+        val restored = ListsColumnPlaces.restore(places.save())
+        assertEquals(ListsPositions(leads, 2), restored.positions(server.key, three))
+        assertEquals(ListsPositions(pair, 1), restored.positions(server.key, two))
+        assertEquals(pair.last(), restored.pending(server.key))
+        val removed = three.map { it - third.key }
+        assertEquals(ListsLead("folder:11", 17), places.positions(server.key, removed).leads.last())
+    }
+
+    @Test
     fun `inserting at 50 between leaders 20 and 101 keeps both viewports and the letter target`() {
         val before = open(plan(lists))
         val leads = listOf(before[0].lead(11, 0, metrics), before[1].lead(51, 0, metrics))

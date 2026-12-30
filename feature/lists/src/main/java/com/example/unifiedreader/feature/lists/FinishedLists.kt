@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.journal.journalReadingMillis
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.journal.JournalReadingSession
 
@@ -56,7 +57,7 @@ fun UserList.toFinishedList(
         finishedAtEpochMillis = nowEpochMillis,
         bookCount = ids.size,
         seriesCount = series.size,
-        readMillis = ownSessions.sumOf(JournalReadingSession::durationMillis),
+        readMillis = journalReadingMillis(ownSessions),
         itemIds = ids,
     )
 }

@@ -8,34 +8,42 @@ import com.example.unifiedreader.core.model.remoteItemSourceType
 internal fun List<JournalFinishedList>.forJournalSource(
     choice: JournalSourceChoice,
     snapshot: JournalSnapshot,
-): List<JournalFinishedList> {
-    val source = choice.source
-    if (isEmpty()) return this
-    val scoped = snapshot.sessions.filter { source == null || it.sourceType == source }
-    val events = snapshot.events.filter { source == null || it.sourceType == source }
-    return forJournalSource(choice, countedReading(events, scoped))
-}
-
-/** The display already partitioned this source into reads. Reuse its exact closing sittings. */
-internal fun List<JournalFinishedList>.forJournalSource(
-    choice: JournalSourceChoice,
-    reading: JournalCountedReading,
+    displayed: JournalCountedReading? = null,
 ): List<JournalFinishedList> {
     if (isEmpty()) return this
     val source = choice.source
+    // A mixed list closes on the same book in every tab. Only rebuild histories for list members.
+    val reading = if (source == null && displayed != null) displayed else {
+        val ids = flatMapTo(hashSetOf()) { it.itemIds }
+        val events = snapshot.events.filter { it.itemId in ids }.withFinishesOncePerRead()
+        countedReading(events, snapshot.sessions.filter { it.itemId in ids })
+    }
     val sessions = reading.sittings.groupBy { it.item.itemId }
     val finishes = reading.events.filterNot { it.isReadingTrace }.groupBy { it.occurredAtEpochMillis }
+    val first = source?.let { reading.firstReadingByItem(it) }.orEmpty()
+    return mapNotNull { list ->
+        val visits = list.itemIds.flatMap { sessions[it].orEmpty() }.filter { it.startedAtEpochMillis <= list.finishedAtEpochMillis }
+        val countedAt = list.countedFinish(visits, finishes[list.finishedAtEpochMillis].orEmpty())
+        if (source == null) {
+            list.withSittingTimes(visits, countedAt, scoped = false)
+        } else {
+            list.forSource(source, first)?.withSittingTimes(visits.filter { it.item.sourceType == source }, countedAt, scoped = true)
+        }
+    }
+}
+
+private fun JournalCountedReading.firstReadingByItem(source: SourceType): Map<String, Long> {
     val first = mutableMapOf<String, Long>()
-    for (event in reading.events) {
+    for (event in events) {
+        if (event.sourceType != source) continue
         first[event.itemId] = minOf(first[event.itemId] ?: Long.MAX_VALUE, event.occurredAtEpochMillis)
     }
-    for ((id, visits) in sessions) {
-        first[id] = minOf(first[id] ?: Long.MAX_VALUE, visits.minOf { it.startedAtEpochMillis })
+    for (visit in sittings) {
+        if (visit.item.sourceType != source) continue
+        val id = visit.item.itemId
+        first[id] = minOf(first[id] ?: Long.MAX_VALUE, visit.startedAtEpochMillis)
     }
-    return mapNotNull { list ->
-        val selected = if (source == null) list else list.forSource(source, first)
-        selected?.withSittingTimes(sessions, finishes[list.finishedAtEpochMillis].orEmpty(), source != null)
-    }
+    return first
 }
 
 private fun JournalFinishedList.forSource(
@@ -56,12 +64,10 @@ private fun JournalFinishedList.forSource(
 }
 
 /** Prefer the actual finish. Without one, use the most recently started visit still underway. */
-private fun JournalFinishedList.withSittingTimes(
-    byBook: Map<String, List<JournalSitting>>,
+private fun JournalFinishedList.countedFinish(
+    visits: List<JournalSitting>,
     finishes: List<JournalReadingEvent>,
-    scoped: Boolean,
-): JournalFinishedList {
-    val visits = itemIds.flatMap { byBook[it].orEmpty() }.filter { it.startedAtEpochMillis <= finishedAtEpochMillis }
+): Long {
     val members = itemIds.toSet()
     val finish = finishes.filter { it.itemId in members }.maxWithOrNull(JournalEventOrder)
     val closing = if (finish != null) {
@@ -70,19 +76,35 @@ private fun JournalFinishedList.withSittingTimes(
         visits.filter { it.endedAtEpochMillis >= finishedAtEpochMillis }
             .maxWithOrNull(compareBy<JournalSitting> { it.startedAtEpochMillis }.thenBy { it.startedKey })
     }
-    val countedAt = closing?.startedAtEpochMillis?.takeIf { localDate(it) != localDate(finishedAtEpochMillis) }
+    return closing?.startedAtEpochMillis?.takeIf { localDate(it) != localDate(finishedAtEpochMillis) }
         ?: finishedAtEpochMillis
-    val overnight = visits.filter { it.endedAtEpochMillis > finishedAtEpochMillis && it.crossesMidnight() }
-    if (!scoped && overnight.isEmpty() && countedAt == finishedAtEpochMillis) return this
+}
+
+private fun JournalFinishedList.withSittingTimes(
+    visits: List<JournalSitting>,
+    countedAt: Long,
+    scoped: Boolean,
+): JournalFinishedList {
     val time = visits.sumOf { visit ->
         if (visit.crossesMidnight()) visit.readingMillis else visit.through(finishedAtEpochMillis)
     }
+    val total = when {
+        scoped || visits.reproduceOvercount(readMillis) -> time
+        countedAt != finishedAtEpochMillis -> maxOf(readMillis, time)
+        visits.any { it.endedAtEpochMillis > finishedAtEpochMillis && it.crossesMidnight() } -> maxOf(readMillis, time)
+        else -> readMillis
+    }
+    if (countedAt == finishedAtEpochMillis && total == readMillis) return this
     return copy(
         startedAtEpochMillis = minOf(startedAtEpochMillis, countedAt),
         finishedAtEpochMillis = countedAt,
-        readMillis = if (scoped) time else maxOf(readMillis, time),
+        readMillis = total,
     )
 }
+
+/** Only replace a legacy sum when the surviving rows explain the entire saved duration and show overlap. */
+private fun List<JournalSitting>.reproduceOvercount(saved: Long): Boolean =
+    sumOf { it.readingMillis } < saved && sumOf { visit -> visit.sessions.sumOf { it.durationMillis } } == saved
 
 private fun JournalSitting.crossesMidnight() = localDate(startedAtEpochMillis) != localDate(endedAtEpochMillis)
 

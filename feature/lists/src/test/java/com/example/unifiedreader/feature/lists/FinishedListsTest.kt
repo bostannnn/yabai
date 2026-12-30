@@ -35,6 +35,13 @@ class FinishedListsTest {
     private val finished = ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true)
 
     @Test
+    fun overlappingDevicesDoubleFinishedTimeForTheSameBook() {
+        val first = session("a", 100, 60_000)
+        val sessions = listOf(first, first.copy(id = "other-device"), session("b", 100, 30_000))
+        assertEquals(90_000L, list.toFinishedList(items, sessions, 100_000).readMillis)
+    }
+
+    @Test
     fun `a list is read to the end when the book just finished was its last unread one`() {
         val progress = mapOf("a" to finished, "b" to finished, "c" to finished)
 

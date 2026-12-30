@@ -5,9 +5,9 @@ internal data class ListsLead(val key: String, val offset: Int, val folder: Stri
 internal data class ListsPositions(val leads: List<ListsLead?>, val touched: Int)
 
 internal class ListsColumnPlaces(val deals: ListsDeals = ListsDeals()) {
-    private val saved = mutableMapOf<String, ListsPositions>()
+    private val saved = linkedMapOf<Pair<String, Int>, ListsPositions>()
     // Share each column's id order across scroll samples. It supplies the next survivor even after a batch removal.
-    private val neighbours = mutableMapOf<String, List<List<String>>>()
+    private val neighbours = mutableMapOf<Pair<String, Int>, List<List<String>>>()
     private var narrow: String? = null
     private var transfer: ListsLead? = null
 
@@ -21,12 +21,17 @@ internal class ListsColumnPlaces(val deals: ListsDeals = ListsDeals()) {
     }
 
     fun positions(place: String, keys: List<List<String>>, order: List<String> = emptyList()): ListsPositions {
-        val previous = saved[place]
+        val layout = place to keys.size
+        val previous = saved[layout]
         val leads = keys.mapIndexed { index, column ->
-            previous?.leads?.getOrNull(index)?.resolve(column, neighbours[place]?.getOrNull(index).orEmpty(), order)
+            previous?.leads?.getOrNull(index)?.resolve(column, neighbours[layout]?.getOrNull(index).orEmpty(), order)
         }.toMutableList()
         var active = previous?.touched?.coerceIn(keys.indices) ?: 0
-        val incoming = transfer?.takeIf { narrow == place }
+        val incoming = when {
+            narrow == place -> transfer
+            previous == null -> pending(place)
+            else -> null
+        }
         if (incoming != null) {
             val column = keys.indexOfFirst { incoming.key in it }
             if (column >= 0) {
@@ -38,17 +43,19 @@ internal class ListsColumnPlaces(val deals: ListsDeals = ListsDeals()) {
     }
 
     fun record(place: String, leads: List<ListsLead?>, touched: Int, keys: List<List<String>> = emptyList()) {
-        val previous = saved[place]?.leads
+        val layout = place to leads.size
+        // Keep the most recent layout last, including through save and restore.
+        val previous = saved.remove(layout)?.leads
         val recorded = leads.mapIndexed { index, lead -> lead ?: previous?.getOrNull(index) }
-        val old = neighbours[place]
-        neighbours[place] = keys.mapIndexed { index, column -> column.ifEmpty { old?.getOrNull(index).orEmpty() } }
-        saved[place] = ListsPositions(recorded, touched)
+        val old = neighbours[layout]
+        neighbours[layout] = keys.mapIndexed { index, column -> column.ifEmpty { old?.getOrNull(index).orEmpty() } }
+        saved[layout] = ListsPositions(recorded, touched)
         narrow = null
         transfer = null
     }
 
     fun pending(place: String): ListsLead? {
-        val previous = saved[place] ?: return null
+        val previous = saved.entries.lastOrNull { it.key.first == place }?.value ?: return null
         return if (narrow == null) previous.leads[previous.touched]?.forTransfer() else null
     }
 
@@ -86,7 +93,7 @@ internal class ListsColumnPlaces(val deals: ListsDeals = ListsDeals()) {
             }
         }
         for ((key, positions) in saved) {
-            add(key)
+            add(key.first)
             add(positions.touched.toString())
             add(positions.leads.size.toString())
             positions.leads.forEach(::lead)
@@ -109,7 +116,8 @@ internal class ListsColumnPlaces(val deals: ListsDeals = ListsDeals()) {
             while (values.hasNext()) {
                 val key = requireNotNull(values.next())
                 val touched = number()
-                places.saved[key] = ListsPositions(List(number()) { lead() }, touched)
+                val count = number()
+                places.saved[key to count] = ListsPositions(List(count) { lead() }, touched)
             }
             return places
         }

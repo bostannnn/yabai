@@ -34,7 +34,7 @@ internal fun appCardPileColumns(
 
 /** One column in pixels. Only its measured heights, never a scroll tick, change the stops. */
 internal data class AppCardPileMetrics(
-    private val heights: List<Int>,
+    val heights: List<Int>,
     private val spacing: Int,
     private val viewport: Int,
     private val edge: Float,

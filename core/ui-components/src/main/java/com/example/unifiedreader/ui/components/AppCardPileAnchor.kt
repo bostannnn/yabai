@@ -47,7 +47,7 @@ data class AppCardPilePlace(
 
 /** The card keys must be saveable. Assigning a place requests restoration on the next layout. */
 class AppCardPileAnchor {
-    internal var shape: Any? = null
+    internal var shape: Pair<Int, List<List<Int>>>? = null
     internal var recorded: AppCardPilePlace? = null
     internal val key: Any? get() = recorded?.key
 
@@ -129,26 +129,42 @@ internal fun <T : Any> KeepCardPilePlace(
 ) {
     val latestReturn by rememberUpdatedState(onReturn)
     LaunchedEffect(anchor, items, independent) {
-        snapshotFlow { Triple(piles.value, width.value, scrolled.value) }.collect { (measured, pixels, distance) ->
-            if (measured.isEmpty()) return@collect
-            val shape = measured.size to pixels
-            if (anchor.shape == shape) {
-                anchor.note(items, measured, distance, independent)
-            } else {
-                val delta = appCardPileReturn(anchor, items, measured, distance)
-                if (delta != null && abs(delta) >= 1f) latestReturn(delta)
-                // Cards still loading keep the remembered place until their layout arrives.
-                if (delta != null || anchor.place == null) {
-                    anchor.shape = shape
-                    // A fitting column never emits a second scroll. Its first card can still lead on collapse.
-                    if (independent) {
-                        anchor.note(items, measured, scrolled.value, independent = true)
-                    } else {
-                        val at = scrolled.value
-                        anchor.transfer = measured.first().independentLead(at)?.place(items, measured.size, at)
-                    }
-                }
+        snapshotFlow { AppCardPileMeasurement(piles.value, width.value, scrolled.value) }.collect { measurement ->
+            if (measurement.piles.isNotEmpty()) {
+                anchor.reconcile(items, measurement, independent, { scrolled.value }, latestReturn)
             }
         }
+    }
+}
+
+internal data class AppCardPileMeasurement(val piles: List<AppCardPileMetrics>, val width: Int, val distance: Float)
+
+internal fun <T : Any> AppCardPileAnchor.reconcile(
+    items: List<T>,
+    measurement: AppCardPileMeasurement,
+    independent: Boolean,
+    scrolled: () -> Float,
+    onReturn: (Float) -> Unit,
+) {
+    val (measured, pixels, distance) = measurement
+    val previous = shape
+    val sameWidth = previous?.first == pixels
+    val before = previous?.second.orEmpty()
+    val sameCards = before.size == measured.size && measured.indices.all { before[it] == measured[it].heights }
+    if (sameWidth && sameCards) {
+        note(items, measured, distance, independent)
+        return
+    }
+    val delta = appCardPileReturn(this, items, measured, distance)
+    // Cards still loading keep the remembered place until their layout arrives.
+    if (delta == null && place != null) return
+    if (delta != null && abs(delta) >= 1f) onReturn(delta)
+    shape = pixels to measured.map { it.heights }
+    // A fitting column never emits a second scroll. Its first card can still lead on collapse.
+    val at = scrolled()
+    if (independent) {
+        note(items, measured, at, independent = true)
+    } else {
+        transfer = measured.first().independentLead(at)?.place(items, measured.size, at)
     }
 }

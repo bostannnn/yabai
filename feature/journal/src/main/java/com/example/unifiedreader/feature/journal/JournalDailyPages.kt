@@ -63,7 +63,7 @@ internal fun JournalSitting.sessionPages(catalogCount: Int?): Int {
 /** A finish can supply just the final step. Extend the ending session once, before comparing it with events. */
 private fun JournalSitting.pagesThroughFinish(session: JournalReadingSession, catalogCount: Int?): Int {
     val recorded = session.countedPages(catalogCount)
-    if (finish == null || session !== ending) return recorded
+    if (finishMovement == null || session !== ending || session.unresolvedFileLength) return recorded
     val completed = session.copy(toPage = toPage, toPercent = toPercent, pageCount = pageCount)
     return maxOf(recorded, completed.countedPages(catalogCount))
 }

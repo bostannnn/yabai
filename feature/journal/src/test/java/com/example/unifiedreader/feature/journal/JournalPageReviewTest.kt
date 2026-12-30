@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.journal
 
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -12,6 +13,49 @@ class JournalPageReviewTest {
         itemKind = ReadableItemKind.COMIC, mediaType = JournalMediaType.COMIC, format = FormatType.CBZ,
         fromPercent = 0.1, toPercent = 0.2,
     )
+
+    @Test
+    fun unresolvedFileBorrowsCataloguePagesAndPace() {
+        val session = comic.copy(
+            sourceType = SourceType.BOOKORBIT, remoteSessionId = "5",
+            endedAtEpochMillis = start + FullHour, durationMillis = FullHour, toPercent = 0.4,
+        )
+        val catalog = session.toItemRef().toReadableItem().copy(pageCount = 500)
+        fun checkReading(count: Int?, expected: Int, line: String, pace: String) {
+            val snapshot = JournalStateComputer { start }.snapshot(
+                emptyList(), listOf(session.copy(pageCount = count)), emptyList(), mapOf(catalog.id to catalog),
+            )
+            val month = computePeriodOverview(snapshot, JournalPeriod.MONTH, start)
+            assertEquals(expected, month.stats.pagesRead)
+            assertEquals(expected, month.whatYouRead().read.single().pages)
+            assertEquals(expected, month.dayEntries(month.activityDays.single()).single().pages)
+            val log = checkNotNull(journalReadingLog(snapshot.itemSummaries.single(), start + FullHour))
+            for (rows in listOf(journalDays(month, snapshot, start), log.rows)) {
+                assertEquals(line, rows.filterIsInstance<JournalDaysRow.Sitting>().single().line)
+            }
+            assertEquals(pace, log.facts.single { it.name == "pace" }.value)
+        }
+        checkReading(null, 0, "10% to 40%", "30% an hour")
+        checkReading(100, 30, "Pages 10 to 40", "30 p/h")
+    }
+
+    @Test
+    fun statusOnlyFinishExtendsRecordedSittingToLastPage() {
+        val session = comic.copy(fromPercent = 0.8, toPercent = 0.9, pageCount = 100)
+        val finish = figureEvent(session.endedAtEpochMillis, JournalReadingEventType.FINISHED).copy(
+            format = session.format, itemKind = session.itemKind, fromPage = null, toPage = 100, pageCount = 100, toPercent = 1.0,
+        )
+        val unchanged = finish.copy(fromPage = 100, fromPercent = 1.0)
+        assertEquals(10, computeStats(listOf(unchanged), listOf(session)).pagesRead)
+        val snapshot = JournalStateComputer { start }.snapshot(listOf(finish), listOf(session), emptyList())
+        val month = computePeriodOverview(snapshot, JournalPeriod.MONTH, start)
+        assertEquals(1, month.activityDays.single().finishedCount)
+        assertEquals(10, month.stats.pagesRead)
+        val log = checkNotNull(journalReadingLog(snapshot.itemSummaries.single(), start))
+        for (rows in listOf(journalDays(month, snapshot, start), log.rows)) {
+            assertEquals("Pages 80 to 90", rows.filterIsInstance<JournalDaysRow.Sitting>().single().line)
+        }
+    }
 
     @Test
     fun additivePages() {

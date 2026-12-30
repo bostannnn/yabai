@@ -75,6 +75,7 @@ internal fun journalReadingLog(
 }
 
 private fun JournalRead.logPageCount(catalogCount: Int?): Int? {
+    if (visits.any { it.unresolvedFileLength }) return null
     val recorded = visits.asReversed().firstNotNullOfOrNull { it.pageCount }
     val latest = visits.lastOrNull()?.ending
     val inferred = latest != null && latest.fromPage == null && latest.toPage == null

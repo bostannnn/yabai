@@ -14,10 +14,24 @@ internal class JournalSitting(
     val readingMillis = spans.sumOf { it.active }
     val fromPage = sessions.first().fromPage
     val fromPercent = sessions.first().fromPercent
-    val pageCount = ending.pageCount.orCatalog(finish?.pageCount)
-        ?: sessions.firstNotNullOfOrNull { it.pageCount?.takeIf { count -> count > 0 } }
-    val toPage = finish?.toPage ?: ending.toPage
-    val toPercent = finish?.toPercent ?: ending.toPercent
+    val unresolvedFileLength = sessions.any { it.unresolvedFileLength }
+    val pageCount = if (unresolvedFileLength) null else {
+        ending.pageCount.orCatalog(finish?.pageCount)
+            ?: sessions.firstNotNullOfOrNull { it.pageCount?.takeIf { count -> count > 0 } }
+    }
+    // A status-only finish closes the read but says nothing about movement beyond the recorded end.
+    val finishMovement = finish?.takeIf { it.recordsAdvance() }
+    val toPage = finishMovement?.toPage ?: ending.toPage
+    val toPercent = finishMovement?.toPercent ?: ending.toPercent
+}
+
+private fun JournalReadingEvent.recordsAdvance(): Boolean {
+    val first = fromPage
+    val last = toPage
+    if (first != null && last != null) return last > first
+    val from = fromPercent ?: first?.shareOf(pageCount)
+    val to = toPercent ?: last?.shareOf(pageCount)
+    return from != null && to != null && to > from
 }
 
 private class OpenSitting(first: JournalReadingSession) {
@@ -30,6 +44,10 @@ private class OpenSitting(first: JournalReadingSession) {
         if (session.endedAtEpochMillis >= ending.endedAtEpochMillis) ending = session
     }
 }
+
+/** Finished lists retain the same per-book active time as the Journal when two devices overlap. */
+fun journalReadingMillis(sessions: List<JournalReadingSession>): Long =
+    journalSittings(sessions).sumOf { it.readingMillis }
 
 /** Another book can be opened in a pause. Only the gap to the same book closes a sitting. */
 internal fun journalSittings(

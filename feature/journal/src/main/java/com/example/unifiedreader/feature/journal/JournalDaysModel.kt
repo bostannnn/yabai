@@ -120,7 +120,7 @@ private fun JournalActivityDay.heading(today: Long, year: Boolean): String {
 }
 
 private fun JournalSitting.supportingLine(catalogCount: Int?): String? {
-    val count = pageCount.orCatalog(catalogCount)
+    val count = if (unresolvedFileLength) null else pageCount.orCatalog(catalogCount)
     val brief = "Opened briefly".takeIf { readingMillis < BriefReadMillis }
     if (item.itemKind == ReadableItemKind.COMIC) return comicLine(count, brief)
     val from = fromPercent ?: fromPage?.shareOf(count)

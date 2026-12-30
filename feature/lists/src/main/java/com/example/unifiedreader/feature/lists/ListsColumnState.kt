@@ -116,7 +116,7 @@ internal fun rememberListsColumns(
     val initial = remember(places, plan, complete, metrics) { places.positions(place, keys, plan.order) }
     val lists = columns.mapIndexed { index, cells ->
         val lead = initial.leads[index]
-        val viewport = remember(places, place, index) { ListsViewport(cells, metrics, lead, complete) }
+        val viewport = remember(places, place, columns.size, index) { ListsViewport(cells, metrics, lead, complete) }
         SideEffect {
             viewport.update(cells, metrics, lead, plan.order, complete)?.let {
                 viewport.list.requestScrollToItem(it.index, it.offset)

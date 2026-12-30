@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.journal
 
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.profile
 import kotlin.math.roundToInt
 
 internal fun Int.shareOf(count: Int?) = count?.takeIf { it > 0 }?.let { toDouble() / it }
@@ -33,11 +34,17 @@ internal const val WholePoint = 1.0 - 1e-10
 
 private fun Double?.forwardPages(): Int = if (this != null && this >= WholePoint) roundToInt() else 0
 
-internal fun JournalReadingSession.countedPages(catalogCount: Int?): Int =
-    if (itemKind == ReadableItemKind.COMIC) {
-        comicMovement(fromPage, toPage, fromPercent, toPercent, pageCount.orCatalog(catalogCount))
+/** Pulled rows have a numeric remote id even when matched to a local session. Only the source knows their file. */
+internal val JournalReadingSession.unresolvedFileLength: Boolean
+    get() = pageCount == null && sourceType.profile.comicPageCountOnOpen && remoteSessionId?.toLongOrNull() != null
+
+internal fun JournalReadingSession.countedPages(catalogCount: Int?): Int {
+    val fallback = catalogCount.takeUnless { unresolvedFileLength }
+    return if (itemKind == ReadableItemKind.COMIC) {
+        comicMovement(fromPage, toPage, fromPercent, toPercent, pageCount.orCatalog(fallback))
             .forwardPages().coerceAtMost(journalPlausiblePages(mediaType, durationMillis))
-    } else positivePageDelta(catalogCount)
+    } else positivePageDelta(fallback)
+}
 
 internal fun JournalReadingEvent.countedPages(catalogCount: Int?): Int =
     if (itemKind == ReadableItemKind.COMIC) {

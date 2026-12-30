@@ -24,6 +24,7 @@ class JournalDisplay internal constructor(
     internal val sources: JournalSources,
     internal val choice: JournalSourceChoice,
     internal val firstAt: Long?,
+    internal val listRecords: JournalSnapshot = snapshot,
 ) {
     /** A ready-made, unfiltered snapshot, for a standalone Journal. */
     constructor(snapshot: JournalSnapshot) : this(
@@ -63,7 +64,7 @@ class JournalDisplayStore internal constructor(
         val sources = raw.journalSources()
         val choice = sources.available(input)
         val snapshot = raw.forJournalSource(choice, computer, items)
-        JournalDisplay(snapshot, sources, choice, raw.firstJournalAtEpochMillis())
+        JournalDisplay(snapshot, sources, choice, raw.firstJournalAtEpochMillis(), raw)
     }.flowOn(dispatcher)
         .stateIn(scope, SharingStarted.WhileSubscribed(KeepAliveMillis, replayExpirationMillis = 0), null)
 

@@ -10,6 +10,26 @@ class AppCardPileMetricsTest {
     private val pile = AppCardPileMetrics(listOf(200, 120, 300), spacing = 16, viewport = 500, edge = 8f)
 
     @Test
+    fun tallerRatingsAtSameWidthLosesLeadingCard() {
+        val items = listOf("ratings", "pages", "lists")
+        val anchor = AppCardPileAnchor()
+        var distance = 240f
+        fun measure(metrics: AppCardPileMetrics) {
+            val measurement = AppCardPileMeasurement(listOf(metrics), 400, distance)
+            anchor.reconcile(items, measurement, independent = true, scrolled = { distance }) { distance += it }
+        }
+        measure(pile)
+        assertEquals("pages", anchor.key)
+        val share = checkNotNull(anchor.place).share
+        measure(AppCardPileMetrics(listOf(300, 120, 300), 16, 500, 8f))
+        assertEquals(340f, distance, 0f)
+        assertEquals("pages", anchor.key)
+        assertEquals(share, checkNotNull(anchor.place).share, 0f)
+        measure(pile)
+        assertEquals(240f, distance, 0f)
+    }
+
+    @Test
     fun `independent lists reserve only their own scroll range and bottom clearance`() {
         val other = AppCardPileMetrics(listOf(408, 180), 16, 500, 8f)
         assertEquals(336f, pile.lastStop, 0f)

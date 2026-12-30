@@ -21,7 +21,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -391,11 +390,7 @@ class LoopOfflineServerTest {
     private fun inspectUnratedBook() {
         open("Journal")
         open("Year")
-        val finished = hasContentDescription("See all Finished")
-        val activity = rule.onAllNodes(hasScrollToIndexAction())
-        rule.waitUntil(20_000) { activity.fetchSemanticsNodes().isNotEmpty() }
-        activity.onFirst().performScrollToNode(finished)
-        rule.onNode(finished).performClick()
+        clickScrollable(hasContentDescription("See all Finished"))
         open("Waiting for a rating")
         val row = hasText("Island Notes") and hasAnyAncestor(isDialog())
         rule.waitUntil(12_000) { rule.onAllNodes(row).fetchSemanticsNodes().size == 1 }
