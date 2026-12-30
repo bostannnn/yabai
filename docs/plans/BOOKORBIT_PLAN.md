@@ -905,3 +905,16 @@ from where they lie). Suggested: the Journal first, judged on the tablet, then L
    4. Columns: the design system, the Journal, the tablet, then Lists.
    5. Highlights: sync with BookOrbit (the slice already planned), kept apart by server and account, undo on delete.
 
+**The owner's answer (30 December):** "2 - probably a only", "3 - yes, fix design system and everything", "do all 5
+points from proposed plan", "use codex for writing code reviewing", and Opus agents may be used for a surface review
+before a merge if needed. So: three servers gets the Journal's choice of server only, not counting each reading once;
+columns change the design system first and then the Journal and Lists; all five packages are built. Two build sessions
+run side by side on files that do not overlap, each with Codex writing and a second Codex reviewing:
+   - **Server lane** (`fix/1-key-and-losses`, then `fix/5-highlights-sync`): packages 1 and 5. It owns
+     `source/bookorbit`, `data/bookorbit`, `feature/annotations`, `feature/reader-epub`, `feature/settings`,
+     `feature/library`, `core/database` (Room 39 if highlights need it) and the texts.
+   - **Screens lane** (`fix/2-journal-server-choice`, `fix/3-journal-figures`, `fix/4-columns`): packages 2, 3 and 4.
+     It owns `feature/journal`, `feature/lists`, `core/ui-components` and `docs/design/`.
+   Nothing is merged into `main`, pushed or released without the owner's word; status of each lane is in its own
+   section below once it reports.
+
