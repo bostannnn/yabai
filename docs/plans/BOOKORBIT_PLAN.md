@@ -918,6 +918,37 @@ run side by side on files that do not overlap, each with Codex writing and a sec
    Nothing is merged into `main`, pushed or released without the owner's word; status of each lane is in its own
    section below once it reports.
 
+### The fixes after 0.65.0, joined (30 December, evening)
+
+Both lanes finished and are joined on `fix/joined`, then merged into local `main` on the owner's word ("continue
+watching agents and merge they work when it's ready"). Not pushed, not tagged, not on a device.
+
+- **What is in it:** the server lane's `fix/1-key-and-losses` (`4e1ec3b2`, `3e0aac0e`), `fix/5-highlights-sync`
+  (`c16e65df`, Room 39) and `fix/6-bookorbit-light-refresh` (`e5001d53`); the screens lane's
+  `fix/2-journal-server-choice` (`3008fd6f`), `fix/3-journal-figures` (`ca534990`) and `fix/4-columns` (`5dfcaec2`
+  the design system, `f8e7d707` the Journal, `f4735ecc` Lists). The two lanes touched two files in common
+  (`AppViewModel.kt`, `UnifiedReaderScaffold.kt`); they merged without a conflict.
+- **A sixth piece the owner added (30 December):** asked how often the full BookOrbit check should run and how
+  Grimmory does it, the owner chose "Like Grimmory": BookOrbit refreshes by itself by the 15-minute rule and asks
+  only about changed books; Sync in Settings and sign-in stay the full check. Details: "Slice 6" below.
+- **Checked by the orchestrator on each commit:** only the lane's files, no detekt or lint baseline changed, no
+  `@Suppress`, no server address or key, nothing under `ios/`; one new Room schema (39).
+- **The full check on the joined code (the PC):** `testDebugUnitTest`, the five JVM modules, `:app:assembleDebug`,
+  `:app:assembleDebugAndroidTest`, detekt and `lintDebug`: BUILD SUCCESSFUL, 3,502 tests, none failed, 46 skipped.
+- **Seen on the joined build (tablet emulator, empty data):** the first-launch page, the Library, the Journal's empty
+  state and Lists open; no crash. Each lane's own look is in its section and in its screenshots.
+- **Not done before a version:** the review by a fresh Codex session of everything since 0.65.0, the app tests of the
+  changed screens, and the walks with the pretend server. No fix round of either lane was reviewed a second time.
+- **Not verified:** the owner's administrator key; the real app with the owner's three servers; how the separate
+  columns feel under a finger; a highlight made in yabai seen in BookOrbit's web reader; the upgrade from Room 38 to
+  39 on a device (a migration test covers it).
+- **Waits for the owner:** signing in to another BookOrbit account can retire the old account's unsent work before the
+  new sign-in succeeds; conflicting unsent reviews of two merged books collapse into one; Kavita's Want to read notice
+  can say "saved" when it was not (outside both lanes); "A to Z" standing over two columns in Lists; a short column
+  ending in empty space; the Journal's three time-zone cases; findings 10, 11, 12 to 14 and 23 (first part) of the
+  review of 0.65.0. The shared design system now says each tablet column scrolls on its own: the iPhone orchestrator
+  needs a note for the iPad before it builds there.
+
 
 ## Fixes after 0.65.0: the server lane
 
