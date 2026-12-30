@@ -1,15 +1,23 @@
 package com.example.unifiedreader.feature.journal
 
 /** One visit to a book. Keep the sessions in start order, including pauses across midnight. */
-internal data class JournalSitting(val sessions: List<JournalReadingSession>, private val ending: JournalReadingSession) {
+internal class JournalSitting(
+    val sessions: List<JournalReadingSession>,
+    val ending: JournalReadingSession,
+    val completedRead: Boolean,
+    val finish: JournalReadingEvent?,
+) {
     val item = sessions.last().toItemRef()
     val startedAtEpochMillis = sessions.first().startedAtEpochMillis
     val endedAtEpochMillis = ending.endedAtEpochMillis
-    val readingMillis = sessions.sumOf(JournalReadingSession::durationMillis)
+    val spans = sessions.clockSpans()
+    val readingMillis = spans.sumOf { it.active }
     val fromPage = sessions.first().fromPage
     val fromPercent = sessions.first().fromPercent
-    val toPage = ending.toPage
-    val toPercent = ending.toPercent
+    val pageCount = ending.pageCount.orCatalog(finish?.pageCount)
+        ?: sessions.firstNotNullOfOrNull { it.pageCount?.takeIf { count -> count > 0 } }
+    val toPage = finish?.toPage ?: ending.toPage
+    val toPercent = finish?.toPercent ?: ending.toPercent
 }
 
 private class OpenSitting(first: JournalReadingSession) {
@@ -24,7 +32,10 @@ private class OpenSitting(first: JournalReadingSession) {
 }
 
 /** Another book can be opened in a pause. Only the gap to the same book closes a sitting. */
-internal fun journalSittings(sessions: List<JournalReadingSession>): List<JournalSitting> {
+internal fun journalSittings(
+    sessions: List<JournalReadingSession>,
+    finish: JournalReadingEvent? = null,
+): List<JournalSitting> {
     val groups = mutableListOf<OpenSitting>()
     val latest = mutableMapOf<String, OpenSitting>()
     val valid = sessions.filter { it.durationMillis > 0L && it.endedAtEpochMillis > it.startedAtEpochMillis }
@@ -38,12 +49,17 @@ internal fun journalSittings(sessions: List<JournalReadingSession>): List<Journa
             group.add(session)
         }
     }
-    return groups.map { JournalSitting(it.sessions, it.ending) }
+    return groups.map { group ->
+        val closing = finish?.takeIf {
+            it.occurredAtEpochMillis in group.sessions.first().startedAtEpochMillis..group.ending.endedAtEpochMillis
+        }
+        JournalSitting(group.sessions, group.ending, finish != null && group === groups.last(), closing)
+    }
 }
 
 /** Group first, then take the whole sitting in the period where it began. */
 internal fun List<JournalSitting>.startingIn(overview: JournalPeriodOverview): List<JournalSitting> =
-    filter { it.startedAtEpochMillis in overview.periodStartEpochMillis until overview.periodEndEpochMillis }
+    startingIn(overview.periodStartEpochMillis until overview.periodEndEpochMillis)
 
 internal data class JournalSittingGroup(val label: String, val count: Int)
 
@@ -58,14 +74,8 @@ internal class JournalSittingFigures(
 
 internal fun sittingFigures(sittings: List<JournalSitting>): JournalSittingFigures? {
     val lengths = sittings.map(JournalSitting::readingMillis).sorted()
-    val total = lengths.sum()
-    if (sittings.size < MinimumSittings || total <= 0L) return null
-    // The lower median when the running sum reaches exactly half.
-    var remaining = total / 2 + total % 2
-    val typical = lengths.first { length ->
-        remaining -= length
-        remaining <= 0L
-    }
+    if (lengths.size < MinimumSittings) return null
+    val typical = lengths[lengths.lastIndex / 2]
     val groups = listOf(
         JournalSittingGroup("Under 15 min", lengths.count { it < QuarterHour }),
         JournalSittingGroup("15–30 min", lengths.count { it in QuarterHour until HalfHour }),

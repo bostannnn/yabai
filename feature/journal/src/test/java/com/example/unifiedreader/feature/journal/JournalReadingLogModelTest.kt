@@ -28,9 +28,8 @@ class JournalReadingLogModelTest {
 
     @Test
     fun `latest finish replaces time left with inclusive days and stops the chart`() {
-        val early = finish.copy(occurredAtEpochMillis = start)
         val later = figureSession(journalDate("2026-12-12"), 15).copy(toPercent = 1.0)
-        val log = model(book(later, visit).copy(events = listOf(finish, early)))
+        val log = model(book(later, visit).copy(events = listOf(finish)))
         assertEquals("Finished 28 Dec", log.state)
         assertEquals("19 days", log.fact("to finish"))
         assertEquals("45 min", log.fact("total"))
@@ -60,21 +59,20 @@ class JournalReadingLogModelTest {
         val restart = figureSession(start + 2 * FullHour, 10).copy(toPercent = 0.0)
         val again = model(done.copy(sessions = done.sessions + restart))
         assertEquals("Reading", again.state)
-        assertEquals("today · 0%", again.chart?.endLabel)
-        assertEquals("5 h", again.fact("left"))
+        assertNull(again.chart)
+        assertNull(again.fact("left"))
     }
 
     @Test
-    fun `reading again keeps the earlier sitting in the count time pace and chart`() {
+    fun `reading again starts a fresh count time pace and chart`() {
         val again = figureSession(journalDate("2026-12-29", 8), 30).copy(fromPercent = 0.0, toPercent = 0.05)
         val log = model(book(again, visit).copy(events = listOf(finish)))
         assertEquals("Reading", log.state)
-        assertEquals("1 h", log.fact("so far"))
-        assertEquals("2", log.fact("sittings"))
-        assertEquals("15% an hour", log.fact("pace"))
-        assertEquals("6 h 20 min", log.fact("left"))
-        assertEquals(now, log.chart?.end)
-        assertEquals(listOf(0.2, 0.05), log.chart?.points?.map { it.share })
+        assertEquals("30 min", log.fact("so far"))
+        assertEquals("1", log.fact("sitting"))
+        assertEquals("10% an hour", log.fact("pace"))
+        assertEquals("9 h 30 min", log.fact("left"))
+        assertNull(log.chart)
     }
 
     @Test
@@ -201,18 +199,18 @@ class JournalReadingLogModelTest {
     }
 
     @Test
-    fun `overnight gaps start on the ending day and the longest gets the caption`() {
+    fun `overnight gaps follow the counted day and the longest gets the caption`() {
         val overnight = figureSession(journalDate("2026-12-01", 23, 50), 25).copy(toPercent = 0.1)
         val next = figureSession(journalDate("2026-12-06"), 15).copy(toPercent = 0.2)
         val later = figureSession(journalDate("2026-12-11"), 15).copy(toPercent = 0.3)
         val last = figureSession(journalDate("2026-12-19"), 15).copy(toPercent = 0.4)
         val log = model(book(overnight, next, later, last))
         val chart = checkNotNull(log.chart)
-        assertEquals(listOf(4L, 7L), chart.gaps.map { it.emptyDays })
+        assertEquals(listOf(4L, 4L, 7L), chart.gaps.map { it.emptyDays })
         assertEquals(later.endedAtEpochMillis, chart.longest?.start)
-        assertTrue(chart.description.contains("2 breaks. The longest was 7 days without reading between 11 Dec and 19 Dec."))
+        assertTrue(chart.description.contains("3 breaks. The longest was 7 days without reading between 11 Dec and 19 Dec."))
         val labels = log.rows.filterIsInstance<JournalDaysRow.Gap>().map { it.label }
-        assertEquals(listOf("7 days without reading", "4 days without reading"), labels)
+        assertEquals(listOf("7 days without reading", "4 days without reading", "4 days without reading"), labels)
     }
 
     @Test
@@ -253,7 +251,7 @@ class JournalReadingLogModelTest {
         val after = figureSession(journalDate("2026-12-29", 0, 3), 20).copy(fromPercent = 0.15, toPercent = 0.2)
         val summary = book(after, before)
         val log = model(summary)
-        assertEquals("1 sitting · 30 min · last read today", readingLogLine(summary, now))
+        assertEquals("1 sitting · 30 min · last read yesterday", readingLogLine(summary, now))
         assertEquals("Yesterday", (log.rows.first() as JournalDaysRow.Day).label)
         assertEquals("10% to 20%", (log.rows.last() as JournalDaysRow.Sitting).line)
         assertEquals("20% an hour", log.fact("pace"))

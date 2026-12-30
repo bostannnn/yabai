@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,7 +62,7 @@ internal fun rememberJournalDays(
     if (view != JournalView.DAYS) return emptyList()
     if (rows == null) {
         LaunchedEffect(overview, history, now) {
-            rows = withContext(Dispatchers.Default) { journalDays(overview, history.snapshot, now, history.sittings) }
+            rows = withContext(Dispatchers.Default) { journalDays(overview, history.snapshot, now, history.reading) }
         }
     }
     return rows
@@ -91,6 +92,8 @@ internal fun JournalDaysList(
                         )
                         is JournalDaysRow.Day -> JournalDayHeading(row, before)
                         is JournalDaysRow.Sitting -> SittingRow(row, page)
+                        is JournalDaysRow.Trace -> TraceRow(row, page)
+                        is JournalDaysRow.EarlierRead -> AppGroupLabel(row.label)
                         is JournalDaysRow.Mark -> MarkRow(row, page)
                         is JournalDaysRow.Gap -> AppTimelineGap(row.label, Modifier.padding(top = AppLayout.gridGap))
                     }
@@ -118,15 +121,11 @@ private fun DaysCalendar(
     val overview = page.overview
     val summary = remember(overview, page.daysRead, now) { overview.summary(now, page.daysRead) }
     if (page.month) {
-        val indices = remember(rows) {
-            buildMap<Int, Int> {
-                rows.forEachIndexed { index, row -> if (row is JournalDaysRow.Day) put(row.day.localDayKey, index) }
-            }
-        }
+        val indices = remember(rows) { rows.dayIndices() }
         val scope = rememberCoroutineScope()
         JournalMonthReadingDaysPanel(
             overview, summary, now, modifier = modifier, includeMarks = true,
-            onDaySelected = { day -> indices[day.localDayKey]?.let { index -> scope.launch { state.scrollToItem(index) } } },
+            onDaySelected = { day -> indices.selectDay(day) { index -> scope.launch { state.scrollToItem(index) } } },
         )
     } else {
         JournalYearReadingDaysPanel(overview, summary, onMonthSelected = page.openMonth, modifier = modifier)
@@ -183,6 +182,23 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
             },
             trailing = { if (!largeText) duration() },
             onClick = openLog,
+        )
+    }
+}
+
+@Composable
+private fun TraceRow(row: JournalDaysRow.Trace, page: JournalPage) {
+    Column {
+        AppDivider()
+        AppBookRow(
+            title = row.summary.daysTitle(), titleMaxLines = 2,
+            leading = { Spacer(Modifier.width(MarkTimeInset)) },
+            cover = { page.covers.Cover(row.summary, Modifier.width(AppBookRowDefaults.coverWidth)) },
+            supporting = {
+                JournalSourceLine(row.summary)
+                AppBookRowLine(row.line, maxLines = 2)
+            },
+            onClick = { row.openLog(page.open) },
         )
     }
 }

@@ -96,8 +96,7 @@ fun JournalStatsContent(
         if (page != null && sheetPages.isNotEmpty()) {
             JournalSheet(
                 pages = sheetPages,
-                overview = page.overview,
-                itemSummaries = page.snapshot.itemSummaries,
+                model = page,
                 coverImageUrlProvider = coverImageUrlProvider,
                 onCoverVisible = onCoverVisible,
                 onOpenPage = { next -> sheetPages = if (next is JournalSheetPage.AllNames) listOf(next) else sheetPages + next },
@@ -203,7 +202,7 @@ private fun ColumnScope.JournalPanelsList(
             }
             if (page.isEmpty) {
                 section("empty") {
-                    JournalEmptyPeriod(overview, page.snapshot.lastReadAtEpochMillis(), selection::select, onOpenLibrary)
+                    JournalEmptyPeriod(overview, page.lastAt, selection::select, onOpenLibrary)
                 }
                 return@LazyColumn
             }

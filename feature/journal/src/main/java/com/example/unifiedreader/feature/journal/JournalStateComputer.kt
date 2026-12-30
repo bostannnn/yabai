@@ -11,7 +11,6 @@ import com.example.unifiedreader.journal.classifyJournalMedia
 import com.example.unifiedreader.journal.journalMediaType
 import java.util.Calendar
 import java.util.Locale
-import kotlin.math.roundToLong
 
 class JournalStateComputer(
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
@@ -24,38 +23,28 @@ class JournalStateComputer(
         sourceOrder: List<SourceType> = SourceType.entries.toList(),
     ): JournalSnapshot {
         val finishedOncePerRead = events.withFinishesOncePerRead()
-        val (monthStart, monthEnd) = periodBounds(JournalPeriod.MONTH, nowEpochMillis())
-        val (yearStart, yearEnd) = periodBounds(JournalPeriod.YEAR, nowEpochMillis())
-        val monthEvents = finishedOncePerRead.inPeriod(monthStart, monthEnd)
-        val yearEvents = finishedOncePerRead.inPeriod(yearStart, yearEnd)
-        val monthSessions = sessions.overlappingPeriod(monthStart, monthEnd)
-        val yearSessions = sessions.overlappingPeriod(yearStart, yearEnd)
-        val monthStats = computeStats(
-            events = monthEvents,
-            sessions = sessions,
-            entries = entries.ofItemsReadIn(monthEvents, monthSessions),
-            catalogItemsById = catalogItemsById,
-            periodStart = monthStart,
-            periodEnd = monthEnd,
-        )
-        val yearStats = computeStats(
-            events = yearEvents,
-            sessions = sessions,
-            entries = entries.ofItemsReadIn(yearEvents, yearSessions),
-            catalogItemsById = catalogItemsById,
-            periodStart = yearStart,
-            periodEnd = yearEnd,
-        )
+        val reading = countedReading(finishedOncePerRead, sessions)
+        val summaries = computeItemSummaries(finishedOncePerRead, sessions, entries, catalogItemsById)
+        val catalog = summaries.catalogByJournalId()
+        val now = nowEpochMillis()
+        fun stats(period: JournalPeriod): JournalStats {
+            val (start, end) = periodBounds(period, now)
+            val selected = reading.between(start, end)
+            return selected.stats(entries.ofItemsReadIn(selected.events, selected.sessions), catalog).withSourceOrder(sourceOrder)
+        }
         return JournalSnapshot(
             events = finishedOncePerRead.sortedByDescending(JournalReadingEvent::occurredAtEpochMillis),
             sessions = sessions.sortedByDescending(JournalReadingSession::endedAtEpochMillis),
             entries = entries.sortedByDescending(ItemJournalEntry::updatedAtEpochMillis),
-            itemSummaries = computeItemSummaries(finishedOncePerRead, sessions, entries, catalogItemsById),
-            monthStats = monthStats.withSourceOrder(sourceOrder),
-            yearStats = yearStats.withSourceOrder(sourceOrder),
+            itemSummaries = summaries,
+            monthStats = stats(JournalPeriod.MONTH),
+            yearStats = stats(JournalPeriod.YEAR),
         )
     }
 }
+
+private fun List<JournalItemSummary>.catalogByJournalId() =
+    mapNotNull { summary -> summary.catalogItem?.let { summary.item.itemId to it } }.toMap()
 
 fun computeItemSummaries(
     events: List<JournalReadingEvent>,
@@ -133,33 +122,29 @@ fun computeStats(
     catalogItemsById: Map<String, ReadableItem> = emptyMap(),
     periodStart: Long? = null,
     periodEnd: Long? = null,
+): JournalStats = countedReading(events, sessions).between(periodStart, periodEnd).stats(entries, catalogItemsById)
+
+private fun JournalCountedReading.stats(
+    entries: List<ItemJournalEntry>,
+    catalogItemsById: Map<String, ReadableItem>,
+    pages: JournalDailyPages = JournalDailyPages(this, catalogItemsById),
 ): JournalStats {
     val finishedEvents = events
         .filter { event -> event.eventType == JournalReadingEventType.FINISHED }
         .distinctBy(JournalReadingEvent::itemId)
-    val counted = if (periodStart == null || periodEnd == null) {
-        sessions
-    } else {
-        sessions.sittingsIn(periodStart, periodEnd).flatMap { it.sessions }
-    }
-    val readingTimeByMedia = counted.groupBy(JournalReadingSession::mediaType)
-        .mapValues { (_, mediaSessions) -> mediaSessions.sumOf { it.durationMillis.coerceAtLeast(0L) } }
-    val pagesReadByMedia = computePagesReadByMedia(events, counted)
-    val activeDays = (
-        events.map(JournalReadingEvent::localDayKey) +
-            sessions.flatMap { session -> session.activeDayKeys(periodStart, periodEnd) }
-        ).distinct().size
-    val activeDaysByMedia = computeActiveDaysByMedia(events, sessions, periodStart, periodEnd)
+    val readingTimeByMedia = sittings.groupBy { it.sessions.first().mediaType }
+        .mapValues { (_, visits) -> visits.sumOf { it.readingMillis } }
+    val activeDaysByMedia = activeDaysByMedia()
     return JournalStats(
         booksFinished = finishedEvents.count { event -> event.mediaType() == JournalMediaType.BOOK },
         comicsFinished = finishedEvents.count { event -> event.mediaType() == JournalMediaType.COMIC },
-        pagesRead = pagesReadByMedia.values.sum(),
-        bookPagesRead = pagesReadByMedia[JournalMediaType.BOOK] ?: 0,
-        comicPagesRead = pagesReadByMedia[JournalMediaType.COMIC] ?: 0,
+        pagesRead = pages.total,
+        bookPagesRead = pages.media(JournalMediaType.BOOK),
+        comicPagesRead = pages.media(JournalMediaType.COMIC),
         readingTimeMillis = readingTimeByMedia.values.sum(),
         bookReadingTimeMillis = readingTimeByMedia[JournalMediaType.BOOK] ?: 0L,
         comicReadingTimeMillis = readingTimeByMedia[JournalMediaType.COMIC] ?: 0L,
-        activeDays = activeDays,
+        activeDays = readingDays().size,
         bookActiveDays = activeDaysByMedia[JournalMediaType.BOOK] ?: 0,
         comicActiveDays = activeDaysByMedia[JournalMediaType.COMIC] ?: 0,
         sourceCounts = events.groupingBy(JournalReadingEvent::sourceType).eachCount().enumOrder(SourceType.entries),
@@ -180,14 +165,21 @@ fun computePeriodOverview(
     period: JournalPeriod,
     referenceEpochMillis: Long,
     sourceOrder: List<SourceType> = SourceType.entries.toList(),
+): JournalPeriodOverview = countedReading(snapshot.events, snapshot.sessions)
+    .overview(snapshot, period, referenceEpochMillis, sourceOrder)
+
+internal fun JournalCountedReading.overview(
+    snapshot: JournalSnapshot,
+    period: JournalPeriod,
+    referenceEpochMillis: Long,
+    sourceOrder: List<SourceType>,
 ): JournalPeriodOverview {
     val (periodStart, periodEnd) = periodBounds(period, referenceEpochMillis)
-    val periodEvents = snapshot.events.inPeriod(periodStart, periodEnd)
-    val periodSessions = snapshot.sessions.overlappingPeriod(periodStart, periodEnd)
-    val readItemIds = (
-        periodEvents.map(JournalReadingEvent::itemId) +
-            periodSessions.map(JournalReadingSession::itemId)
-        ).toSet()
+    val selected = between(periodStart, periodEnd)
+    val catalog = snapshot.itemSummaries.catalogByJournalId()
+    val pages = JournalDailyPages(selected, catalog)
+    val readItemIds = selected.events.mapTo(mutableSetOf()) { it.itemId }
+    selected.sittings.mapTo(readItemIds) { it.item.itemId }
     val finishedItems = snapshot.itemSummaries
         .mapNotNull { summary -> summary.finishedAtWithin(periodStart, periodEnd)?.let { finishedAt -> summary to finishedAt } }
         .sortedByDescending { (_, finishedAt) -> finishedAt }
@@ -199,30 +191,15 @@ fun computePeriodOverview(
         period = period,
         periodStartEpochMillis = periodStart,
         periodEndEpochMillis = periodEnd,
-        stats = computeStats(
-            events = periodEvents,
-            sessions = snapshot.sessions,
-            entries = (activeItems + finishedItems).distinctBy { summary -> summary.item.itemId }.mapNotNull(JournalItemSummary::entry),
-            catalogItemsById = snapshot.itemSummaries
-                .mapNotNull { summary -> summary.catalogItem?.let { item -> item.id to item } }
-                .toMap(),
-            periodStart = periodStart,
-            periodEnd = periodEnd,
+        stats = selected.stats(
+            entries = (activeItems + finishedItems).distinctBy { it.item.itemId }.mapNotNull(JournalItemSummary::entry),
+            catalogItemsById = catalog,
+            pages = pages,
         ).withSourceOrder(sourceOrder),
-        activityDays = computeActivityDays(
-            events = periodEvents,
-            sessions = snapshot.sessions,
-            periodStart = periodStart,
-            periodEnd = periodEnd,
-        ),
+        activityDays = selected.activityDays(pages),
         finishedItems = finishedItems,
         activeItems = activeItems,
-        averageReadingTimeBuckets = computeAverageReadingTimeBuckets(
-            sessions = periodSessions,
-            period = period,
-            periodStart = periodStart,
-            periodEnd = periodEnd,
-        ),
+        averageReadingTimeBuckets = computeAverageReadingTimeBuckets(selected.sittings, period, periodStart),
         topFacets = computeTopFacetSections(
             finishedItems = finishedItems,
         ),
@@ -240,12 +217,15 @@ fun computeActivityDays(
     sessions: List<JournalReadingSession> = emptyList(),
     periodStart: Long? = null,
     periodEnd: Long? = null,
-): List<JournalActivityDay> {
+    catalogItemsById: Map<String, ReadableItem> = emptyMap(),
+): List<JournalActivityDay> = countedReading(events, sessions).between(periodStart, periodEnd)
+    .let { it.activityDays(JournalDailyPages(it, catalogItemsById)) }
+
+private fun JournalCountedReading.activityDays(pages: JournalDailyPages): List<JournalActivityDay> {
     val dayAccumulators = mutableMapOf<Int, JournalActivityDayAccumulator>()
     events.forEach { event ->
         val accumulator = dayAccumulators.getOrPut(event.localDayKey()) { JournalActivityDayAccumulator(event.localDayKey()) }
         accumulator.eventCount += 1
-        accumulator.item(event.itemId).events += event
         if (event.eventType == JournalReadingEventType.FINISHED) {
             when (event.mediaType()) {
                 JournalMediaType.BOOK -> accumulator.finishedBooks += 1
@@ -253,28 +233,11 @@ fun computeActivityDays(
             }
         }
     }
-    for (visit in sessions.sittingsIn(periodStart, periodEnd)) {
-        // Keep the calendar's midnight split within a month, but never split a sitting between months.
-        val start = localDate(visit.startedAtEpochMillis)
-        val crossesMonth = localDate(visit.endedAtEpochMillis - 1) > start.withDayOfMonth(start.lengthOfMonth())
-        for (session in visit.sessions) {
-            val dayPieces = if (crossesMonth) {
-                listOf(localDateKey(visit.startedAtEpochMillis) to session.durationMillis)
-            } else {
-                session.activeMillisByDay()
-            }
-            val pages = session.positivePageDelta()
-            dayPieces.forEachIndexed { index, (dayKey, millis) ->
-                val accumulator = dayAccumulators.getOrPut(dayKey) { JournalActivityDayAccumulator(dayKey) }
-                accumulator.eventCount += 1
-                accumulator.readingMillis += millis
-                accumulator.item(session.itemId).apply {
-                    this.sessions += session
-                    sessionPages += splitSessionPages(pages, dayPieces.size, index)
-                    sessionMillis += millis
-                }
-            }
-        }
+    for (visit in sittings) {
+        val key = localDateKey(visit.startedAtEpochMillis)
+        val day = dayAccumulators.getOrPut(key) { JournalActivityDayAccumulator(key) }
+        day.eventCount += visit.sessions.size
+        day.readingMillis += visit.readingMillis
     }
     return dayAccumulators.values
         .map { accumulator ->
@@ -284,7 +247,7 @@ fun computeActivityDays(
                 year = calendar.get(Calendar.YEAR),
                 month = calendar.get(Calendar.MONTH),
                 dayOfMonth = calendar.get(Calendar.DAY_OF_MONTH),
-                pagesRead = accumulator.items.values.sumOf(JournalActivityDayItem::pagesRead),
+                pagesRead = pages.day(accumulator.localDayKey),
                 eventCount = accumulator.eventCount,
                 finishedBooks = accumulator.finishedBooks,
                 finishedComics = accumulator.finishedComics,
@@ -301,10 +264,6 @@ private class JournalActivityDayAccumulator(
     var finishedBooks: Int = 0
     var finishedComics: Int = 0
     var readingMillis: Long = 0L
-    val items = mutableMapOf<String, JournalActivityDayItem>()
-
-    fun item(itemId: String): JournalActivityDayItem = items.getOrPut(itemId) { JournalActivityDayItem() }
-
     fun calendar(): Calendar = Calendar.getInstance(Locale.US).apply {
         clear()
         set(Calendar.YEAR, localDayKey / 1000)
@@ -312,56 +271,26 @@ private class JournalActivityDayAccumulator(
     }
 }
 
-/** One book on one day: its events and its share of the sessions that touch the day. */
-private class JournalActivityDayItem {
-    val events = mutableListOf<JournalReadingEvent>()
-    val sessions = mutableListOf<JournalReadingSession>()
-    var sessionPages: Int = 0
-    var sessionMillis: Long = 0L
-
-    // As [journalItemPages], with the sessions' pages and time cut to this day.
-    val pagesRead: Int
-        get() {
-            val eventPages = events.sumOf(JournalReadingEvent::positivePageDelta)
-            val heldEventPages = sessions.firstOrNull()?.let { session ->
-                eventPages.coerceAtMost(journalPlausiblePages(session.mediaType, sessionMillis))
-            } ?: eventPages
-            return maxOf(heldEventPages, sessionPages)
-        }
-}
-
-private fun splitSessionPages(
-    pageDelta: Int,
-    dayCount: Int,
-    dayIndex: Int,
-): Int {
-    if (pageDelta <= 0 || dayCount <= 0) return 0
-    val base = pageDelta / dayCount
-    val remainder = pageDelta % dayCount
-    return base + if (dayIndex < remainder) 1 else 0
-}
-
-/** Reuse the monthly wall-clock split over the selected year. Only totals are shown here. */
 internal fun JournalPeriodOverview.hourlyReading(sessions: List<JournalReadingSession>): List<JournalTimeBucket> =
+    hoursFrom(journalSittings(sessions))
+
+internal fun JournalPeriodOverview.hoursFrom(sittings: List<JournalSitting>): List<JournalTimeBucket> =
     if (period == JournalPeriod.MONTH) averageReadingTimeBuckets else computeAverageReadingTimeBuckets(
-        sessions.overlappingPeriod(periodStartEpochMillis, periodEndEpochMillis),
-        JournalPeriod.MONTH, periodStartEpochMillis, periodEndEpochMillis,
+        sittings.startingIn(this), JournalPeriod.MONTH, periodStartEpochMillis,
     )
 
 private fun computeAverageReadingTimeBuckets(
-    sessions: List<JournalReadingSession>,
+    sittings: List<JournalSitting>,
     period: JournalPeriod,
     periodStart: Long,
-    periodEnd: Long,
 ): List<JournalTimeBucket> {
     val totals = mutableMapOf<Int, Long>()
-    sessions.forEach { session ->
-        session.splitIntoBuckets(
-            period = period,
-            periodStart = periodStart,
-            periodEnd = periodEnd,
-        ).forEach { (key, duration) ->
-            totals[key] = (totals[key] ?: 0L) + duration
+    if (period == JournalPeriod.MONTH) {
+        sittings.forEachReadingHour { _, hour, millis -> totals[hour] = (totals[hour] ?: 0L) + millis }
+    } else {
+        for (visit in sittings) {
+            val month = localDate(visit.startedAtEpochMillis).monthValue - 1
+            totals[month] = (totals[month] ?: 0L) + visit.readingMillis
         }
     }
     return when (period) {
@@ -539,24 +468,6 @@ private data class JournalCatalogMatchKey(
 
 private fun String.normalizedJournalCatalogText(): String = trim().lowercase(Locale.ROOT)
 
-internal fun List<JournalReadingEvent>.inPeriod(
-    startInclusive: Long,
-    endExclusive: Long,
-): List<JournalReadingEvent> = filter { event ->
-    event.occurredAtEpochMillis in startInclusive until endExclusive
-}
-
-/** Group before filtering so a pause over the boundary cannot move the rest of a sitting. */
-private fun List<JournalReadingSession>.sittingsIn(start: Long?, end: Long?): List<JournalSitting> =
-    journalSittings(this).filter { it.startedAtEpochMillis in (start ?: Long.MIN_VALUE) until (end ?: Long.MAX_VALUE) }
-
-internal fun List<JournalReadingSession>.overlappingPeriod(
-    startInclusive: Long,
-    endExclusive: Long,
-): List<JournalReadingSession> = filter { session ->
-    session.startedAtEpochMillis < endExclusive && session.endedAtEpochMillis > startInclusive
-}
-
 /**
  * The entries of the books read in a period, from its [periodEvents] and [periodSessions]. A
  * period's ratings are of what was read in it: an entry's own times change whenever it syncs, so
@@ -570,126 +481,17 @@ internal fun List<ItemJournalEntry>.ofItemsReadIn(
     return filter { entry -> entry.itemId in readItemIds }
 }
 
-internal fun JournalReadingEvent.localDayKey(): Int {
-    val calendar = Calendar.getInstance(Locale.US).apply {
-        timeInMillis = occurredAtEpochMillis
-    }
-    return calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR)
-}
+internal fun JournalReadingEvent.localDayKey(): Int = localDateKey(occurredAtEpochMillis)
 
-private fun computePagesReadByMedia(
-    events: List<JournalReadingEvent>,
-    sessions: List<JournalReadingSession>,
-): Map<JournalMediaType, Int> {
-    val eventsByItem = events.groupBy(JournalReadingEvent::itemId)
-    val sessionsByItem = sessions.groupBy(JournalReadingSession::itemId)
-    val mediaByItem = events
-        .associate { event -> event.itemId to event.mediaType() } +
-        sessions.associate { session -> session.itemId to session.mediaType }
-    return (eventsByItem.keys + sessionsByItem.keys)
-        .groupBy { itemId -> mediaByItem[itemId] ?: JournalMediaType.BOOK }
-        .mapValues { (_, itemIds) ->
-            itemIds.sumOf { itemId ->
-                journalItemPages(eventsByItem[itemId].orEmpty(), sessionsByItem[itemId].orEmpty())
-            }
-        }
-}
-
-private fun computeActiveDaysByMedia(
-    events: List<JournalReadingEvent>,
-    sessions: List<JournalReadingSession>,
-    periodStart: Long?,
-    periodEnd: Long?,
-): Map<JournalMediaType, Int> {
-    val dayKeysByMedia = mutableMapOf<JournalMediaType, MutableSet<Int>>()
-    events.forEach { event ->
-        dayKeysByMedia
-            .getOrPut(event.mediaType()) { mutableSetOf() }
-            .add(event.localDayKey())
+private fun JournalCountedReading.activeDaysByMedia(): Map<JournalMediaType, Int> {
+    val days = mutableMapOf<JournalMediaType, MutableSet<Int>>()
+    for (event in events) {
+        if (event.isReadingTrace) days.getOrPut(event.mediaType()) { mutableSetOf() }.add(event.localDayKey())
     }
-    sessions.forEach { session ->
-        dayKeysByMedia
-            .getOrPut(session.mediaType) { mutableSetOf() }
-            .addAll(session.activeDayKeys(periodStart, periodEnd))
+    for (visit in sittings) {
+        days.getOrPut(visit.sessions.first().mediaType) { mutableSetOf() }.add(localDateKey(visit.startedAtEpochMillis))
     }
-    return dayKeysByMedia.mapValues { (_, dayKeys) -> dayKeys.size }
-}
-
-internal fun JournalReadingSession.activeDayKeys(
-    periodStart: Long?,
-    periodEnd: Long?,
-): List<Int> {
-    val start = maxOf(startedAtEpochMillis, periodStart ?: startedAtEpochMillis)
-    val end = minOf(endedAtEpochMillis, periodEnd ?: endedAtEpochMillis)
-    if (end <= start) return emptyList()
-    val calendar = Calendar.getInstance(Locale.US).apply {
-        timeInMillis = start
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    val keys = mutableListOf<Int>()
-    while (calendar.timeInMillis < end) {
-        keys += calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR)
-        calendar.add(Calendar.DAY_OF_YEAR, 1)
-    }
-    return keys
-}
-
-/** The session's active time between its day boundaries: one (day key, time) per day it touches. */
-private fun JournalReadingSession.activeMillisByDay(): List<Pair<Int, Long>> = activeDayKeys(null, null).map { dayKey ->
-    val dayStart = Calendar.getInstance(Locale.US).apply {
-        clear()
-        set(Calendar.YEAR, dayKey / 1000)
-        set(Calendar.DAY_OF_YEAR, dayKey % 1000)
-    }
-    val start = dayStart.timeInMillis
-    dayStart.add(Calendar.DAY_OF_YEAR, 1)
-    dayKey to activeDurationWithin(start, dayStart.timeInMillis)
-}
-
-internal fun JournalReadingSession.activeDurationWithin(
-    startInclusive: Long?,
-    endExclusive: Long?,
-): Long {
-    val activeDuration = durationMillis.coerceAtLeast(0L)
-    if (activeDuration <= 0L) return 0L
-    if (startInclusive == null || endExclusive == null) return activeDuration
-    val wallDuration = (endedAtEpochMillis - startedAtEpochMillis).coerceAtLeast(0L)
-    if (wallDuration <= 0L) return 0L
-    val clippedWallDuration = (minOf(endedAtEpochMillis, endExclusive) - maxOf(startedAtEpochMillis, startInclusive))
-        .coerceAtLeast(0L)
-    if (clippedWallDuration <= 0L) return 0L
-    return (activeDuration.toDouble() * clippedWallDuration.toDouble() / wallDuration.toDouble()).roundToLong()
-}
-
-private fun JournalReadingSession.splitIntoBuckets(
-    period: JournalPeriod,
-    periodStart: Long,
-    periodEnd: Long,
-): List<Pair<Int, Long>> {
-    val result = mutableListOf<Pair<Int, Long>>()
-    if (period == JournalPeriod.MONTH) {
-        forEachReadingHour(periodStart, periodEnd) { _, hour, millis -> result += hour to millis }
-        return result
-    }
-    var cursor = maxOf(startedAtEpochMillis, periodStart)
-    val end = minOf(endedAtEpochMillis, periodEnd)
-    while (cursor < end) {
-        val calendar = Calendar.getInstance(Locale.US).apply { timeInMillis = cursor }
-        val key = calendar.get(Calendar.MONTH)
-        calendar.set(Calendar.DAY_OF_MONTH, 1)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        calendar.add(Calendar.MONTH, 1)
-        val segmentEnd = minOf(end, calendar.timeInMillis)
-        result += key to activeDurationWithin(cursor, segmentEnd)
-        cursor = segmentEnd
-    }
-    return result
+    return days.mapValues { it.value.size }
 }
 
 private fun daysInPeriod(periodStart: Long): Int {

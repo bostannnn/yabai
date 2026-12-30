@@ -33,12 +33,11 @@ import com.example.unifiedreader.ui.components.LoopViewTab
  * share of it, and last the ones only opened for a moment. Reading done on another device counts its pages.
  */
 internal fun LazyListScope.readingTimeRows(
-    overview: JournalPeriodOverview,
+    reading: JournalWhatYouRead,
     provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     visible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     open: (String) -> Unit,
 ) {
-    val reading = overview.whatYouRead()
     val all = reading.read + reading.opened
     val total = all.sumOf(JournalReadItem::readingMillis)
     if (total > 0L) {
@@ -79,13 +78,13 @@ private fun BrowserGroup(label: String, millis: Long, total: Long) {
 }
 
 internal fun LazyListScope.ratingStacks(
-    overview: JournalPeriodOverview,
+    page: JournalPage,
     provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     visible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     open: (String) -> Unit,
 ) {
-    val groups = overview.browserTitles(null).groupBy { it.summary.entry?.rating }
-    overview.ratings()?.takeIf { it.count > 0 }?.let { ratings ->
+    val groups = page.ratedTitles.groupBy { it.summary.entry?.rating }
+    page.ratings?.takeIf { it.count > 0 }?.let { ratings ->
         item { Text("${formatJournalAverage(ratings.average)} ★ Average", style = MaterialTheme.typography.headlineLarge) }
     }
     groups.forEach { (rating, books) ->

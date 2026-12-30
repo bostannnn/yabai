@@ -64,7 +64,7 @@ class JournalOverviewModelTest {
         assertEquals(listOf("finished", "read"), entries.map { it.summary.item.itemId })
         assertEquals("Finished 20:00 · 6 pages", entries[0].line())
         assertEquals("Read 21:00 · 4 pages · 4 min", entries[1].line())
-        assertEquals("24 pages · 5 finished · 4 min", journalDaySummary(day(17, pages = 24, finished = 5), entries))
+        assertEquals("24 pages · 5 finished · 4 min", journalDaySummary(day(17, pages = 24, finished = 5).copy(readingMillis = 240_000L)))
     }
 
     @Test
@@ -73,12 +73,10 @@ class JournalOverviewModelTest {
         val session = session("night", midnight + 300_000L, 15).copy(fromPage = 1, toPage = 11)
         val journal = overview(active = listOf(summary("night", sessions = listOf(session))))
         val first = journal.dayEntries(day(17)).single()
-        val second = journal.dayEntries(day(18)).single()
-        assertEquals(600_000L, first.readingMillis)
-        assertEquals(300_000L, second.readingMillis)
-        assertEquals(10, first.pages + second.pages)
-        assertEquals(JournalSessionWindow("23:50", "24:00"), first.window)
-        assertEquals(JournalSessionWindow("00:00", "00:05"), second.window)
+        assertEquals(0, journal.dayEntries(day(18)).size)
+        assertEquals(900_000L, first.readingMillis)
+        assertEquals(10, first.pages)
+        assertEquals(JournalSessionWindow("23:50", "00:05"), first.window)
     }
 
     @Test

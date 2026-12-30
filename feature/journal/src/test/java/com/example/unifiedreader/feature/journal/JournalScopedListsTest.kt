@@ -66,4 +66,48 @@ class JournalScopedListsTest {
         assertFalse(page.isEmpty)
         assertEquals(setOf(JournalSlot.Lists), page.slots)
     }
+
+    @Test
+    fun laterReadExcluded() {
+        val id = books[1].id
+        val across = figureSession(finish - 10 * TestMinute, 30, id).copy(sourceType = GRIMMORY)
+        val restart = figureSession(finish + 5 * TestMinute, 20, id).copy(sourceType = GRIMMORY)
+        val event = figureEvent(finish, JournalReadingEventType.FINISHED).copy(itemId = id, sourceType = GRIMMORY)
+        val snapshot = JournalSnapshot(sessions = listOf(across, restart), events = listOf(event))
+        assertEquals(10 * TestMinute, listOf(mixed).forJournalSource(choice, snapshot).single().readMillis)
+        assertSame(mixed, listOf(mixed).forJournalSource(JournalSourceChoice.All, snapshot).single())
+    }
+
+    @Test
+    fun completionOrder() {
+        val midnight = journalDate("2027-01-01")
+        val a = figureSession(midnight - 10 * TestMinute, 30, "a")
+        val b = figureSession(midnight, 15, "b")
+        val at = midnight + 10 * TestMinute
+        val event = figureEvent(at, JournalReadingEventType.FINISHED).copy(itemId = "a")
+        val snapshot = JournalSnapshot(sessions = listOf(b, a))
+        for (ids in listOf(listOf("a", "b"), listOf("b", "a"))) {
+            val lists = listOf(mixed.copy(finishedAtEpochMillis = at, itemIds = ids, books = emptyList()))
+            fun shown(data: JournalSnapshot) = lists.forJournalSource(JournalSourceChoice.All, data).single()
+            assertEquals(at, shown(snapshot).finishedAtEpochMillis)
+            assertEquals(a.startedAtEpochMillis, shown(snapshot.copy(events = listOf(event))).finishedAtEpochMillis)
+            assertEquals(at, shown(snapshot.copy(events = listOf(event.copy(itemId = "b")))).finishedAtEpochMillis)
+        }
+    }
+
+    @Test
+    fun overnightReread() {
+        val midnight = journalDate("2027-01-01")
+        val at = midnight + 10 * TestMinute
+        val across = figureSession(midnight - 10 * TestMinute, 30, books[1].id).copy(sourceType = GRIMMORY)
+        val restart = figureSession(at + 5 * TestMinute, 20, books[1].id).copy(sourceType = GRIMMORY)
+        val event = figureEvent(at, JournalReadingEventType.FINISHED).copy(itemId = across.itemId, sourceType = GRIMMORY)
+        val snapshot = JournalSnapshot(sessions = listOf(restart, across), events = listOf(event))
+        val lists = listOf(mixed.copy(finishedAtEpochMillis = at, readMillis = 0L))
+        for (tab in listOf(choice, JournalSourceChoice.All)) {
+            val shown = lists.forJournalSource(tab, snapshot).single()
+            assertEquals(30 * TestMinute, shown.readMillis)
+            assertEquals(across.startedAtEpochMillis, shown.finishedAtEpochMillis)
+        }
+    }
 }

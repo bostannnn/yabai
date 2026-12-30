@@ -207,13 +207,7 @@ private fun MonthOfDots(monthStartEpochMillis: Long, month: Int, days: List<Jour
 /** Months across in Year: four on a tablet, three on phones. */
 internal fun journalYearMonthColumns(compact: Boolean): Int = if (compact) 3 else 4
 
-/** A day's minutes in its square: "22m", "1h 27", "2h", and whole hours from ten: "10h". */
-internal fun formatJournalCellMinutes(millis: Long): String {
-    val minutes = ((millis + 59_999L) / 60_000L).coerceAtLeast(1L)
-    if (minutes < 60L) return "${minutes}m"
-    val rest = minutes % 60L
-    return if (rest == 0L || minutes >= 600L) "${minutes / 60L}h" else "${minutes / 60L}h ${rest.toString().padStart(2, '0')}"
-}
+internal fun formatJournalCellMinutes(millis: Long): String = formatJournalMinutes(millis, compact = true)
 
 /**
  * A day's square: the width its row gives it, [aspect] (width over height) tall but never taller

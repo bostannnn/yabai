@@ -86,7 +86,10 @@ internal data class JournalDayEntry(
 internal data class JournalSessionWindow(val start: String, val end: String)
 
 /** Use the heatmap's allocation of active minutes and page deltas, including midnight crossings. */
-internal fun JournalPeriodOverview.dayEntries(day: JournalActivityDay): List<JournalDayEntry> {
+internal fun JournalPeriodOverview.dayEntries(
+    day: JournalActivityDay,
+    history: JournalCountedReading? = null,
+): List<JournalDayEntry> {
     val start = day.startEpochMillis()
     val end = Calendar.getInstance(Locale.US).apply {
         timeInMillis = start
@@ -94,16 +97,12 @@ internal fun JournalPeriodOverview.dayEntries(day: JournalActivityDay): List<Jou
     }.timeInMillis
     val summaries = (finishedItems + activeItems).distinctBy { summary -> summary.item.itemId }
     return summaries.mapNotNull { summary ->
-        val events = summary.events.inPeriod(start, end)
-        val sessions = summary.sessions.overlappingPeriod(start, end)
-        if (events.isEmpty() && sessions.isEmpty()) return@mapNotNull null
-        val totals = computeActivityDays(events, sessions, periodStartEpochMillis, periodEndEpochMillis)
-            .firstOrNull { it.localDayKey == day.localDayKey } ?: return@mapNotNull null
-        val window = sessions.singleOrNull()?.let { session ->
-            JournalSessionWindow(
-                formatJournalTime(maxOf(start, session.startedAtEpochMillis)),
-                if (session.endedAtEpochMillis >= end) "24:00" else formatJournalTime(session.endedAtEpochMillis),
-            )
+        val reading = summary.countedIn(history).between(start, end)
+        val events = reading.events
+        val visits = reading.sittings
+        if (events.isEmpty() && visits.isEmpty()) return@mapNotNull null
+        val window = visits.singleOrNull()?.let { visit ->
+            JournalSessionWindow(formatJournalTime(visit.startedAtEpochMillis), formatJournalTime(visit.endedAtEpochMillis))
         }
         JournalDayEntry(
             summary = summary,
@@ -112,10 +111,10 @@ internal fun JournalPeriodOverview.dayEntries(day: JournalActivityDay): List<Jou
                 .maxOfOrNull(JournalReadingEvent::occurredAtEpochMillis),
             lastReadAtEpochMillis = (
                 events.map(JournalReadingEvent::occurredAtEpochMillis) +
-                    sessions.map(JournalReadingSession::endedAtEpochMillis)
-                ).max().coerceAtMost(end - 1),
-            pages = totals.pagesRead,
-            readingMillis = totals.readingMillis,
+                    visits.map(JournalSitting::endedAtEpochMillis)
+                ).max(),
+            pages = reading.pagesFor(summary),
+            readingMillis = reading.millis,
             window = window,
         )
     }.sortedWith(
@@ -125,10 +124,10 @@ internal fun JournalPeriodOverview.dayEntries(day: JournalActivityDay): List<Jou
 }
 
 /** "24 pages · 5 finished · 12 min". */
-internal fun journalDaySummary(day: JournalActivityDay, entries: List<JournalDayEntry>): String = listOfNotNull(
+internal fun journalDaySummary(day: JournalActivityDay): String = listOfNotNull(
     day.pagesRead.takeIf { it > 0 }?.counted("page"),
     day.finishedCount.takeIf { it > 0 }?.let { "$it finished" },
-    entries.sumOf(JournalDayEntry::readingMillis).takeIf { it > 0L }?.let(::formatJournalMinutes),
+    day.readingMillis.takeIf { it > 0L }?.let(::formatJournalMinutes),
 ).joinToString(" · ")
 
 /** "Finished 20:05 · 6 pages · 4 min", or "Read 14:12 · …" for a book not finished that day. */
@@ -142,9 +141,18 @@ internal fun formatJournalTime(epochMillis: Long): String =
     SimpleDateFormat("HH:mm", Locale.US).format(Date(epochMillis))
 
 /** "4 min", "1 h 12 min". */
-internal fun formatJournalMinutes(millis: Long): String {
+internal fun formatJournalMinutes(millis: Long): String = formatJournalMinutes(millis, compact = false)
+
+internal fun formatJournalMinutes(millis: Long, compact: Boolean): String {
     val minutes = (millis / 60_000L).coerceAtLeast(1L)
-    return if (minutes >= 60L) "${minutes / 60L} h ${minutes % 60L} min" else "$minutes min"
+    val hours = minutes / 60L
+    val rest = minutes % 60L
+    return when {
+        !compact -> if (hours > 0) "$hours h $rest min" else "$minutes min"
+        hours == 0L -> "${minutes}m"
+        rest == 0L -> "${hours}h"
+        else -> "${hours}h ${rest.toString().padStart(2, '0')}"
+    }
 }
 
 /** A rating out of 10 (half stars) counted toward its whole star; a half star goes below. */
@@ -254,12 +262,6 @@ internal val JournalPeriodOverview.isEmpty: Boolean
         finishedItems.isEmpty() &&
         stats.readingTimeMillis <= 0L &&
         stats.ratingCountsByMediaType.values.all { counts -> counts.values.sum() == 0 }
-
-/** When the journal last had reading, for the empty state's way back. */
-internal fun JournalSnapshot.lastReadAtEpochMillis(): Long? = listOfNotNull(
-    events.maxOfOrNull(JournalReadingEvent::occurredAtEpochMillis),
-    sessions.maxOfOrNull(JournalReadingSession::endedAtEpochMillis),
-).maxOrNull()
 
 internal fun Int.counted(noun: String): String =
     if (this == 1) "1 $noun" else "${NumberFormat.getIntegerInstance(Locale.US).format(this)} ${noun}s"

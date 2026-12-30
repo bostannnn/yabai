@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -22,16 +26,31 @@ import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
+@Composable
+internal fun rememberDaySheet(
+    pages: List<JournalSheetPage>,
+    model: JournalPage,
+    onDismiss: () -> Unit,
+): JournalDaySheet? {
+    val selected = pages.firstOrNull() as? JournalSheetPage.Day
+    val day = remember(model, selected) { selected?.resolve(model.overview, model.counted) }
+    if (selected != null && day == null && pages.size == 1) {
+        val close by rememberUpdatedState(onDismiss)
+        LaunchedEffect(selected) { close() }
+    }
+    return day
+}
+
 internal fun LazyListScope.dayPage(
-    day: JournalActivityDay,
-    entries: List<JournalDayEntry>,
+    sheet: JournalDaySheet?,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenItem: (String) -> Unit,
 ) {
+    val entries = sheet?.entries ?: return
     val single = entries.singleOrNull()?.takeIf { it.window != null }
     if (single == null) item {
-        Text(journalDaySummary(day, entries), style = MaterialTheme.typography.bodyMedium)
+        Text(journalDaySummary(sheet.day), style = MaterialTheme.typography.bodyMedium)
     }
     items(entries, key = { entry -> entry.summary.item.itemId }) { entry ->
         JournalSheetBookRow(
@@ -61,7 +80,7 @@ private fun JournalDayTiming(entry: JournalDayEntry) {
             Column(Modifier.weight(1f)) {
                 Text("Reading time", style = type.labelLarge)
                 Text(
-                    journalOverviewDuration(entry.readingMillis),
+                    formatJournalMinutes(entry.readingMillis),
                     style = type.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = colors.positive,

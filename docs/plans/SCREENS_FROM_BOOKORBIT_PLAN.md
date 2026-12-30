@@ -246,7 +246,7 @@ looks on the PC emulator. **Nothing here is merged into `main`, pushed, released
 | Slice | Branch | State |
 |---|---|---|
 | 2 · The Journal's choice of server | `fix/2-journal-server-choice` | built, reviewed, fixed, seen on the emulator |
-| 3 · Journal figures wrong on every server | `fix/3-journal-figures` | not started |
+| 3 · Journal figures wrong on every server | `fix/3-journal-figures` | built, reviewed, fixed, seen on the emulator |
 | 4 · Columns that scroll on their own (design system, Journal, Lists) | `fix/4-columns` | not started |
 
 ### Slice 2 · The Journal's choice of server
@@ -295,3 +295,55 @@ their server.
   device" reached by scrolling the line sideways.
 - **Not verified:** the real app with real servers; the remembered choice across a restart; the tabs with TalkBack and
   at 200% text; a phone on its side; the fix round was not reviewed again.
+
+### Slice 3 · Journal figures that were wrong on every server
+
+Findings 17 to 22 of `research/0.65.0-user-facing-review.md` and three things from the walk of 0.65.0. Each has a
+regression test named after it. `JournalStateComputer.kt` went from 730 to 554 lines; the moved parts are in small files
+(`JournalCountedReading.kt`, `JournalDailyPages.kt`, `JournalClockSpan.kt`, `JournalRead.kt`, `JournalTraces.kt`).
+
+- **Rules now in force (and in the system pages):**
+  1. **A typical sitting** is the middle sitting by count; with an even count, the shorter of the two middle ones (22).
+  2. **In a row now · N days · best M:** both cover the whole journal up to today (as scoped by the server tab), so now
+     is never longer than best. A past period keeps "Longest run", inside that period (20).
+  3. **A sitting is counted whole in the day, month and year it starts in,** in every panel. By hour and Your rhythm
+     still put the minutes at the clock hours they were read at, inside the period the sitting starts in, so a
+     period's hours add up to its Reading time (18).
+  4. **One definition of a day read, the calendar's.** A day with reading recorded without time is listed in Days: a
+     row per book, no time, "Reached 34%" or "Reached page 24"; a tap opens the reading log; on the tablet a tap on
+     that day in the calendar scrolls to it. The gap line counts only days neither view counts; a date with only a
+     finish is listed and does not break the gap (19).
+  5. **Overlapping sessions of one book** (two devices) never add up to more than the clock time they cover (21).
+  6. **A book's reading log shows the latest read.** A finish ends a read; the four figures and the chart are the
+     latest read's. Earlier reads stay in the list under "Earlier read · finished 14 January 2026 · 9 days · 6 h
+     40 min". Only the latest finish carries the stars, in the log and in Days (21).
+  7. **Comic pages after a pull from BookOrbit:** a sitting with percents and no page numbers counts pages from the
+     percent and the book's page count, and Days says "Pages 1 to 24" again; nothing is kept on the device for it.
+     Pages are reconciled per book per day, so a year equals its months (17).
+  8. **One sum, one format** for a day's time in the calendar cell, the day's sheet and the Days heading.
+  9. **"Went back"** only for a move back of a whole percent (a comic: a page); a sitting under two minutes that
+     moved less says "Opened briefly".
+- **17 needs the server lane.** The cause is in `source/bookorbit`: the pull rebuilds a session without page numbers
+  and with a page count that can be empty. What the Journal needs is written for that lane in the shared notes
+  (`screens-lane-need-from-bookorbit-pull.md`): a positive page count on each pulled session, kept across pulls once
+  the reader resolved it. Until then a comic whose page count BookOrbit does not give still shows percents.
+- **Review:** 19 findings, 3 called blockers; 16 fixed in one round: a reread begun within ten minutes of the finish
+  folded into the finished read; recovered pages not adding up between a year and its months; an overnight finish
+  counting its pages in two months; untimed progress missing from the latest read and a stale "time left"; overlap
+  moving minutes to the wrong hour; a finished list's time changed for ordinary reading and its month depending on
+  the order of its books; the EPUB pace changed by mistake; a day's sheet stale after a sync; a finish-only date
+  splitting a gap; a comic "Went back" from rounding; two finishes with the same time both starred; a quadratic
+  search; the finish line in the log built in the feature (now a read-only `AppTimelineMark` in the kit); five detekt
+  findings. **Left:** minutes in the wrong clock hour across a daylight-saving change (as before this slice); a
+  skipped midnight (Santiago, Asuncion) puts a sitting in two day or month windows, and the month boundary is in
+  `core/model`, not this lane's file; a change of the device's time zone while the Journal is open. **The fix round
+  was not reviewed again.**
+- **Ratings under the bar on a tablet: not found.** Both Ratings routes use the same sheet, header and inset as the
+  other pages, and in the look harness the Ratings sheet starts below the status bar. It needs the real app.
+- **Tests on the PC:** `feature:journal` 243, `core:ui-components` 166, `app` 645, none failed; detekt clean for the
+  three, no baseline changed; the app and its test APK build. No app test had to change.
+- **Seen on the PC emulator** (look harness, tablet, Graphite, `/tmp/yabai-fix/j/seen/s3-*`): Sittings says 49 min with
+  18 sittings of which 14 are over half an hour; the Ratings sheet; Days with headings that equal their sittings; a
+  finished comic's reading log with one sitting, "Pages 1 to 24" and the starred finish.
+- **Not verified:** the harness has no sitting over midnight, no reread, no untimed day and no overlap: those rules
+  are covered by unit tests only. The phone was not looked at for this slice.

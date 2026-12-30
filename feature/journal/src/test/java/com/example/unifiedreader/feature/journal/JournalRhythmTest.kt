@@ -14,7 +14,7 @@ class JournalRhythmTest {
         val start = Instant.parse("2026-04-04T14:00:00Z").toEpochMilli()
         val session = figureSession(start, 30)
         val pieces = mutableListOf<Pair<Int, Long>>()
-        session.forEachReadingHour(start, session.endedAtEpochMillis, ZoneId.of("Pacific/Chatham")) { _, hour, millis ->
+        journalSittings(listOf(session)).forEachReadingHour(ZoneId.of("Pacific/Chatham")) { _, hour, millis ->
             check(millis > 0L)
             pieces.add(hour to millis)
         }
@@ -74,14 +74,14 @@ class JournalRhythmTest {
     }
 
     @Test
-    fun `the repeated local hour keeps both passes and period clipping keeps only the second`() {
+    fun `the repeated local hour keeps both passes and a later period gets neither`() {
         val start = Instant.parse("2026-11-01T05:00:00Z").toEpochMilli()
         val sessions = listOf(figureSession(start, 120))
         val zone = ZoneId.of("America/New_York")
         val rows = rhythmGrid(sessions, start, start + 2 * FullHour, zone)
         assertEquals(2 * FullHour, rows[DayOfWeek.SUNDAY.ordinal][1])
         val clipped = rhythmGrid(sessions, start + FullHour, start + 2 * FullHour, zone)
-        assertEquals(FullHour, clipped.last()[1])
+        assertEquals(0L, clipped.last()[1])
     }
 
     @Test

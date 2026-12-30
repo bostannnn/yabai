@@ -8,15 +8,15 @@ private class FirstTrace {
 }
 
 /** Use the whole journal for starts, even when the period contains only the end of a read. */
-internal fun JournalSnapshot.daysMarks(
+internal fun JournalCountedReading.daysMarks(
     overview: JournalPeriodOverview,
     books: Map<String, JournalItemSummary>,
 ): List<JournalDatedMark> {
     val period = overview.periodStartEpochMillis until overview.periodEndEpochMillis
     val traces = mutableMapOf<String, FirstTrace>()
     val marks = mutableListOf<JournalDatedMark>()
-    for (session in sessions) {
-        val trace = traces.getOrPut(session.itemId) { FirstTrace() }
+    for (session in sittings) {
+        val trace = traces.getOrPut(session.item.itemId) { FirstTrace() }
         trace.earliest = minOf(trace.earliest, session.startedAtEpochMillis)
     }
     for (event in events) {
@@ -26,8 +26,9 @@ internal fun JournalSnapshot.daysMarks(
         trace.earliest = minOf(trace.earliest, at)
         if (event.eventType == JournalReadingEventType.STARTED) trace.started = minOf(at, trace.started ?: at)
         if (event.eventType == JournalReadingEventType.FINISHED && at in period) {
-            val title = books[id]?.daysTitle() ?: continue
-            val rating = entryByItemId[id]?.rating ?: books[id]?.entry?.rating
+            val book = books[id] ?: continue
+            val title = book.daysTitle()
+            val rating = book.entry?.rating?.takeIf { readsByItem[id]?.firstOrNull()?.finish?.id == event.id }
             marks.add(JournalDatedMark(at, JournalDaysRow.Mark(id, "Finished $title", rating, true, "finish:${event.id}")))
         }
     }
@@ -55,16 +56,11 @@ internal val JournalSitting.startedKey: String get() = sessions.first().id
 /** Visits are newest first on the event date. A coalesced start can be stamped by a later visit. */
 internal fun List<JournalDatedMark>.bySitting(visits: List<JournalSitting>): Map<String?, List<JournalDaysRow.Mark>> {
     if (isEmpty()) return emptyMap()
-    val byBook = visits.groupBy { it.item.itemId }
+    val starts = visits.associate { it.item.itemId to it.startedKey }
+    val finishes = visits.mapNotNull { visit -> visit.finish?.let { "finish:${it.id}" to visit.startedKey } }.toMap()
     return sortedByDescending { it.at }.groupBy(
         keySelector = { mark ->
-            val sameBook = byBook[mark.row.itemId].orEmpty()
-            val visit = if (mark.row.finished) {
-                sameBook.firstOrNull { it.startedAtEpochMillis <= mark.at }
-            } else {
-                sameBook.lastOrNull()
-            }
-            visit?.startedKey
+            if (mark.row.finished) finishes[mark.row.key] else starts[mark.row.itemId]
         },
         valueTransform = { it.row },
     )

@@ -29,21 +29,21 @@ class JournalStreakTest {
         val month = computePeriodOverview(snapshot, JournalPeriod.MONTH, today)
         val daysRead = snapshot.readingEpochDays()
         assertEquals(month.activityDays.filter { it.heatValue > 0 }.map { it.epochDay }.toSet(), daysRead)
-        assertEquals("1 day · best 2", month.summary(today, daysRead).streak.value)
+        assertEquals("1 day · best 1", month.summary(today, daysRead).streak.value)
         val past = month.summary(journalDate("2027-01-01"), daysRead)
         assertEquals("Longest run", past.streak.label)
-        assertEquals("2 days", past.streak.value)
+        assertEquals("1 day", past.streak.value)
         assertEquals("Of 31", past.daysLine(JournalPeriod.MONTH))
     }
 
     @Test
-    fun `now reaches into December but best starts in January in both layouts`() {
+    fun `now and best reach into December in both layouts`() {
         val today = journalDate("2027-01-02", 18)
         val snapshot = reads("2026-12-29", "2026-12-31", "2027-01-01", "2027-01-02")
         val daysRead = snapshot.readingEpochDays()
         for (period in JournalPeriod.entries) {
             val overview = computePeriodOverview(snapshot, period, today)
-            assertEquals("3 days · best 2", overview.summary(today, daysRead).streak.value)
+            assertEquals("3 days · best 3", overview.summary(today, daysRead).streak.value)
         }
     }
 
@@ -52,7 +52,7 @@ class JournalStreakTest {
         val today = journalDate("2027-01-01")
         val snapshot = reads("2026-12-30", "2026-12-31")
         val year = computePeriodOverview(snapshot, JournalPeriod.YEAR, today)
-        assertEquals("2 days · best 0", year.summary(today, snapshot.readingEpochDays()).streak.value)
+        assertEquals("2 days · best 2", year.summary(today, snapshot.readingEpochDays()).streak.value)
     }
 
     private fun reads(vararg dates: String) = JournalSnapshot(

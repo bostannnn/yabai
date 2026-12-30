@@ -105,7 +105,7 @@ class JournalReadingModelTest {
         assertEquals("1h 27", formatJournalCellMinutes(87 * 60_000L))
         assertEquals("1h 05", formatJournalCellMinutes(65 * 60_000L))
         assertEquals("2h", formatJournalCellMinutes(120 * 60_000L))
-        assertEquals("10h", formatJournalCellMinutes(614 * 60_000L))
+        assertEquals("10h 14", formatJournalCellMinutes(614 * 60_000L))
         assertEquals("3 h 24 min", formatJournalReadingTime(204 * 60_000L))
         assertEquals("61 h", formatJournalReadingTime(61 * 3_600_000L + 12 * 60_000L))
     }

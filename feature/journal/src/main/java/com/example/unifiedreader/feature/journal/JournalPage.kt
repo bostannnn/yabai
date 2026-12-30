@@ -19,8 +19,10 @@ internal class JournalPageActions(val open: (JournalSheetPage) -> Unit, val open
 /** Both figures can reach across the selected month or year. */
 internal class JournalHistory(val snapshot: JournalSnapshot) {
     val firstAt = snapshot.firstJournalAtEpochMillis()
-    val sittings = journalSittings(snapshot.sessions)
-    val daysRead = snapshot.readingEpochDays()
+    val reading = countedReading(snapshot.events, snapshot.sessions)
+    val sittings = reading.sittings
+    val daysRead = reading.readingDays()
+    val lastAt = reading.lastAt
 }
 
 /** One period's panels: what they show, and what a tap in them opens. */
@@ -34,19 +36,27 @@ internal class JournalPage(
 ) {
     val snapshot = history.snapshot
     val daysRead = history.daysRead
+    val lastAt = history.lastAt
     val open = actions.open
     val openMonth = actions.openMonth
     val month = overview.period == JournalPeriod.MONTH
     val loading = snapshot.booksLoading
-    val hours = overview.hourlyReading(snapshot.sessions)
-    val rhythm = overview.rhythm(snapshot.sessions)
+    val counted = history.reading
+    val reads = counted.readsByItem
+    val summaries = snapshot.itemSummaries.associateBy { it.item.itemId }
+    val reading = overview.whatYouRead(counted)
+    val finishedTitles = overview.browserTitles(false, reading)
+    val waitingTitles = finishedTitles.filter { it.needsRating }
+    val ratedTitles = overview.browserTitles(null, reading)
+    val ratings = overview.ratings(ratedTitles)
+    val hours = overview.hoursFrom(history.sittings)
+    val rhythm = overview.rhythmFrom(history.sittings)
     val sittings = sittingFigures(history.sittings.startingIn(overview))
     val mostRead =
         if (overview.showsMostRead) journalMostReadGroups(overview.topFacets, overview.mediaByItemId()) else emptyList()
 
     /** The panels with something to say. */
     val slots: Set<JournalSlot> = buildSet {
-        val reading = overview.whatYouRead()
         val months = overview.averageReadingTimeBuckets
         if (!overview.isEmpty) add(JournalSlot.ReadingDays)
         if (rhythm != null) add(JournalSlot.Rhythm)
@@ -57,7 +67,7 @@ internal class JournalPage(
         if (overview.pagesBars().any { bar -> bar.pages > 0 }) add(JournalSlot.Pages)
         if (overview.finishedItems.isNotEmpty()) add(JournalSlot.Finished)
         if (lists.isNotEmpty() && listCover != null) add(JournalSlot.Lists)
-        if (overview.ratings() != null) add(JournalSlot.Ratings)
+        if (ratings != null) add(JournalSlot.Ratings)
         if (mostRead.isNotEmpty()) add(JournalSlot.MostRead)
     }
 
@@ -65,7 +75,7 @@ internal class JournalPage(
     val firstVisit = isEmpty && history.firstAt == null && !loading
 
     val openItem = { summary: JournalItemSummary -> open(JournalSheetPage.Item(summary.item.itemId)) }
-    val openDay = { day: JournalActivityDay -> open(JournalSheetPage.Day(day)) }
+    val openDay = { day: JournalActivityDay -> open(JournalSheetPage.Day(day.localDayKey)) }
 }
 
 internal const val JournalPanelsKey = "panels"
@@ -123,15 +133,15 @@ private fun JournalPagePanel(
         }
         JournalSlot.Rhythm -> JournalRhythmPanel(checkNotNull(page.rhythm), modifier)
         JournalSlot.Sittings -> JournalSittingsPanel(checkNotNull(page.sittings), modifier)
-        JournalSlot.Ratings -> JournalRatingsPanel(overview, page.covers, page.openItem, page.open, modifier)
+        JournalSlot.Ratings -> JournalRatingsPanel(checkNotNull(page.ratings), page.covers, page.openItem, page.open, modifier)
         JournalSlot.Pages -> JournalPagesPanel(overview, summary, now, page.openDay, page.openMonth, modifier)
         JournalSlot.TimeByMonth -> JournalTimeByMonthPanel(overview, now, page.openMonth, modifier)
         JournalSlot.WhatYouRead -> JournalWhatYouReadPanel(
-            overview, page.loading, page.covers, innerWidth, page.openItem,
+            page.reading, page.loading, page.covers, innerWidth, page.openItem,
             onSeeAll = { page.open(JournalSheetPage.ReadingTime) }, modifier = modifier,
         )
         JournalSlot.Finished -> JournalFinishedPanel(
-            overview, page.covers, innerWidth, page.openItem,
+            page.finishedTitles, page.covers, innerWidth, page.openItem,
             onSeeAll = { page.open(JournalSheetPage.Finished(waitingOnly = false)) }, modifier = modifier,
         )
         JournalSlot.MostRead -> JournalMostReadPanel(

@@ -70,7 +70,7 @@ class JournalDaysModelTest {
         assertEquals("Pages 1 to 24", sitting(comic).line)
         assertEquals("31% to 34%", sitting(comic.copy(toPage = null)).line)
         assertEquals("Went back", sitting(comic.copy(toPage = 1, fromPage = 9)).line)
-        assertEquals("Went back", sitting(book.copy(fromPercent = null, toPercent = null, fromPage = 30)).line)
+        assertNull(sitting(book.copy(fromPercent = null, toPercent = null, fromPage = 30)).line)
     }
 
     @Test
@@ -85,7 +85,7 @@ class JournalDaysModelTest {
     }
 
     @Test
-    fun `the finish follows its own sitting even with a later visit and carries optional half stars`() {
+    fun `a finish followed by another read stays on its sitting without stars`() {
         val start = journalDate("2026-12-29", 9)
         val sessions = listOf(figureSession(start, 15), figureSession(start + FullHour, 10))
         val finish = figureEvent(start + 15 * TestMinute, JournalReadingEventType.FINISHED)
@@ -94,7 +94,7 @@ class JournalDaysModelTest {
             val rows = days(sessions, listOf(finish), entries)
             val mark = rows.filterIsInstance<JournalDaysRow.Mark>().single { it.finished }
             assertEquals("Finished book", mark.label)
-            assertEquals(entries.singleOrNull()?.rating, mark.rating)
+            assertNull(mark.rating)
             assertEquals("09:00", (rows[rows.indexOf(mark) - 1] as JournalDaysRow.Sitting).time)
         }
     }
@@ -126,8 +126,8 @@ class JournalDaysModelTest {
         assertEquals("Started book", (explicit[1] as JournalDaysRow.Mark).label)
         assertEquals(1, explicit.filterIsInstance<JournalDaysRow.Mark>().size)
         val fallback = days(listOf(visit), listOf(figureEvent(journalDate("2026-12-27"), JournalReadingEventType.CONTINUED)))
-        assertEquals("Started book", (fallback.last() as JournalDaysRow.Mark).label)
-        assertEquals("Sunday 27", (fallback[fallback.lastIndex - 1] as JournalDaysRow.Day).label)
+        assertEquals("Started book", fallback.filterIsInstance<JournalDaysRow.Mark>().single().label)
+        assertEquals("Sunday 27", (fallback[fallback.lastIndex - 2] as JournalDaysRow.Day).label)
         assertEquals("Started book", (days(listOf(visit)).last() as JournalDaysRow.Mark).label)
         val prior = figureEvent(journalDate("2026-11-30"), JournalReadingEventType.STARTED)
         assertTrue(days(listOf(visit), listOf(prior)).none { it is JournalDaysRow.Mark })

@@ -6,13 +6,13 @@ import org.junit.Test
 
 class JournalSittingsTest {
     @Test
-    fun `nested sessions keep the furthest end and its position while every duration counts`() {
+    fun `nested sessions keep the furthest end and its position without double counting`() {
         val outer = figureSession(0, 60).copy(toPage = 90, toPercent = 0.9)
         val inner = figureSession(5 * TestMinute, 5)
         val later = figureSession(25 * TestMinute, 10).copy(toPage = 40, toPercent = 0.4)
         val visit = journalSittings(listOf(later, outer, inner)).single()
         assertEquals(listOf(outer, inner, later), visit.sessions)
-        assertEquals(75 * TestMinute, visit.readingMillis)
+        assertEquals(60 * TestMinute, visit.readingMillis)
         assertEquals(outer.endedAtEpochMillis, visit.endedAtEpochMillis)
         assertEquals(outer.toPage, visit.toPage)
         assertEquals(outer.toPercent, visit.toPercent)
@@ -84,8 +84,8 @@ class JournalSittingsTest {
     }
 
     @Test
-    fun `typical is weighted by reading time and takes the lower exact half`() {
-        assertEquals(50 * TestMinute, sittingFigures(figureSittings(5, 5, 5, 50))!!.typicalMillis)
+    fun `typical takes the lower median by count`() {
+        assertEquals(5 * TestMinute, sittingFigures(figureSittings(5, 5, 5, 50))!!.typicalMillis)
         assertEquals(20 * TestMinute, sittingFigures(figureSittings(30, 20, 10))!!.typicalMillis)
         assertNull(sittingFigures(figureSittings(1, 2)))
     }

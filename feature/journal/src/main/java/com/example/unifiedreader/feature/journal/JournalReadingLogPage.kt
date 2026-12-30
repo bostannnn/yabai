@@ -31,6 +31,8 @@ import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowLine
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppFactRow
+import com.example.unifiedreader.ui.components.AppGroupLabel
+import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
@@ -38,14 +40,20 @@ import com.example.unifiedreader.ui.components.AppStatusPill
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTimelineGap
+import com.example.unifiedreader.ui.components.AppTimelineMark
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.LoopType
 
 @Composable
-internal fun JournalReadingLogRow(summary: JournalItemSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun JournalReadingLogRow(
+    summary: JournalItemSummary,
+    reads: List<JournalRead>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val now = rememberJournalNowEpochMillis()
-    val line = remember(summary, now) { readingLogLine(summary, now) } ?: return
+    val line = remember(summary, reads, now) { readingLogLine(summary, now, reads) } ?: return
     AppSettingsRow("Reading log", modifier, supporting = line, horizontalInset = 0.dp, onClick = onClick)
 }
 
@@ -53,13 +61,13 @@ internal fun JournalReadingLogRow(summary: JournalItemSummary, onClick: () -> Un
 @Composable
 internal fun rememberReadingLogPage(
     page: JournalSheetPage.ReadingLog,
-    summaries: List<JournalItemSummary>,
-    covers: JournalCovers,
+    model: JournalPage,
     onMissing: () -> Unit,
 ): LazyListScope.() -> Unit {
     val now = rememberJournalNowEpochMillis()
-    val summary = remember(summaries, page) { summaries.firstOrNull { it.item.itemId == page.itemId } }
-    val log = remember(summary, now) { summary?.let { journalReadingLog(it, now) } }
+    val log = remember(model, page, now) {
+        model.summaries[page.itemId]?.let { journalReadingLog(it, now, model.reads[page.itemId].orEmpty()) }
+    }
     if (log == null) {
         if (!LocalAppScreenLeaving.current) {
             val close by rememberUpdatedState(onMissing)
@@ -69,12 +77,12 @@ internal fun rememberReadingLogPage(
     }
     var expanded by rememberSaveable(page.itemId) { mutableStateOf(false) }
     return {
-        item("book") { LogBook(log, covers) }
-        item("facts") { AppFactRow(log.facts, Modifier.padding(top = AppLayout.gridGap)) }
+        item("book") { LogBook(log, model.covers) }
+        if (log.facts.isNotEmpty()) item("facts") { AppFactRow(log.facts, Modifier.padding(top = AppLayout.gridGap)) }
         log.chart?.let { chart -> item("chart") { JournalReadingLogChart(chart) } }
-        // Reads will go between the chart and Sittings.
         item("sittings") {
-            AppSectionHeading("Sittings", Modifier.padding(top = AppLayout.sectionGap, bottom = AppLayout.headingGap), count = log.count)
+            val heading = Modifier.padding(top = AppLayout.sectionGap, bottom = AppLayout.headingGap)
+            AppSectionHeading(if (log.listCount == null) "Progress" else "Sittings", heading, count = log.listCount)
         }
         logSittings(if (expanded) log.rows else log.preview)
         if (!expanded) log.earlier?.let { label ->
@@ -110,8 +118,25 @@ private fun LazyListScope.logSittings(rows: List<JournalDaysRow>) {
             is JournalDaysRow.Day -> JournalDayHeading(row, rows.getOrNull(index - 1))
             is JournalDaysRow.Gap -> AppTimelineGap(row.label, Modifier.padding(top = AppLayout.gridGap))
             is JournalDaysRow.Sitting -> LogSitting(row)
-            is JournalDaysRow.Mark, is JournalDaysRow.Month -> Unit
+            is JournalDaysRow.Trace -> AppBookRowLine(row.line, maxLines = 2)
+            is JournalDaysRow.EarlierRead -> AppGroupLabel(row.label, Modifier.padding(top = AppLayout.sectionGap))
+            is JournalDaysRow.Mark -> LogFinish(row)
+            is JournalDaysRow.Month -> Unit
         }
+    }
+}
+
+@Composable
+private fun LogFinish(row: JournalDaysRow.Mark) {
+    AppTimelineMark(
+        text = row.label,
+        icon = AppIcons.Check,
+        iconTint = LocalLoopColors.current.positive,
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = listOfNotNull(row.label, row.rating?.let(::journalRatingLabel)).joinToString(", ")
+        },
+    ) {
+        row.rating?.let { JournalStars(it) }
     }
 }
 

@@ -27,9 +27,10 @@ internal fun rememberJournalPeriodDisplay(
     return key(display.choice, period, start) {
         val result by produceState<JournalPeriodDisplay?>(null, display, sourceOrder, covers, lists, listCover, actions) {
             value = withContext(Dispatchers.Default) {
-                val overview = computePeriodOverview(display.snapshot, period, start, sourceOrder)
+                val reading = display.history.reading
+                val overview = reading.overview(display.snapshot, period, start, sourceOrder)
                 val bounds = overview.periodStartEpochMillis until overview.periodEndEpochMillis
-                val finished = lists.filter { it.finishedAtEpochMillis in bounds }.forJournalSource(display.choice, display.snapshot)
+                val finished = lists.forJournalSource(display.choice, reading).filter { it.finishedAtEpochMillis in bounds }
                 val page = JournalPage(overview, display.history, covers, finished, listCover, actions)
                 JournalPeriodDisplay(display, page)
             }
