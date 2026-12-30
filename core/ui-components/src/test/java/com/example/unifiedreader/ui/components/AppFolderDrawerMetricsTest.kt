@@ -32,6 +32,19 @@ class AppFolderDrawerMetricsTest {
         }
     }
 
+    @Test
+    fun `fifth folder clears the navigation inset before the sixth can cover it`() {
+        val tall = AppFolderDrawerMetrics.tablet(132, 8f, 236, 200, 48)
+        assertEquals(236f, tall.pitch, 0f)
+        val stop = tall.scrolledTo(4)
+        assertEquals(152f, tall.top(4, stop, 6) + 236f, 0f)
+        assertEquals(152f, tall.top(5, stop, 6), 0f)
+        assertEquals(0f, tall.depth(4, stop, 6), 0f)
+        assertEquals(48, tall.bottomPadding(200, 48, 5 * 236, 236, 5))
+        assertEquals(236f, AppFolderDrawerMetrics.tablet(132, 8f, 236, 300, 48).pitch, 0f)
+        assertEquals(132f, AppFolderDrawerMetrics.tablet(132, 8f, 236, 316, 48).pitch, 0f)
+    }
+
     private fun covers(at: List<Float>) = at.zipWithNext { here, next ->
         (1f - (next - here - 8f) / (112f - 8f)).coerceIn(0f, 1f)
     }
@@ -76,5 +89,27 @@ class AppFolderDrawerMetricsTest {
         assertEquals(0.83f, AppFolderDrawerMetrics.scale(9f), 0.0001f)
         assertEquals(0.2f, AppFolderDrawerMetrics.dim(1f), 0.0001f)
         assertEquals(0.62f, AppFolderDrawerMetrics.dim(4f), 0f)
+    }
+
+    @Test
+    fun `a fitting column has no extra travel and a closing caption counts towards clearance`() {
+        val tablet = AppFolderDrawerMetrics(132f, 8f)
+        assertEquals(24, tablet.bottomPadding(600, 24, 560, 236, 3))
+        assertEquals(348, tablet.bottomPadding(600, 24, 580, 236, 3))
+        assertEquals(288, tablet.bottomPadding(600, 24, 640, 236 + 60, 3))
+        assertEquals(24, tablet.bottomPadding(600, 24, 960, 236 + 380, 3))
+        assertEquals(24, tablet.bottomPadding(600, 24, 300, 236, 1))
+        // A single folder below another long section still has to reach the front.
+        assertEquals(364, tablet.bottomPadding(600, 24, 960, 236, 1))
+    }
+
+    @Test
+    fun `a tall folder shows its bottom before the next covers it`() {
+        val tall = AppFolderDrawerMetrics(236f, 8f, pass = 68f)
+        assertEquals(-68f, tall.top(0, 68f, 2), 0f)
+        assertEquals(0f, tall.depth(0, 68f, 2), 0f)
+        assertEquals(168f, tall.top(1, 68f, 2), 0f)
+        assertEquals(-60f, tall.top(1, tall.scrolledTo(1), 2), 0f)
+        assertEquals(1f, tall.reached(tall.scrolledTo(1), 2), 0f)
     }
 }

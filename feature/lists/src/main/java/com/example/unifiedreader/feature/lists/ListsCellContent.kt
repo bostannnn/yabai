@@ -47,7 +47,7 @@ internal fun ListsCellContent(
             onToggle = { fold -> onFold(if (openFold == fold) null else fold) }, modifier = modifier,
         )
         is ListsCell.Hidden -> HiddenLine(cell.count, actions.onShowWhatListsShows, modifier)
-        is ListsCell.Folder, is ListsCell.Blank -> Spacer(modifier)
+        is ListsCell.Folder -> error("Folders have their own pile")
     }
 }
 

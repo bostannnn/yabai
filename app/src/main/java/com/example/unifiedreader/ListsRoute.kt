@@ -61,8 +61,13 @@ internal fun ListsRoute(
     // Search results and the pile both open details in the book’s library.
     onOpenBookPage: ((ReadableItem) -> Unit)? = null,
 ) {
-    DisposableEffect(state) { onDispose { state.endSearch() } }
     val current = rememberUpdatedState(uiState)
+    DisposableEffect(state) {
+        onDispose {
+            state.endSearch()
+            if (current.value.topLevel != TopLevelDestination.Lists) state.endDrawerVisit()
+        }
+    }
     val route = remember(state, viewModel, listsViewModel) { state.destination(current, viewModel, listsViewModel) }
     val stored by listsViewModel.lists.collectAsStateWithLifecycle()
     val storedShelves by listsViewModel.shelves.collectAsStateWithLifecycle()

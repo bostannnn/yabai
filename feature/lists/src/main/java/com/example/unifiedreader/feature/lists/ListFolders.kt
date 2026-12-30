@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.lists
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
@@ -39,13 +40,15 @@ internal fun ListFolder(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     dim: () -> Float = { 0f },
+    visible: () -> Boolean = { true },
 ) {
     val books = remember(list, itemsById) { list.folderBooks(itemsById) }
     val places = remember(list.id) { AppFolderPlaces() }
     if (flight != null) {
+        val inDrawer = rememberUpdatedState(visible)
         DisposableEffect(flight, spot, places, books) {
             places.shown = { flight.folderShows(spot) }
-            onDispose(flight.folders.add(spot, places, books.map { it.id }))
+            onDispose(flight.folders.add(spot, places, books.map { it.id }) { inDrawer.value() })
         }
     }
     AppListFolder(

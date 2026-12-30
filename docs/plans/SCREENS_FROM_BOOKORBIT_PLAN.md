@@ -249,7 +249,8 @@ looks on the PC emulator. **Nothing here is merged into `main`, pushed, released
 | 3 · Journal figures wrong on every server | `fix/3-journal-figures` | built, reviewed, fixed, seen on the emulator |
 | 4 · Columns: the design system | `fix/4-columns` | written, the prototype's tablet scenes changed |
 | 4a · Columns: the Journal Overview | `fix/4-columns` | built, reviewed, fixed, seen on the tablet emulator |
-| 4b · Columns: Lists | `fix/4-columns` | not started |
+| 4b · Columns: Lists | `fix/4-columns` | built, reviewed, fixed, seen on the emulator |
+| The checks before stopping | `fix/4-columns` | all unit tests, detekt, lint and the app pass on the PC; looked at on a tablet and a phone |
 
 ### Slice 2 · The Journal's choice of server
 
@@ -384,3 +385,44 @@ lists side by side, each with its own place (`JournalOverviewState.kt`, `Journal
   with both at the top. What looks off: in Paper each column shows as a faintly paler band behind its cards.
 - **Not verified:** how it feels under a finger (flings, a swipe across the gap, the short column); TalkBack order;
   rotation and 125% text collapsing to one column; "Remove animations"; the real app with its rail.
+
+**4b · Lists on a tablet**
+
+- **What changed for a user:** on a tablet the folders of Lists stand in columns that each scroll on their own, under
+  the search field, the place tabs and the sort, which stay put. In All each place heads its column (Your lists,
+  Grimmory, Kavita); a fourth place takes its heading under the shortest column. With one place chosen its folders
+  are dealt row by row over the columns, Recent first in the first column, and the letter strip stays at the edge.
+  Opening a folder and going Back leaves every column where it was. The phone keeps its single pile. The editor of a
+  server shelf now says: "Books and comics stay in the order you add them. To rename or delete this shelf, use
+  <server>." (asked for by the server lane).
+- **Choices made without the owner:** a folder keeps its column for the whole visit, so nothing jumps sideways when
+  the server answers; a new folder goes where row-by-row dealing would put it, and columns can be uneven until the
+  screen is opened again; a place split over columns repeats its heading in each ("A to Z 117" twice); folders in
+  neighbouring columns no longer line up by row; Read through and Hidden stand last in the first column.
+- **Review:** 10 findings, 2 called blockers; fixed, nine. **Left:** the columns' places do not survive the system
+  ending the app in the background (the route's state has no saved-state handle; not this slice's to add). The fix
+  round was not reviewed again.
+- **Tests on the PC:** see the checks below. Rewritten: `ListsPileGeometryTest`, `ListsDrawerTest`, `ListFlightTest`,
+  `ListSyncWordingTest`, `AppFolderDrawerMetricsTest`, `AppListsCatalogDataTest`; new `ListsColumnPlacesTest`. App
+  tests changed to compile, not run: `LoopListsDrawerTest`; new `LoopListsFixture` and the look harness
+  `LoopListsLookWalkthrough` (asserts nothing).
+- **Seen on the PC emulator** (`/tmp/yabai-fix/j/seen/s4b-*`): tablet, Graphite and Paper: three columns with their
+  headings; a swipe in the Kavita column moved only it; the middle column taken to BookOrbit, with its heading under
+  Grimmory's folders; Kavita chosen: Recent, then A to Z over the columns, the letter strip; a folder opened and
+  Back, every column where it was. Phone, Graphite and Paper: the single pile as before.
+- **What looks off:** a short column ends in empty space while its neighbours go on (the price of the choice); the
+  repeated "A to Z 117" side by side reads as two lists; a column's heading scrolls away with it, so deep in Kavita
+  nothing says which place a column shows; on the phone the last place tab is cut by the sort button until the row
+  is swiped (as before this slice).
+- **Not verified:** a finger on the glass (flings, the letter strip dragged, the folder's flight from a scrolled
+  column); TalkBack order across columns; 125% text and rotation; the real app with its rail and a real server; the
+  flight was not timed, on purpose.
+
+### The checks before stopping (30 December 2026, `fix/4-columns`)
+
+- On the PC, once: `testDebugUnitTest` and the four JVM modules, 3267 tests in 29 modules, none failed; detekt and
+  `lintDebug` pass with no baseline changed (lint still shows three old warnings in `core:ui-components` files this
+  lane did not touch); the app and its test APK build. No app test was run.
+- Looked at on the PC emulator: Journal and Lists, tablet on its side and phone, Graphite and Paper for Lists and the
+  tablet Journal; the phone Journal in Graphite only (`final-journal-phone-*`). The Journal's Days, Ratings and the
+  reading log were looked at on the tablet only.

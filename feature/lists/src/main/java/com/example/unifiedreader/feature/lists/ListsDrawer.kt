@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import android.animation.ValueAnimator
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -40,22 +41,6 @@ internal fun ListsCatalog.drawer(columns: Int, sort: ListsSort = ListsSort.Recen
     return (listOf(ListsDrawerSection(ListsFilter.Yours.key, ListsFilter.Yours.label(), yours)) + servers).filter { it.lists.isNotEmpty() }
 }
 
-/**
- * The sections side by side in [columns]: as many in a band as fit, and columns that are left over go where the
- * piles are highest.
- */
-internal fun drawerBands(sections: List<ListsDrawerSection>, columns: Int): List<List<Pair<ListsDrawerSection, Int>>> =
-    sections.chunked(columns).map { band ->
-        val widths = IntArray(band.size) { 1 }
-        repeat(columns - band.size) {
-            val highest = band.indices.maxBy { index -> rowsIn(band[index].lists.size, widths[index]) }
-            widths[highest]++
-        }
-        band.mapIndexed { index, section -> section to widths[index] }
-    }
-
-internal fun rowsIn(count: Int, columns: Int): Int = (count + columns - 1) / columns
-
 @Composable
 internal fun rememberPile(grid: LazyGridState, size: AppListFolderSize): ListsPile {
     val density = LocalDensity.current
@@ -64,32 +49,42 @@ internal fun rememberPile(grid: LazyGridState, size: AppListFolderSize): ListsPi
         val metrics = with(density) {
             AppFolderDrawerMetrics(size.pitch.roundToPx().toFloat(), AppListFolderDefaults.edge.toPx())
         }
-        ListsPile(grid, metrics, sinks)
+        ListsPile(metrics, sinks, grid = grid)
     }
 }
 
-/** Any laid-out cell in the band, including a blank, gives the same distance for every column. */
+/** Only an item of this run in this viewport can move its layers. */
 @Stable
 internal class ListsPile(
-    val grid: LazyGridState,
-    private val metrics: AppFolderDrawerMetrics,
+    val metrics: AppFolderDrawerMetrics,
     private val sinks: Boolean,
+    private val grid: LazyGridState? = null,
+    private val list: LazyListState? = null,
 ) {
-    private fun scrolled(band: ListsBand): Float? {
-        val seen = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.index in band.items }
-        return seen?.let { band.scrolled(it.index, it.offset.y, metrics.pitch) }
+    private fun scrolled(run: ListsPileRun): Float? {
+        val item = list?.layoutInfo?.visibleItemsInfo?.firstOrNull { it.index in run.items }
+        if (item != null) return run.scrolled(item.index, item.offset, metrics.pitch)
+        val cell = grid?.layoutInfo?.visibleItemsInfo?.firstOrNull { it.index in run.items }
+        return cell?.let { run.scrolled(it.index, it.offset.y, metrics.pitch) }
     }
 
-    fun pose(slot: ListsPileSlot): ListsFolderPose? = scrolled(slot.band)?.let { slot.pose(it, metrics) }
+    fun pose(slot: ListsPileSlot): ListsFolderPose? = scrolled(slot.run)?.let { slot.pose(it, metrics) }
 
-    fun front(band: ListsBand): Int = band.front(scrolled(band) ?: 0f, metrics)
+    fun front(run: ListsPileRun): Int = run.front(scrolled(run) ?: 0f, metrics)
 
-    fun offsetFor(band: ListsBand, index: Int): Int = band.offsetFor(index, metrics)
+    suspend fun jump(target: ListsTarget) {
+        if (list != null) list.scrollToItem(target.index, target.offset)
+        else grid?.scrollToItem(target.index, target.offset)
+    }
 
-    /**
-     * Read everything before writing the shared layer scope. A retained folder whose whole band is off screen
-     * must also move out of hit-testing range. Alpha alone would still let it intercept taps on another band.
-     */
+    val independent: Boolean get() = list != null
+
+    /** Prefetched and covered folders can still have coordinates outside the clipped drawer. */
+    fun visible(key: String, pose: ListsFolderPose?): Boolean {
+        if (list == null) return true
+        return pose != null && pose.depth < 1f && list.layoutInfo.visibleItemsInfo.any { it.key == key }
+    }
+
     fun GraphicsLayerScope.lay(pose: ListsFolderPose?, away: Boolean) {
         val depth = pose?.depth ?: 0f
         val scale = if (sinks) AppFolderDrawerMetrics.scale(depth) else 1f
@@ -108,13 +103,12 @@ internal class ListsPile(
 }
 
 /**
- * A folder's place in the grid: as high as what shows of it, so the next one lies on its lower part. On the
- * [last] line it has room for all of it.
+ * Only the last folder takes its full height. Pass the pitch for every preceding slot.
  */
-internal fun Modifier.folderSlot(size: AppListFolderSize, last: Boolean, layer: GraphicsLayerScope.() -> Unit): Modifier =
+internal fun Modifier.folderSlot(size: AppListFolderSize, height: Int?, layer: GraphicsLayerScope.() -> Unit): Modifier =
     layout { measurable, constraints ->
         val folder = measurable.measure(Constraints(constraints.minWidth, constraints.maxWidth, 0, size.height.roundToPx()))
-        layout(folder.width, if (last) folder.height else size.pitch.roundToPx()) {
+        layout(folder.width, height ?: folder.height) {
             folder.placeWithLayer(0, 0, layerBlock = layer)
         }
     }
@@ -129,9 +123,9 @@ internal fun Modifier.reachingAbove(above: Dp): Modifier = layout { measurable, 
     layout(list.width, list.height - extra) { list.place(0, -extra) }
 }
 
-/** The final row of the longest column, even when the last grid cell is a blank. */
+/** Last stop of a drawer without a footer. */
 internal fun List<PlacedListsCell>.lastFolderIndex(): Int? =
-    (lastOrNull { it.cell !is ListsCell.Blank }?.cell as? ListsCell.Folder)?.slot?.row
+    (lastOrNull()?.cell as? ListsCell.Folder)?.slot?.row
 
 /**
  * The space to keep under the last folder so it can come to the front: the [viewport] under the top inset, less
@@ -139,22 +133,3 @@ internal fun List<PlacedListsCell>.lastFolderIndex(): Int? =
  */
 internal fun listsPileRoom(viewport: Dp, folder: Dp, edge: Dp, last: Int?): Dp =
     if (last == null || last == 0) 0.dp else viewport - folder - edge * minOf(last, AppFolderDrawerMetrics.Edges)
-
-/** On a tablet a closing caption or folded panel itself can supply some or all of the room below the last row. */
-internal fun List<PlacedListsCell>.pileEnd(viewport: Dp, folder: Dp, under: Dp, columns: Int): ListsPileEnd {
-    val footer = lastOrNull()?.cell
-    val hasFooter = columns > 1 && (footer is ListsCell.Hidden || footer is ListsCell.Folds)
-    val drawer = if (hasFooter) subList(0, lastIndex) else this
-    val room = listsPileRoom(viewport, folder, AppListFolderDefaults.edge, drawer.lastFolderIndex())
-    return if (hasFooter) ListsPileEnd(under, (room - under).coerceAtLeast(Dp.Hairline)) else ListsPileEnd(maxOf(under, room))
-}
-
-internal data class ListsPileEnd(val padding: Dp, val footerRoom: Dp = Dp.Hairline)
-
-internal fun Modifier.footerSpace(cell: ListsCell, room: Dp): Modifier {
-    if (room <= Dp.Hairline || (cell !is ListsCell.Hidden && cell !is ListsCell.Folds)) return this
-    return layout { measurable, constraints ->
-        val footer = measurable.measure(constraints)
-        layout(footer.width, maxOf(footer.height, room.roundToPx())) { footer.place(0, 0) }
-    }
-}

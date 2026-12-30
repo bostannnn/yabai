@@ -77,13 +77,7 @@ fun UserListEditor(
     showsBooks: Boolean = true,
 ) {
     val onServer = serverName != null
-    val isShelf = onServer && !canReorder
-    val noun = when {
-        draft.kind == UserListKind.ServerCollection -> "collection"
-        isShelf -> "shelf"
-        onServer -> "reading list"
-        else -> "list"
-    }
+    val noun = draft.editorNoun(onServer, canReorder)
     // The rows render from the draft held in the route's state; a drag that reports several moves
     // in one frame reads the latest draft through [currentDraft].
     var currentDraft by remember(draft.listId) { mutableStateOf(draft) }
@@ -124,13 +118,7 @@ fun UserListEditor(
                 }
             }
             Text(
-                text = when {
-                    draft.fixedShelfOrder -> "Books and comics stay in the order you add them."
-                    isShelf -> "$serverName keeps no order for a $noun, so this one is kept on this device. Read next follows each book's series."
-                    onServer -> "In $serverName's order, saved there with Done. Read next follows it when you open a book from it."
-                    draft.order == UserListOrder.Custom -> "Numbered, and Read next follows the list when you open a book from it."
-                    else -> "Read next follows each book's series."
-                },
+                text = draft.orderNote(serverName, canReorder),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
