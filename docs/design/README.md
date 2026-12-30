@@ -13,7 +13,8 @@ shipped apps (Android 0.64.2, iPhone build 41), the accepted mockups and the own
   behind the clock and the rail, and every top-level screen is a sheet on it.
 - **Books lie on each other.** The books you are reading are a pile of covers on that colour, to swipe, throw or spread. There
   is no "Continue reading" card and no In progress, Up next or Finished shelf. A comic series is a stack. Lists are folders in a
-  drawer. The Journal's panels pile as you scroll, in every column.
+  drawer. The Journal's panels pile as you scroll, in every column. On a landscape tablet each column in Lists and
+  Journal Overview scrolls by itself under a fixed header ([owner’s decision, 30 December 2026](system/project/layout.md#columns-on-a-tablet)).
 - **The sheet alone.** With a filter, a search, on a series' page and on a list's page on a tablet there is no pile: the sheet
   covers it. On a phone the next issue of a series is a Read pill over the dock.
 - **Search has no tab.** The dock and the rail hold Library, Lists, Journal and Settings. In the Library, Search is the first of

@@ -178,6 +178,10 @@ class ListsRouteState(
 
     /** Where the lists are scrolled to, kept while a list's page is open so Back lands where you were. */
     val gridState: LazyGridState = LazyGridState()
+    internal var drawerPlaces = ListsColumnPlaces()
+        private set
+
+    fun endDrawerVisit() = drawerPlaces.endVisit()
 
     val isEditing: Boolean
         get() = editDraft != null || smartDraft != null
@@ -233,10 +237,12 @@ class ListsRouteState(
     }
 
     companion object {
+        private const val RouteFields = 3
         val Saver = listSaver<ListsRouteState, String?>(
-            save = { state -> listOf(state.openListId, state.searchQuery, state.filter.key) },
+            save = { state -> listOf(state.openListId, state.searchQuery, state.filter.key) + state.drawerPlaces.save() },
             restore = { saved ->
                 ListsRouteState(openListId = saved[0], searchQuery = saved[1].orEmpty(), filter = ListsFilter.fromKey(saved.getOrNull(2)))
+                    .also { it.drawerPlaces = ListsColumnPlaces.restore(saved.drop(RouteFields)) }
             },
         )
     }

@@ -42,11 +42,11 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 val LocalAppCardCovered = compositionLocalOf { false }
 
 /**
- * A short run of uniquely keyed cards in reading order. The caller scrolls the whole page and supplies
- * [scrolled] in pixels past the first card (negative while the header is still on screen). The pile keeps room
- * under its last card, less the space [after] it that the page has anyway, so the page ends with the last card
- * of every column in front. With an [anchor],
- * [onReturn] asks the caller to scroll by so many pixels after a new layout, so the same card leads again.
+ * A short run of uniquely keyed cards. In shared mode one page supplies [scrolled] in pixels past
+ * the first card. Its one or two columns finish together, leaving room for the space [after] the pile.
+ * With [independent] set, [columns] must be 1. Give each pile its own list, distance and [anchor].
+ * It stops at its own last card and adds no travel when the cards and bottom padding fit.
+ * After measurement [onReturn] requests the pixel correction that restores the remembered card.
  */
 @Composable
 fun <T : Any> AppCardPile(
@@ -58,16 +58,19 @@ fun <T : Any> AppCardPile(
     after: Dp = 0.dp,
     anchor: AppCardPileAnchor? = null,
     onReturn: (Float) -> Unit = {},
+    // A standalone column must not manufacture scroll room when its content fits.
+    independent: Boolean = false,
     card: @Composable (T) -> Unit,
 ) {
     require(columns in 1..2)
+    require(!independent || columns == 1)
     // One state for the life of the pile: a card that stays keeps its pose and its layer when the cards change.
     val measurements = remember { mutableStateOf(emptyList<AppCardPileMetrics>()) }
     val latestScroll by rememberUpdatedState(scrolled)
     val distance = remember { derivedStateOf { latestScroll() } }
     val measuredWidth = remember { mutableIntStateOf(0) }
-    if (anchor != null && measuredWidth.intValue > 0) {
-        KeepCardPilePlace(anchor, items, columns to measuredWidth.intValue, measurements, distance, onReturn)
+    if (anchor != null) {
+        KeepCardPilePlace(anchor, items, measuredWidth, measurements, distance, independent, onReturn)
     }
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]
     val moves = scale?.scaleFactor != 0f && !animationsOff()
@@ -104,13 +107,16 @@ fun <T : Any> AppCardPile(
         val gap = AppLayout.gridGap.roundToPx()
         val width = (constraints.maxWidth - gap * (columns - 1)).coerceAtLeast(0) / columns
         val cards = children.map { it.measure(Constraints.fixedWidth(width)) }
-        val piles = appCardPileColumns(
-            cards.map { it.height }, columns, gap, viewport.roundToPx(), AppListFolderDefaults.edge.toPx(),
-        )
+        val edge = if (independent && !stacks) 0f else AppListFolderDefaults.edge.toPx()
+        val piles = appCardPileColumns(cards.map { it.height }, columns, gap, viewport.roundToPx(), edge)
         measurements.value = piles
         measuredWidth.intValue = constraints.maxWidth
         // Room under the last card, so the page can scroll until it lies on top of the pile.
-        val room = if (stacks) (appCardPileEnd(piles) + viewport.toPx() - after.toPx()).toInt() else 0
+        val room = when {
+            !stacks -> 0
+            independent -> piles.single().independentHeight(after.roundToPx())
+            else -> (appCardPileEnd(piles) + viewport.toPx() - after.toPx()).toInt()
+        }
         layout(constraints.maxWidth, maxOf(piles.maxOf { it.height }, room)) {
             cards.forEachIndexed { index, placeable ->
                 val column = index % columns

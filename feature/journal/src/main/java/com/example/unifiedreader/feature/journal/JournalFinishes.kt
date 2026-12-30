@@ -5,6 +5,8 @@ import com.example.unifiedreader.core.model.profile
 /** Back in a book's first tenth after finishing it: it is being read again. */
 internal const val JournalStartedOverPercent = 0.1
 
+internal val JournalEventOrder = compareBy<JournalReadingEvent> { it.occurredAtEpochMillis }.thenBy { it.id }
+
 /**
  * The events with each read finished once. A book counts as finished again only after it was
  * started over (read again from its first tenth): opening a finished book for a look, or reading
@@ -18,7 +20,7 @@ internal fun List<JournalReadingEvent>.withFinishesOncePerRead(): List<JournalRe
         val attempts = mutableSetOf<String>()
         var finished = false
         var startedOver = false
-        itemEvents.sortedBy(JournalReadingEvent::occurredAtEpochMillis).mapNotNull { event ->
+        itemEvents.sortedWith(JournalEventOrder).mapNotNull { event ->
             val fromStart = event.fromPercent?.let { percent -> percent < JournalStartedOverPercent } == true
             if (event.eventType == JournalReadingEventType.FINISHED) {
                 val attempt = event.remoteEventId?.takeIf { event.fromPercent == null && event.sourceType.profile.syncReadingAttempts }

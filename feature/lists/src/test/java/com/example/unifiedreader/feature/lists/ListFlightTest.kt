@@ -113,4 +113,43 @@ class ListFlightTest {
 
         assertTrue(folders[spot] === new)
     }
+
+    @Test
+    fun `Back follows the visible copy on All and a selected place in either width direction`() {
+        for (section in listOf("server:KAVITA", "main", "recent")) {
+            val tablet = ListFolderSpot(section, "noir", independent = true)
+            val phone = ListFolderSpot(if (section == "server:KAVITA") "all" else section, "noir")
+            for ((from, to) in listOf(tablet to phone, phone to tablet)) {
+                val folders = ListFlightFolders()
+                folders.touch(from)
+                if (section != "recent") {
+                    folders.add(to.copy(section = "recent"), AppFolderPlaces())
+                    assertNull(folders.spotOf("noir"))
+                }
+                val target = AppFolderPlaces()
+                var visible = true
+                folders.add(to, target) { visible }
+                assertEquals(to, folders.spotOf("noir"))
+                assertTrue(target === folders.matching(to, emptyList()))
+                visible = false
+                assertNull(folders.matching(to, emptyList()))
+            }
+        }
+    }
+
+    @Test
+    fun `Back fades when the touched column lost the folder even if Recent still shows it`() {
+        val folders = ListFlightFolders()
+        val main = ListFolderSpot("main", "noir", independent = true)
+        val recent = ListFolderSpot("recent", "noir", independent = true)
+        var visible = true
+        val remove = folders.add(main, AppFolderPlaces()) { visible }
+        folders.add(recent, AppFolderPlaces())
+        folders.touch(main)
+        assertTrue(folders.matching(main, emptyList()) != null)
+        visible = false
+        assertNull(folders.matching(main, emptyList()))
+        remove()
+        assertNull(folders.spotOf("noir"))
+    }
 }

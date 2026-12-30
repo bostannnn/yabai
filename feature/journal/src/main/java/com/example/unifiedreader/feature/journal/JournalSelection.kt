@@ -57,14 +57,15 @@ internal class JournalSelection(
 
 /** Starts on the current month; never stands before [firstJournalAt], where the journal begins. */
 @Composable
-internal fun rememberJournalSelection(firstJournalAt: Long, now: Long): JournalSelection {
+internal fun rememberJournalSelection(firstJournalAt: Long?, now: Long): JournalSelection {
     val month = rememberSaveable { mutableLongStateOf(periodBounds(JournalPeriod.MONTH, now).first) }
     val year = rememberSaveable { mutableLongStateOf(periodBounds(JournalPeriod.YEAR, now).first) }
     val scope = rememberSaveable { mutableStateOf(JournalStatsScope.MONTH) }
     val view = rememberSaveable { mutableStateOf(JournalView.OVERVIEW) }
     val selection = remember(month, year, scope, view) { JournalSelection(month, year, scope, view) }
-    val firstMonth = remember(firstJournalAt) { periodBounds(JournalPeriod.MONTH, firstJournalAt).first }
-    LaunchedEffect(firstMonth) { selection.startNoEarlierThan(firstMonth) }
+    LaunchedEffect(firstJournalAt) {
+        if (firstJournalAt != null) selection.startNoEarlierThan(firstJournalAt)
+    }
     return selection
 }
 
@@ -83,11 +84,12 @@ private fun shiftPeriod(
     return periodBounds(period, calendar.timeInMillis).first
 }
 
-internal fun JournalPeriodOverview.monthLabel(): String =
-    SimpleDateFormat("MMMM yyyy", Locale.US).format(Date(periodStartEpochMillis))
+internal fun JournalPeriod.title(start: Long): String =
+    SimpleDateFormat(if (this == JournalPeriod.MONTH) "MMMM yyyy" else "yyyy", Locale.US).format(Date(start))
 
-internal fun JournalPeriodOverview.yearLabel(): String =
-    SimpleDateFormat("yyyy", Locale.US).format(Date(periodStartEpochMillis))
+internal fun JournalPeriodOverview.monthLabel(): String = JournalPeriod.MONTH.title(periodStartEpochMillis)
+
+internal fun JournalPeriodOverview.yearLabel(): String = JournalPeriod.YEAR.title(periodStartEpochMillis)
 
 internal enum class JournalStatsScope(
     val label: String,

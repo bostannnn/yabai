@@ -13,10 +13,13 @@ internal class JournalRhythm(val rows: List<List<Long>>, val readingDays: Int, v
     val conclusion = rhythmConclusion(this)
 }
 
-internal fun JournalPeriodOverview.rhythm(sessions: List<JournalReadingSession>): JournalRhythm? {
+internal fun JournalPeriodOverview.rhythm(sessions: List<JournalReadingSession>): JournalRhythm? =
+    rhythmFrom(journalSittings(sessions))
+
+internal fun JournalPeriodOverview.rhythmFrom(sittings: List<JournalSitting>): JournalRhythm? {
     val days = activityDays.count { it.heatValue > 0 }
     if (days < RhythmDays || stats.readingTimeMillis < RhythmTime) return null
-    val rows = rhythmGrid(sessions, periodStartEpochMillis, periodEndEpochMillis)
+    val rows = sittings.startingIn(this).toRhythmGrid(ZoneId.systemDefault())
     return JournalRhythm(rows, days, activityDays.count { it.readingMillis > 0L }).takeIf { it.peakMillis > 0 }
 }
 
@@ -25,12 +28,12 @@ internal fun rhythmGrid(
     start: Long,
     end: Long,
     zone: ZoneId = ZoneId.systemDefault(),
-): List<List<Long>> {
+): List<List<Long>> = journalSittings(sessions).startingIn(start until end).toRhythmGrid(zone)
+
+private fun List<JournalSitting>.toRhythmGrid(zone: ZoneId): List<List<Long>> {
     val rows = List(Weekdays.size) { LongArray(HoursPerDay) }
-    for (session in sessions) {
-        session.forEachReadingHour(start, end, zone) { day, hour, millis ->
-            rows[day.ordinal][hour] += millis
-        }
+    forEachReadingHour(zone) { day, hour, millis ->
+        rows[day.ordinal][hour] += millis
     }
     return rows.map { it.toList() }
 }

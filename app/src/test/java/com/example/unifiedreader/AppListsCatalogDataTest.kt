@@ -49,6 +49,16 @@ class AppListsCatalogDataTest {
         connected = setOf(SourceType.KAVITA),
     )
 
+    @Test
+    fun `the displayed catalog waits for the server snapshot even if it is empty`() {
+        val local = ListsCatalogInputs(
+            ListSnapshot(inputs.owners, inputs.stored), inputs.items, inputs.progress, inputs.onDevice, inputs.connected,
+        ).catalogData()
+        assertFalse(local.completeFor(inputs.connected))
+        assertTrue(inputs.catalogData().completeFor(inputs.connected))
+        assertFalse(inputs.catalogData().completeFor(setOf(SourceType.GRIMMORY)))
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun retainedCatalogIsUnavailableDuringAndAfterAnOwnerSwitch() = runTest {

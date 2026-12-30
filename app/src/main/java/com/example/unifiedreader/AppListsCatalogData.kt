@@ -36,6 +36,9 @@ internal class ListsCatalogData(
     val shelves: List<UserList>,
     private val inputs: ListsCatalogInputs,
 ) {
+    // A null shelf snapshot is provisional. An empty answer is complete.
+    fun completeFor(connected: Set<SourceType>) = inputs.storedShelves != null && inputs.connected == connected
+
     fun forOwners(owners: List<String?>) = takeIf { inputs.owners == owners }
     fun isFor(other: ListsCatalogInputs): Boolean = inputs.isSameAs(other)
 }

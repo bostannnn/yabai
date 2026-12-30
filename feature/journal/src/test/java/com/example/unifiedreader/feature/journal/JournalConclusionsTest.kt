@@ -70,7 +70,7 @@ class JournalConclusionsTest {
 
     @Test
     fun `a short majority comes second and an ordinary or tied longest gets no claim`() {
-        assertEquals("3 of your 4 sittings were under 15 minutes.", sittingFigures(figureSittings(5, 6, 9, 15))!!.conclusion)
+        assertEquals("3 of your 4 sittings were under 15 minutes.", sittingFigures(figureSittings(5, 8, 9, 15))!!.conclusion)
         assertNull(sittingFigures(figureSittings(15, 20, 21))!!.conclusion)
         assertNull(sittingFigures(figureSittings(15, 60, 60))!!.conclusion)
         assertNull(sittingsConclusion(figureSittings(100, 1), 100 * TestMinute, 1))

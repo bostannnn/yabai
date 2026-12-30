@@ -33,7 +33,15 @@ const State = {
     this.recent = [...READING, ...comics.map(ids => ids[0]).filter(Boolean), ...[...FINISHED].reverse(), ...comics.flatMap(ids => ids.slice(1))]
     this.today = new Set()
     this.device = new Set([3, 20, 9, 23, 6, 12, 25, 10112, 10113, 10202])
-    LISTS.splice(0, LISTS.length, ...LISTS0.map(l => ({ ...l, ids: [...l.ids] })), DONE)
+    LISTS.splice(0, LISTS.length, ...LISTS0.map(l => ({ ...l, ids: [...l.ids] })))
+    // Give each tablet drawer enough folders to try a fling. Keep the phone sample intact.
+    if (pad()) LISTS.push(
+      { name: 'After dark', place: 'Grimmory', ids: [17, 26, 4] },
+      { name: 'By the sea', place: 'Grimmory', ids: [29, 19, 30, 8] },
+      { name: 'Night patrol', place: 'Kavita', ids: [103, 101, 12] },
+      { name: 'First issues', place: 'Kavita', ids: [107, 12, 103] },
+      { name: 'Deep space', place: 'Kavita', ids: [6, 25, 101] })
+    LISTS.push(DONE)
     this.size = 1
   },
   get reading() { return this.recent.filter(i => B(i).percent && B(i).percent < 100) },

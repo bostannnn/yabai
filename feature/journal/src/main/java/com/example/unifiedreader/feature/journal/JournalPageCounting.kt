@@ -14,33 +14,27 @@ import kotlin.math.roundToInt
  */
 
 /** Pages one progress event moved on; none when where it started is unknown. */
-internal fun JournalReadingEvent.positivePageDelta(): Int =
-    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount).roundToInt()
+internal fun JournalReadingEvent.positivePageDelta(catalogCount: Int? = null): Int =
+    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount.orCatalog(catalogCount)).roundToInt()
 
 /** Pages one reading session moved on, at most what its length allows. */
-internal fun JournalReadingSession.positivePageDelta(): Int =
-    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount).roundToInt()
+internal fun JournalReadingSession.positivePageDelta(catalogCount: Int? = null): Int =
+    knownPageDelta(fromPage, toPage, fromPercent, toPercent, pageCount.orCatalog(catalogCount)).roundToInt()
         .coerceAtMost(journalPlausiblePages(mediaType, durationMillis))
 
 /**
- * Pages read of one book in a stretch of time, from its events and sessions there. The two
- * describe the same reading, so the larger counts, not both; the events are held to the time
- * the sessions took, and count as they are only for reading done without a session (elsewhere).
+ * Reconcile a single book on a single counted date. The two streams describe the same reading.
+ * Where there is time, hold the events to a plausible pace for that time.
  */
 internal fun journalItemPages(
     events: List<JournalReadingEvent>,
-    sessions: List<JournalReadingSession>,
-    sessionMillis: Long = sessions.sumOf { session -> session.durationMillis.coerceAtLeast(0L) },
+    visits: List<JournalSitting>,
+    catalogCount: Int?,
 ): Int {
-    val sessionPages = sessions.sumOf(JournalReadingSession::positivePageDelta)
-    val eventPages = events.sumOf(JournalReadingEvent::positivePageDelta)
-    val mediaType = sessions.firstOrNull()?.mediaType ?: events.firstOrNull()?.mediaType()
-    val heldEventPages = if (sessions.isEmpty() || mediaType == null) {
-        eventPages
-    } else {
-        eventPages.coerceAtMost(journalPlausiblePages(mediaType, sessionMillis))
-    }
-    return maxOf(heldEventPages, sessionPages)
+    val eventPages = events.sumOf { it.countedPages(catalogCount) }
+    val media = visits.firstOrNull()?.sessions?.first()?.mediaType ?: return eventPages
+    val limit = journalPlausiblePages(media, visits.sumOf { it.readingMillis })
+    return maxOf(eventPages.coerceAtMost(limit), visits.sumOf { it.sessionPages(catalogCount) })
 }
 
 /**

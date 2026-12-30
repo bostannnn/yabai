@@ -14,8 +14,10 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopViewTab
 
 /** Share the period computation with What you read, including opened and externally finished titles. */
-internal fun JournalPeriodOverview.browserTitles(waitingOnly: Boolean?): List<JournalReadItem> {
-    val reading = whatYouRead()
+internal fun JournalPeriodOverview.browserTitles(
+    waitingOnly: Boolean?,
+    reading: JournalWhatYouRead = whatYouRead(),
+): List<JournalReadItem> {
     val all = reading.read + reading.opened
     if (waitingOnly == null) {
         return all.filter { it.summary.entry?.rating != null }.sortedByDescending { it.summary.entry?.rating }
@@ -34,9 +36,14 @@ internal fun JournalReadItem.browserLine(withTime: Boolean = true): String = lis
 
 internal data class JournalTitleBrowser(val waitingOnly: Boolean?, val titles: List<JournalReadItem>)
 
-internal fun JournalPeriodOverview.titleBrowser(page: JournalSheetPage): JournalTitleBrowser {
+internal fun JournalPage.titleBrowser(page: JournalSheetPage): JournalTitleBrowser {
     val waiting = (page as? JournalSheetPage.Finished)?.waitingOnly
-    val titles = if (waiting != null || page == JournalSheetPage.Ratings) browserTitles(waiting) else emptyList()
+    val titles = when {
+        waiting == true -> waitingTitles
+        waiting == false -> finishedTitles
+        page == JournalSheetPage.Ratings -> ratedTitles
+        else -> emptyList()
+    }
     return JournalTitleBrowser(waiting, titles)
 }
 

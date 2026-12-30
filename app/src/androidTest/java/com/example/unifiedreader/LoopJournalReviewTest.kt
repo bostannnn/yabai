@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -27,6 +26,7 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.journal.JournalFinishedList
 import com.example.unifiedreader.feature.journal.JournalListFinishedDialog
+import com.example.unifiedreader.feature.journal.JournalDisplay
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -98,6 +98,7 @@ class LoopJournalReviewTest {
     fun readingByMonth() {
         journal()
         rule.onNodeWithText("Year").performClick()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         show(hasContentDescription("Reading time by month details"), "monthly")
     }
 
@@ -105,18 +106,19 @@ class LoopJournalReviewTest {
     fun lastActiveYear() {
         journal(lastYear = true)
         rule.onNodeWithText("Year").performClick()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         rule.onNodeWithText("No reading in", substring = true).assertIsDisplayed()
         rule.onRoot().captureLoop("quiet")
         val previousYear = (Calendar.getInstance().get(Calendar.YEAR) - 1).toString()
         rule.onNodeWithText("Go to $previousYear").performClick()
-        rule.waitForIdle()
+        rule.waitForJournalPeriod(previousYear)
         rule.onRoot().captureLoop("quiet-return")
         rule.onNodeWithText("Year").assertIsSelected()
         rule.onNodeWithText(previousYear).assertIsDisplayed()
         rule.onNodeWithText("No reading in", substring = true).assertDoesNotExist()
         rule.onNodeWithText("By hour").assertIsDisplayed()
         val finished = hasContentDescription("See all Finished")
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(finished)
+        rule.onNode(journalPileContaining(finished)).performScrollToNode(finished)
         rule.onNode(finished).assertIsDisplayed()
     }
 
@@ -125,10 +127,10 @@ class LoopJournalReviewTest {
     fun yearPilesAfterMonth() {
         journal()
         rule.onNodeWithText("Year").performClick()
-        rule.waitForIdle()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         val first = rule.onNodeWithText("Reading time")
         val before = first.fetchSemanticsNode().boundsInRoot.top
-        rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 340f, 400) }
+        rule.onNode(journalFirstPile).performTouchInput { swipeUp(bottom - 40f, bottom - 340f, 400) }
         rule.waitForIdle()
         rule.onRoot().captureLoop("year-pile")
         val after = first.fetchSemanticsNode().boundsInRoot.top
@@ -159,7 +161,7 @@ class LoopJournalReviewTest {
     }
 
     private fun show(target: SemanticsMatcher, scene: String) {
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(target)
+        rule.onNode(journalPileContaining(target)).performScrollToNode(target)
         rule.onNode(target).performClick()
         rule.waitForIdle()
         rule.onNode(isDialog()).captureLoop(scene)
@@ -171,17 +173,19 @@ class LoopJournalReviewTest {
             events = items.flatMap { it.events }, sessions = items.flatMap { it.sessions },
             entries = items.mapNotNull { it.entry }, itemSummaries = items,
         )
+        val display = JournalDisplay(snapshot)
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val colors = LocalLoopColors.current
                 Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
                     JournalScreen(
-                        snapshot, listOf(SourceType.LOCAL),
+                        display, listOf(SourceType.LOCAL),
                         onDeleteItemJournal = { error("Unexpected removal") }, onSaveJournalEntry = { _, _, _ -> },
                     )
                 }
             }
         }
+        LoopJournalPeriod(rule).await()
     }
 
     private fun summaries(lastYear: Boolean): List<JournalItemSummary> {

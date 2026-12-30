@@ -33,21 +33,17 @@ internal data class JournalWhatYouRead(
     val opened: List<JournalReadItem>,
 )
 
-internal fun JournalPeriodOverview.whatYouRead(): JournalWhatYouRead {
+internal fun JournalPeriodOverview.whatYouRead(history: JournalCountedReading? = null): JournalWhatYouRead {
     val start = periodStartEpochMillis
     val end = periodEndEpochMillis
     val items = (activeItems + finishedItems).distinctBy { summary -> summary.item.itemId }.map { summary ->
-        val events = summary.events.inPeriod(start, end)
-        val sessions = summary.sessions.overlappingPeriod(start, end)
-        val millis = sessions.sumOf { session -> session.activeDurationWithin(start, end) }
+        val reading = summary.countedIn(history).between(start, end)
+        val millis = reading.millis
         JournalReadItem(
             summary = summary,
             readingMillis = millis,
-            readingDays = (
-                events.map(JournalReadingEvent::localDayKey) +
-                    sessions.flatMap { session -> session.activeDayKeys(start, end) }
-                ).distinct().size,
-            pages = journalItemPages(events, sessions, millis),
+            readingDays = reading.readingDays().size,
+            pages = reading.pagesFor(summary),
             finishedAtEpochMillis = summary.finishedAtWithin(start, end),
         )
     }.sortedWith(
@@ -76,6 +72,7 @@ internal data class JournalSummary(
     val currentRun: Int?,
     /** The period's longest run. */
     val longestRun: JournalReadingRun?,
+    val bestThroughToday: Int?,
     val pages: Int,
     val bookPages: Int,
     val comicPages: Int,
@@ -97,14 +94,14 @@ internal fun JournalPeriodOverview.summary(nowEpochMillis: Long, daysRead: Set<L
         isCurrent -> ChronoUnit.DAYS.between(first, today).toInt() + 1
         else -> ChronoUnit.DAYS.between(first, end).toInt()
     }
+    val history = daysRead ?: readingDays.mapTo(mutableSetOf()) { it.epochDay }
     return JournalSummary(
         readingMillis = stats.readingTimeMillis,
         readingDays = readingDays.size,
         daysSoFar = daysSoFar,
         isCurrent = isCurrent,
-        currentRun = if (isCurrent) {
-            currentReadingRun(today.toEpochDay(), daysRead ?: readingDays.mapTo(mutableSetOf()) { it.epochDay })
-        } else null,
+        currentRun = if (isCurrent) currentReadingRun(today.toEpochDay(), history) else null,
+        bestThroughToday = if (isCurrent) bestReadingRun(today.toEpochDay(), history) else null,
         longestRun = longestReadingRun(readingDays),
         pages = stats.pagesRead,
         bookPages = stats.bookPagesRead,

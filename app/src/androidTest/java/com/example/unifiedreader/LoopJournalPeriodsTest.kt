@@ -3,7 +3,6 @@ package com.example.unifiedreader
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +16,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.journal.JournalDisplay
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.journal.ItemJournalEntry
@@ -38,6 +38,7 @@ import org.junit.Test
 /** Turning the journal through months and years with the pile scrolled: every period must lay its cards out anew. */
 class LoopJournalPeriodsTest {
     @get:Rule val rule = createComposeRule()
+    private val period = LoopJournalPeriod(rule)
 
     @Test
     fun turningPeriodsWhileScrolled() {
@@ -47,43 +48,47 @@ class LoopJournalPeriodsTest {
             rule.waitForIdle()
             rule.onRoot().captureLoop("periods-%02d-%s".format(shot++, what))
         }
-        fun up(distance: Float) = rule.onNode(hasScrollToIndexAction()).performTouchInput {
+        fun up(distance: Float) = rule.onNode(journalFirstPile).performTouchInput {
             swipeUp(bottom - 40f, bottom - 40f - distance, 400)
         }
-        fun down(distance: Float) = rule.onNode(hasScrollToIndexAction()).performTouchInput {
+        fun down(distance: Float) = rule.onNode(journalFirstPile).performTouchInput {
             swipeDown(top + 40f, top + 40f + distance, 400)
         }
-        fun previous() = rule.onNodeWithContentDescription("Previous period").performClick()
-        fun next() = rule.onNodeWithContentDescription("Next period").performClick()
+        fun turn(name: String) {
+            rule.onNodeWithContentDescription(name).performClick()
+            period.turn(name)
+        }
         look("start")
         up(700f)
         look("scrolled")
         repeat(5) {
-            previous()
+            turn("Previous period")
             look("previous")
         }
         up(900f)
         look("scrolled-far")
         repeat(3) {
-            next()
+            turn("Next period")
             look("next")
         }
         rule.onNodeWithText("Year").performClick()
+        period.switchTo("Year")
         look("year")
         up(900f)
         look("year-scrolled")
-        previous()
+        turn("Previous period")
         look("year-previous")
         rule.onNodeWithText("Month").performClick()
+        period.switchTo("Month")
         look("month-again")
         repeat(4) {
-            previous()
+            turn("Previous period")
             look("previous-again")
         }
         down(600f)
         look("down")
         repeat(3) {
-            next()
+            turn("Next period")
             look("next-again")
         }
     }
@@ -103,17 +108,19 @@ class LoopJournalPeriodsTest {
         fun tap(name: String, wait: Long = 90) {
             rule.onNodeWithContentDescription(name).performClick()
             rule.mainClock.advanceTimeBy(wait)
+            period.turn(name)
         }
         fun word(name: String, wait: Long = 90) {
             rule.onNodeWithText(name).performClick()
             rule.mainClock.advanceTimeBy(wait)
+            period.switchTo(name)
         }
         fun up(distance: Float, wait: Long = 60) {
-            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 40f - distance, 120) }
+            rule.onNode(journalFirstPile).performTouchInput { swipeUp(bottom - 40f, bottom - 40f - distance, 120) }
             rule.mainClock.advanceTimeBy(wait)
         }
         fun down(distance: Float, wait: Long = 60) {
-            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, top + 40f + distance, 120) }
+            rule.onNode(journalFirstPile).performTouchInput { swipeDown(top + 40f, top + 40f + distance, 120) }
             rule.mainClock.advanceTimeBy(wait)
         }
         rule.mainClock.autoAdvance = false
@@ -157,12 +164,12 @@ class LoopJournalPeriodsTest {
         // Back at the top the first card stands at the top of the page again, on a tablet and on a phone.
         rule.mainClock.autoAdvance = true
         repeat(6) {
-            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, bottom - 40f, 200) }
+            rule.onNode(journalFirstPile).performTouchInput { swipeDown(top + 40f, bottom - 40f, 200) }
             rule.waitForIdle()
         }
         rule.onRoot().captureLoop("quick-top")
         val first = rule.onNodeWithText("Reading time").fetchSemanticsNode().boundsInRoot.top
-        val page = rule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.top
+        val page = rule.onNode(journalFirstPile).fetchSemanticsNode().boundsInRoot.top
         assertTrue("The first card is not at the top of the page: $first, the page starts at $page", abs(first - page) < 200f)
     }
 
@@ -172,17 +179,19 @@ class LoopJournalPeriodsTest {
             events = items.flatMap { it.events }, sessions = items.flatMap { it.sessions },
             entries = items.mapNotNull { it.entry }, itemSummaries = items,
         )
+        val display = JournalDisplay(snapshot)
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val colors = LocalLoopColors.current
                 Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
                     JournalScreen(
-                        snapshot, listOf(SourceType.LOCAL),
+                        display, listOf(SourceType.LOCAL),
                         onDeleteItemJournal = { error("Unexpected removal") }, onSaveJournalEntry = { _, _, _ -> },
                     )
                 }
             }
         }
+        period.await()
     }
 
     /** Eighteen months back, each with another number of books; two stand empty, some have no ratings or no finishes. */

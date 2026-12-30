@@ -30,6 +30,7 @@ const Journal = {
   make() {
     this.node = el('<div class="page journal"><header class="top"><h1 class="month"></h1><span class="grow"></span>' + round('left', 'Previous month', 'month-back') + round('right', 'Next month', 'month-next') + '</header><div class="months"></div></div>')
     this.slide = new Spring(0, t => this.draw(t), { z: 1, k: 150 })
+    this.positions = new Map()
     this.now = this.pane(this.month)
     $('.months', this.node).append(this.now)
     this.title()
@@ -46,12 +47,18 @@ const Journal = {
     return this.node
   },
   pane(m) {
-    const c = monthCards(m), node = el('<div class="pane" data-m="' + m + '"><div class="roll" tabindex="-1"></div></div>'), roll = $('.roll', node)
-    const cols = pad() ? [[c.hours, c.done, c.top], [c.days, c.pages, c.rated]] : [[c.hours, c.days, c.done, c.pages, c.top, c.rated]]
-    roll.innerHTML = cols.map(x => '<div class="col">' + x.join('') + '</div>').join('')
-    if (m) $('.col', roll).append(el('<button class="before" data-act="month-back">' + icon('left', 18, 2.4) + '<span>' + MONTHS[m - 1] + '</span></button>'))
+    const c = monthCards(m), node = el('<div class="pane" data-m="' + m + '"></div>')
+    if (pad()) {
+      const columns = [[c.hours, c.done, c.top], [c.days, c.pages, c.rated]]
+      node.innerHTML = '<div class="columns">' + columns.map(cards =>
+        '<div class="roll" tabindex="0"><div class="col">' + cards.join('') + '</div></div>').join('') + '</div>'
+    } else {
+      node.innerHTML = '<div class="roll" tabindex="-1"><div class="col">' + [c.hours, c.days, c.done, c.pages, c.top, c.rated].join('') + '</div></div>'
+      if (m) $('.col', node).append(el('<button class="before" data-act="month-back">' + icon('left', 18, 2.4) + '<span>' + MONTHS[m - 1] + '</span></button>'))
+    }
     if (this.visited.has(m)) node.classList.add('knownY')
-    node.roller = new Roll(roll)
+    node.rollers = $$('.roll', node).map(roll => new Roll(roll))
+    node.roller = node.rollers[0]
     if (!pad()) hideDock(node.roller)
     return node
   },
@@ -62,13 +69,14 @@ const Journal = {
   settle(node) {
     if (node.ready || !node.clientHeight) return
     node.ready = true
-    const cols = $$('.col', node).map(col => {
+    if (pad()) {
+      const saved = this.positions.get(+node.dataset.m)
+      node.rollers.forEach((r, i) => tabletPile(r, $$('.jc', r.node), saved?.[i] ?? 0))
+    } else {
+      const col = $('.col', node), cards = $$('.jc', col)
       let y = 0
-      const cards = $$('.jc', col)
-      return { col, cards, full: cards.map(n => { const at = y; y += n.offsetHeight + 14; return at }) }
-    })
-    const way = Math.max(...cols.map(c => c.full.at(-1) - 10 * (c.cards.length - 1)))
-    for (const { col, cards, full } of cols) {
+      const full = cards.map(n => { const at = y; y += n.offsetHeight + 14; return at })
+      const way = full.at(-1) - 10 * (cards.length - 1)
       col.style.height = px(way + node.clientHeight - parseFloat(getComputedStyle(node.roller.node).paddingTop))
       pile(node.roller, cards, 10, full)
     }
@@ -110,6 +118,10 @@ const Journal = {
   drop() { this.next?.remove(); this.next = null; this.title(); this.clean() },
   clean() { for (const n of [this.now]) { n.style.transform = ''; n.classList.remove('overY'); n.style.removeProperty('--dim') } },
   land(way) {
+    if (pad()) {
+      this.positions.set(this.month, this.now.rollers.map(r => r.y))
+      this.now.rollers.forEach(r => r.halt())
+    }
     this.now.remove()
     this.now = this.next
     this.next = null

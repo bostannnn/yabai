@@ -26,6 +26,20 @@ function pile(roller, cards, step, full) {
   draw(roller.now)
 }
 
+/** Each tablet pile has a clipped viewport and a stop of its own. Measure only after it is visible. */
+function tabletPile(roller, cards, y) {
+  const col = $('.col', roller.node), height = roller.node.clientHeight
+  const full = cards.map(card => card.offsetTop), last = cards.at(-1)
+  const bottom = full.at(-1) + last.offsetHeight + 24
+  const stop = full.at(-1) - 8 * (cards.length - 1)
+  col.style.height = px(bottom <= height ? height : Math.max(bottom, height + stop))
+  roller.follow.length = 0
+  roller.follow.push(at => roller.node.classList.toggle('scrolledY', at > 0))
+  roller.y = y
+  pile(roller, cards, 8, full)
+  return full.map((top, index) => top - 8 * index)
+}
+
 // ---- Lists -------------------------------------------------------------------------------------
 const count = (n, word = 'book') => n + ' ' + word + (n === 1 ? '' : 's')
 /** A series isn't a book, so a list with one in it counts titles. */
@@ -35,20 +49,45 @@ const listCard = l => '<button class="folder" data-act="list" data-n="' + LISTS.
 const Lists = {
   make() {
     this.node = el('<div class="page lists"><header class="top"><h1>Lists</h1>' + round('plus', 'New list', 'newlist', 'strong') + '</header><button class="findrow" data-act="searchlists">' + icon('search', 19) + 'Search lists and books</button><div class="roll" tabindex="-1"></div></div>')
-    this.roller = new Roll($('.roll', this.node))
-    if (!pad()) hideDock(this.roller)
-    this.base = this.roller.follow.length
+    if (pad()) {
+      const grid = $('.roll', this.node)
+      grid.className = 'columns'
+      this.columns = ['Your lists', 'Grimmory', 'Kavita'].map(place => {
+        const section = el('<section class="roll" tabindex="0" aria-label="' + place + '"><div class="col"></div></section>')
+        grid.append(section)
+        return { place, roller: new Roll(section) }
+      })
+      this.roller = this.columns[0].roller
+    } else {
+      this.roller = new Roll($('.roll', this.node))
+      hideDock(this.roller)
+      this.base = this.roller.follow.length
+    }
     this.fill()
     return this.node
   },
   fill() {
-    const roll = this.roller.node
     this.stale = false
-    this.roller.follow.length = this.base
     if (pad()) {
-      roll.innerHTML = ['Your lists', 'Grimmory', 'Kavita'].map(p => '<section><h3>' + p + '</h3><div class="folders">' + LISTS.filter(l => l.place === p || l.auto && p === 'Your lists').map(listCard).join('') + '</div></section>').join('')
+      // Keep the existing viewports through a refresh or a trip into a book.
+      if (!this.node.clientHeight) { this.stale = true; return }
+      for (const column of this.columns) {
+        const { place, roller, stops, items } = column
+        const lists = LISTS.filter(l => l.place === place || l.auto && place === 'Your lists')
+        const y = roller.now
+        // Find the old leading folder by identity, even when a new one precedes it.
+        const lead = stops?.findLastIndex(stop => stop <= y) ?? -1
+        const index = lead < 0 ? -1 : lists.indexOf(items[lead])
+        roller.halt()
+        $('.col', roller.node).innerHTML = '<h3>' + place + '</h3>' + lists.map(listCard).join('')
+        column.items = lists
+        column.stops = tabletPile(roller, $$('.folder', roller.node), y)
+        if (index >= 0) roller.y = column.stops[index] + y - stops[lead]
+      }
       return
     }
+    const roll = this.roller.node
+    this.roller.follow.length = this.base
     roll.innerHTML = '<div class="folders">' + LISTS.map(listCard).join('') + '</div>'
     const cards = $$('.folder', roll)
     pile(this.roller, cards, 8, cards.map((_, k) => k * 112))

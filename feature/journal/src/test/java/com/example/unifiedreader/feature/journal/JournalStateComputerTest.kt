@@ -107,12 +107,12 @@ class JournalStateComputerTest {
         val hours = year.hourlyReading(sessions)
         assertEquals(24, hours.size)
         assertEquals(60_000L, hours[23].totalMillis)
-        assertEquals(120_000L, hours[0].totalMillis)
+        assertEquals(60_000L, hours[0].totalMillis)
         assertEquals(year.averageReadingTimeBuckets.sumOf { it.totalMillis }, hours.sumOf { it.totalMillis })
     }
 
     @Test
-    fun `a day carries its reading time, a session past midnight split between its days`() {
+    fun `a day carries its reading time, including the whole session past midnight`() {
         val oct20 = epochMillis(2026, Calendar.OCTOBER, 20)
         val days = computeActivityDays(
             events = emptyList(),
@@ -124,8 +124,8 @@ class JournalStateComputerTest {
             ),
         )
 
-        assertEquals(listOf(20, 21), days.map(JournalActivityDay::dayOfMonth))
-        assertEquals(listOf(30 * 60_000L, 30 * 60_000L), days.map(JournalActivityDay::readingMillis))
+        assertEquals(listOf(20), days.map(JournalActivityDay::dayOfMonth))
+        assertEquals(listOf(60 * 60_000L), days.map(JournalActivityDay::readingMillis))
     }
 
     @Test
@@ -486,8 +486,8 @@ class JournalStateComputerTest {
             ),
         )
 
-        assertEquals(4, stats.activeDays)
-        assertEquals(4, stats.bookActiveDays)
+        assertEquals(3, stats.activeDays)
+        assertEquals(3, stats.bookActiveDays)
         assertEquals(0, stats.comicActiveDays)
     }
 

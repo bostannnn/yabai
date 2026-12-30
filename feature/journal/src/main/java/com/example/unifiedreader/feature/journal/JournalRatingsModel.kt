@@ -13,8 +13,8 @@ internal data class JournalRatingsModel(
 }
 
 /** Null when nothing is rated and nothing waits, so the panel folds away. */
-internal fun JournalPeriodOverview.ratings(): JournalRatingsModel? {
-    val rated = browserTitles(null).map(JournalReadItem::summary)
+internal fun JournalPeriodOverview.ratings(titles: List<JournalReadItem> = browserTitles(null)): JournalRatingsModel? {
+    val rated = titles.map(JournalReadItem::summary)
     val waiting = finishedItemsNeedingRating(this)
     if (rated.isEmpty() && waiting.isEmpty()) return null
     val ratings = rated.mapNotNull { it.entry?.rating?.coerceIn(1, HalfStars) }

@@ -236,3 +236,193 @@ Choices made without you, nearest to the mockup and the shipped look. Each can b
 - **The design system's artifact** was not republished; the pages in `docs/design/system/` are regenerated in the branches.
 - **Nothing on the owner's devices,** no real server, nothing for the iPhone. TalkBack and 200% text were checked by
   unit tests and the reviewer's reading only.
+
+## Fixes after 0.65.0 (the screens lane, started 30 December 2026)
+
+The owner installed 0.65.0 and approved five fix packages (`BOOKORBIT_PLAN.md`, "The owner's answer"). This lane builds
+packages 2, 3 and 4, Android only: Codex writes, a second Codex reviews, the Claude session briefs, tests on the PC and
+looks on the PC emulator. **Nothing here is merged into `main`, pushed, released or installed.**
+
+| Slice | Branch | State |
+|---|---|---|
+| 2 · The Journal's choice of server | `fix/2-journal-server-choice` | built, reviewed, fixed, seen on the emulator |
+| 3 · Journal figures wrong on every server | `fix/3-journal-figures` | built, reviewed, fixed, seen on the emulator |
+| 4 · Columns: the design system | `fix/4-columns` | written, the prototype's tablet scenes changed |
+| 4a · Columns: the Journal Overview | `fix/4-columns` | built, reviewed, fixed, seen on the tablet emulator |
+| 4b · Columns: Lists | `fix/4-columns` | built, reviewed, fixed, seen on the emulator |
+| The checks before stopping | `fix/4-columns` | all unit tests, detekt, lint and the app pass on the PC; looked at on a tablet and a phone |
+
+### Slice 2 · The Journal's choice of server
+
+**What the owner sees on first open.** With three servers and nothing chosen yet, the Journal opens on the server
+selected in the rail (Grimmory, say), with a line of tabs under the switches: All, Grimmory, Kavita, BookOrbit, This
+device. The figures are that server's alone, so nothing doubles. All shows the old combined figures: a book whose
+history is on two servers still counts twice there (the owner's choice, "2 - probably a only"), and its rows name
+their server.
+
+- **Built:** `JournalSourceChoice.kt` (the filter on events, sittings and entries before anything is counted),
+  `JournalDisplayStore.kt` (the choice, remembered, computed off the main thread), `JournalScopedLists.kt`,
+  `JournalSourceLabels.kt`, `JournalLoadingPanels.kt`; the header's third line in `JournalHeaderLayout.kt`. Kit:
+  Lists' place tabs moved into `core:ui-components` as `AppPlaceTabs`, with a system page; Lists uses it. The Journal's
+  system page has a Server section. Uploads, saving a rating and removing history still read the whole journal.
+- **Choices made without the owner:**
+  1. **The control is Lists' row of place tabs,** on its own line under the period and the switches, in the fixed
+     header. Five names do not fit a third segmented switch on a phone, and the owner knows these tabs from Lists. On
+     a phone on its side the tabs share the switches' line when both fit. No counts on the tabs.
+  2. **Until a tab is tapped the Journal follows the rail's server** (All when that server has no history) and saves
+     nothing. A tap, also on All, is remembered from then on and no longer follows the rail. A remembered server
+     that lost its history shows All and stays remembered.
+  3. **The tabs show only when more than one source has history;** only sources with history get a tab; local books
+     are "This device", last.
+  4. **In All, a book's page and its reading log name the server;** a row names it only when another server has a
+     book with the same title (comics: the same series and number). This is a label only; no figure uses it.
+  5. **Lists finished under one server** describe that server only: its books, its first reading, its time up to the
+     day the list was finished.
+  6. **While figures are computed** the Journal shows the period and empty loading panels, no tabs; on a change of
+     period or server the title, switches, tabs and panels change together.
+  7. Changing the server closes an open sheet.
+- **Review** (a second Codex session): 9 findings, 2 called blockers. Fixed, eight: a sheet kept the other scope's
+  figures; the first choice could be frozen as All while a server was still syncing (the rule became choice 2); a
+  mixed list kept the other server's dates and covers; the Journal could open blank; the switches could show Year
+  beside December's figures; a file name detekt rejects; joined server names under the waiting covers; app tests
+  that did not wait for the new page. **Left:** at 200% text on a phone on its side the header (period, stacked
+  switches, tabs) can take most of the height; it did before the tabs, which add a line.
+- **Tests on the PC:** `feature:journal` 207, `feature:lists` 144, `core:ui-components` 165, `app` 645, none failed;
+  detekt clean for the four modules, no baseline changed; the app and its test APK build. New: `JournalSourceChoiceTest`,
+  `JournalDisplayStoreTest`, `JournalScopedListsTest`, `AppPlaceTabsTest`. App tests changed to compile, not run:
+  `JournalDaysComposeTest`, `LoopJournalTest`, `LoopJournalPeriodsTest`, `LoopJournalReviewTest`,
+  `LoopJournalLookWalkthrough` (new option `-e servers true`: three servers and one book on two of them).
+- **Seen on the PC emulator** (the Journal alone in the look harness, made-up reading, `/tmp/yabai-fix/j/seen/s2-*`):
+  tablet Graphite on Grimmory (17 h 13 min), on All (the same days at twice the time, the two copies of one book in
+  Finished named Grimmory and BookOrbit), Days in All; phone Paper on Grimmory with the tabs on the third line, "This
+  device" reached by scrolling the line sideways.
+- **Not verified:** the real app with real servers; the remembered choice across a restart; the tabs with TalkBack and
+  at 200% text; a phone on its side; the fix round was not reviewed again.
+
+### Slice 3 · Journal figures that were wrong on every server
+
+Findings 17 to 22 of `research/0.65.0-user-facing-review.md` and three things from the walk of 0.65.0. Each has a
+regression test named after it. `JournalStateComputer.kt` went from 730 to 554 lines; the moved parts are in small files
+(`JournalCountedReading.kt`, `JournalDailyPages.kt`, `JournalClockSpan.kt`, `JournalRead.kt`, `JournalTraces.kt`).
+
+- **Rules now in force (and in the system pages):**
+  1. **A typical sitting** is the middle sitting by count; with an even count, the shorter of the two middle ones (22).
+  2. **In a row now · N days · best M:** both cover the whole journal up to today (as scoped by the server tab), so now
+     is never longer than best. A past period keeps "Longest run", inside that period (20).
+  3. **A sitting is counted whole in the day, month and year it starts in,** in every panel. By hour and Your rhythm
+     still put the minutes at the clock hours they were read at, inside the period the sitting starts in, so a
+     period's hours add up to its Reading time (18).
+  4. **One definition of a day read, the calendar's.** A day with reading recorded without time is listed in Days: a
+     row per book, no time, "Reached 34%" or "Reached page 24"; a tap opens the reading log; on the tablet a tap on
+     that day in the calendar scrolls to it. The gap line counts only days neither view counts; a date with only a
+     finish is listed and does not break the gap (19).
+  5. **Overlapping sessions of one book** (two devices) never add up to more than the clock time they cover (21).
+  6. **A book's reading log shows the latest read.** A finish ends a read; the four figures and the chart are the
+     latest read's. Earlier reads stay in the list under "Earlier read · finished 14 January 2026 · 9 days · 6 h
+     40 min". Only the latest finish carries the stars, in the log and in Days (21).
+  7. **Comic pages after a pull from BookOrbit:** a sitting with percents and no page numbers counts pages from the
+     percent and the book's page count, and Days says "Pages 1 to 24" again; nothing is kept on the device for it.
+     Pages are reconciled per book per day, so a year equals its months (17).
+  8. **One sum, one format** for a day's time in the calendar cell, the day's sheet and the Days heading.
+  9. **"Went back"** only for a move back of a whole percent (a comic: a page); a sitting under two minutes that
+     moved less says "Opened briefly".
+- **17 needs the server lane.** The cause is in `source/bookorbit`: the pull rebuilds a session without page numbers
+  and with a page count that can be empty. What the Journal needs is written for that lane in the shared notes
+  (`screens-lane-need-from-bookorbit-pull.md`): a positive page count on each pulled session, kept across pulls once
+  the reader resolved it. Until then a comic whose page count BookOrbit does not give still shows percents.
+- **Review:** 19 findings, 3 called blockers; 16 fixed in one round: a reread begun within ten minutes of the finish
+  folded into the finished read; recovered pages not adding up between a year and its months; an overnight finish
+  counting its pages in two months; untimed progress missing from the latest read and a stale "time left"; overlap
+  moving minutes to the wrong hour; a finished list's time changed for ordinary reading and its month depending on
+  the order of its books; the EPUB pace changed by mistake; a day's sheet stale after a sync; a finish-only date
+  splitting a gap; a comic "Went back" from rounding; two finishes with the same time both starred; a quadratic
+  search; the finish line in the log built in the feature (now a read-only `AppTimelineMark` in the kit); five detekt
+  findings. **Left:** minutes in the wrong clock hour across a daylight-saving change (as before this slice); a
+  skipped midnight (Santiago, Asuncion) puts a sitting in two day or month windows, and the month boundary is in
+  `core/model`, not this lane's file; a change of the device's time zone while the Journal is open. **The fix round
+  was not reviewed again.**
+- **Ratings under the bar on a tablet: not found.** Both Ratings routes use the same sheet, header and inset as the
+  other pages, and in the look harness the Ratings sheet starts below the status bar. It needs the real app.
+- **Tests on the PC:** `feature:journal` 243, `core:ui-components` 166, `app` 645, none failed; detekt clean for the
+  three, no baseline changed; the app and its test APK build. No app test had to change.
+- **Seen on the PC emulator** (look harness, tablet, Graphite, `/tmp/yabai-fix/j/seen/s3-*`): Sittings says 49 min with
+  18 sittings of which 14 are over half an hour; the Ratings sheet; Days with headings that equal their sittings; a
+  finished comic's reading log with one sitting, "Pages 1 to 24" and the starred finish.
+- **Not verified:** the harness has no sitting over midnight, no reread, no untimed day and no overlap: those rules
+  are covered by unit tests only. The phone was not looked at for this slice.
+
+### Slice 4 · Columns that scroll on their own
+
+The owner: "moving all columns together with one scroll is weird (lists, journal) - we need to make each column move
+separately based on my swipes", and "yes, fix design system and everything".
+
+**The design system first** (its own commit). `layout.md` has a section "Columns on a tablet": the header stays, a
+swipe or fling moves only the column it starts in, each column piles, stops and keeps its place by itself, the screen
+counts as scrolled when any column moved, the phone is unchanged. It names the screens that keep one scroll on
+purpose (the Library's grid, book details, an opened list, search results, Journal Days). The pages `JournalScreen`,
+`AppCardPile`, `ListsScreen`, `AppListFolder` and `AppLetterStrip` follow it through the generators, their mocks show
+columns at different places, and the tablet scenes of the current prototype scroll each column by itself. The
+sentences of 28 December ("One scroll position", "a short column waits") are gone. Not looked at by the Claude
+session: the prototype in a browser (Codex reports it checked both themes, tablet and phone).
+
+**4a · The Journal Overview.** Under the fixed header (period, arrows, switches, server tabs) the two piles are two
+lists side by side, each with its own place (`JournalOverviewState.kt`, `JournalOverviewPlaces.kt`; the kit's
+`AppCardPile` got an independent one-column mode). The same panels are in the same columns as before.
+- **Choices made without the owner:** places are remembered for the last 12 periods of a visit, by the leading card
+  and its offset; a first visit to a period starts both columns at the top; changing the server tab starts both at
+  the top; when the window narrows to one column it opens at the card that led in the column touched last.
+- **Review:** 7 findings, 2 called blockers, both about restoring places: the wrong card could lead after the window
+  widened; both columns could flash to the top before returning. Fixed, six. **Left:** Open in Library from a book's
+  page and back starts the Journal anew (period, view and places): the shell disposes the screen, as before this
+  slice. The fix round was not reviewed again.
+- **Tests on the PC:** `feature:journal` 258, `core:ui-components` 174, `feature:lists` 144, `app` 645, none failed;
+  detekt clean; the app and its test APK build. New: `JournalOverviewPlacesTest`, `JournalOverviewStateTest`, more in
+  `AppCardPileMetricsTest`. App tests changed to compile, not run: `LoopJournalPeriodsTest`, `LoopJournalReviewTest`,
+  `LoopJournalListsWalkthrough`.
+- **Seen on the PC tablet emulator** (look harness, `/tmp/yabai-fix/j/seen/s4a-*`): a swipe in the right column moved
+  only that pile while the left stood (Graphite and Paper); the left taken to its last card while the right stayed;
+  after Days and back, and after November and back, December's right column was where it was left; November opened
+  with both at the top. What looks off: in Paper each column shows as a faintly paler band behind its cards.
+- **Not verified:** how it feels under a finger (flings, a swipe across the gap, the short column); TalkBack order;
+  rotation and 125% text collapsing to one column; "Remove animations"; the real app with its rail.
+
+**4b · Lists on a tablet**
+
+- **What changed for a user:** on a tablet the folders of Lists stand in columns that each scroll on their own, under
+  the search field, the place tabs and the sort, which stay put. In All each place heads its column (Your lists,
+  Grimmory, Kavita); a fourth place takes its heading under the shortest column. With one place chosen its folders
+  are dealt row by row over the columns, Recent first in the first column, and the letter strip stays at the edge.
+  Opening a folder and going Back leaves every column where it was. The phone keeps its single pile. The editor of a
+  server shelf now says: "Books and comics stay in the order you add them. To rename or delete this shelf, use
+  <server>." (asked for by the server lane).
+- **Choices made without the owner:** a folder keeps its column for the whole visit, so nothing jumps sideways when
+  the server answers; a new folder goes where row-by-row dealing would put it, and columns can be uneven until the
+  screen is opened again; a place split over columns repeats its heading in each ("A to Z 117" twice); folders in
+  neighbouring columns no longer line up by row; Read through and Hidden stand last in the first column.
+- **Review:** 10 findings, 2 called blockers; fixed, nine. **Left:** the columns' places do not survive the system
+  ending the app in the background (the route's state has no saved-state handle; not this slice's to add). The fix
+  round was not reviewed again.
+- **Tests on the PC:** see the checks below. Rewritten: `ListsPileGeometryTest`, `ListsDrawerTest`, `ListFlightTest`,
+  `ListSyncWordingTest`, `AppFolderDrawerMetricsTest`, `AppListsCatalogDataTest`; new `ListsColumnPlacesTest`. App
+  tests changed to compile, not run: `LoopListsDrawerTest`; new `LoopListsFixture` and the look harness
+  `LoopListsLookWalkthrough` (asserts nothing).
+- **Seen on the PC emulator** (`/tmp/yabai-fix/j/seen/s4b-*`): tablet, Graphite and Paper: three columns with their
+  headings; a swipe in the Kavita column moved only it; the middle column taken to BookOrbit, with its heading under
+  Grimmory's folders; Kavita chosen: Recent, then A to Z over the columns, the letter strip; a folder opened and
+  Back, every column where it was. Phone, Graphite and Paper: the single pile as before.
+- **What looks off:** a short column ends in empty space while its neighbours go on (the price of the choice); the
+  repeated "A to Z 117" side by side reads as two lists; a column's heading scrolls away with it, so deep in Kavita
+  nothing says which place a column shows; on the phone the last place tab is cut by the sort button until the row
+  is swiped (as before this slice).
+- **Not verified:** a finger on the glass (flings, the letter strip dragged, the folder's flight from a scrolled
+  column); TalkBack order across columns; 125% text and rotation; the real app with its rail and a real server; the
+  flight was not timed, on purpose.
+
+### The checks before stopping (30 December 2026, `fix/4-columns`)
+
+- On the PC, once: `testDebugUnitTest` and the four JVM modules, 3267 tests in 29 modules, none failed; detekt and
+  `lintDebug` pass with no baseline changed (lint still shows three old warnings in `core:ui-components` files this
+  lane did not touch); the app and its test APK build. No app test was run.
+- Looked at on the PC emulator: Journal and Lists, tablet on its side and phone, Graphite and Paper for Lists and the
+  tablet Journal; the phone Journal in Graphite only (`final-journal-phone-*`). The Journal's Days, Ratings and the
+  reading log were looked at on the tablet only.

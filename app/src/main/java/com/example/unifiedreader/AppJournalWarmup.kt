@@ -2,26 +2,23 @@ package com.example.unifiedreader
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.unifiedreader.journal.JournalSnapshot
+import com.example.unifiedreader.feature.journal.JournalDisplay
 import kotlinx.coroutines.delay
 
-/**
- * The Journal tab's full snapshot ([AppViewModel.journalFullSnapshotFlow]), collected by the shell
- * so the tab opens on a finished snapshot instead of building it first: from a moment after the
- * library has loaded (never in the way of a cold start), and at once while the Journal is shown.
- * Null until then. Read its value only where the Journal draws, so a new snapshot redraws just that.
- */
+/** Warm the scoped Journal after library load. Only the Journal reads the resulting display. */
 @Composable
 internal fun rememberWarmJournalSnapshot(
     viewModel: AppViewModel,
     uiState: AppUiState,
-): State<JournalSnapshot?>? {
+): State<JournalDisplay?>? {
     var isWarm by remember { mutableStateOf(false) }
     val isLibraryLoaded = uiState.hydratedSources.isNotEmpty()
     LaunchedEffect(isLibraryLoaded) {
@@ -29,8 +26,13 @@ internal fun rememberWarmJournalSnapshot(
         delay(JOURNAL_WARMUP_DELAY_MILLIS)
         isWarm = true
     }
-    return if (isWarm || uiState.topLevel == TopLevelDestination.Journal) {
-        viewModel.journalFullSnapshotFlow.collectAsStateWithLifecycle()
+    val open = uiState.topLevel == TopLevelDestination.Journal
+    val store = viewModel.journalDisplay
+    SideEffect { store.setRail(uiState.selectedSource) }
+    return if (isWarm || open) {
+        val context = LocalContext.current
+        LaunchedEffect(store) { store.prepare(context) }
+        store.display.collectAsStateWithLifecycle()
     } else {
         null
     }

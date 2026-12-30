@@ -72,7 +72,7 @@ private fun JournalWaitingPanel(title: String, body: String, action: Pair<String
 }
 
 @Composable
-private fun WaitingHours() {
+internal fun WaitingHours() {
     val bar = LocalLoopColors.current.onBackground.copy(alpha = WaitingAlpha)
     Row(
         modifier = Modifier.widthIn(max = WaitingWidth).fillMaxWidth().height(WaitingHeight),

@@ -49,6 +49,14 @@ class FeatureMaterialImportRuleTest {
     ).associateWith { reference -> Regex("""\b${Regex.escape(reference)}\b""") }
 
     @Test
+    fun readOnlyLogMark() {
+        val journal = repositoryRoot().resolve("feature/journal/src/main/java/com/example/unifiedreader/feature/journal")
+        val finish = journal.resolve("JournalReadingLogPage.kt").readText()
+            .substringAfter("private fun LogFinish(").substringBefore("\n}")
+        assertTrue("The reading log uses the kit's read-only finish mark", "AppTimelineMark(" in finish && "onClick" !in finish)
+    }
+
+    @Test
     fun `feature and app main sources use the component kit instead of raw Material components`() {
         val root = repositoryRoot()
         val sourceRoots = listOf(root.resolve("app/src/main")) +

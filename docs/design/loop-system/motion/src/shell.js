@@ -59,7 +59,7 @@ const ACTS = {
     Lists.fill()
     for (const l of layers) if (l !== at) l.update?.()
     back()
-    if (Chrome.tab === 1 && !topLayer()) { Lists.roller.to(0); const n = $('.folder', Lists.node); if (!still) n.animate([{ translate: '0px -60px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], { duration: 520, delay: 180, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) } else hint('“' + name + '” is in Lists')
+    if (Chrome.tab === 1 && !topLayer() && (!pad() || Lists.roller.now === 0)) { Lists.roller.to(0); const n = $('.folder', Lists.node); if (!still) n.animate([{ translate: '0px -60px', opacity: 0 }, { translate: '0px 0px', opacity: 1 }], { duration: 520, delay: 180, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }) } else hint('“' + name + '” is in Lists')
   },
   // The Library's own sheets
   more: () => SHEETS.more().show(), search: () => SHEETS.search().show(), searchlists: () => SHEETS.search(true).show(), downloads: () => SHEETS.downloads().show(), source: b => SHEETS.source(b).show(MENU),
@@ -107,7 +107,9 @@ async function demo(steps) {
     },
     /** A swipe that lets go before the finger has stopped, so the page glides on like it does for you. */
     async scroll(roller, by, ms = 700) {
-      const y = roller.y, x = pad() ? 900 : 300, way = Math.sign(by), far = Math.min(Math.abs(by), 460)
+      const column = roller.node.closest('.columns') && box(roller.node)
+      const x = column ? column.x + column.w / 2 : pad() ? 900 : 300
+      const y = roller.y, way = Math.sign(by), far = Math.min(Math.abs(by), 460)
       roller.halt()
       await this.stroke(x, way > 0 ? 660 : 300, x, (way > 0 ? 660 : 300) - way * far, ms, (_, d) => { roller.y = y - d })
       const left = Math.abs(by) - far
@@ -150,8 +152,8 @@ const IDEAS = [
   { key: 'open', name: 'The book opens', line: 'Cover, title page, leaves, and you are in', steps: () => [h => h.wait(300), openBook, closeBook] },
   { key: 'detail', name: 'The cover slips into a pocket', line: 'Details rise around the book you touched', steps: () => [cover0, tap('.library .tile:nth-child(3)', 1400), async h => { await h.scroll(topLayer().fold.roller, 420, 600); await h.wait(400); await h.scroll(topLayer().fold.roller, -700, 600); await h.wait(500) }, tap('.detail [data-act=back]', 1000)] },
   { key: 'sheets', name: 'Sheets come from their edge', line: 'The page steps back, the rows follow', steps: () => [cover0, tap('.library [data-act=filter]', 1100), tap('.pickY[data-k=Genre]', 1100), tap('.pickY[data-v="Science Fiction"]', 500), tap(() => topLayer().node.querySelector('footer .go')), tap(() => topLayer().node.querySelector('footer .go'), 1300), tap('.library [data-act=sort]', 700), tap('.menu button:nth-child(2)', 1000), tap('.library [data-act=filter]', 900), tap('.clear', 600), tap(() => topLayer().node.querySelector('footer .go'), 1200)] },
-  { key: 'lists', name: 'Lists are folders in a drawer', line: 'One comes out and becomes the page', tab: 1, steps: () => [h => h.wait(400), async h => { if (pad()) return; await h.scroll(Lists.roller, 420, 700); await h.wait(300); await h.scroll(Lists.roller, -600, 600); await h.wait(300) }, tap('.folder:nth-child(2)', 1600), tap('.listpage [data-act=back]', 1100)] },
-  { key: 'journal', name: 'The Journal is a pile of cards', line: 'Cards and months slide over each other', tab: 2, steps: () => [h => h.wait(900), async h => { await h.scroll(Journal.now.roller, 700, 800); await h.scroll(Journal.now.roller, 1200, 700); await h.wait(500); await h.scroll(Journal.now.roller, -1800, 600); await h.wait(500) }, tap('[data-act=month-back]', 1300), tap('[data-act=month-next]', 1000)] },
+  { key: 'lists', name: 'Lists are folders in a drawer', line: 'One comes out and becomes the page', tab: 1, steps: () => [h => h.wait(400), async h => { if (pad()) return h.scroll(Lists.columns[1].roller, 360); await h.scroll(Lists.roller, 420, 700); await h.wait(300); await h.scroll(Lists.roller, -600, 600); await h.wait(300) }, tap('.folder:nth-child(2)', 1600), tap('.listpage [data-act=back]', 1100)] },
+  { key: 'journal', name: 'The Journal is a pile of cards', line: 'Cards and months slide over each other', tab: 2, steps: () => [h => h.wait(900), async h => { if (pad()) { await h.scroll(Journal.now.roller, 460); return h.scroll(Journal.now.rollers[1], 190) } await h.scroll(Journal.now.roller, 700, 800); await h.scroll(Journal.now.roller, 1200, 700); await h.wait(500); await h.scroll(Journal.now.roller, -1800, 600); await h.wait(500) }, tap('[data-act=month-back]', 1300), tap('[data-act=month-next]', 1000)] },
   { key: 'build', name: 'Where this stands', line: 'Built, decided, not drawn here' }
 ]
 const ideaNow = () => IDEAS.find(x => x.key === idea.key)
@@ -257,7 +259,7 @@ async function start() {
     // The page scrolls by itself, so the page keys go to it.
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button]')) { e.preventDefault(); return void e.target.click() }
     if (Reading.now || !d.contains(e.target) || e.target.closest('input,.menu')) return
-    const at = topLayer(), roller = at ? at.roller || at.fold?.roller : Chrome.roller()
+    const at = topLayer(), roller = at ? at.roller || at.fold?.roller : rollOf(e.target.closest('.columns > .roll')) || Chrome.roller()
     if (roller?.key(e.key)) e.preventDefault()
   })
   document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; const [k, v] = b.dataset.set.split(':'); SET[k](v); if (k !== 'step' && k !== 'play') drawPage() })

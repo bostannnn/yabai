@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.ui.components.AppLayout
 
-/** One item of the Lists screen's grid. */
+/** One lazy item of a drawer. */
 internal sealed interface ListsCell {
     val key: String
 
@@ -12,35 +12,27 @@ internal sealed interface ListsCell {
         override val key = "card"
     }
 
-    /** A section's name; beside others it takes only its own [columns]. */
+    /** A section's name and total across the columns. */
     data class Heading(
         val id: String,
         val title: String,
         val count: Int?,
-        val columns: Int? = null,
-        val startsLine: Boolean = true,
     ) : ListsCell {
         override val key = "heading:$id"
     }
 
-    /** One list of a [section], the [index]th of [count]; [last] on the drawer's lowest line. */
+    /** Recent may show a second copy of a folder. The main copy keeps its key across width changes. */
     data class Folder(
         val section: String,
         val list: UserList,
         private val subtitle: Lazy<String>,
-        val index: Int,
-        val count: Int,
-        val last: Boolean,
         val slot: ListsPileSlot,
-        val startsLine: Boolean = true,
     ) : ListsCell {
-        override val key = "folder:$section:${list.id}"
-        // Only the lazy grid reads this, and scrolling back to the same folder can reuse it.
+        override val key = if (section == "recent") "recent:${list.id}" else "folder:${list.id}"
+        val last = slot.row == slot.run.count - 1
+        // Only a laid-out item reads this, and scrolling back to the same folder can reuse it.
         val line by subtitle
     }
-
-    /** The place beside a section's last folders that the ones next to it need. */
-    data class Blank(override val key: String, val startsLine: Boolean) : ListsCell
 
     /**
      * One line of a panel of rows (one list, or two side by side on Expanded, each column its own
@@ -75,43 +67,89 @@ internal data class PlacedListsCell(
     val bottom: Dp,
 )
 
-/** Only scrollable content contributes to the indices used by the piles. */
-internal fun buildListsCells(
-    catalog: ListsCatalog,
+/** One model per viewport. Only the single drawer scrolls Continue and may expand folded rows two abreast. */
+internal fun ListsCatalog.buildListsColumns(
     shown: ListsShown,
     openFold: ListsFold?,
     columns: Int,
-    rowColumns: Int,
-): List<PlacedListsCell> = withGaps(
-    ListsCellBuilder(catalog.progressByItemId, columns, rowColumns).apply {
-        if (shown.page == null) all(catalog, shown.underWay, shown.choice.sort) else place(shown.page, openFold)
-    }.cells,
-)
+    deals: ListsDeals = ListsDeals(),
+    rowColumns: Int = 1,
+): List<List<PlacedListsCell>> = planListsColumns(shown, openFold, columns, deals, rowColumns).columns
+
+internal fun ListsCatalog.planListsColumns(
+    shown: ListsShown,
+    openFold: ListsFold?,
+    columns: Int,
+    deals: ListsDeals,
+    rowColumns: Int = 1,
+): ListsColumnPlan {
+    val builders = List(columns) { ListsCellBuilder(progressByItemId, if (columns == 1) rowColumns else 1) }
+    val page = shown.page
+    val owners = deals.previous(shown, columns).toMutableMap()
+    // Opening directly on a place also fixes the positions of the headings on All for this visit.
+    val sections = when {
+        page == null -> drawer(columns, shown.choice.sort)
+        columns > 1 && columns !in deals.sections -> drawer(columns)
+        else -> emptyList()
+    }
+    val order: List<UserList>
+    val layout = deals.propose(sections, columns, owners)
+    if (page == null) {
+        order = sections.flatMap { it.lists }
+        if (columns == 1) {
+            shown.underWay?.let { builders.first().cells += ListsCell.Card(it) }
+            sections.singleOrNull()?.let { builders.first().section(it, withPlace = true) }
+        } else {
+            val byId = sections.associateBy { it.id }
+            for (section in layout.flatten().distinct().mapNotNull { byId[it] }) {
+                val indices = layout.indices.filter { section.id in layout[it] }
+                builders.distribute(section, indices, owners)
+            }
+        }
+        val hidden = listsOf(ListsFilter.All).count(::isLeftOut)
+        if (hidden > 0) builders.first().cells += ListsCell.Hidden(hidden)
+    } else {
+        builders.first().section(ListsDrawerSection("recent", "Recent", page.recent))
+        val main = ListsDrawerSection("main", page.heading, page.groups.flatMap(ListsGroup::lists))
+        order = main.lists
+        builders.distribute(main, builders.indices.toList(), owners)
+        builders.first().folds(page, openFold)
+    }
+    return ListsColumnPlan(
+        builders.map { withGaps(it.cells) }, layout, shown.place.key, shown.requested, owners, order.map { "folder:${it.id}" },
+    )
+}
+
+/** Only new ids use their current row-by-row column. Keep the sort order within each pile. */
+private fun List<ListsCellBuilder>.distribute(
+    section: ListsDrawerSection,
+    indices: List<Int>,
+    owners: MutableMap<String, Int>,
+) {
+    val rows = List(indices.size) { mutableListOf<UserList>() }
+    section.lists.forEachIndexed { index, list ->
+        val side = if (indices.size == 1) 0 else owners.getOrPut(list.id) { index % indices.size }
+        rows[side].add(list)
+    }
+    indices.forEachIndexed { side, column -> this[column].section(section, side, rows[side]) }
+}
 
 private class ListsCellBuilder(
     private val progress: Map<String, ItemProgressSummary>,
-    private val columns: Int,
     private val rowColumns: Int,
 ) {
     val cells = mutableListOf<ListsCell>()
 
-    fun all(catalog: ListsCatalog, underWay: UserListUnderWay?, sort: ListsSort) {
-        underWay?.let { cells += ListsCell.Card(it) }
-        drawerBands(catalog.drawer(columns, sort), columns).forEach { band ->
-            if (columns > 1) {
-                band.forEachIndexed { index, (section, width) ->
-                    cells += ListsCell.Heading(section.id, section.title, section.lists.size, columns = width, startsLine = index == 0)
-                }
-            }
-            folders(band, withPlace = columns == 1)
+    fun section(section: ListsDrawerSection, index: Int = 0, lists: List<UserList> = section.lists, withPlace: Boolean = false) {
+        if (lists.isEmpty()) return
+        if (!withPlace) cells += ListsCell.Heading("${section.id}:$index", section.title, section.lists.size)
+        val run = ListsPileRun(cells.size, lists.size)
+        lists.forEachIndexed { row, list ->
+            cells += ListsCell.Folder(section.id, list, lazy { list.folderLine(progress, withPlace) }, ListsPileSlot(run, row))
         }
-        val hidden = catalog.listsOf(ListsFilter.All).count(catalog::isLeftOut)
-        if (hidden > 0) cells += ListsCell.Hidden(hidden)
     }
 
-    fun place(page: ListsPlacePage, openFold: ListsFold?) {
-        section("recent", "Recent", page.recent)
-        section("main", page.heading, page.groups.flatMap(ListsGroup::lists))
+    fun folds(page: ListsPlacePage, openFold: ListsFold?) {
         if (page.finished.isEmpty() && page.hidden.isEmpty()) return
         cells += ListsCell.Folds(page.finished, page.hidden)
         val withKind = page.choice.kind == ListsKind.All
@@ -119,38 +157,6 @@ private class ListsCellBuilder(
             ListsFold.Finished -> rows("finished", page.finished, withKind)
             ListsFold.Hidden -> rows("hidden", page.hidden, withKind)
             null -> Unit
-        }
-    }
-
-    private fun section(id: String, title: String, lists: List<UserList>) {
-        if (lists.isEmpty()) return
-        cells += ListsCell.Heading(id, title, lists.size)
-        folders(listOf(ListsDrawerSection(id, title, lists) to columns), withPlace = false)
-    }
-
-    /** The sections of one band, line by line: a section's own columns, then the next one's. */
-    private fun folders(band: List<Pair<ListsDrawerSection, Int>>, withPlace: Boolean) {
-        val lines = band.maxOf { (section, width) -> rowsIn(section.lists.size, width) }
-        val pileBand = ListsBand(cells.size, columns, lines)
-        repeat(lines) { line ->
-            var column = 0
-            band.forEach { (section, width) ->
-                repeat(width) { across ->
-                    val index = line * width + across
-                    val list = section.lists.getOrNull(index)
-                    cells += if (list == null) {
-                        ListsCell.Blank("blank:${section.id}:$index", startsLine = column == 0)
-                    } else {
-                        ListsCell.Folder(
-                            section.id, list, lazy { list.folderLine(progress, withPlace) }, index, section.lists.size,
-                            last = line == lines - 1,
-                            slot = ListsPileSlot(pileBand, column, line, rowsIn(section.lists.size - across, width)),
-                            startsLine = column == 0,
-                        )
-                    }
-                    column++
-                }
-            }
         }
     }
 
@@ -169,23 +175,8 @@ private class ListsCellBuilder(
     }
 }
 
-/** Cells of one line get the same space above them. */
-private fun withGaps(cells: List<ListsCell>): List<PlacedListsCell> {
-    var previous: ListsCell? = null
-    var above = Dp.Hairline
-    return cells.map { cell ->
-        if (cell.startsLine()) above = gapBefore(previous, cell)
-        previous = cell
-        PlacedListsCell(cell, top = above, bottom = gapAfter(cell))
-    }
-}
-
-private fun ListsCell.startsLine(): Boolean = when (this) {
-    is ListsCell.Heading -> startsLine
-    is ListsCell.Folder -> startsLine
-    is ListsCell.Blank -> startsLine
-    else -> true
-}
+private fun withGaps(cells: List<ListsCell>): List<PlacedListsCell> =
+    cells.mapIndexed { index, cell -> PlacedListsCell(cell, gapBefore(cells.getOrNull(index - 1), cell), gapAfter(cell)) }
 
 /**
  * The space above [cell]: none at the top, inside a panel or a pile of folders, or under a heading (it keeps
@@ -194,13 +185,11 @@ private fun ListsCell.startsLine(): Boolean = when (this) {
 private fun gapBefore(previous: ListsCell?, cell: ListsCell): Dp = when {
     previous == null || previous is ListsCell.Heading -> Dp.Hairline
     cell is ListsCell.Rows && !cell.top -> Dp.Hairline
-    cell.isInDrawer() && previous.isInDrawer() -> Dp.Hairline
+    cell is ListsCell.Folder && previous is ListsCell.Folder -> Dp.Hairline
     cell is ListsCell.Heading -> AppLayout.sectionGap
     previous is ListsCell.Card -> AppLayout.gridGap
     previous is ListsCell.Folds || cell is ListsCell.Hidden -> AppLayout.headingGap
     else -> AppLayout.sectionGap
 }
-
-private fun ListsCell.isInDrawer() = this is ListsCell.Folder || this is ListsCell.Blank
 
 private fun gapAfter(cell: ListsCell): Dp = if (cell is ListsCell.Heading) AppLayout.headingGap else Dp.Hairline

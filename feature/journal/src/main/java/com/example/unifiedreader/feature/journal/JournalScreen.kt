@@ -21,7 +21,7 @@ import com.example.unifiedreader.ui.components.AppDialogDismissButton
 
 @Composable
 fun JournalScreen(
-    snapshot: JournalSnapshot,
+    display: JournalDisplay?,
     sourceOrder: List<SourceType>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ -> item.coverUrl },
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
@@ -34,14 +34,16 @@ fun JournalScreen(
     // Whether anything has scrolled under the bar (it then needs its glass).
     onScrolledChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
-    // Lists read to the end, kept by the journal, and how their covers are drawn.
-    finishedLists: List<JournalFinishedList> = emptyList(),
+    // Finished lists and their covers. Pass null while the lists are loading.
+    finishedLists: List<JournalFinishedList>? = emptyList(),
     listCover: JournalListCover? = null,
     onOpenLibrary: (() -> Unit)? = null,
+    onSource: (JournalSourceChoice) -> Unit = {},
 ) {
     var deleteTarget by remember { mutableStateOf<JournalDeleteTarget?>(null) }
     JournalStatsContent(
-        snapshot = snapshot,
+        display = display,
+        onSource = onSource,
         sourceOrder = sourceOrder,
         coverImageUrlProvider = coverImageUrlProvider,
         onCoverVisible = onCoverVisible,

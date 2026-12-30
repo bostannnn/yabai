@@ -99,7 +99,7 @@ class ListFlight {
         var waits = 0
         do withFrameNanos {} while (!page.isReady && ++waits < LongestWait)
         spot = shown?.let { folders.spotOf(it.id) }
-        plan = page.way(spot?.let { folders.matching(it, page.bookIds) }, stage)
+        plan = page.way(spot?.let { folders.matching(it, page.bookIds) }, stage, clipped = spot?.independent == true)
         // The flying covers lie exactly over the ones they replace for one frame, so none blinks.
         withFrameNanos {}
         isMeasured = true
@@ -193,11 +193,16 @@ internal class ListPagePlaces(private val onBooksChanged: () -> Unit) {
     }
 
     /** Null when the page only fades, because there is no [folder] on the screen to fly from or to. */
-    fun way(folder: AppFolderPlaces?, stage: LayoutCoordinates?): ListFlightPlan? {
+    fun way(folder: AppFolderPlaces?, stage: LayoutCoordinates?, clipped: Boolean = false): ListFlightPlan? {
         val ground = stage?.takeIf(LayoutCoordinates::isAttached)
         val from = ground?.let { folder?.folder?.on(it) }
         if (ground == null || folder == null || from == null) return null
-        val inside = Rect(Offset.Zero, Offset(ground.size.width.toFloat(), ground.size.height.toFloat()))
+        // Measure the full flight path, but count only the part under this column's tools as visible.
+        val inside = if (clipped) {
+            ground.localBoundingBoxOf(requireNotNull(folder.folder), clipBounds = true)
+        } else {
+            Rect(Offset.Zero, Offset(ground.size.width.toFloat(), ground.size.height.toFloat()))
+        }
         return if (isWhereFolderCanLand(from, inside)) plan(folder, from, ground) else null
     }
 

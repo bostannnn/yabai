@@ -1,7 +1,6 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -11,31 +10,21 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppListRowDefaults
 import com.example.unifiedreader.ui.components.AppListRowDivider
 import com.example.unifiedreader.ui.components.AppPanelDefaults
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.LoopLayout
 import com.example.unifiedreader.ui.components.appCount
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** Everything in the drawer that isn't a folder. */
 @Composable
@@ -58,31 +47,7 @@ internal fun ListsCellContent(
             onToggle = { fold -> onFold(if (openFold == fold) null else fold) }, modifier = modifier,
         )
         is ListsCell.Hidden -> HiddenLine(cell.count, actions.onShowWhatListsShows, modifier)
-        is ListsCell.Folder, is ListsCell.Blank -> Spacer(modifier)
-    }
-}
-
-@Composable
-internal fun PlaceTabs(
-    places: List<Pair<ListsFilter, Int?>>,
-    shown: ListsFilter,
-    onPlace: (ListsFilter) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalLoopColors.current
-    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        places.forEach { (place, count) ->
-            val selected = place == shown
-            Text(
-                listOfNotNull(place.label(), count).joinToString(" "),
-                color = if (selected) colors.action else colors.muted,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.selectable(selected, role = Role.Tab) { onPlace(place) }
-                    .drawBehind {
-                        if (selected) drawLine(colors.action, Offset(0f, size.height), Offset(size.width, size.height), 3.dp.toPx())
-                    }.padding(horizontal = AppLayout.headingGap, vertical = LoopLayout.tabVerticalInset),
-            )
-        }
+        is ListsCell.Folder -> error("Folders have their own pile")
     }
 }
 

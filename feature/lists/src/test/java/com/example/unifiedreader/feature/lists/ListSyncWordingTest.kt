@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.profile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,6 +30,10 @@ class ListSyncWordingTest {
         val source = SourceType.BOOKORBIT
         val row = ServerShelf("s", source, RemoteShelf("1", "Mixed", itemCount = 1), UserListOrder.DateAdded, false, listOf("missing"))
         assertEquals("Books and comics stay in the order you add them.", source.profile.shelfDescription)
+        assertEquals(
+            "Books and comics stay in the order you add them. To rename or delete this shelf, use BookOrbit.",
+            row.toUserList(emptyMap()).toDraft().orderNote(source.displayName(), canReorder = false),
+        )
         assertEquals("BookOrbit shelf · Some books on this shelf aren't visible here.",
             row.toUserList(emptyMap()).headerCaption(emptyList()))
     }

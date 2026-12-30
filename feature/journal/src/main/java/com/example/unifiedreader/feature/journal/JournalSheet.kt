@@ -57,32 +57,6 @@ import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.AppTonalButton
 
-/** What the journal's side sheet shows. Pages stack: Back returns to the one before, × closes. */
-internal sealed interface JournalSheetPage {
-    data class Day(val day: JournalActivityDay) : JournalSheetPage
-
-    data class ReadingLog(val itemId: String) : JournalSheetPage
-
-    data class Item(val itemId: String) : JournalSheetPage {
-        fun requestRemoval(dismissThen: (() -> Unit) -> Unit, onRemoveItem: (String) -> Unit) {
-            // Let disposal submit the draft before the user can confirm deletion.
-            dismissThen { onRemoveItem(itemId) }
-        }
-    }
-
-    /** The finished books carrying one name under Most read. */
-    data class Name(val group: JournalMostReadGroup, val row: JournalFacetRow) : JournalSheetPage
-
-    /** Every name of one kind, from its See all. */
-    data class AllNames(val group: JournalMostReadGroup) : JournalSheetPage
-
-    /** The period's finished books, or only the ones waiting for a rating. */
-    data class Finished(val waitingOnly: Boolean) : JournalSheetPage
-    data object Ratings : JournalSheetPage
-    data object Stacks : JournalSheetPage
-    data object ReadingTime : JournalSheetPage
-}
-
 /**
  * The journal's side sheet (a bottom sheet on phones), like the library's book page: a day's
  * books, a name's books, a kind's names, or one book's journal with its rating, review and
@@ -91,8 +65,7 @@ internal sealed interface JournalSheetPage {
 @Composable
 internal fun JournalSheet(
     pages: List<JournalSheetPage>,
-    overview: JournalPeriodOverview,
-    itemSummaries: List<JournalItemSummary>,
+    model: JournalPage,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenPage: (JournalSheetPage) -> Unit,
@@ -105,38 +78,38 @@ internal fun JournalSheet(
 ) {
     val closeMissing = if (pages.size > 1) onBack else onDismiss
     val openItem = { id: String -> onOpenPage(JournalSheetPage.Item(id)) }
-    JournalSheetFrame(pages, overview, onBack, onDismiss) { page, sheet ->
+    val overview = model.overview
+    val day = rememberDaySheet(pages, model, onDismiss)
+    JournalSheetFrame(pages, model, day, onBack, onDismiss) { page, sheet ->
         val log = if (page is JournalSheetPage.ReadingLog) {
-            rememberReadingLogPage(page, itemSummaries, JournalCovers(coverImageUrlProvider, onCoverVisible), closeMissing)
+            rememberReadingLogPage(page, model, closeMissing)
         } else null
-        val browser = remember(overview, page) { overview.titleBrowser(page) }
+        val browser = remember(model, page) { model.titleBrowser(page) }
         // Each page starts at its top.
         LazyColumn(
             state = remember(page) { LazyListState() }, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = AppLayout.inset, end = AppLayout.inset, bottom = 28.dp),
         ) {
             when (page) {
-                is JournalSheetPage.Day -> dayPage(
-                    page.day, overview.dayEntries(page.day), coverImageUrlProvider, onCoverVisible, openItem,
-                )
+                is JournalSheetPage.Day -> dayPage(day, coverImageUrlProvider, onCoverVisible, openItem)
                 is JournalSheetPage.Name -> namePage(
                     page, overview.facetSummaries(page.row), coverImageUrlProvider, onCoverVisible, openItem,
                 )
                 is JournalSheetPage.AllNames -> allNamesPage(overview, page.group, onOpenPage)
-                JournalSheetPage.ReadingTime -> readingTimeRows(overview, coverImageUrlProvider, onCoverVisible, openItem)
-                JournalSheetPage.Stacks -> ratingStacks(overview, coverImageUrlProvider, onCoverVisible, openItem)
+                JournalSheetPage.ReadingTime -> readingTimeRows(model.reading, coverImageUrlProvider, onCoverVisible, openItem)
+                JournalSheetPage.Stacks -> ratingStacks(model, coverImageUrlProvider, onCoverVisible, openItem)
                 is JournalSheetPage.Finished, JournalSheetPage.Ratings -> journalTitleBrowser(
                     browser, onFinishedTab, coverImageUrlProvider, onCoverVisible, openItem,
                 )
                 is JournalSheetPage.ReadingLog -> log?.invoke(this)
                 is JournalSheetPage.Item -> item(key = "item:${page.itemId}") {
-                    val summary = itemSummaries.firstOrNull { it.item.itemId == page.itemId }
+                    val summary = model.summaries[page.itemId]
                     if (summary == null) {
                         // Removed while open: step back, or close when it was the first page.
                         LaunchedEffect(page.itemId) { closeMissing() }
                     } else {
                         JournalItemPage(
-                            summary, coverImageUrlProvider, onCoverVisible, onSaveJournalEntry,
+                            summary, model.reads[page.itemId].orEmpty(), coverImageUrlProvider, onCoverVisible, onSaveJournalEntry,
                             onOpenInLibrary = onOpenInLibrary?.let { open ->
                                 summary.catalogItem?.let { catalogItem -> { open(catalogItem); sheet.dismiss() } }
                             },
@@ -153,7 +126,8 @@ internal fun JournalSheet(
 @Composable
 private fun JournalSheetFrame(
     pages: List<JournalSheetPage>,
-    overview: JournalPeriodOverview,
+    model: JournalPage,
+    day: JournalDaySheet?,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
     content: @Composable (JournalSheetPage, AppSideSheetScope) -> Unit,
@@ -164,8 +138,8 @@ private fun JournalSheetFrame(
         val dismiss = { dismiss() }
         // Back and Close where every sheet has them; each page's title is its first content.
         AppPanelHeader(
-            title = when (val current = pages.last()) {
-                is JournalSheetPage.Day -> "${current.day.dayOfMonth} ${longMonthName(current.day.month)} ${current.day.year}"
+            title = when (pages.last()) {
+                is JournalSheetPage.Day -> day?.title
                 is JournalSheetPage.Finished -> "Finished"
                 is JournalSheetPage.Item -> "Reading journal"
                 is JournalSheetPage.ReadingLog -> "Reading log"
@@ -182,7 +156,7 @@ private fun JournalSheetFrame(
         // the back gesture scrubs to the page before, and the journal under the sheet stays put.
         AppScreenHost(
             screen = pages,
-            modifier = Modifier.sheetPage(this, journalPageHeight(pages.singleOrNull(), overview)),
+            modifier = Modifier.sheetPage(this, journalPageHeight(pages.singleOrNull(), model, day)),
             back = if (pages.size > 1) AppScreenBack(target = pages.dropLast(1), onBack = onBack) else null,
             transitionFor = { from, to -> if (to.size > from.size) AppScreenTransition.Forward else AppScreenTransition.Backward },
         ) { shown ->
@@ -204,12 +178,12 @@ private fun Modifier.sheetPage(column: ColumnScope, height: Dp?): Modifier = wit
  * How tall a short list of books keeps its sheet, or null for a page that takes the full height: the animated
  * host fills its constraints. A longer list, or larger text, scrolls inside the same LazyColumn.
  */
-private fun journalPageHeight(page: JournalSheetPage?, overview: JournalPeriodOverview): Dp? {
+private fun journalPageHeight(page: JournalSheetPage?, model: JournalPage, day: JournalDaySheet?): Dp? {
     // What stands above and below the books, and how many there are.
     val (around, books) = when (page) {
-        is JournalSheetPage.Day -> 60.dp to overview.dayEntries(page.day).size
-        is JournalSheetPage.Finished -> 104.dp to overview.browserTitles(page.waitingOnly).size
-        JournalSheetPage.Ratings -> 36.dp to overview.browserTitles(waitingOnly = null).size
+        is JournalSheetPage.Day -> 60.dp to day?.entries.orEmpty().size
+        is JournalSheetPage.Finished -> 104.dp to model.titleBrowser(page).titles.size
+        JournalSheetPage.Ratings -> 36.dp to model.ratedTitles.size
         else -> return null
     }
     return around + 84.dp * books.coerceIn(1, MaxVisibleBooks)
@@ -275,7 +249,7 @@ internal fun JournalSheetBookRow(
     onClick: () -> Unit,
 ) {
     AppBookRow(
-        title = summary.item.displayTitle,
+        title = summary.daysTitle(),
         titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
         onClick = onClick,
         cover = {
@@ -291,6 +265,7 @@ internal fun JournalSheetBookRow(
             )
         },
         supporting = {
+            JournalSourceLine(summary)
             if (line.isNotBlank()) AppBookRowLine(text = line)
         },
     ) {
@@ -343,6 +318,7 @@ internal fun JournalStars(
 @Composable
 private fun JournalItemPage(
     summary: JournalItemSummary,
+    reads: List<JournalRead>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onSaveJournalEntry: (JournalItemRef, Int?, String) -> Unit,
@@ -365,7 +341,7 @@ private fun JournalItemPage(
     // A review still being typed is kept when the page or the sheet goes away.
     DisposableEffect(item.itemId) { onDispose { latestSave() } }
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        JournalItemHeader(summary, coverImageUrlProvider, onCoverVisible, onOpenInLibrary)
+        JournalItemHeader(summary, reads, coverImageUrlProvider, onCoverVisible, onOpenInLibrary)
         JournalItemRating(reviewState.selectedRating) { rating ->
             reviewState.selectedRating = rating
             onSaveJournalEntry(item.copy(editReview = false), rating, reviewState.reviewText.trim())
@@ -379,7 +355,7 @@ private fun JournalItemPage(
                 modifier = Modifier.onFocusChanged { focus -> if (!focus.hasFocus) latestSave() },
             )
         }
-        JournalReadingLogRow(summary, onReadingLog)
+        JournalReadingLogRow(summary, reads, onReadingLog)
         Box {
             AppTextButton(
                 onClick = onRemove,
@@ -394,6 +370,7 @@ private fun JournalItemPage(
 @Composable
 private fun JournalItemHeader(
     summary: JournalItemSummary,
+    reads: List<JournalRead>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenInLibrary: (() -> Unit)?,
@@ -422,7 +399,8 @@ private fun JournalItemHeader(
             item.displaySubtitle?.let { subtitle ->
                 Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            remember(summary) { itemActivityLine(summary) }.takeIf(String::isNotBlank)?.let { line ->
+            JournalSourceLine(summary, header = true)
+            remember(summary, reads) { itemActivityLine(summary, reads) }.takeIf(String::isNotBlank)?.let { line ->
                 Text(
                     text = line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -462,8 +440,8 @@ private fun ItemPageLabel(text: String) {
 }
 
 /** "Finished 17 Oct · 3 sessions · 1 h 1 min". */
-private fun itemActivityLine(summary: JournalItemSummary): String = listOfNotNull(
+private fun itemActivityLine(summary: JournalItemSummary, reads: List<JournalRead>): String = listOfNotNull(
     summary.finishedAtEpochMillis?.let { "Finished ${formatShortDate(it)}" },
     summary.sessionCount.takeIf { it > 0 }?.counted("session"),
-    summary.totalReadingTimeMillis.takeIf { it > 0L }?.let(::formatJournalMinutes),
+    reads.sumOf { it.millis }.takeIf { it > 0L }?.let(::formatJournalMinutes),
 ).joinToString(" · ")

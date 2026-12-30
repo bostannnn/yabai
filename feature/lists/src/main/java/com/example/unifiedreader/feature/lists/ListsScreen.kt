@@ -1,31 +1,27 @@
 package com.example.unifiedreader.feature.lists
 
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -80,31 +76,32 @@ fun ListsScreen(
     modifier: Modifier = Modifier,
     art: ListFolderArt = ListFolderArt(cover),
     contentBottomInset: Dp = Dp.Hairline,
+    catalogComplete: Boolean = true,
 ) {
     val places = catalog.places
     // A disconnected server leaves the drawer on All.
-    val shown = state.filter.takeIf { chosen -> places.any { it.first == chosen } } ?: ListsFilter.All
+    val shown = state.filter.takeIf { chosen -> !catalogComplete || places.any { it.first == chosen } } ?: ListsFilter.All
     val selection = state.selection
     if (selection != null) {
         ListsPicker(catalog, shown, selection, actions.onSelectionChange, modifier.padding(top = contentTopInset))
         return
     }
     var menuFor by remember { mutableStateOf<UserList?>(null) }
-    val scrolled by remember(state) { derivedStateOf { state.gridState.canScrollBackward } }
-    LaunchedEffect(scrolled, state) { state.scrolled = scrolled }
-    BackToTopOnNewPlace(shown, state.gridState)
-    val drawer = remember(catalog, shown, choices, underWay) {
+    val drawer = remember(catalog, shown, choices, underWay, catalogComplete) {
         val choice = choices.placeChoice(shown)
         val page = if (shown == ListsFilter.All) null else catalog.placePage(shown, choice)
-        ListsShown(shown, page, underWay, page?.choice ?: choice)
+        ListsShown(shown, page, underWay, page?.choice ?: choice, choice, catalogComplete)
     }
     val look = ListsLook(cover, art, state.flight, contentBottomInset)
     val content = ListsContent(catalog, itemsById, drawer, look, actions) { menuFor = it }
     val openMenu = menuFor
-    var openFold by remember(shown) { mutableStateOf<ListsFold?>(null) }
+    BackToTopOnNewPlace(shown, state.gridState)
     val top = AppLayout.contentTop + if (state.isSearching) Dp.Hairline else contentTopInset
+    val positions = remember(state, state.isSearching) {
+        if (state.isSearching) state.drawerPlaces.copyForSearch() else state.drawerPlaces
+    }
     ListsSearchPane(state, content, libraryName, onSearchLibrary, modifier.padding(top = top)) { grid ->
-        ListsDrawer(content, grid, openMenu?.id, openFold) { openFold = it }
+        ListsDrawer(content, state, positions, grid, openMenu?.id)
     }
     if (openMenu != null) {
         ListMenu(
@@ -129,61 +126,52 @@ internal class ListsShown(
     val page: ListsPlacePage? = null,
     val underWay: UserListUnderWay? = null,
     val choice: ListsPlaceChoice = page?.choice ?: ListsChoices().placeChoice(place),
+    val requested: ListsPlaceChoice = choice,
+    val complete: Boolean = true,
 )
 
 internal class ListsLook(val cover: ListCover, val art: ListFolderArt, val flight: ListFlight?, val bottomInset: Dp)
 
-/** Back at the top when the place changes here; coming back from a list's page keeps the place. */
-@Composable
-private fun BackToTopOnNewPlace(shown: ListsFilter, gridState: LazyGridState) {
-    var before by rememberSaveable { mutableStateOf(shown.key) }
-    LaunchedEffect(shown) {
-        if (shown.key == before) return@LaunchedEffect
-        before = shown.key
-        gridState.scrollToItem(0)
-    }
-}
-
 @Composable
 private fun BoxWithConstraintsScope.ListsDrawer(
     content: ListsContent,
+    state: ListsRouteState,
+    positions: ListsColumnPlaces,
     gridState: LazyGridState,
     menuFor: String?,
-    openFold: ListsFold?,
-    onFold: (ListsFold?) -> Unit,
 ) {
+    val place = content.shown.place.key
+    val openFold = positions.deals.fold(place)
+    val onFold: (ListsFold?) -> Unit = { positions.deals.setFold(place, it) }
     val gutter = appGutter()
     val gap = AppLayout.inset
     val columns = ((maxWidth - gutter * 2 + gap) / (NarrowestFolder + gap)).toInt().coerceIn(1, MostColumns)
-    val size = if (columns == 1) AppListFolderDefaults.phone() else AppListFolderDefaults.tablet()
+    if (columns > 1) {
+        ListsTabletDrawer(content, state, positions, columns, menuFor, openFold, onFold)
+        return
+    }
+    val size = AppListFolderDefaults.phone()
     val shown = content.shown
     val rowColumns = if (currentAppWindowWidth() == AppWindowWidth.Expanded) 2 else 1
-    val cells = remember(content.catalog, shown, openFold, columns, rowColumns) {
-        buildListsCells(content.catalog, shown, openFold, columns, rowColumns)
+    val cells = remember(content.catalog, shown, openFold, rowColumns) {
+        content.catalog.buildListsColumns(shown, openFold, 1, rowColumns = rowColumns).single()
     }
     val pile = rememberPile(gridState, size)
-    // Keep the covered edges in the grid, including a column one row short on a place's page.
+    KeepSingleDrawer(state, positions, shown.place, gridState, cells, pile, shown.complete)
     val above = size.pitch * (AppFolderDrawerMetrics.Edges + 1) + size.height
     val top = AppLayout.contentTop
     val under = AppLayout.contentBottom + content.look.bottomInset
-    val end = if (openFold == null) {
-        cells.pileEnd(maxHeight - top, size.height, under, columns)
-    } else {
-        ListsPileEnd(under)
-    }
+    val last = if (openFold == null) cells.lastFolderIndex() else null
+    val room = listsPileRoom(maxHeight - top, size.height, AppListFolderDefaults.edge, last)
     LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
+        columns = GridCells.Fixed(1),
         state = gridState,
-        modifier = Modifier.reachingAbove(above),
-        contentPadding = PaddingValues(
-            start = gutter, end = gutter, top = above + top, bottom = end.padding,
-        ),
-        horizontalArrangement = Arrangement.spacedBy(gap),
+        modifier = Modifier.testTag("lists-drawer-0").reachingAbove(above),
+        contentPadding = PaddingValues(start = gutter, end = gutter, top = above + top, bottom = maxOf(under, room)),
     ) {
         items(
             items = cells,
             key = { placed -> placed.cell.key },
-            span = { placed -> GridItemSpan(placed.cell.columns() ?: maxLineSpan) },
             contentType = { placed -> placed.cell::class },
         ) { placed ->
             // Folds, sorts, places and pins move the lists to their new places instead of cutting.
@@ -191,21 +179,14 @@ private fun BoxWithConstraintsScope.ListsDrawer(
                 fadeInSpec = AppMotion.effects(),
                 placementSpec = AppMotion.spatial(IntOffset.VisibilityThreshold),
                 fadeOutSpec = AppMotion.effects(),
-            ).footerSpace(placed.cell, end.footerRoom).padding(top = placed.top, bottom = placed.bottom)
+            ).padding(top = placed.top, bottom = placed.bottom)
             when (val cell = placed.cell) {
-                is ListsCell.Folder -> if (cell.slot.retained) Spacer(place) else DrawerFolder(cell, content, size, pile, place)
+                is ListsCell.Folder -> DrawerFolder(cell, content, size, pile, place)
                 else -> ListsCellContent(cell, content, rowColumns, menuFor, openFold, onFold, place)
             }
         }
     }
-    if (shown.page == null && columns > 1) ListsRetainedFolders(cells, content, size, pile, top)
-    DrawerLetters(shown.page, cells, pile, top, content.look.bottomInset)
-}
-
-private fun ListsCell.columns(): Int? = when (this) {
-    is ListsCell.Folder, is ListsCell.Blank -> 1
-    is ListsCell.Heading -> columns
-    else -> null
+    DrawerLetters(shown.page, listOf(cells), listOf(pile), top, content.look.bottomInset)
 }
 
 @Composable
@@ -216,13 +197,13 @@ internal fun DrawerFolder(
     pile: ListsPile,
     modifier: Modifier = Modifier,
 ) {
-    // A keyed folder can move to another row or band without losing its layer's scroll subscription.
+    // A keyed folder can move to another row or section without losing its layer's scroll subscription.
     val slot by rememberUpdatedState(cell.slot)
     val drawer by rememberUpdatedState(pile)
     val pose by remember { derivedStateOf(structuralEqualityPolicy()) { drawer.pose(slot) } }
     val list = cell.list
     val flight = content.look.flight
-    val spot = remember(cell.section, list.id) { ListFolderSpot(cell.section, list.id) }
+    val spot = remember(cell.section, list.id, pile.independent) { ListFolderSpot(cell.section, list.id, pile.independent) }
     ListFolder(
         list = list,
         line = cell.line,
@@ -237,44 +218,39 @@ internal fun DrawerFolder(
             content.actions.onOpenList(list)
         },
         onLongClick = { content.onMenu(list) },
-        modifier = modifier.folderSlot(size, cell.last) {
+        modifier = modifier.folderSlot(size, if (cell.last) null else pile.metrics.pitch.toInt()) {
             val away = flight?.hidesFolder(spot) == true
             drawer.run { lay(pose, away) }
-        }.then(if (cell.slot.retained) Modifier.scrollable(pile.grid, Orientation.Vertical, reverseDirection = true) else Modifier),
+        },
+        visible = { drawer.visible(cell.key, pose) },
         dim = { drawer.dim(pose) },
     )
 }
 
 /** The letters down the edge of a long place sorted by name; one brings its first folder to the front. */
 @Composable
-private fun BoxWithConstraintsScope.DrawerLetters(
+internal fun BoxWithConstraintsScope.DrawerLetters(
     page: ListsPlacePage?,
-    cells: List<PlacedListsCell>,
-    pile: ListsPile,
+    columns: List<List<PlacedListsCell>>,
+    piles: List<ListsPile>,
     top: Dp,
     bottomInset: Dp,
+    active: Int = 0,
+    onTouch: (Int) -> Unit = {},
 ) {
     val letters = page?.letters ?: return
     val scope = rememberCoroutineScope()
-    val band = remember(cells) {
-        cells.firstNotNullOf { placed ->
-            (placed.cell as? ListsCell.Folder)?.takeIf { it.section == "main" }?.slot?.band
-        }
-    }
-    val starts = remember(page) {
-        var index = 0
-        page.groups.mapNotNull { group -> group.letter?.let { it to index }.also { index += group.lists.size } }
-    }
-    var picked by remember(starts) { mutableStateOf<Pair<Char, Int>?>(null) }
-    val current by remember(starts, pile, band) {
-        derivedStateOf {
-            val front = pile.front(band)
-            band.letterAt(front, starts, picked)
-        }
+    val index = remember(page, columns) { ListsLetters(page.groups, columns) }
+    val current by remember(index, piles, active) {
+        derivedStateOf { index.runs[active]?.let { index.current(active, piles[active].front(it)) } }
     }
     val strip = remember(letters) { AppLetterStripDefaults.lettersFor(letters) }
     val fitted = ((maxHeight - top - AppLayout.contentBottom - bottomInset) / strip.size).coerceAtLeast(Dp.Hairline)
-    val wanted = if (currentAppWindowWidth() == AppWindowWidth.Compact) AppLetterStripDefaults.letterHeightCompact else AppLetterStripDefaults.letterHeight
+    val wanted = if (currentAppWindowWidth() == AppWindowWidth.Compact) {
+        AppLetterStripDefaults.letterHeightCompact
+    } else {
+        AppLetterStripDefaults.letterHeight
+    }
     // The strip sits in the end gutter, centred in it where it fits.
     val stripEnd = ((appGutter() - AppLetterStripDefaults.width) / 2).coerceAtLeast(Dp.Hairline)
     AppLetterStrip(
@@ -282,13 +258,14 @@ private fun BoxWithConstraintsScope.DrawerLetters(
         present = letters,
         current = current,
         onLetter = { letter ->
-            starts.firstOrNull { it.first == letter }?.let { (_, index) ->
-                picked = letter to index
-                scope.launch { pile.grid.scrollToItem(band.rowStart(index), pile.offsetFor(band, index)) }
+            index.target(letter, piles.first().metrics)?.let { target ->
+                onTouch(target.column)
+                scope.launch { piles[target.column].jump(target) }
             }
         },
         letterHeight = minOf(wanted, fitted),
-        modifier = Modifier.align(Alignment.TopEnd).padding(top = top, end = stripEnd),
+        modifier = Modifier.align(Alignment.TopEnd).padding(top = top, end = stripEnd)
+            .then(if (piles.size == 1) Modifier else Modifier.semantics { traversalIndex = (piles.size + 1).toFloat() }),
     )
 }
 

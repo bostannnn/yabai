@@ -108,6 +108,7 @@ function drag(node, { axis = 'x', can = () => true, begin, move, end }) {
     const a = toDevice(e), k = axis === 'x' ? 'x' : 'y', other = axis === 'x' ? 'y' : 'x'
     let live = false, last = a[k], speed = 0, time = e.timeStamp
     const go = m => {
+      if (m.pointerId !== e.pointerId) return
       const at = toDevice(m), d = at[k] - a[k]
       if (!live) {
         if (Math.abs(at[other] - a[other]) > 10 && Math.abs(at[other] - a[other]) > Math.abs(d)) return stop(m)
@@ -122,6 +123,7 @@ function drag(node, { axis = 'x', can = () => true, begin, move, end }) {
       move(d, at)
     }
     const stop = m => {
+      if (m.pointerId !== e.pointerId) return
       removeEventListener('pointermove', go)
       removeEventListener('pointerup', stop)
       removeEventListener('pointercancel', stop)

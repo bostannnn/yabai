@@ -50,6 +50,7 @@ data class JournalFinishedList(
     val seriesCount: Int,
     val readMillis: Long,
     val books: List<ReadableItem>,
+    val itemIds: List<String> = books.map(ReadableItem::id),
 )
 
 /** Draws a book's cover filling the modifier it is given. */

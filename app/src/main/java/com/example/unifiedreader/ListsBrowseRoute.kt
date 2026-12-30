@@ -102,7 +102,10 @@ internal fun ListsDestination.Browse(
         flight = state.flight, open = openList, itemsById = itemsById, art = art,
         backEnabled = backClosesPage, onBack = { state.back() }, modifier = modifier,
         drawer = {
-            Drawer(catalog, choices, underWay, itemsById, cover, art, actions, contentTopInset, bottomInset, libraryName, onSearchLibrary)
+            Drawer(
+                catalog, choices, underWay, itemsById, cover, art, actions, contentTopInset, bottomInset, libraryName, onSearchLibrary,
+                catalogComplete = catalogData.completeFor(connectedListServers(uiState)),
+            )
         },
         page = { list ->
             ListPageRoute(
@@ -139,6 +142,7 @@ private fun ListsDestination.Drawer(
     bottomInset: Dp,
     libraryName: String,
     onSearchLibrary: (String) -> Unit,
+    catalogComplete: Boolean,
 ) {
     val edges = LocalLibraryEdges.current
     // Beside the rail the sheet host already paints the band in the back layer's colour.
@@ -154,6 +158,7 @@ private fun ListsDestination.Drawer(
     Column(sides.fillMaxSize()) {
         ListsScreen(
             catalog = catalog,
+            catalogComplete = catalogComplete,
             underWay = underWay.takeIf { state.filter == ListsFilter.All },
             itemsById = itemsById,
             state = state,

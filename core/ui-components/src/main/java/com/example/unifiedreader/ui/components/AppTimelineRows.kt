@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
-/** A dated event. Indent its contents under a leading column while keeping the whole line tappable. */
+/** A dated event with a tap target across the full width. */
 @Composable
 fun AppTimelineMark(
     text: String,
@@ -30,11 +30,26 @@ fun AppTimelineMark(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconTint: Color = LocalLoopColors.current.muted,
-    indent: Dp = 0.dp,
+    indent: Dp = DefaultMarkIndent,
+    trailing: @Composable () -> Unit = {},
+) {
+    AppTimelineMark(
+        text, icon, modifier.clickable(role = Role.Button, onClick = onClick), iconTint, indent, trailing,
+    )
+}
+
+/** A read-only mark with no button role or click action. */
+@Composable
+fun AppTimelineMark(
+    text: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    iconTint: Color = LocalLoopColors.current.muted,
+    indent: Dp = DefaultMarkIndent,
     trailing: @Composable () -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        modifier.fillMaxWidth()
             .heightIn(min = MarkHeight).padding(start = indent, top = AppLayout.headingGap, bottom = AppLayout.headingGap),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -62,5 +77,6 @@ fun AppTimelineGap(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+private val DefaultMarkIndent = 0.dp
 private val MarkHeight = 48.dp
 private val MarkIconSize = 18.dp
