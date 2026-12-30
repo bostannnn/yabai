@@ -2,15 +2,23 @@ package com.example.unifiedreader.feature.reader.comics
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LocatorType
+import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComicReaderLaunchPolicyTest {
+    @Test
+    fun percentWaitsForArchiveLengthAndHonoursReset() {
+        val place = ReaderProgressSnapshot("Sample", LocatorType.PERCENT, percent = 0.6)
+        assertEquals(null, savedComicReaderPage(place))
+        assertEquals(5, savedComicReaderPage(place, 10))
+        assertEquals(null, savedComicReaderPage(place.copy(isExplicitUnreadReset = true), 10))
+    }
+
     @Test
     fun `start from beginning ignores saved progress and resume position`() {
         val position = resolveComicReaderInitialPosition(

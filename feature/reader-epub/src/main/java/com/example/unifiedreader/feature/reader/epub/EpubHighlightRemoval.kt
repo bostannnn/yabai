@@ -1,0 +1,33 @@
+package com.example.unifiedreader.feature.reader.epub
+
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.annotations.AnnotationUndo
+import com.example.unifiedreader.ui.components.AppToastIcon
+import com.example.unifiedreader.ui.components.AppToastMessage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+internal fun highlightNotice(source: SourceType): String? = when (source) {
+    SourceType.BOOKORBIT, SourceType.GRIMMORY, SourceType.KAVITA ->
+        "Highlights stay on this device for now. They aren’t on the server yet."
+    else -> null
+}
+
+internal fun highlightRemoved(undo: () -> Unit) = AppToastMessage(
+    text = "Highlight deleted",
+    icon = AppToastIcon.Removed,
+    actionLabel = "Undo",
+    onAction = undo,
+)
+
+internal fun ((AppToastMessage) -> Unit).offerHighlightUndo(undo: AnnotationUndo, scope: CoroutineScope) {
+    invoke(highlightRemoved {
+        scope.launch(Dispatchers.Main.immediate) {
+            runSuspendCatching { undo.restore() }.onFailure {
+                this@offerHighlightUndo.invoke(AppToastMessage("Couldn’t restore the highlight.", AppToastIcon.Error))
+            }
+        }
+    })
+}

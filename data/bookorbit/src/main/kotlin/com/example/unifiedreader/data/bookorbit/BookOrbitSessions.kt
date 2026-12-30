@@ -22,6 +22,8 @@ data class BookOrbitSession(
     val attemptId: Long? = null,
     val sessionType: String? = null,
     val device: String? = null,
+    val hasStart: Boolean = progressFrom != null || progressDelta != null,
+    val hasEnd: Boolean = endProgress != null || progressTo != null,
 )
 
 data class BookOrbitSessionStats(
@@ -66,10 +68,10 @@ internal data class SessionDto(
     val endedAt: String? = null,
     val durationSeconds: Int? = null,
     val secondsOnDay: Int? = null,
-    val progressDelta: Double? = null,
-    val endProgress: Double? = null,
-    val progressFrom: Double? = null,
-    val progressTo: Double? = null,
+    val progressDelta: Double? = Double.NaN,
+    val endProgress: Double? = Double.NaN,
+    val progressFrom: Double? = Double.NaN,
+    val progressTo: Double? = Double.NaN,
     val format: String? = null,
     val source: String? = null,
     val attemptId: Long? = null,
@@ -88,15 +90,18 @@ internal fun SessionDto.toDomain(parentBookId: Long? = null) = BookOrbitSession(
     endedAt = endedAt,
     durationSeconds = durationSeconds,
     secondsOnDay = secondsOnDay,
-    progressDelta = progressDelta,
-    endProgress = endProgress,
-    progressFrom = progressFrom,
-    progressTo = progressTo,
+    progressDelta = progressDelta?.takeIf(Double::isFinite),
+    endProgress = endProgress?.takeIf(Double::isFinite),
+    progressFrom = progressFrom?.takeIf(Double::isFinite),
+    progressTo = progressTo?.takeIf(Double::isFinite),
     format = format,
     source = source,
     attemptId = attemptId,
     sessionType = sessionType,
     device = device,
+    // NaN is a decoder-only default for an omitted field. JSON null is an explicit clear.
+    hasStart = progressFrom?.isNaN() != true || progressDelta?.isNaN() != true,
+    hasEnd = endProgress?.isNaN() != true || progressTo?.isNaN() != true,
 )
 
 @Serializable

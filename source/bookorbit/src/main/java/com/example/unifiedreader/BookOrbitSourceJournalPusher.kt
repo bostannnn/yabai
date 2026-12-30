@@ -47,13 +47,13 @@ class BookOrbitSourceJournalPusher @Inject constructor(
         sync: OrbitJournalSync,
         cards: Map<String, BookOrbitCatalogEntry> = emptyMap(),
     ) {
+        attempts.startAgain(api, items, sync.failures)
         val snapshot = rows.snapshot()
-        for (item in items) {
+        for (item in items.filterNot(sync.failures::failed)) {
             val journal = snapshot[item.id] ?: continue
             sync.failures.attempt(item) {
                 if (RemoteSyncArtifact.JOURNAL_ENTRY in artifacts) {
-                    val opened = attempts.startAgain(api, item, journal)
-                    attempts.push(api, item, opened)
+                    attempts.push(api, item, journal)
                     if (journal.entry?.syncState == SyncState.DIRTY) {
                         pushEntry(api, item, journal, cards[item.id])
                         if (journal.entry.remoteEntryId?.startsWith("pending:") != false) sync.edited.add(item.id)

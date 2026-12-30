@@ -22,7 +22,6 @@ import com.example.unifiedreader.feature.annotations.byChapter
 import com.example.unifiedreader.feature.reader.preferences.ReaderPageColorPreferencesStore
 import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
-import com.example.unifiedreader.ui.components.AppToastState
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +50,7 @@ internal fun rememberEpubHighlights(
     }
     val highlights = remember(owner) { owner.highlights(key, colors) }
     DisposableEffect(highlights, toast) {
-        highlights.toast = toast
+        highlights.toast = toast?.let { it::show }
         onDispose { highlights.toast = null }
     }
     LaunchedEffect(highlights) { highlights.observe() }
@@ -71,11 +70,13 @@ internal class EpubHighlights(
     private val item: AnnotationItem,
     private val colors: ReaderPageColorPreferencesStore,
     private val scope: CoroutineScope,
-    var toast: AppToastState?,
+    var toast: ((AppToastMessage) -> Unit)?,
+    private val undoScope: CoroutineScope = scope,
 ) {
     private data class Book(val marks: List<Annotation>, val chapters: List<AnnotationChapter>)
 
     private var book by mutableStateOf(Book(emptyList(), emptyList()))
+    val notice = highlightNotice(item.sourceType)
     val marks get() = book.marks
     val chapters get() = book.chapters
     var panel by mutableStateOf<HighlightPanel?>(null)
@@ -147,13 +148,19 @@ internal class EpubHighlights(
     }
 
     fun delete(id: String) {
-        if (draft?.first == id) {
+        val unsaved = draft?.takeIf { it.first == id }
+        if (unsaved != null) {
             pendingNote?.cancel()
             pendingNote = null
             draft = null
         }
         if (editor?.mark?.id == id) panel = null
-        write { store.delete(id) }
+        val host = toast
+        write("Couldn’t delete the highlight. Try again.") {
+            if (unsaved != null) store.changeNote(id, unsaved.second)
+            val undo = store.delete(id) ?: return@write
+            host?.offerHighlightUndo(undo, undoScope)
+        }
     }
 
     private fun write(error: String = "Couldn’t save highlight changes.", block: suspend () -> Unit) {
@@ -166,7 +173,7 @@ internal class EpubHighlights(
 }
 
 internal fun EpubHighlights.reportError(message: String) {
-    toast?.show(AppToastMessage(message, AppToastIcon.Error))
+    toast?.invoke(AppToastMessage(message, AppToastIcon.Error))
 }
 
 private const val NoteDelayMillis = 350L

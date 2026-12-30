@@ -30,9 +30,9 @@ interface BookOrbitSessionsApi {
     suspend fun createSession(fileId: Long, session: BookOrbitSessionWrite): Boolean
     suspend fun getSessions(bookId: Long, page: Int = 1, pageSize: Int = SESSION_PAGE_SIZE): BookOrbitSessionPage
     suspend fun deleteSession(bookId: Long, sessionId: Long)
-    suspend fun getAttempts(bookId: Long): BookOrbitPage<BookOrbitReadingAttempt>
+    suspend fun getAttempts(bookId: Long, page: Int = 1): BookOrbitPage<BookOrbitReadingAttempt>
     suspend fun createAttempt(bookId: Long, startedOn: LocalDate, endedOn: LocalDate, outcome: String)
-    suspend fun startReread(bookId: Long)
+    suspend fun startReread(bookId: Long, resetProgress: Boolean)
     suspend fun deleteAttempt(bookId: Long, attemptId: Long)
 }
 
@@ -61,7 +61,10 @@ internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsA
     override suspend fun deleteSession(bookId: Long, sessionId: Long) =
         http.write("books/$bookId/sessions/$sessionId", HttpMethod.Delete)
 
-    override suspend fun getAttempts(bookId: Long) = http.read<AttemptsDto>("books/$bookId/reading-attempts").toDomain()
+    override suspend fun getAttempts(bookId: Long, page: Int) = http.read<AttemptsDto>("books/$bookId/reading-attempts") {
+        require(page > 0)
+        if (page > 1) parameter("page", page)
+    }.toDomain()
 
     override suspend fun createAttempt(bookId: Long, startedOn: LocalDate, endedOn: LocalDate, outcome: String) {
         http.write("books/$bookId/reading-attempts", HttpMethod.Post, buildJsonObject {
@@ -71,7 +74,10 @@ internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsA
         })
     }
 
-    override suspend fun startReread(bookId: Long) = http.write("books/$bookId/reading-attempts/start-reread", HttpMethod.Post)
+    override suspend fun startReread(bookId: Long, resetProgress: Boolean) =
+        http.write("books/$bookId/reading-attempts/start-reread", HttpMethod.Post, buildJsonObject {
+            put("resetProgress", resetProgress)
+        })
 
     override suspend fun deleteAttempt(bookId: Long, attemptId: Long) =
         http.write("books/$bookId/reading-attempts/$attemptId", HttpMethod.Delete)
@@ -133,6 +139,6 @@ private data class AttemptsDto(
     val pageSize: Int? = null,
 )
 
-// This route takes no paging arguments. Use the defaults recorded in both attempt fixtures.
+// Older recorded responses omit the first page number.
 private fun AttemptsDto.toDomain() =
     BookOrbitPage(items.map { it.toDomain() }, total ?: -1, page ?: 1, pageSize ?: DEFAULT_ATTEMPT_PAGE_SIZE)

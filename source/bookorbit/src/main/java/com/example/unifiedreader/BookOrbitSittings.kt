@@ -1,8 +1,11 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.toReadableFormatTypeOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.sha256Hex
+import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.toServerEpochMillisOrNull
 import com.example.unifiedreader.data.bookorbit.BookOrbitSession
 import com.example.unifiedreader.data.bookorbit.BookOrbitSessionWrite
@@ -30,20 +33,31 @@ internal fun JournalReadingSession.orbitWrite(): BookOrbitSessionWrite {
 internal fun String?.orbitTime(): Long = toServerEpochMillisOrNull()
     ?: throw SerializationException("Missing BookOrbit time.")
 
+internal fun BookOrbitSession.fileFormat(item: ReadableItem): FormatType =
+    if (format.equals("cb7", ignoreCase = true)) FormatType.CBZ else format.toReadableFormatTypeOrNull() ?: item.format
+
 internal fun ReadableItem.orbitSessions(
     remote: List<BookOrbitSession>,
     previous: List<JournalReadingSession>,
-    failedUpload: Boolean = false,
+    counts: Map<Long, Int> = emptyMap(),
 ): List<JournalReadingSession> {
     val local = previous.filter {
         it.syncState != SyncState.LOCAL_ONLY && it.remoteSessionId?.toLongOrNull() == null
     }.toMutableList()
-    val known = previous.filter { it.syncState == SyncState.CLEAN }.associateBy { it.remoteSessionId }
-    val listed = remote.filter { it.bookId == bookId && (it.bookFileId == null || it.bookFileId == fileId) }.distinctBy { it.id }
+    val known = previous.filter { it.syncState != SyncState.LOCAL_ONLY }.associateBy { it.remoteSessionId }
+    val listed = remote.filter { it.bookId == bookId }.distinctBy { it.id }
     val result = listed.map { row ->
-        toSitting(row, local, known, listed, failedUpload)
+        val actual = row.fileFormat(this)
+        val length = when {
+            actual.isComicReaderFormat() -> row.bookFileId?.let(counts::get)
+            row.bookFileId != null && row.bookFileId != fileId -> null
+            else -> pageCount
+        }
+        copy(format = actual, pageCount = length).toSitting(row, local, known, listed)
     }
-    return result + local.filter { it.remoteSessionId == null }.map { it.copy(syncState = SyncState.DIRTY) }
+    return result + local.filter { it.remoteSessionId == null }.map {
+        if (it.syncState == SyncState.CLEAN) it.copy(syncState = SyncState.DIRTY) else it
+    }
 }
 
 internal const val JOURNAL_MATCH_WINDOW_MILLIS = 60_000L
@@ -53,7 +67,6 @@ private fun ReadableItem.toSitting(
     local: MutableList<JournalReadingSession>,
     known: Map<String?, JournalReadingSession>,
     listed: List<BookOrbitSession>,
-    failedUpload: Boolean,
 ): JournalReadingSession {
     val start = row.startedAt.orbitTime()
     val end = row.endedAt.orbitTime()
@@ -62,11 +75,10 @@ private fun ReadableItem.toSitting(
     val remoteId = row.id.toString()
     val existing = known[remoteId] ?: local.matchSitting(start, listed)
     if (existing != null) local.remove(existing)
-    if (failedUpload && existing?.syncState == SyncState.DIRTY) return existing
+    if (existing?.syncState?.waitingForOrbit == true) return existing
     val to = row.endProgress ?: row.progressTo
-    val from = row.progressFrom ?: to?.let { value -> row.progressDelta?.let { value - it } }
     return JournalReadingSession(
-        id = existing?.id ?: "$id:file:$fileId:session:$remoteId",
+        id = existing?.id ?: "$id:file:${row.bookFileId ?: "unknown"}:session:$remoteId",
         itemId = id,
         sourceType = sourceType,
         libraryId = libraryId,
@@ -78,14 +90,22 @@ private fun ReadableItem.toSitting(
         startedAtEpochMillis = start,
         endedAtEpochMillis = end,
         durationMillis = seconds * SECOND,
-        fromPercent = from?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
-        toPercent = to?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
+        fromPercent = row.startFraction(to, existing),
+        toPercent = if (row.hasEnd) to.fraction() else existing?.toPercent,
         fromPage = null,
         toPage = null,
-        pageCount = pageCount,
+        pageCount = pageCount?.takeIf { it > 0 },
         remoteSessionId = remoteId,
         remoteUpdatedAtEpochMillis = end,
     )
+}
+
+private fun Double?.fraction() = this?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0)
+
+private fun BookOrbitSession.startFraction(end: Double?, previous: JournalReadingSession?): Double? {
+    if (!hasStart && !(hasEnd && end == null)) return previous?.fromPercent
+    val start = progressFrom ?: end?.let { value -> progressDelta?.let { value - it } }
+    return start.fraction()
 }
 
 private fun List<JournalReadingSession>.matchSitting(start: Long, listed: List<BookOrbitSession>) =

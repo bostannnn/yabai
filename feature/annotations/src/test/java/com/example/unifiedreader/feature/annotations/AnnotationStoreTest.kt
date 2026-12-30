@@ -32,6 +32,23 @@ class AnnotationStoreTest {
     private val passage = HighlightPassage("{}", "A road", 0.4, "Four", "epubcfi(/6/2!/4/2,/1:0,/1:6)")
 
     @Test
+    fun undoRestoresExactRowAndCannotOverwriteLaterEdits() = runTest {
+        for (remoteId in listOf(null, "Sample remote")) {
+            val mark = store.add(key, passage, AnnotationColor.Blue)
+            store.changeNote(mark.id, "Sample note")
+            val original = checkNotNull(dao.findById(mark.id)).copy(remoteId = remoteId)
+            dao.upsert(original)
+            val undo = checkNotNull(store.delete(mark.id))
+            assertTrue(store.observe(key).first().none { it.id == mark.id })
+            undo.restore()
+            assertEquals(original, dao.findById(mark.id))
+            store.changeNote(mark.id, "Sample edit")
+            undo.restore()
+            assertEquals("Sample edit", dao.findById(mark.id)?.note)
+        }
+    }
+
+    @Test
     fun storesDeviceIdentityAndEditsIndependently() = runTest {
         val mark = store.add(key, passage, AnnotationColor.Yellow)
         val row = checkNotNull(dao.findById(mark.id))

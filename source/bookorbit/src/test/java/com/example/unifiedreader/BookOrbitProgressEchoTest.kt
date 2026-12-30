@@ -212,7 +212,7 @@ class BookOrbitProgressEchoTest {
     fun supersededUsesServerPageAndKeepsMatchingPage() = runTest {
         val issue = orbitItem(format = FormatType.CBZ).copy(pageCount = 10)
         val page = local.copy(locatorType = LocatorType.PAGE, page = 0, cfi = null, percent = null)
-        var index = 1
+        var index = 2
         OrbitReadingDevice { call ->
             if (call.route == "PUT reading-progress") result("superseded", 10.0, text = """{"page":$index}""") else "{}"
         }.use { device ->
@@ -220,7 +220,7 @@ class BookOrbitProgressEchoTest {
             device.upload(issue)
             assertEquals(1, device.reader.getProgress(issue)?.page)
             assertEquals(SyncState.CLEAN, device.reader.getProgress(issue)?.syncState)
-            index = 0
+            index = 1
             device.reader.put(page)
             device.upload(issue)
             val expected = page.copy(syncState = SyncState.CLEAN, updatedAtEpochMillis = echo.toEpochMilli())

@@ -10,7 +10,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,7 +26,6 @@ class BookOrbitFinishUploadTest {
     private var position = ""
     private var attempt = ""
     private var failRead = false
-    private var held = false
     private var time = Instant.EPOCH
     private val day get() = time.toEpochMilli().localDay()
 
@@ -48,9 +46,7 @@ class BookOrbitFinishUploadTest {
         assertEquals("100.0", write["percentage"].toString())
         val result = if (position.isEmpty()) "saved" else "superseded"
         position = """{"fileId":72,"percentage":100,"updatedAt":"${time.plusMillis(1)}"}"""
-        if (held) {
-            status = """{"status":"on_hold"}"""
-        } else if (attempt.isEmpty()) {
+        if (attempt.isEmpty()) {
             status = read("auto")
             attempt = """{"id":28,"bookId":71,"startedOn":"$day","endedOn":"$day","outcome":"completed"}"""
         }
@@ -132,17 +128,27 @@ class BookOrbitFinishUploadTest {
     }
 
     @Test
-    fun savedFinishOnHoldDoesNotPatchStatus() = runTest {
-        held = true
-        OrbitReadingDevice(::answer).use { device ->
-            device.mark(true)
-            assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
-            assertTrue(device.push(item).isEmpty())
-            assertEquals(listOf(put), device.writes)
-            assertFalse(checkNotNull(device.reader.getProgress(item)).isFinished)
-            device.pull(item, timeline = true)
-            assertTrue(device.rows.snapshot()[item.id]?.events.orEmpty().none { it.eventType == FINISHED })
-            assertEquals(listOf(put), device.writes)
+    fun explicitFinishPatchesEveryNonReadStatusAndWaitsForRead() = runTest {
+        for (state in listOf("on_hold", "abandoned", "skimmed", "rereading")) {
+            position = ""
+            status = """{"status":"$state"}"""
+            var confirm = false
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    put -> call.savedProgress()
+                    patch -> if (confirm) changeStatus(call) else status
+                    else -> answer(call)
+                }
+            }.use { device ->
+                device.mark(true)
+                assertTrue(device.sync.pushPendingProgress(listOf(item)).isNotEmpty())
+                assertEquals(SyncState.DIRTY, device.reader.getProgress(item)?.syncState)
+                confirm = true
+                assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
+                assertEquals(listOf(put, patch, put, patch), device.writes)
+                assertTrue(checkNotNull(device.reader.getProgress(item)).isFinished)
+                assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
+            }
         }
     }
 

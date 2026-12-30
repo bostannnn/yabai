@@ -32,6 +32,7 @@ object AppReaderModule {
     fun provideReaderFactories(
         comicPageSource: ComicPageSource,
         adapter: ComicsReaderSessionAdapter,
+        orbitStore: BookOrbitCredentialStore,
         journalEventRecorder: JournalEventRecorder,
         journalReadingSessionRecorder: JournalReadingSessionRecorder,
         readerSessionStore: ReaderSessionStore,
@@ -46,23 +47,23 @@ object AppReaderModule {
     ): List<@JvmSuppressWildcards ReaderScreenFactory> = listOf(
         comicsReaderFactory(
             pageSource = comicPageSource,
-            progressStore = JournalRecordingComicReaderProgressStore(
+            progressStore = BookOrbitReaderPolicy(orbitStore).comics(JournalRecordingComicReaderProgressStore(
                 delegate = adapter,
                 journalEventRecorder = journalEventRecorder,
                 visitStartedAt = readerWorkCoordinator::readerVisitStartedAt,
                 scope = applicationScope + appDispatchers.io,
-            ),
+            )),
             preferencesStore = adapter,
             journalReadingSessionRecorder = journalReadingSessionRecorder,
             pageNumberPreferences = readerDisplay.pageNumbers,
         ),
         epubReaderFactory(
-            sessionStore = JournalRecordingReaderSessionStore(
+            sessionStore = BookOrbitReaderPolicy(orbitStore).positions(JournalRecordingReaderSessionStore(
                 delegate = readerSessionStore,
                 journalEventRecorder = journalEventRecorder,
                 visitStartedAt = readerWorkCoordinator::readerVisitStartedAt,
                 scope = applicationScope + appDispatchers.io,
-            ),
+            )),
             journalReadingSessionRecorder = journalReadingSessionRecorder,
             documentUriProvider = { item ->
                 localDocumentRepository.documentUriForReading(item)
@@ -75,12 +76,12 @@ object AppReaderModule {
             translation = translationService,
         ),
         pdfReaderFactory(
-            sessionStore = JournalRecordingReaderSessionStore(
+            sessionStore = BookOrbitReaderPolicy(orbitStore).positions(JournalRecordingReaderSessionStore(
                 delegate = readerSessionStore,
                 journalEventRecorder = journalEventRecorder,
                 visitStartedAt = readerWorkCoordinator::readerVisitStartedAt,
                 scope = applicationScope + appDispatchers.io,
-            ),
+            )),
             journalReadingSessionRecorder = journalReadingSessionRecorder,
             documentUriProvider = { item ->
                 localDocumentRepository.documentUriForReading(item)

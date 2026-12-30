@@ -87,7 +87,7 @@ class BookOrbitComicRoomTest {
     }
 
     @Test
-    fun pageZeroIsSentAsZeroAndNewerServerIndexIsRestored() = runTest {
+    fun pageZeroIsSentAsOneAndNewerServerIndexIsRestored() = runTest {
         val issue = orbitItem(5069, 5037, FormatType.CBZ).copy(pageCount = 30)
         val book = orbitItem()
         OrbitReadingDevice { if (it.route == "PUT reading-progress") fixture("reading-progress-write") else "{}" }.use { device ->
@@ -99,8 +99,8 @@ class BookOrbitComicRoomTest {
             assertTrue(device.sync.pushPendingProgress(listOf(book, issue)).isEmpty())
             val writes = device.calls.single { it.route == "PUT reading-progress" }.json.getValue("writes").jsonArray
             val comic = writes.single { it.jsonObject["fileId"].toString() == "5037" }.jsonObject
-            assertEquals("""{"page":0}""", comic["text"].toString())
-            assertEquals(4, device.reader.getProgress(issue)?.page)
+            assertEquals("""{"page":1}""", comic["text"].toString())
+            assertEquals(3, device.reader.getProgress(issue)?.page)
         }
     }
 

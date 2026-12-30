@@ -50,6 +50,8 @@ data class BookOrbitCatalogEntry(
     val updatedAt: String? = null,
     val lastReadAt: String? = null,
     val rawProgress: Double? = progress?.percent?.times(PERCENT_SCALE),
+    val hasPersonalNote: Boolean = false,
+    val hasReadStatus: Boolean = readStatus != null,
 )
 
 fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatalogEntry? {
@@ -78,8 +80,7 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         title = ownTitle ?: "Book $bookId",
         format = format,
         pageCount = pageCount,
-        coverUrl = if (hasCover == false) null else thumbnailUrl(bookId) + coverVersion
-            ?.takeIf(String::isNotBlank)?.let { "?v=${it.encodeURLParameter()}" }.orEmpty(),
+        coverUrl = versionedCover(bookId, thumbnailUrl),
         description = description,
         addedAtEpochMillis = addedAt.toServerEpochMillisOrNull(),
         publishedYear = publishedYear ?: publishedDate?.take(YEAR_LENGTH)?.toIntOrNull(),
@@ -106,8 +107,16 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
     )
     return BookOrbitCatalogEntry(
         item, readingProgressFor(item.id), readStatus, personalRating, index, updatedAt, lastReadAt, readingProgress,
+        hasReadStatus = hasReadStatus,
+        hasPersonalNote = notePresent(),
     )
 }
+
+private fun BookOrbitBook.versionedCover(bookId: Long, thumbnailUrl: (Long) -> String): String? =
+    if (hasCover == false) null else thumbnailUrl(bookId) + coverVersion
+        ?.takeIf(String::isNotBlank)?.let { "?v=${it.encodeURLParameter()}" }.orEmpty()
+
+private fun BookOrbitBook.notePresent() = !personalNote.isNullOrBlank() || personalNoteUpdatedAt != null
 
 private fun BookOrbitBook.readingProgressFor(itemId: String): ReadingProgress? {
     val status = readStatus?.status

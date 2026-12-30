@@ -20,6 +20,13 @@ import org.junit.Test
 
 class PdfReaderProgressTest {
     @Test
+    fun percentResumesAfterLengthIsKnownUnlessStartingOver() {
+        val place = ReaderProgressSnapshot("Sample", LocatorType.PERCENT, percent = 0.6)
+        assertEquals(5, initialPdfPageIndex(place, 10, ReaderOpenMode.Default))
+        assertEquals(0, initialPdfPageIndex(place, 10, ReaderOpenMode.StartFromBeginning))
+    }
+
+    @Test
     fun `Read next starts at zero but rotation after a turn restores the new page`() {
         val old = ReaderProgressSnapshot("pdf", LocatorType.PAGE, page = 3)
         val start = ReaderOpenMode.StartFromBeginning

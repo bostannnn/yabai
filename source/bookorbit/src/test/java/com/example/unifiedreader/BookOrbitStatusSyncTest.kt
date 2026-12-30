@@ -36,12 +36,61 @@ class BookOrbitStatusSyncTest {
     }
 
     @Test
-    fun explicitFinishWhileOnHoldIsSentOnceAndWaitsForAnAttempt() = runTest {
+    fun explicitReadAgainSurvivesRestartWithoutResettingAnyFile() = runTest {
+        val name = java.util.UUID.randomUUID().toString()
+        val comic = orbitItem(format = com.example.unifiedreader.core.model.FormatType.CBZ).copy(pageCount = 8)
+        OrbitReadingDevice(name) { throw java.net.ConnectException() }.use { device ->
+            device.credentials.save(device.session.copy(userId = 7))
+            assertEquals(false, device.sync.requestReread(comic))
+        }
+        var state = "read"
+        OrbitReadingDevice(name) { call ->
+            when (call.route) {
+                "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$state"}}"""
+                "GET books/2351/reading-attempts" -> fixture("reading-attempts-empty")
+                "POST books/2351/reading-attempts/start-reread" -> null.also { state = "rereading" }
+                "PUT reading-progress" -> call.savedProgress()
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.credentials.save(device.session.copy(userId = 7))
+            device.reader.put(row.copy(locatorType = LocatorType.PAGE, page = 0, percent = 0.125))
+            repeat(2) { assertTrue(device.sync.pushPendingProgress(listOf(comic)).isEmpty()) }
+            assertEquals("""{"resetProgress":false}""", device.calls.single { it.route.endsWith("start-reread") }.body)
+            assertEquals(0, device.reader.getProgress(comic)?.page)
+        }
+    }
+
+    @Test
+    fun queuedReadAgainFollowsAMergedBook() = runTest {
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            val target = orbitItem(42, 43)
+            device.rows.requestAgain(device.session, item)
+            val card = com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry(target, null, null, null, null)
+            val plan = OrbitPlan(setOf(target.id), emptySet(), emptySet(), mapOf(item.id to target))
+            device.reader.reconcileFiles(listOf(card), mapOf(item.id to item), device.session, plan, device.rows)
+            assertEquals(setOf(target.id), device.rows.rereads().keys)
+        }
+    }
+
+    @Test
+    fun detachedPredictionWithoutReceiptCannotCreateHistory() = runTest {
+        server("""{"status":"on_hold"}""").use { device ->
+            device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.98, null, true, time))
+            assertTrue(device.push().isEmpty())
+            assertTrue(device.calls.all { it.route.startsWith("GET") })
+        }
+    }
+
+    @Test
+    fun detachedFinishPreservesHistoryWithoutPatchingHold() = runTest {
         server("""{"status":"on_hold"}""").use { device ->
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 1.0, null, true, time))
+            device.markEnteredDate(item.id)
             repeat(2) { assertTrue(device.push().isEmpty()) }
-            val patch = device.calls.single { it.route.startsWith("PATCH") }
-            assertEquals("read", patch.json.getValue("status").jsonPrimitive.content)
+            val post = device.calls.single { it.route == "POST books/2351/reading-attempts" }
+            assertEquals("completed", post.json.getValue("outcome").jsonPrimitive.content)
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
             assertTrue(device.rows.snapshot().values.single().pending)
         }
     }
@@ -60,13 +109,12 @@ class BookOrbitStatusSyncTest {
     }
 
     @Test
-    fun startUsesLocalDayAndAStaleStartCannotReopenAReadBook() = runTest {
+    fun startWaitsForServerAndCannotReopenAReadBook() = runTest {
         server("""{"status":"unread"}""").use { device ->
             device.journal.recordReaderProgress(start)
             assertTrue(device.push().isEmpty())
-            val patch = device.calls.single { it.route.startsWith("PATCH") }
-            assertEquals("reading", patch.json.getValue("status").jsonPrimitive.content)
-            assertEquals(day.toString(), patch.json.getValue("startedAt").jsonPrimitive.content)
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
+            assertTrue(device.rows.snapshot().getValue(item.id).pending)
         }
         server("""{"status":"read","finishedAt":"${day.plusDays(1)}"}""").use { device ->
             device.journal.recordReaderProgress(start)
@@ -80,6 +128,7 @@ class BookOrbitStatusSyncTest {
         server("""{"status":"reading","startedAt":"${day.plusDays(2)}"}""").use { device ->
             device.journal.recordReaderProgress(start)
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 1.0, null, true, time + 1000))
+            device.markEnteredDate(item.id)
             assertTrue(device.push().isEmpty())
             val post = device.calls.single { it.route == "POST books/2351/reading-attempts" }
             assertEquals("""{"startedOn":"$day","endedOn":"$day","outcome":"completed"}""", post.body)
@@ -88,7 +137,7 @@ class BookOrbitStatusSyncTest {
     }
 
     @Test
-    fun reopeningASingleDayReadFromHistoryStartsOneNewAttempt() = runTest {
+    fun lowPositionAfterAFinishNeverRequestsReread() = runTest {
         val prior = day.minusDays(1)
         var status = "read"
         OrbitReadingDevice { call ->
@@ -106,7 +155,7 @@ class BookOrbitStatusSyncTest {
             device.journal.recordReaderProgress(start.copy(percent = 0.02))
             assertTrue(device.push().isEmpty())
             assertTrue(device.push().isEmpty())
-            assertEquals(1, device.calls.count { it.route.endsWith("start-reread") })
+            assertEquals(0, device.calls.count { it.route.endsWith("start-reread") })
         }
     }
 
@@ -133,4 +182,11 @@ class BookOrbitStatusSyncTest {
             }
         }
     }
+}
+
+internal suspend fun OrbitReadingDevice.markEnteredDate(id: String) {
+    val event = rows.snapshot().getValue(id).events.filter {
+        it.eventType == com.example.unifiedreader.journal.JournalReadingEventType.FINISHED
+    }.maxBy { it.occurredAtEpochMillis }
+    rows.mark(event, ENTERED_FINISH_DATE)
 }

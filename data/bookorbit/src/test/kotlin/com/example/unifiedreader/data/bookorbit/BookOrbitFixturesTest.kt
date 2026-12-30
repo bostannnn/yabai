@@ -9,6 +9,14 @@ import org.junit.Test
 
 class BookOrbitFixturesTest {
     @Test
+    fun fullDayIncludesBriefSittings() = withApi(
+        Exchange("GET reading-timeline/days/2025-03-01",
+            """{"day":{"day":"2025-03-01","sittings":[],"brief":{"sittings":[{"bookId":1,"sessions":[{"id":2}]}]}}}"""),
+    ) {
+        assertEquals(2L, history.getTimelineDay("2025-03-01").sittings.single().sessions.single().id)
+    }
+
+    @Test
     fun serverAndLibraries() = withApi(
         Exchange("GET app-info", fixture("app-info")),
         Exchange("GET auth/me", fixture("auth-me")),
@@ -128,7 +136,7 @@ class BookOrbitFixturesTest {
 
     @Test
     fun readingHistoryAndBothTimelines() = withApi(
-        Exchange("GET reading-history?limit=3&offset=0", fixture("reading-history")),
+        Exchange("GET reading-history?limit=3&offset=0&outcomes=completed&outcomes=skimmed&outcomes=abandoned", fixture("reading-history")),
         Exchange("GET reading-timeline/days?limit=3&cursor=2025-11-13", fixture("reading-timeline-days")),
         Exchange("GET user-statistics/session-timeline?year=2026&week=45", fixture("session-timeline")),
     ) {

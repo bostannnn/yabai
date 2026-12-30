@@ -172,6 +172,7 @@ class BookOrbitRecoveryTest {
     fun firstRefreshMergesTwoOldBooksBeforeAnyUpload() = runTest {
         OrbitReadingDevice(::server).use { device ->
             device.read(1, 0)
+            device.markEnteredDate(1L.localKey())
             device.read(2, 1)
             device.journal.saveJournalEntry(orbitItem(1, 1), 7, "")
             device.journal.saveJournalEntry(orbitItem(2, 2), null, "memo")
@@ -197,7 +198,10 @@ class BookOrbitRecoveryTest {
         truncate = true
         interrupt = true
         OrbitReadingDevice(::server).use { device ->
-            repeat(3) { device.read(42, it) }
+            repeat(3) {
+                device.read(42, it)
+                if (it < 2) device.markEnteredDate(42L.localKey())
+            }
             repeat(2) {
                 assertTrue(runSuspendCatching { device.refresh() }.isFailure)
                 assertTrue(device.rows.snapshot().values.single().events.any {

@@ -24,6 +24,21 @@ class BookOrbitCatalogTest {
     }
 
     @Test
+    fun omittedAndExplicitlyEmptyStatusesAreDistinct() = withApi(
+        page(0, 2, 1..2).copy(
+            response = """{"page":0,"size":200,"total":2,"items":[{"id":1},{"id":2,"readStatus":null}]}""",
+        ),
+    ) {
+        assertEquals(listOf(false, true), catalog.getAllBooks().map { it.hasReadStatus })
+    }
+
+    @Test
+    fun sixteenThousandCardsTakeEightyRequests() {
+        val pages = Array(80) { page(it, 16_000, (it * 200 + 1)..(it * 200 + 200)) }
+        withApi(*pages) { assertEquals(16_000, catalog.getAllBooks().size) }
+    }
+
+    @Test
     fun fullLastPageDoesNotTriggerExtraRequest() = withApi(page(0, 400, 1..200), page(1, 400, 201..400)) {
         assertEquals((1L..400L).toList(), catalog.getAllBooks().map { it.id })
     }

@@ -1,6 +1,5 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.model.sha256Hex
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.BookOrbitHistoryItem
@@ -8,22 +7,25 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 
-private const val REVISION_LENGTH = 24
 private const val FALLBACK_WEEKS = 3L
 private const val MAX_HISTORY_WEEKS = 261
 
-// Persist only the primary file and a compact fingerprint, never card text or descriptions.
+// Keep the file prefix used for reconciliation. Metadata updates do not indicate journal changes.
 internal fun BookOrbitCatalogEntry.revision(): String {
-    val revision = listOf(updatedAt, readStatus, lastReadAt, rawProgress, personalRating).joinToString("|")
-    return "${item.fileId}:${revision.sha256Hex().take(REVISION_LENGTH)}"
+    val eligible = hasReadStatus && (readStatus == null || readStatus?.status == BookOrbitStatus.UNREAD.value)
+    return "${item.fileId}:" + if (eligible) "unread" else "other"
 }
 
-internal fun BookOrbitCatalogEntry.hasReadingState() =
-    progress != null || personalRating != null || lastReadAt != null || (rawProgress ?: 0.0) > 0 ||
-        readStatus?.let {
-            (it.status != BookOrbitStatus.UNREAD.value && it.status != BookOrbitStatus.WANT_TO_READ.value) ||
-                it.startedAt != null || it.finishedAt != null
-        } == true
+internal fun BookOrbitCatalogEntry.showsProgress() = rawProgress != null || progress != null
+
+internal fun BookOrbitCatalogEntry.hasReadingState(): Boolean {
+    val activity = hasPersonalNote || showsProgress() || personalRating != null
+    val current = readStatus
+    val dates = lastReadAt != null || current?.startedAt != null || current?.finishedAt != null
+    val status = current?.status
+    val reading = status != null && status != BookOrbitStatus.UNREAD.value && status != BookOrbitStatus.WANT_TO_READ.value
+    return activity || dates || reading
+}
 
 // The weekly route has no cursor. Walk ISO week-years (including week 53), capped at five years.
 // If no attempts exist, use the earliest known book addition as the lower bound.

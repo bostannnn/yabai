@@ -13,13 +13,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+fun interface AnnotationUndo {
+    suspend fun restore()
+}
+
 interface AnnotationStore {
     /** Live highlights in book order. */
     fun observe(item: AnnotationItem): Flow<List<Annotation>>
     suspend fun add(item: AnnotationItem, passage: HighlightPassage, color: AnnotationColor): Annotation
     suspend fun changeColor(id: String, color: AnnotationColor)
     suspend fun changeNote(id: String, note: String?)
-    suspend fun delete(id: String)
+    suspend fun delete(id: String): AnnotationUndo?
 }
 
 class RoomAnnotationStore(
@@ -73,8 +77,28 @@ class RoomAnnotationStore(
         dao.upsert(row.copy(note = note?.takeUnless(String::isBlank), updatedAtEpochMillis = now()))
     }
 
-    override suspend fun delete(id: String) = edit(id) { row ->
-        if (row.remoteId == null) dao.deleteById(id) else dao.markDeleted(id, now())
+    override suspend fun delete(id: String): AnnotationUndo? {
+        var undo: AnnotationUndo? = null
+        edit(id) { row ->
+            val deleted = if (row.remoteId == null) {
+                dao.deleteById(id)
+                null
+            } else {
+                val at = now()
+                dao.markDeleted(id, at)
+                row.copy(deletedAtEpochMillis = at, updatedAtEpochMillis = at)
+            }
+            undo = AnnotationUndo { restore(row, deleted) }
+        }
+        return undo
+    }
+
+    private suspend fun restore(row: AnnotationEntity, deleted: AnnotationEntity?) {
+        writes.withLock {
+            withContext(io) {
+                if (dao.findById(row.id) == deleted) dao.upsert(row)
+            }
+        }
     }
 
     private suspend fun edit(id: String, action: (AnnotationEntity) -> Unit) {

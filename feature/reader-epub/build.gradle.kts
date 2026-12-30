@@ -13,6 +13,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:ui-components"))
     implementation(project(":core:ui-theme"))
     implementation(project(":core:model"))

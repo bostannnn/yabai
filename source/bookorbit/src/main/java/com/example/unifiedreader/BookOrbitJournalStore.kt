@@ -22,6 +22,7 @@ internal data class OrbitJournal(
     val sessions: List<JournalReadingSession> = emptyList(),
     val entry: ItemJournalEntry? = null,
     val attemptsComplete: Boolean = true,
+    val archiveBindings: Map<String, String> = emptyMap(),
 ) {
     val pending get() = entry?.syncState?.waitingForOrbit == true || events.any { it.syncState.waitingForOrbit } ||
         sessions.any { it.syncState.waitingForOrbit }
@@ -110,6 +111,7 @@ class BookOrbitJournalStore @Inject constructor(
     internal suspend fun replace(before: Map<String, OrbitJournal>, incoming: Map<String, OrbitJournal>) = write {
         for ((id, next) in incoming) {
             val old = before[id] ?: OrbitJournal()
+            next.archiveBindings.forEach { (row, key) -> bindArchive(row, key) }
             if (old.events.toSet() != next.events.toSet() &&
                 getReadingEventsForItem(id).mapNotNull { it.toDomainOrNull() }.toSet() == old.events.toSet()
             ) {

@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.lists.FinishedList
 import com.example.unifiedreader.feature.lists.ListBookChange
 import com.example.unifiedreader.feature.lists.ListPreference
@@ -81,10 +82,15 @@ class AppListsViewModel @Inject constructor(
     private val serverLists: ServerListStores,
     private val serverWantToRead: ServerWantToRead,
     private val listPreferences: ListPreferencesStore,
+    orbitStore: BookOrbitCredentialStore? = null,
+    reader: ReaderSessionStore? = null,
 ) : ViewModel() {
+    internal val wantedSources: (List<ReadableItem>, Set<SourceType>) -> Set<SourceType> =
+        if (orbitStore != null && reader != null) BookOrbitWantedSources(orbitStore, reader)::forItems
+        else { _, connected -> connected }
+
     /** Where the Lists screen is; kept here so it is still there after a book from a list closes. */
     val routeState = ListsRouteState()
-
     /** The last catalog shown, used to check whether a series still has a wanted book. */
     var catalog: Map<String, ReadableItem> = emptyMap()
 

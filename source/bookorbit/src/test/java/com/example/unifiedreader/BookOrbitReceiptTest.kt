@@ -8,7 +8,6 @@ import com.example.unifiedreader.journal.JournalReadingEventType.FINISHED
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,13 +90,13 @@ class BookOrbitReceiptTest {
             device.beforeResponse = { if (it.route.startsWith("PUT")) device.reader.put(turn) }
             assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
             assertEquals(turn, device.reader.getProgress(item))
-            assertNull(device.event().remoteEventId)
-            assertEquals(SyncState.DIRTY, device.event().syncState)
+            assertEquals("superseded", device.event().remoteEventId)
+            assertEquals(SyncState.CLEAN, device.event().syncState)
         }
     }
 
     @Test
-    fun restartReleasesOrphanPutForOrdinaryFinishUpload() = runTest {
+    fun restartReconcilesOrphanPutWithoutCreatingHistory() = runTest {
         val name = java.util.UUID.randomUUID().toString()
         OrbitReadingDevice(name) { error(it.route) }.use { device ->
             device.finish()
@@ -107,13 +106,14 @@ class BookOrbitReceiptTest {
         OrbitReadingDevice(name) { call ->
             when (call.route) {
                 "GET books/2351/reading-attempts" -> fixture("reading-attempts-empty")
-                "PATCH books/2351/status" -> null
+                "POST books/2351/reading-attempts" -> null
                 else -> """{"id":2351,"readStatus":{"status":"reading"}}"""
             }
         }.use { device ->
             repeat(2) { assertTrue(device.push().isEmpty()) }
-            assertEquals("await", device.event().remoteEventId)
-            assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
+            assertEquals("superseded", device.event().remoteEventId)
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
+            assertEquals(0, device.calls.count { it.route == "POST books/2351/reading-attempts" })
         }
     }
 }

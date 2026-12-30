@@ -30,7 +30,7 @@ internal data class OrbitPlan(
 internal suspend fun ReaderSessionStore.pendingIds(rows: BookOrbitJournalStore): Set<String> =
     progressByItemIdFlow.value.filter { (id, row) ->
         remoteItemSourceType(id) == SourceType.BOOKORBIT && row.syncState.waitingForOrbit
-    }.keys + rows.snapshot().filterValues { it.pending || it.unlinked }.keys
+    }.keys + rows.snapshot().filterValues { it.pending || it.unlinked }.keys + rows.rereads().keys
 
 internal suspend fun BookOrbitJournalStore.annotatedItems() = withContext(Dispatchers.IO) {
     database.annotationDao().itemIdsForSource(orbitSource.name).filterTo(mutableSetOf()) { id ->
@@ -73,7 +73,7 @@ internal suspend fun ReaderSessionStore.reconcileFiles(
     val aliases = plan.moves.entries.groupBy({ it.value.id }, { it.key })
     for ((item) in cards) {
         val ids = aliases[item.id].orEmpty()
-        if (item.id in plan.pending) reconcilePosition(item, ids, old, session)
+        if (item.id in plan.pending) reconcilePosition(item, ids, old, session, rows)
         if (ids.isNotEmpty()) rows.move(ids, item)
     }
 }
@@ -82,6 +82,7 @@ private suspend fun BookOrbitJournalStore.move(ids: List<String>, target: Readab
     val all = ids + target.id
     val entries = all.mapNotNull { getJournalEntry(it) }.sortedByDescending { it.updatedAtEpochMillis }
     for (id in ids) {
+        moveReread(id, target.id)
         insertReadingSessions(getReadingSessionsForItem(id).map { it.copy(itemId = target.id, libraryId = target.libraryId) })
         insertReadingEvents(getReadingEventsForItem(id).map { it.copy(itemId = target.id, libraryId = target.libraryId) })
         database.annotationDao().moveItem(id, target.id, target.libraryId)
@@ -106,6 +107,7 @@ private fun List<ItemJournalEntryEntity>.merged(target: ReadableItem): ItemJourn
 
 private suspend fun ReaderSessionStore.reconcilePosition(
     item: ReadableItem, ids: List<String>, old: Map<String, ReadableItem>, session: BookOrbitStoredSession,
+    rows: BookOrbitJournalStore,
 ) {
     val positions = progressByItemIdFlow.value
     val target = positions[item.id]
@@ -116,12 +118,14 @@ private suspend fun ReaderSessionStore.reconcilePosition(
         val prior = old[latest.itemId]
         val file = prior?.remoteFileId ?: session.cardRevisions[item.bookId]?.substringBefore(':')
         if (latest.itemId != item.id || file != null && item.remoteFileId != file) {
-            val percent = latest.percent ?: latest.pagePercent(sessionByItemIdFlow.value[latest.itemId]?.pageCount ?: prior?.pageCount)
-            val safe = latest.copy(locatorType = LocatorType.PERCENT, page = null, cfi = null, percent = percent)
+            val percent = latest.pagePercent(sessionByItemIdFlow.value[latest.itemId]?.pageCount ?: prior?.pageCount) ?: latest.percent
+            val portable = latest.copy(locatorType = LocatorType.PERCENT, page = null, cfi = null, percent = percent)
+            rows.rememberFinish(session, latest, item.id)
+            val safe = portable.resolveOrbitPage(item)
             if (latest.itemId == item.id) {
                 check(replaceProgressIfCurrent(latest, safe))
             } else {
-                moveProgress(item, latest, percent, positions)
+                moveProgress(item, safe, positions)
             }
         }
     }
@@ -139,13 +143,13 @@ private fun ReaderProgressSnapshot.canMoveTo(item: ReadableItem, target: ReaderP
 }
 
 private suspend fun ReaderSessionStore.moveProgress(
-    item: ReadableItem, latest: ReaderProgressSnapshot, percent: Double?, positions: Map<String, ReaderProgressSnapshot>,
+    item: ReadableItem, latest: ReaderProgressSnapshot, positions: Map<String, ReaderProgressSnapshot>,
 ) {
     restoreItem(item.id)
     beginProgressPull().use { pull ->
         pull.applyIfCurrent(item.id) {
             if (getProgress(item) == positions[item.id]) saveProgress(
-                item, ReaderLocator(LocatorType.PERCENT, percent = percent), latest.isFinished,
+                item, ReaderLocator(latest.locatorType, page = latest.page, percent = latest.percent), latest.isFinished,
                 latest.isExplicitUnreadReset, SyncState.DIRTY, updatedAtEpochMillis = latest.updatedAtEpochMillis,
             )
         }

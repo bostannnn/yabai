@@ -135,7 +135,7 @@ class BookOrbitCompetingStatusTest {
                 assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
                 val start = device.rows.snapshot().getValue(item.id).events.single { it.eventType == JournalReadingEventType.STARTED }
                 assertEquals(SyncState.CLEAN, start.syncState)
-                assertEquals(if (newerReading) "status" else "start", start.remoteEventId)
+                assertEquals("status", start.remoteEventId)
                 assertTrue(device.entries().isEmpty())
             }
         }
@@ -248,23 +248,18 @@ class BookOrbitCompetingStatusTest {
 
     @Test
     fun journalStartWaitsForConfirmedTransitionWhenPositionDidNotStartBook() = runTest {
-        var accepted = false
         var status = "want_to_read"
         OrbitReadingDevice { call ->
-            when (call.route) {
-                "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$status"}}"""
-                "PATCH books/2351/status" -> null.also { if (accepted) status = "reading" }
-                else -> error(call.route)
-            }
+            assertEquals("GET books/2351", call.route)
+            """{"id":2351,"readStatus":{"status":"$status"}}"""
         }.use { device ->
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.2, null, false, System.currentTimeMillis()))
             assertTrue(device.push().isEmpty())
             assertTrue(device.rows.snapshot().getValue(item.id).pending)
-            accepted = true
+            status = "reading"
             assertTrue(device.push().isEmpty())
             assertFalse(device.rows.snapshot().getValue(item.id).pending)
-            assertEquals("reading", status)
-            assertEquals(2, device.calls.count { it.route.startsWith("PATCH") })
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
         }
     }
 

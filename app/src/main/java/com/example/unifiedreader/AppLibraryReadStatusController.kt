@@ -12,7 +12,12 @@ import kotlinx.coroutines.launch
 
 class AppLibraryReadStatusController @Inject constructor(
     private val applyReadStatusChangeUseCase: ApplyReadStatusChangeUseCase,
+    private val orbit: BookOrbitProgressSyncService? = null,
 ) {
+    fun readAgain(item: ReadableItem, scope: CoroutineScope, show: (AppToastMessage) -> Unit) {
+        orbit?.readAgain(item, scope) { show(journalError(it)) }
+    }
+
     fun setReadStatus(
         items: List<ReadableItem>,
         markAsRead: Boolean,

@@ -918,3 +918,99 @@ run side by side on files that do not overlap, each with Codex writing and a sec
    Nothing is merged into `main`, pushed or released without the owner's word; status of each lane is in its own
    section below once it reports.
 
+
+## Fixes after 0.65.0: the server lane
+
+Packages 1 and 5 of the proposed order, Android only, started 30 December 2026. Codex writes, a second Codex session
+reviews, unit tests and detekt run on the PC; briefs, reports, reviews and PC logs are in `/tmp/yabai-fix/s/` on the Mac.
+Nothing is merged into `main`, pushed, tagged, released or installed.
+
+### Status
+
+| Slice | Branch | State |
+|---|---|---|
+| 1a | `fix/1-key-and-losses` | Done, `4e1ec3b2`. The key, and the losses that needed no decision (a to e below). Tests on the PC after the fix round: `data:bookorbit` 53, `source:bookorbit` 162, `source:core` 28, `feature:settings` 81, `app` 646, none failed; detekt clean on those five modules. Review "not ready", 16 findings, one fix round (13 fixed, 2 left, 1 moved to 1b), not reviewed again. |
+| 1b | `fix/1-key-and-losses` | Done, the commit after `4e1ec3b2` on the branch (f to k below). Tests on the PC after the fix round, eleven changed modules: 1,881, none failed (`data:bookorbit` 56, `source:bookorbit` 194, `source:core` 28, `feature:settings` 83, `feature:annotations` 8, `feature:library` 421, `feature:reader-core` 77, `feature:reader-epub` 185, `feature:reader-pdf` 22, `feature:reader-comics` 159, `app` 648); detekt clean on them; the app tests compile. Review "not ready", 15 findings, one fix round (13 fixed, 1 not possible with a key, 1 the Journal lane's), not reviewed again. |
+| 5 | `fix/5-highlights-sync` | Not started. |
+
+### Slice 1a: what was built
+
+- **a. The key.** Cause, read in BookOrbit 3.14.0's source (`api-key.authenticator.ts`, `narrowToApiKey`): for a key,
+  `/auth/me` answers `isSuperuser` = "the owner is an administrator and the key has administrator access", and the
+  permissions are only the boxes ticked on the key (the response builder usually sends `["*"]` for a superuser). The
+  server lets a superuser download whatever the list says; yabai looked only for `library_download`. Now a superuser may
+  download. The stored answer is corrected at the next sync (also when the choice of libraries is unfinished), at the
+  health check and when the library chooser opens; a late answer for an old key or another account changes nothing.
+  The fixture `auth-me-superuser.json` is built from that shape: **not recorded live**, the key on this Mac is the
+  ordinary test key.
+- **"Can only read".** No answer of BookOrbit tells a key whether it may write. So: a full sync tries the waiting writes
+  once although the mark is set; the mark goes when the server accepts a write (after its answer passed yabai's checks),
+  or when a library answers with the level `editor` or `owner` (a read-only key is capped at `viewer`). Being a superuser
+  never clears it, and no test write is made.
+- **A refusal with no reason** says "BookOrbit refused this download. Check the key and its access to this library."
+- **b. Unsent work of a book that is gone.** A plain 404 does not prove deletion (BookOrbit answers the same for a book
+  the key may no longer see), so Settings calls such books "not available on BookOrbit now", keeps their unsent reading,
+  rating and review, and offers Keep on this device or Discard. Discard looks at the book again first and acts only on
+  the records that were shown. The evidence is forgotten when the key changes or the book is back.
+- **c. A shelf removal whose answer was lost** stays pending when the refresh shows the book still there; it is never
+  sent again by itself; Settings shows it, and the user retries by removing the book again in Lists. A missing member
+  settles a removal only when the book itself is visible to the key. Want to read got the same treatment. No line in
+  `feature/lists` was needed.
+- **d. A refused place.** BookOrbit's answer `superseded` (checked in full: file, 0 to 100 %, a newer time) settles the
+  upload with the server's place. The two-minute rule stays for places that were only pulled.
+- **e. Status.** "Uploads paused" on the server's row and a notice that reading uploads resume after BookOrbit or yabai
+  is updated; the hold is **not** lifted by a good sync at the same version (the sync does not prove the route that
+  failed works again). "Everything is uploaded" waits for both queues and counts shelf and Want to read changes; a
+  synced library with changes waiting says "Library up to date · 2 changes waiting".
+- **From the review, old faults fixed on the way:** a rating or note changed while the last one was uploading was
+  overwritten; a `saved` answer carrying another device's place was taken for yabai's own; a failed or kept place could
+  be deleted when the server merged two books; a finish could wait for ever after a refused place.
+
+### Left by slice 1a, for the owner
+
+- **Signing in to another account** can retire the old account's unsent work before the new sign-in has succeeded
+  (review finding 6; `BookOrbitProgressSyncService.kt:75-85`, `AppBookOrbitCoordinator.kt:102-119`). An old fault; it
+  needs its own design.
+- **Conflicting unsent reviews** of two books the server merges still collapse into one.
+- **Not seen:** nothing of 1a was looked at in the running app yet, and the owner's administrator key was never used.
+
+### Slice 1b: what was built
+
+- **f. What a sync brings.** Every sync now reads the user's paged reading history and timeline (also for libraries
+  hidden from Statistics, each chosen library asked by name) and then, for each book with history, its detail (rating,
+  note, reads; more than 20 reads are paged) and its exact place. BookOrbit gives a key no "changed since" for notes or
+  places, so nothing can be skipped without missing a change. **Cost, pinned by a test that counts requests, not
+  measured live:** for 16,000 items with history on 300 books, 687 requests with one chosen library and 691 with three
+  (80 for the catalogue, 3 to sign in, history and timeline pages, 300 details, 300 places, 1 for shelves), the same on
+  a first sync, an unchanged one and one with a changed sitting, old read and note. The per-book requests run four books
+  at a time. Before, an unchanged sync made about 86. Whether that price is right is the owner's choice.
+- **Not possible with a key:** a book whose only activity is a personal note is not found on a new device. The
+  catalogue card carries no note, and BookOrbit's notebook list answers only its own apps. It needs a change in
+  BookOrbit (a note list for keys, or a mark on the card).
+- **g. The finish line.** The library's own threshold replaces the fixed 98 % (BookOrbit's default is 98; kept in the
+  encrypted BookOrbit store by library, no database change). yabai sends progress and takes the status from the
+  server; it sends a status only for Mark as read, Mark as unread and Read again. Found in review and fixed: opening a
+  finished book below 10 % told BookOrbit to start a re-read, which clears the book's places there; a predicted finish
+  could become an invented old read after a restart; Mark as read could be dropped for an abandoned or held book.
+  Read again now keeps the place on both sides.
+- **h. Places.** A PDF or comic whose place is a percentage only opens there once the length is known. **A fault that
+  was not among the 25:** BookOrbit counts PDF and comic pages from 1 (its web readers save `page + 1`), yabai sent its
+  index from 0, so a place moved one page in each direction. Converted at the BookOrbit boundary; highlights' pages
+  stay from 0 as BookOrbit has them. Places 0.65.0 already uploaded stay one page early.
+- **Comic page counts in history (finding 17, the source's side).** A pull keeps the fractions and fills the page
+  count of the session's own file, read from the archive route, kept by server, account and file, never taken from
+  another file or from unverified book data. The Journal derives pages from both (the screens lane).
+- **i.** A shelf name is free again after a failed creation: the retry reads the server's list first, adopts a new
+  shelf of the user's with that name, creates one if there is none. The library picker asks for the list each time it
+  opens and keeps the cached one on failure.
+- **j.** Delete on a highlight has Undo (both paths, also after the sheet closed); the Highlights sheet says they are
+  kept on this device for now (goes away for BookOrbit in slice 5).
+- **k. Texts.** No "Asking Kavita" for BookOrbit; "Single issues" for comics; the key's help with Settings › You ›
+  API keys and both kinds of key; Want to read names BookOrbit only for a book it will take. The line why a BookOrbit
+  shelf cannot be renamed or deleted is in `feature/lists` and was handed to the screens lane.
+
+### Left by slice 1 (not done, by the brief)
+
+Finding 10 (an EPUB's exact place across devices), 11 (time zone before upload), 12 to 14 (series labels and filters),
+23 first part (progress of the first sync). None looked like an hour's work. Kavita's Want to read note has the same
+fault BookOrbit's had (names Kavita for an item Kavita will skip); `source/kavita` is outside this lane.

@@ -5,7 +5,6 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -14,6 +13,15 @@ import org.junit.Test
 class LibrarySeriesGridTest {
     private val finished = ItemProgressSummary("Finished", 1f)
     private val half = ItemProgressSummary("Resume", 0.5f, lastReadAtEpochMillis = 42)
+
+    @Test
+    fun sizePromptOnlyAppearsForSupportedServers() {
+        val books = series(2)
+        assertEquals("Asking Kavita how large they are", seriesSizePrompt(books))
+        assertNull(seriesSizePrompt(books.map { it.copy(sourceType = SourceType.BOOKORBIT) }))
+        assertNull(seriesSizePrompt(books + books.first().copy(sourceType = SourceType.GRIMMORY)))
+        assertNull(seriesSizePrompt(emptyList()))
+    }
 
     @Test
     fun `unread first starts with the latest reading then wraps and reverses the finished ones`() {

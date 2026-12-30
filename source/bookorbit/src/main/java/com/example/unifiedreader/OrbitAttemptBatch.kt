@@ -35,7 +35,7 @@ internal class OrbitAttemptBatch(
         val status = rows.forReading(book, api.catalog.getBook(book).readStatus)
         val newer = status.newerThan(event.occurredAtEpochMillis) && !journal.openedReread(status, event)
         if (event.eventType == FINISHED) return finish(event, day, status, newer, past)
-        recordStatus(event, day, status, newer || past)
+        recordStatus(event, status, newer || past)
         return true
     }
 
@@ -50,24 +50,17 @@ internal class OrbitAttemptBatch(
                 true
             }
             event.remoteEventId == "await" && !(newer && status?.status == BookOrbitStatus.UNREAD.value) -> false
-            newer && !past -> {
+            event.remoteEventId != ENTERED_FINISH_DATE || (newer && !past) -> {
                 rows.mark(event, "superseded", clean = true)
                 true
             }
-            else -> createFinish(event, day, status, past)
+            else -> createFinish(event, day)
         }
     }
 
-    private suspend fun createFinish(
-        event: JournalReadingEvent, day: LocalDate, status: BookOrbitReadStatus?, past: Boolean,
-    ): Boolean {
-        val later = listOfNotNull(status?.startedAt, status?.finishedAt).any { it > day }
-        val start = startedOn(event, journal)
-        if (past || later || status?.status == BookOrbitStatus.READ.value) {
-            api.sessions.createAttempt(book, start, day, "completed")
-        } else {
-            api.reading.updateStatus(book, BookOrbitStatus.READ, start, day)
-        }
+    private suspend fun createFinish(event: JournalReadingEvent, day: LocalDate): Boolean {
+        // Only a user-entered date authorizes a historical write. Reader events have no such marker.
+        api.sessions.createAttempt(book, startedOn(event, journal), day, "completed")
         val waiting = rows.mark(event, "await")
         val result = api.confirmedAttempts(book).match(day, claimed) ?: return false
         rows.mark(waiting, result.toString(), clean = true)
@@ -75,24 +68,12 @@ internal class OrbitAttemptBatch(
         return true
     }
 
-    private suspend fun recordStatus(
-        event: JournalReadingEvent, day: LocalDate, status: BookOrbitReadStatus?, stale: Boolean,
-    ) {
-        if (event.eventType == STARTED && status?.status == BookOrbitStatus.WANT_TO_READ.value) {
-            if (stale) return
-            val receipt = api.reading.updateStatus(book, BookOrbitStatus.READING, startedAt = day)
-            val confirmed = receipt?.takeIf { it.status != null } ?: api.catalog.getBook(book).readStatus
-            if (!confirmed.hasStarted()) return
-            rows.queue?.session?.let { wanted?.observe(it, item, confirmed) }
-        } else if (event.eventType == STARTED && !stale && status.needsStart(day)) {
-            api.reading.updateStatus(book, BookOrbitStatus.READING, startedAt = day)
+    private suspend fun recordStatus(event: JournalReadingEvent, status: BookOrbitReadStatus?, stale: Boolean) {
+        // Progress starts the book. Never override an unread, held or wanted status with a synthetic start.
+        if (event.eventType == STARTED && !stale && !status.hasStarted()) return
+        if (event.eventType == STARTED && status.hasStarted()) {
+            rows.queue?.session?.let { wanted?.observe(it, item, status) }
         }
         rows.mark(event, "status", clean = true)
-    }
-
-    private fun BookOrbitReadStatus?.needsStart(day: LocalDate): Boolean = when (this?.status) {
-        BookOrbitStatus.REREADING.value, BookOrbitStatus.READ.value -> false
-        BookOrbitStatus.READING.value -> startedAt != day
-        else -> true
     }
 }

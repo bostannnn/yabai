@@ -94,6 +94,18 @@ class BookOrbitStreamProgressTest {
     }
 
     @Test
+    fun lastComicPageDoesNotOverrideBookOrbitStatus() {
+        val place = com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot(
+            issue.id, LocatorType.PAGE, page = 7, percent = 1.0, isFinished = false,
+        )
+        val summary = buildProgressSummaries(listOf(issue), mapOf(issue.id to place), emptyMap()) { 8 }
+        assertEquals(LibraryReadingStatus.IN_PROGRESS, summary[issue.id].readingStatus())
+        val percent = place.copy(locatorType = LocatorType.PERCENT, page = null)
+        val fallback = buildProgressSummaries(listOf(issue), mapOf(issue.id to percent), emptyMap()) { 0 }
+        assertEquals(LibraryReadingStatus.IN_PROGRESS, fallback[issue.id].readingStatus())
+    }
+
+    @Test
     fun streamOnlyPositionsRoundTripIntoAFreshShelfWithoutDownloading() = runTest {
         http.use { client ->
             Device(client, this).use { local ->
@@ -114,7 +126,7 @@ class BookOrbitStreamProgressTest {
                     assertTrue(local.sync.pushPendingProgress(listOf(issue)).isEmpty())
                     val write = checkNotNull(latest)
                     assertEquals(2, write.getInt("fileId"))
-                    assertEquals(index, write.getJSONObject("text").getInt("page"))
+                    assertEquals(index + 1, write.getJSONObject("text").getInt("page"))
                     assertEquals((index + 1) * 12.5, write.getDouble("percentage"), 0.00001)
                     Device(client, this).use { remote ->
                         val reader = remote.reader

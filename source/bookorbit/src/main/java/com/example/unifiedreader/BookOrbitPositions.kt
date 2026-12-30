@@ -14,20 +14,18 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadingProgress
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
-import java.math.MathContext
+import com.example.unifiedreader.feature.reader.core.pageIndexForFraction
 import java.time.Instant
 import kotlinx.serialization.SerializationException
 
-internal const val FINISHED_PERCENT = 98.0
-
 internal fun ReaderProgressSnapshot.orbitWrite(item: ReadableItem, count: Int?): BookOrbitProgressWrite {
-    val fraction = percent ?: pagePercent(count) ?: if (isFinished) 1.0 else 0.0
+    val fraction = pagePercent(count) ?: percent ?: if (isFinished) 1.0 else 0.0
     return BookOrbitProgressWrite(
         fileId = item.fileId,
         percentage = fraction.coerceIn(0.0, 1.0) * PERCENT_SCALE,
         editedAt = Instant.ofEpochMilli(updatedAtEpochMillis).toString(),
         cfi = if (item.format == FormatType.EPUB) toRemoteEpubPosition()?.cfi else null,
-        page = page?.takeIf { item.format != FormatType.EPUB && locatorType == LocatorType.PAGE },
+        page = page?.takeIf { item.format != FormatType.EPUB && locatorType == LocatorType.PAGE }?.coerceAtLeast(0)?.plus(1),
     )
 }
 
@@ -37,9 +35,16 @@ internal val BookOrbitReadingProgress.stamp: Long?
 // Compare the actual wire locators. A Readium JSON locator may have no EPUB CFI at all.
 internal fun BookOrbitProgressWrite.matches(position: BookOrbitReadingProgress): Boolean {
     val stored = position.percentage ?: return false
-    // BookOrbit stores seven significant digits, including for percentages below one.
-    return page == position.page && cfi == position.cfi &&
-        percentage.toBigDecimal(MathContext.DECIMAL32).compareTo(stored.toBigDecimal(MathContext.DECIMAL32)) == 0
+    // PostgreSQL real rounds once to IEEE 754 binary32. Compare wire locators before clamping for display.
+    return page == position.page && cfi == position.cfi && percentage.toFloat() == stored.toFloat()
+}
+
+private fun Int.localPage() = coerceAtLeast(1) - 1
+
+internal fun ReaderProgressSnapshot.resolveOrbitPage(item: ReadableItem): ReaderProgressSnapshot {
+    if (item.format == FormatType.EPUB || locatorType != LocatorType.PERCENT || isExplicitUnreadReset) return this
+    val index = pageIndexForFraction(percent, item.pageCount)
+    return if (index == null) this else copy(locatorType = LocatorType.PAGE, page = index)
 }
 
 internal fun BookOrbitReadingProgress.position(
@@ -51,7 +56,7 @@ internal fun BookOrbitReadingProgress.position(
     // A bare CFI lacks the resource href Readium needs. Keep it for a round trip and let
     // the reader use its progression fallback. Never put Readium's JSON on the wire.
     val fragment = cfi?.takeIf { item.format == FormatType.EPUB && it.startsWith("epubcfi(") && it.endsWith(')') }
-    val index = page?.takeIf { item.format != FormatType.EPUB && it >= 0 }
+    val index = page?.takeIf { item.format != FormatType.EPUB }?.localPage()
     requireOrbit(index != null || percentage != null)
     return ReaderProgressSnapshot(
         itemId = item.id,
@@ -65,7 +70,7 @@ internal fun BookOrbitReadingProgress.position(
         percent = percentage?.div(PERCENT_SCALE)?.coerceIn(0.0, 1.0),
         isFinished = finished,
         updatedAtEpochMillis = time,
-    )
+    ).resolveOrbitPage(item)
 }
 
 internal fun ProgressSyncStore.acceptOrbitPosition(
@@ -108,6 +113,7 @@ private fun choosePosition(
     val statusTime = status?.updatedAt.toServerEpochMillisOrNull() ?: 0L
     val incoming = precise ?: cardFraction?.let {
         ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = it, isFinished = read, updatedAtEpochMillis = statusTime)
+            .resolveOrbitPage(item)
     }
     return when {
         local == null -> incoming

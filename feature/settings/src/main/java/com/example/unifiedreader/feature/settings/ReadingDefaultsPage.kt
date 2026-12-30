@@ -48,7 +48,7 @@ internal fun ReadingDefaultsPage(
                 .sortedBy { it.title.lowercase() }
                 .map { library ->
                     val row = byId[library.id] ?: ReadingDefaultsRow(library.id, library.title, null, null)
-                    row.copy(grouped = sync.showsSeries(library.id))
+                    row.copy(grouped = sync.showsSeries(library.id), comics = library.id in sync.comicLibraries)
                 }
         }
     }
@@ -75,7 +75,7 @@ private fun LibraryDefaults(
         AppSectionHeading(row.title)
         row.grouped?.let { current ->
             DefaultChoice(
-                "Show as", listOf(true, false), current, { if (it) "Series" else "Single books" },
+                "Show as", listOf(true, false), current, row::groupingLabel,
                 { if (it) LoopIcons.PileN else LoopIcons.Book }, onGroupingSelected,
             )
         }
@@ -146,7 +146,14 @@ internal data class ReadingDefaultsRow(
     val direction: ComicReadingDirection?,
     val mode: ComicReaderMode?,
     val grouped: Boolean? = null,
+    val comics: Boolean = false,
 )
+
+internal fun ReadingDefaultsRow.groupingLabel(series: Boolean) = when {
+    series -> "Series"
+    comics -> "Single issues"
+    else -> "Single books"
+}
 
 /** One row per library, joining the direction and layout lists on the library id. */
 internal fun buildReadingDefaultsRows(

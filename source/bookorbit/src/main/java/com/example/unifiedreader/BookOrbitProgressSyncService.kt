@@ -24,6 +24,19 @@ class BookOrbitProgressSyncService @Inject constructor(
 ) : SourceProgressSync {
     override val sourceType = SourceType.BOOKORBIT
 
+    internal suspend fun requestReread(item: ReadableItem): Boolean {
+        val owner = checkNotNull(queue.session)
+        rows.requestAgain(owner, item)
+        val ready = owner.canUpload(item) && !owner.readOnlyKey && !owner.queueHeld
+        return ready && runSuspendCatching {
+            locks.withLock(sourceType) {
+                val failures = OrbitFailures(queue)
+                queue.run(owner, replay = false) { attempts.startAgain(it, listOf(item), failures) }
+                !failures.failed(item)
+            }
+        }.getOrDefault(false)
+    }
+
     override suspend fun syncItem(item: ReadableItem) {
         val session = queue.session?.takeIf { supports(item) } ?: return
         if (!session.canUpload(item) || session.queueHeld) return
@@ -61,15 +74,8 @@ class BookOrbitProgressSyncService @Inject constructor(
     }
 
     private suspend fun upload(api: BookOrbitApi, items: List<ReadableItem>, failures: OrbitFailures) {
-        val dirty = items.filter { reader.getProgress(it)?.syncState == SyncState.DIRTY }
-        if (dirty.isEmpty()) return
-        val snapshot = rows.snapshot()
-        dirty.forEach { item ->
-            if (reader.getProgress(item)?.isExplicitUnreadReset == true) return@forEach
-            val journal = snapshot[item.id] ?: return@forEach
-            failures.attempt(item) { attempts.startAgain(api, item, journal) }
-        }
-        uploads.push(api, dirty.filterNot(failures::failed), failures)
+        attempts.startAgain(api, items, failures)
+        uploads.push(api, items.filterNot(failures::failed), failures)
     }
 
     internal suspend fun publish(next: BookOrbitStoredSession, current: () -> Boolean, save: suspend () -> Unit) {

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.journal.JournalReadingSessionInput
 import kotlinx.coroutines.test.runTest
@@ -12,6 +13,30 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitPullScopeTest {
+    @Test
+    fun historyAloneFindsABookAndRechecksItsNote() = runTest {
+        var note = "\"Sample note\""
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET app-info" -> """{"version":"3.14.0","features":["reading-timeline"]}"""
+                "GET auth/me" -> fixture("auth-me")
+                "GET libraries" -> fixture("libraries")
+                "POST books/query" -> page(0, 1, card(1))
+                "GET reading-timeline/days" -> """{"days":[]}"""
+                "GET reading-history" ->
+                    """{"total":1,"items":[{"bookId":1,"id":2,"outcome":"completed","endedOn":"2025-01-03"}]}"""
+                "GET books/1" -> """{"id":1,"personalNote":$note}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.refresh()
+            assertEquals("Sample note", device.rows.entry(1L.localKey())?.reviewText)
+            note = "null"
+            device.refresh()
+            assertEquals(null, device.rows.entry(1L.localKey()))
+        }
+    }
+
     @Test
     fun descriptionAlsoPullsNoteAndDistinguishesMissingRatingFromNull() = runTest {
         var rating = ""","ratingExact":3"""
@@ -34,7 +59,7 @@ class BookOrbitPullScopeTest {
     }
 
     @Test
-    fun fiveActiveOfFourHundredThenNoPerBookRequests() = runTest {
+    fun fiveActiveOfFourHundredAreRecheckedOnEveryPull() = runTest {
         var changed = false
         OrbitReadingDevice { call ->
             val route = call.route
@@ -55,14 +80,18 @@ class BookOrbitPullScopeTest {
             assertEquals(5, device.rows.snapshot().size)
             device.calls.clear()
             device.refresh()
-            assertEquals(5, device.calls.size)
+            assertEquals(22, device.calls.size)
             assertEquals(2, device.calls.count { it.route == "POST books/query" })
-            assertTrue(device.calls.none { it.route.startsWith("GET books/") })
+            assertEquals(5, device.calls.count { it.route.endsWith("reading-attempts") })
             changed = true
             device.calls.clear()
             device.refresh()
-            assertEquals(8, device.calls.size)
+            assertEquals(23, device.calls.size)
             assertEquals("memo", device.rows.snapshot()[400L.localKey()]?.entry?.reviewText)
+            changed = false
+            device.calls.clear()
+            device.refresh()
+            assertEquals(1, device.calls.count { it.route == "GET books/400" })
         }
     }
 
@@ -95,6 +124,32 @@ class BookOrbitPullScopeTest {
     }
 
     @Test
+    fun incompleteLibraryCannotHideAnotherLibrarysTimeline() = runTest {
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET app-info" -> """{"version":"3.14.0","features":["reading-timeline"]}"""
+                "GET auth/me" -> fixture("auth-me")
+                "GET libraries" -> fixture("libraries")
+                "POST books/query" -> page(0, 1, card(1))
+                "GET reading-history", "GET books/1/reading-attempts" -> """{"total":0,"items":[]}"""
+                "GET user-statistics/session-timeline" -> """{"items":[]}"""
+                "GET reading-timeline/days" -> if ("libraryId=2" in call.query) {
+                    """{"days":[{"sittings":[{"bookId":1,"sessions":[
+                    {"id":5,"startedAt":"1970-01-01T00:00:20Z","endedAt":"1970-01-01T00:00:50Z","durationSeconds":30}
+                    ]}]}]}"""
+                } else """{"days":[{"more":{"count":1}}]}"""
+                "GET books/1" -> """{"id":1}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val ids = device.session.librarySync.ids + orbit.remoteLibraryId("3")
+            device.credentials.save(device.session.copy(librarySync = device.session.librarySync.copy(ids = ids)))
+            device.refresh()
+            assertEquals("5", device.rows.snapshot().values.single().sessions.single().remoteSessionId)
+        }
+    }
+
+    @Test
     fun pullMatchesUnlinkedSittingOnceAndQueuesTheOther() = runTest {
         OrbitReadingDevice { call ->
             when (call.route) {
@@ -119,13 +174,39 @@ class BookOrbitPullScopeTest {
         }
     }
 
+    @Test
+    fun unreadAndZeroProgressStillDiscoverExactNewerLocators() = runTest {
+        for (percentage in listOf(0, 1)) {
+            val status = """{"status":"unread","updatedAt":"2025-01-01T00:00:00Z"}"""
+            val book = card(1).dropLast(1) + ""","readingProgress":$percentage,"readStatus":$status}"""
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET app-info" -> """{"version":"3.14.0","features":["reading-timeline"]}"""
+                    "GET auth/me" -> fixture("auth-me")
+                    "GET libraries" -> fixture("libraries")
+                    "POST books/query" -> page(0, 1, book)
+                    "GET reading-timeline/days" -> """{"days":[]}"""
+                    "GET reading-history", "GET books/1/reading-attempts" -> """{"total":0,"items":[]}"""
+                    "GET books/1" -> book
+                    "GET reading-progress" -> """{"items":[{"fileId":3058,"percentage":$percentage,
+                        "updatedAt":"2025-01-02T00:00:00Z","text":{"cfi":"epubcfi(/2)"}}]}"""
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                device.refresh()
+                assertEquals("epubcfi(/2)", device.reader.getProgress(device.item())?.cfi)
+            }
+        }
+    }
+
     private fun catalogPage(call: OrbitCall, changed: Boolean): String {
         val number = call.json.getValue("pagination").jsonObject.getValue("page").toString().toInt()
         return page(number, 400, (1..200).joinToString { index ->
             val id = number * 200 + index
             when {
                 id <= 5 -> card(id).dropLast(1) + ""","readingProgress":20}"""
-                id == 400 && changed -> card(id).dropLast(1) + ""","updatedAt":"2026-01-03T00:00:00Z"}"""
+                id == 400 && changed -> card(id).dropLast(1) + ""","personalNote":"Sample note"}"""
+                changed -> card(id).dropLast(1) + ""","updatedAt":"2026-01-03T00:00:00Z"}"""
                 else -> card(id)
             }
         })

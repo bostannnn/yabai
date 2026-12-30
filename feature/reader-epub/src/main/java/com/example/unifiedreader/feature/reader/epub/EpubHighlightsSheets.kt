@@ -33,6 +33,7 @@ import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppButton
 import com.example.unifiedreader.ui.components.AppColorDots
 import com.example.unifiedreader.ui.components.AppFloatingPanelPlacement
+import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppHighlightRow
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
@@ -85,6 +86,9 @@ private fun HighlightsList(highlights: EpubHighlights, publication: Publication?
             onClose = { dismiss() },
         )
         LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(bottom = AppLayout.contentBottom)) {
+            highlights.notice?.let { notice ->
+                item { AppGroupLabel(notice, Modifier.padding(horizontal = AppLayout.inset)) }
+            }
             if (marks.isEmpty()) {
                 item {
                     Text(

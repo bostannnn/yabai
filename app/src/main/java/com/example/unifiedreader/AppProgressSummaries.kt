@@ -31,7 +31,9 @@ internal fun buildProgressSummaries(
         }
 
         LocatorType.PERCENT -> buildPercentProgressSummary(
-            percent = progress.percent,
+            percent = if (comic && item.sourceType == SourceType.BOOKORBIT) {
+                progress.percent?.coerceAtMost(UnfinishedComicMaximum.toDouble())
+            } else progress.percent,
             pageCount = sessionPageCount,
             isFinished = finished,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
@@ -48,7 +50,9 @@ internal fun buildProgressSummaries(
 }
 
 private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): Boolean =
-    sourceType != SourceType.LOCAL && progress.percent == 1.0 && format.isComicReaderFormat()
+    sourceType !in statusOnlySources && progress.percent == 1.0 && format.isComicReaderFormat()
+
+private val statusOnlySources = setOf(SourceType.LOCAL, SourceType.BOOKORBIT)
 
 /** The chapter the reader saved (number and title), while the book is not finished; how many it has and where they start, always. */
 private fun ItemProgressSummary.withChapter(position: ReaderChapterPosition?): ItemProgressSummary =

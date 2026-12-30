@@ -116,6 +116,9 @@ internal fun ReadStatusDto.toDomain() = BookOrbitReadStatus(
     updatedAt = updatedAt,
 )
 
+// Explicit null means the server confirmed there is no status. An omitted field cannot confirm that.
+private val MissingStatus = ReadStatusDto()
+
 @Serializable
 internal data class BookDto(
     val id: Long? = null,
@@ -144,7 +147,7 @@ internal data class BookDto(
     val seriesVolumeIndex: String? = null,
     val seriesMemberships: List<SeriesMembershipDto>? = null,
     val files: List<BookFileDto>? = null,
-    val readStatus: ReadStatusDto? = null,
+    val readStatus: ReadStatusDto? = MissingStatus,
     val readingProgress: Double? = null,
     val rating: Double? = null,
     val ratingExact: Double? = null,
@@ -160,7 +163,7 @@ internal data class BookDto(
 )
 
 internal fun BookDto.toDomain() = BookOrbitBook(
-    hasReadStatus = readStatus != null,
+    hasReadStatus = readStatus !== MissingStatus,
     id = id,
     libraryId = libraryId,
     libraryName = libraryName,
@@ -187,7 +190,7 @@ internal fun BookDto.toDomain() = BookOrbitBook(
     seriesVolumeIndex = seriesVolumeIndex,
     seriesMemberships = seriesMemberships.orEmpty().map { it.toDomain() },
     files = files.orEmpty().map { it.toDomain() },
-    readStatus = readStatus?.toDomain(),
+    readStatus = readStatus?.takeUnless { it === MissingStatus }?.toDomain(),
     readingProgress = readingProgress,
     rating = rating,
     ratingExact = ratingExact,

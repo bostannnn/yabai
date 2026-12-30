@@ -10,7 +10,8 @@ internal enum class ServerSignIn(val secretLabel: String, val lead: String, val 
     Key(
         "API key",
         "Sign in with your BookOrbit API key.",
-        "Create it in BookOrbit under Settings, API keys. Tick Read and write, your libraries and Download books.",
+        "In BookOrbit, go to Settings › You › API keys. Choose Read and write. " +
+            "For a regular key, select your libraries and tick Download books.",
     );
 
     val failureHint: String get() = when (this) {

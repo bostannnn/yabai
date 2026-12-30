@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
+import com.example.unifiedreader.data.bookorbit.BookOrbitReadingProgress
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
@@ -29,19 +30,48 @@ class BookOrbitPositionSyncTest {
     )
 
     @Test
-    fun pdfAssumesTheAnnotationIndexMatchesProgress() {
+    fun realEchoOfTwoThirdsRequiresExactLocators() {
+        val book = orbitItem(format = FormatType.CBZ)
+        val write = pending.copy(locatorType = LocatorType.PAGE, page = 1).orbitWrite(book, 3)
+        val echo = BookOrbitReadingProgress(book.fileId, 66.666664, edited, page = 2)
+        assertTrue(write.matches(echo))
+        assertTrue(!write.matches(echo.copy(page = 1)))
+        assertTrue(!write.matches(echo.copy(cfi = "epubcfi(/2)")))
+        assertTrue(!write.copy(page = 1).matches(echo.copy(page = 0)))
+    }
+
+    @Test
+    fun firstMiddleAndLastPagesRoundTripWithOrWithoutWirePage() {
+        for (format in listOf(FormatType.PDF, FormatType.CBZ)) {
+            val book = orbitItem(format = format).copy(pageCount = 11)
+            for (index in listOf(0, 5, 10)) {
+                val write = pending.copy(locatorType = LocatorType.PAGE, page = index).orbitWrite(book, 11)
+                assertEquals(index + 1, write.page)
+                assertEquals((index + 1) / 11.0 * 100, write.percentage, 0.00001)
+                val echo = BookOrbitReadingProgress(book.fileId, write.percentage.toFloat().toDouble(), edited, page = write.page)
+                assertTrue(write.matches(echo))
+                assertEquals(index, echo.position(book, false).page)
+                val fraction = echo.copy(page = null)
+                assertEquals(index, fraction.position(book, false).page)
+                assertEquals(LocatorType.PERCENT, fraction.position(book.copy(pageCount = null), false).locatorType)
+            }
+        }
+    }
+
+    @Test
+    fun pdfProgressIsOneBasedAndAnnotationsStayZeroBased() {
         // The position write fixture is a comic. The annotation fixture exposes both page conventions.
         val sample = Json.parseToJsonElement(fixture("annotations")).jsonArray[1].jsonObject
         val index = sample.getValue("page").jsonObject.getValue("page").jsonPrimitive.int
         assertEquals(sample.getValue("pageno").jsonPrimitive.int - 1, index)
         val pdf = orbitItem(format = FormatType.PDF)
         val page = pending.copy(locatorType = LocatorType.PAGE, page = index, percent = null).orbitWrite(pdf, 10)
-        assertEquals(2, page.page)
+        assertEquals(3, page.page)
         assertEquals(30.0, page.percentage, 0.00001)
     }
 
     @Test
-    fun savedAndSupersededUseFileIdsAndZeroBasedPages() = runTest {
+    fun savedAndSupersededUseFileIdsAndOneBasedPages() = runTest {
         val cfi = "epubcfi(/6/8!/4/2/1:0)"
         val locator = """{"href":"a","locations":{"fragments":["anchor","$cfi"]}}"""
         val pdf = orbitItem(5069, 5037, FormatType.PDF)
@@ -59,10 +89,10 @@ class BookOrbitPositionSyncTest {
             assertEquals(edited, first.getValue("editedAt").jsonPrimitive.content)
             assertEquals("12.5", first["percentage"].toString())
             assertEquals(cfi, first.getValue("text").jsonObject.getValue("cfi").jsonPrimitive.content)
-            assertEquals("""{"page":0}""", writes.last().jsonObject["text"].toString())
+            assertEquals("""{"page":1}""", writes.last().jsonObject["text"].toString())
             assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
             val newer = checkNotNull(device.reader.getProgress(pdf))
-            assertEquals(4, newer.page)
+            assertEquals(3, newer.page)
             assertEquals(0.133, checkNotNull(newer.percent), 0.00001)
             assertEquals(SyncState.CLEAN, newer.syncState)
         }

@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.reader.core.pageIndexForFraction
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 
 internal data class PdfReaderPosition(
@@ -37,9 +38,13 @@ internal fun initialPdfPageIndex(
     openMode: ReaderOpenMode,
 ): Int {
     if (openMode == ReaderOpenMode.StartFromBeginning) return 0
-    val savedPage = savedProgress
-        ?.takeIf { progress -> progress.locatorType == LocatorType.PAGE && !progress.isFinished }
-        ?.page
+    val savedPage = savedProgress?.takeUnless { it.isFinished || it.isExplicitUnreadReset }?.let {
+        when (it.locatorType) {
+            LocatorType.PAGE -> it.page
+            LocatorType.PERCENT -> pageIndexForFraction(it.percent, pageCount)
+            else -> null
+        }
+    }
     return savedPage?.coerceIn(0, (pageCount - 1).coerceAtLeast(0)) ?: 0
 }
 

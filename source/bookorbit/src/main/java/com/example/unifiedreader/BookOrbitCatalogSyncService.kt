@@ -97,7 +97,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
             val api = server.api(address, request)
             server.inspect(api, request.withActiveBaseUrl(address)) { verified ->
                 val libraries = api.catalog.getLibraries()
-                BookOrbitConnection(verified, libraries.map { it.toLibrary() }, libraries.confirmsWriteAccess())
+                BookOrbitConnection(verified.withThresholds(libraries), libraries.map { it.toLibrary() }, libraries.confirmsWriteAccess())
             }
         }.value
     }
@@ -198,6 +198,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 store.updateIfCurrent(current) { saved ->
                     saved.copy(
                         librarySync = catalog.connection.session.librarySync,
+                        finishThresholds = catalog.connection.session.finishThresholds,
                         goneItems = plan?.let { it.removed intersect it.pending }.orEmpty(),
                     )
                 }
@@ -290,7 +291,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
         }
         val choice = session.librarySync.withContent(libraries, entries + previous)
         return Catalog(
-            BookOrbitConnection(session.copy(librarySync = choice), available.map { it.withContent(choice) }),
+            BookOrbitConnection(session.withThresholds(remote).copy(librarySync = choice), available.map { it.withContent(choice) }),
             RemoteCatalogFetch(libraries.map { it.withContent(choice) }, api.withSeries(entries, choice) + previous),
             seen, cards, reading?.plan(api, seen, cards),
         )

@@ -51,6 +51,7 @@ import com.example.unifiedreader.feature.downloads.rememberQueuedFiles
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.LocalLibraryReadAgain
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LocalLibrarySearchPage
 import com.example.unifiedreader.feature.library.LocalLibraryListSelection
@@ -315,6 +316,7 @@ fun UnifiedReaderScaffold(
     val glassState = rememberAppGlassState()
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
+        LocalLibraryReadAgain provides viewModel::onReadAgain,
         LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibrarySearchPage provides librarySearchPage(librarySearchPanel, uiState, viewModel, listMode == null),

@@ -697,7 +697,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun onSetReadStatus(item: ReadableItem, markAsRead: Boolean) = onSetReadStatus(listOf(item), markAsRead)
-
+    fun onReadAgain(item: ReadableItem) = libraryReadStatusController.readAgain(item, viewModelScope, toasts::show)
     fun onSetReadStatus(items: List<ReadableItem>, markAsRead: Boolean) {
         libraryReadStatusController.setReadStatus(items, markAsRead, journalActions.writes, viewModelScope) { message ->
             refreshProgress()

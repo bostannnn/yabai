@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 
 private const val BATCH_SIZE = 25
-private data class Upload(
+internal data class OrbitPositionUpload(
     val item: ReadableItem,
     val local: ReaderProgressSnapshot,
     val write: BookOrbitProgressWrite,
@@ -29,7 +29,7 @@ private data class Upload(
     val journal: OrbitJournal?,
     val wasWanted: Boolean,
 ) {
-    val finishing get() = write.percentage >= FINISHED_PERCENT
+    val finishing get() = finish != null || local.isFinished
 }
 
 class BookOrbitProgressUploads @Inject constructor(
@@ -48,16 +48,15 @@ class BookOrbitProgressUploads @Inject constructor(
                     if (row.isExplicitUnreadReset) {
                         reset(api, item, row, status)
                         null
-                    } else if (status?.status == BookOrbitStatus.UNREAD.value && status.newerThan(row.updatedAtEpochMillis)) {
+                    } else if (rows.supersedesEdit(status, row)) {
                         rows.supersedeThrough(item.id, row.updatedAtEpochMillis)
                         reader.replaceProgressIfCurrent(row, null)
                         null
                     } else {
-                        val write = row.orbitWrite(item, reader.getSession(item)?.pageCount ?: item.pageCount)
-                        val finish = if (write.percentage >= FINISHED_PERCENT) {
-                            rows.beforeCompletion(api, item, history[item.id], status, row.updatedAtEpochMillis)
-                        } else null
-                        Upload(item, row, write, finish, history[item.id], status?.status == BookOrbitStatus.WANT_TO_READ.value)
+                        val write = rows.positionWrite(item, row, reader.getSession(item)?.pageCount)
+                        val wanted = status?.status == BookOrbitStatus.WANT_TO_READ.value
+                        val upload = OrbitPositionUpload(item, row, write, null, history[item.id], wanted)
+                        upload.copy(finish = rows.completionFor(api, status, upload))
                     }
                 }
             }.filter { reader.getProgress(it.item) == it.local }
@@ -97,7 +96,7 @@ class BookOrbitProgressUploads @Inject constructor(
         }
     }
 
-    private suspend fun send(api: BookOrbitApi, batch: List<Upload>, failures: OrbitFailures) {
+    private suspend fun send(api: BookOrbitApi, batch: List<OrbitPositionUpload>, failures: OrbitFailures) {
         val results = if (batch.size == 1) {
             failures.attempt(batch.single().item) { api.reading.writeProgress(batch.map { it.write }) } ?: return
         } else {
@@ -119,7 +118,7 @@ class BookOrbitProgressUploads @Inject constructor(
     }
 
     private suspend fun retryEcho(
-        api: BookOrbitApi, upload: Upload, result: BookOrbitProgressResult,
+        api: BookOrbitApi, upload: OrbitPositionUpload, result: BookOrbitProgressResult,
     ): BookOrbitProgressResult {
         val write = upload.write
         val echo = queue.session?.progressEchoes?.get(write.fileId)?.takeIf { it >= upload.local.updatedAtEpochMillis }
@@ -132,7 +131,7 @@ class BookOrbitProgressUploads @Inject constructor(
         return queue.receipts(listOf(upload), results)[write.fileId] ?: throw SerializationException("Missing BookOrbit position.")
     }
 
-    private suspend fun settle(api: BookOrbitApi, upload: Upload, result: BookOrbitProgressResult) {
+    private suspend fun settle(api: BookOrbitApi, upload: OrbitPositionUpload, result: BookOrbitProgressResult) {
         val remote = result.progress
         when {
             result.status == "superseded" -> settleSuperseded(api, upload, remote)
@@ -147,7 +146,7 @@ class BookOrbitProgressUploads @Inject constructor(
         }
     }
 
-    private suspend fun settlePosition(api: BookOrbitApi, upload: Upload, stamp: Long?) {
+    private suspend fun settlePosition(api: BookOrbitApi, upload: OrbitPositionUpload, stamp: Long?) {
         // Ordinary positions are final even if the subsequent status request fails.
         val clean = reader.acknowledge(upload.local, stamp)
         val status = refreshStatus(api, upload, saved = true)
@@ -157,12 +156,13 @@ class BookOrbitProgressUploads @Inject constructor(
         }
     }
 
-    private suspend fun settleFinish(api: BookOrbitApi, upload: Upload, stamp: Long?) {
+    private suspend fun settleFinish(api: BookOrbitApi, upload: OrbitPositionUpload, stamp: Long?) {
         val item = upload.item
         val finish = upload.finish
         val status = refreshStatus(api, upload, saved = true)
         val read = status?.status == BookOrbitStatus.READ.value
-        // Keep both rows pending until the status write succeeds, even when the PUT was saved.
+        // A prediction stays unresolved until the server actually supplies the status field.
+        requireOrbit(status != null)
         reader.acknowledge(upload.local, stamp, read)
         if (finish != null) {
             val automatic = rows.mark(finish, finish.remoteEventId.orEmpty().replaceFirst("put:", "auto:"))
@@ -172,18 +172,20 @@ class BookOrbitProgressUploads @Inject constructor(
         }
     }
 
-    private suspend fun refreshStatus(api: BookOrbitApi, upload: Upload, saved: Boolean): BookOrbitReadStatus? {
-        val observed = api.catalog.getBook(upload.item.bookId).readStatus
+    private suspend fun refreshStatus(api: BookOrbitApi, upload: OrbitPositionUpload, saved: Boolean): BookOrbitReadStatus? {
+        val book = api.catalog.getBook(upload.item.bookId)
+        val observed = rows.forReading(upload.item.bookId, book.readStatus)
         if (saved && upload.wasWanted && observed?.status == BookOrbitStatus.READING.value) rows.markStarted(upload)
-        val needsPatch = saved && upload.finishing && observed.needsFinish()
+        val pending = saved && observed.needsFinish() && !observed.beatsMark(upload.local)
+        val needsPatch = pending && rows.explicitFinish(upload.local)
         val status = if (needsPatch && reader.getProgress(upload.item) == upload.local) {
             api.finishStatus(upload.item.bookId, upload.finish, upload.journal, upload.local.updatedAtEpochMillis)
         } else observed
         wanted?.observe(checkNotNull(queue.session), upload.item, status)
-        return status
+        return status ?: BookOrbitReadStatus().takeIf { book.hasReadStatus }
     }
 
-    private suspend fun settleSuperseded(api: BookOrbitApi, upload: Upload, remote: BookOrbitReadingProgress?) {
+    private suspend fun settleSuperseded(api: BookOrbitApi, upload: OrbitPositionUpload, remote: BookOrbitReadingProgress?) {
         val item = upload.item
         val local = upload.local
         val finish = upload.finish
@@ -191,19 +193,19 @@ class BookOrbitProgressUploads @Inject constructor(
         val same = upload.write.matches(remote)
         val echo = queue.session?.progressEchoes?.get(item.fileId)
         // Retrying a failed status write may return our already saved finish.
-        if (same && precise.updatedAtEpochMillis == echo && upload.finishing) {
-            settleFinish(api, upload, echo)
+        if (same && upload.finishing) {
+            settleFinish(api, upload, precise.updatedAtEpochMillis)
             return
         }
         // The PUT decided this race. Commit its answer before the separate status GET can fail.
         val winner = if (same) local.copy(
-            syncState = SyncState.CLEAN, updatedAtEpochMillis = precise.updatedAtEpochMillis,
+            isFinished = false, syncState = SyncState.CLEAN, updatedAtEpochMillis = precise.updatedAtEpochMillis,
         ) else precise
         val replaced = reader.replaceProgressIfCurrent(local, winner)
         if (echo != null && echo != precise.updatedAtEpochMillis) {
             queue.update { it.copy(progressEchoes = it.progressEchoes - item.fileId) }
         }
-        if (finish?.remoteEventId?.startsWith("put:") == true) rows.mark(finish, null)
+        if (finish?.remoteEventId?.startsWith("put:") == true) rows.mark(finish, "superseded", clean = true)
         if (replaced) refreshStatus(api, upload, saved = false)?.let { status ->
             val read = status.status == BookOrbitStatus.READ.value
             if (read != winner.isFinished) reader.replaceProgressIfCurrent(winner, winner.copy(isFinished = read))
@@ -214,7 +216,7 @@ class BookOrbitProgressUploads @Inject constructor(
 // Keep every dated acknowledgement before any item's follow-up work can fail or be cancelled.
 // Even a small clock difference can put the next page turn behind our own server stamp.
 private suspend fun BookOrbitQueue.receipts(
-    batch: List<Upload>, results: List<BookOrbitProgressResult>,
+    batch: List<OrbitPositionUpload>, results: List<BookOrbitProgressResult>,
 ): Map<Long, BookOrbitProgressResult> {
     val received = results.associateBy { checkNotNull(it.fileId) }
     val saved = batch.filter { received[it.write.fileId]?.status == "saved" }
@@ -229,7 +231,7 @@ private suspend fun BookOrbitQueue.receipts(
     return received
 }
 
-private suspend fun BookOrbitJournalStore.markStarted(upload: Upload) {
+private suspend fun BookOrbitJournalStore.markStarted(upload: OrbitPositionUpload) {
     // The position already started this read, even when detail omits the start day.
     upload.journal?.events?.filter {
         it.syncState == SyncState.DIRTY && it.eventType == JournalReadingEventType.STARTED &&

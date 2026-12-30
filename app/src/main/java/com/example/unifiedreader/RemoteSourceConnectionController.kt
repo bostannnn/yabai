@@ -229,7 +229,7 @@ class RemoteSourceConnectionController(
         when (result) {
             SourceSyncExecutionResult.ChooseLibraries -> {
                 form.update(updateState) { before.copy(availableLibraries = libraries.saved).withCurrentStoredFlag(sessionFlow.value) }
-                libraries.open(form, updateState, scope, stayInPlace)
+                libraries.open(form, updateState, scope, stayInPlace, refresh = libraries.management?.refreshOnOpen == true)
             }
             is SourceSyncExecutionResult.Success -> {
                 if (result.connection.librarySync == null) sourceSyncTimes.markSynced(source)

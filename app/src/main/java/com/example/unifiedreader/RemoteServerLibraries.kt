@@ -103,9 +103,9 @@ internal class RemoteServerLibraries(
         if (management == null) return
         val session = remoteSession.value ?: return
         pickerOwner = session.listOwner()
-        val request = LibraryPickerRequest(if (refresh) emptyList() else saved, inPlace)
+        val request = LibraryPickerRequest(saved, inPlace)
         form.update(update) { it.copy(libraryPicker = request) }
-        if (request.libraries.isEmpty()) load(session, request, form, update, scope)
+        if (request.shouldLoad(refresh)) load(session, request, form, update, scope)
     }
 
     private fun load(
@@ -118,16 +118,15 @@ internal class RemoteServerLibraries(
         val manager = checkNotNull(management)
         loading?.cancel()
         loading = scope.launch {
-            val available = runSuspendCatching { manager.loadLibraries() }.getOrNull().orEmpty().ifEmpty { saved }
+            val loaded = request.refreshed(runSuspendCatching { manager.loadLibraries() }.getOrNull(), saved)
+            val available = loaded.libraries
             if (remoteSession.value?.sameAccountAndServer(session) != true) return@launch
-            if (available.isNotEmpty()) {
-                revision++
-                keep(session, available)
-            }
+            revision++
+            keep(session, available)
             form.update(update) { current ->
                 if (current.libraryPicker !== request) current else current.copy(
                     availableLibraries = available,
-                    libraryPicker = request.copy(libraries = available, failed = available.isEmpty()),
+                    libraryPicker = loaded,
                 )
             }
         }

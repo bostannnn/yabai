@@ -18,13 +18,22 @@ class ServerSignInTest {
     private val form = RemoteSourceConnectionUiState(source, displayName = "", baseUrl = source.profile.serverUrlExample)
 
     @Test
+    fun onlyComicsOfferSingleIssues() {
+        val row = ReadingDefaultsRow("1", "Sample library", null, null)
+        assertEquals("Single books", row.groupingLabel(false))
+        assertEquals("Single issues", row.copy(comics = true).groupingLabel(false))
+        assertEquals("Series", row.copy(comics = true).groupingLabel(true))
+    }
+
+    @Test
     fun keyNeedsOnlyAnAddressAndANonBlankSecret() {
         val secret = UUID.randomUUID().toString()
         val filled = form.copy(password = secret)
         assertEquals(ServerSignIn.Key, source.signIn)
         assertEquals("API key", source.signIn.secretLabel)
         assertEquals(
-            "Create it in BookOrbit under Settings, API keys. Tick Read and write, your libraries and Download books.",
+            "In BookOrbit, go to Settings › You › API keys. Choose Read and write. " +
+                "For a regular key, select your libraries and tick Download books.",
             source.signIn.help,
         )
         val pasted = "  $secret\n"

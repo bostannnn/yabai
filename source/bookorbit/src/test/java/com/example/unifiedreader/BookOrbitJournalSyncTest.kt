@@ -81,7 +81,7 @@ class BookOrbitJournalSyncTest {
     }
 
     @Test
-    fun localDaysAndRereadAreSentOnce() = runTest {
+    fun enteredDateIsSentOnceAndPageTurnDoesNotRequestReread() = runTest {
         val midnight = Instant.parse("2025-03-13T00:01:00Z").toEpochMilli()
         assertEquals(LocalDate.parse("2025-03-12"), midnight.localDay(ZoneId.of("America/New_York")))
         assertEquals(LocalDate.parse("2025-03-13"), midnight.localDay(ZoneId.of("Asia/Tokyo")))
@@ -90,21 +90,23 @@ class BookOrbitJournalSyncTest {
             when (call.route) {
                 "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$status"}}"""
                 "GET books/2351/reading-attempts" -> fixture("reading-attempts-empty")
-                "PATCH books/2351/status" -> null.also { status = "read" }
+                "POST books/2351/reading-attempts" -> null.also { status = "read" }
                 "POST books/2351/reading-attempts/start-reread" -> null.also { status = "rereading" }
                 else -> error(call.route)
             }
         }.use { device ->
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 1.0, null, true, midnight))
+            device.markEnteredDate(item.id)
             assertTrue(device.push().isEmpty())
             assertEquals(SyncState.DIRTY, device.rows.snapshot().getValue(item.id).events.single().syncState)
-            val patch = device.calls.single { it.route.startsWith("PATCH") }
-            assertEquals(midnight.localDay().toString(), patch.json.getValue("finishedAt").jsonPrimitive.content)
+            val post = device.calls.single { it.route == "POST books/2351/reading-attempts" }
+            assertEquals(midnight.localDay().toString(), post.json.getValue("endedOn").jsonPrimitive.content)
             device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.02, null, false, midnight + 1000))
             assertTrue(device.push().isEmpty())
             assertTrue(device.push().isEmpty())
-            assertEquals(1, device.calls.count { it.route.endsWith("start-reread") })
-            assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
+            assertEquals(0, device.calls.count { it.route.endsWith("start-reread") })
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
+            assertEquals(1, device.calls.count { it.route == "POST books/2351/reading-attempts" })
         }
     }
 

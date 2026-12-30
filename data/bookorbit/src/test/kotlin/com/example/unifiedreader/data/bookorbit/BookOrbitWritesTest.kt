@@ -114,11 +114,11 @@ class BookOrbitWritesTest {
             "POST books/9/reading-attempts",
             body = """{"startedOn":"2026-01-02","endedOn":"2026-01-03","outcome":"completed"}""",
         ),
-        Exchange("POST books/9/reading-attempts/start-reread"),
+        Exchange("POST books/9/reading-attempts/start-reread", body = """{"resetProgress":false}"""),
         Exchange("DELETE books/9/reading-attempts/11"),
     ) {
         sessions.createAttempt(9, firstDay, lastDay, "completed")
-        sessions.startReread(9)
+        sessions.startReread(9, resetProgress = false)
         sessions.deleteAttempt(9, 11)
     }
 

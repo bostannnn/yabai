@@ -63,7 +63,7 @@ internal fun AddToListHost(
         serverLists = shelves,
         itemsById = itemsById,
         cover = cover,
-        wantToReadNote = wantToReadNote(items.map { it.sourceType }.toSet().intersect(connectedSources)),
+        wantToReadNote = wantToReadNote(listsViewModel.wantedSources(items, connectedSources)),
         onSetInList = { list, inList -> listsViewModel.setInList(list, items, inList, onFailure = onShelfFailure) },
         onNewList = { isNewListOpen = true },
         onDismiss = onDismiss,

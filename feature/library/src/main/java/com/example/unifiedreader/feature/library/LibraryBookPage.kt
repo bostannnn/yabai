@@ -100,6 +100,7 @@ fun LibraryBookPage(
     // "See all" on the series row; given the page's book.
     onSeeAllInSeries: ((ReadableItem) -> Unit)? = null,
 ) {
+    val again = LocalLibraryReadAgain.current
     val progress = actionContext.progressByItemId[item.id]
     // Keep the ready rows as well as the scroll offset on Back. A temporarily shorter list
     // would otherwise clamp the restored offset while we compare the library off the UI thread.
@@ -270,7 +271,7 @@ fun LibraryBookPage(
                 text.primaryAction, if (item.isSeriesContainer) LoopIcons.Grid else LoopIcons.Book,
                 bookAction = true,
                 onClick = {
-                    onOpen(item)
+                    openLibraryBook(item, progress, again, onOpen)
                     if (canLift && android.animation.ValueAnimator.areAnimatorsEnabled() && places?.placeToLeave(item.id) != null) {
                         this@LoopDetailSheet.fadeAway()
                     } else {

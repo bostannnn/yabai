@@ -36,6 +36,7 @@ class BookOrbitPageSource @Inject constructor(
     private val dispatchers: AppDispatchers = AppDispatchers(),
     previewStore: PersistentComicPagePreviewStore? = null,
     work: ReaderWorkCoordinator = ReaderWorkCoordinator(),
+    private val history: BookOrbitJournalStore? = null,
 ) : RemoteComicPageSource<BookOrbitStoredSession>(
     sourceType = SourceType.BOOKORBIT,
     supportedFormats = ComicReaderFormats,
@@ -61,17 +62,21 @@ class BookOrbitPageSource @Inject constructor(
     override fun onReaderContentFailure(item: ReadableItem, throwable: Throwable) =
         connectivity.recordReaderContentFailure(SourceType.BOOKORBIT, throwable)
 
-    // The catalog's pageCount is often absent. Resolve the archive length once on open,
-    // never on the catalog path. A cancelled collector cancels the HTTP call too.
+    // Resolve the current archive on open and share its length with already pulled history.
     private data class FileKey(val server: String, val file: String)
-    private data class Counts(val generation: Int = 0, val values: Map<FileKey, Int> = emptyMap())
+    private data class Counts(val generation: Int = 0, val values: Map<FileKey, Int> = emptyMap()) {
+        fun withCount(key: FileKey, count: Int): Counts {
+            val next = values + (key to count)
+            return copy(values = if (next.size > COUNT_CACHE_SIZE) next - next.keys.first() else next)
+        }
+    }
     private val counts = MutableStateFlow(Counts())
     private val countLock = Mutex()
 
     private fun ReadableItem.key(session: BookOrbitStoredSession? = activeSessionFor(this)): FileKey? {
         if (sourceType != SourceType.BOOKORBIT || format !in ComicReaderFormats) return null
         val file = remoteFileId
-        return if (session != null && file != null) FileKey(session.pageCacheIdentity, file) else null
+        return if (session != null && file != null) FileKey(session.listOwner, file) else null
     }
 
     override fun getPages(item: ReadableItem): List<ComicPageSpec> {
@@ -94,11 +99,10 @@ class BookOrbitPageSource @Inject constructor(
                         connectivity.recordReaderContentSuccess(SourceType.BOOKORBIT)
                     }
                 }.onFailure { onReaderContentFailure(item, it) }.getOrDefault(-1).coerceAtLeast(-1)
+                if (generation == counts.value.generation) history?.rememberLength(session, item, count)
                 counts.update { state ->
-                    if (state.generation != generation || !session.matchesPageSession(store.sessionFlow.value)) state else {
-                        val values = state.values + (key to count)
-                        state.copy(values = if (values.size > COUNT_CACHE_SIZE) values - values.keys.first() else values)
-                    }
+                    if (state.generation != generation || !session.matchesPageSession(store.sessionFlow.value)) state
+                    else state.withCount(key, count)
                 }
             }
             if (generation == counts.value.generation && session.matchesPageSession(store.sessionFlow.value)) emit(getPages(item))
@@ -122,6 +126,10 @@ class BookOrbitPageSource @Inject constructor(
         counts.update { Counts(it.generation + 1) }
         super.clear()
     }
+}
+
+private suspend fun BookOrbitJournalStore.rememberLength(session: BookOrbitStoredSession, item: ReadableItem, count: Int) {
+    if (count > 0) runSuspendCatching { openedArchive(session, item, count) }
 }
 
 private fun BookOrbitStoredSession?.matchesPageSession(other: BookOrbitStoredSession?): Boolean =

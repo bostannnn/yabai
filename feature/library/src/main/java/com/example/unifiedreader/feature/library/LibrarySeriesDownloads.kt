@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isStreamOnly
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.ui.components.AppDialog
@@ -107,6 +109,13 @@ private fun rememberDownloadCommand(batch: LibrarySeriesDownloads, kind: Library
     }
 }
 
+internal fun seriesSizePrompt(items: List<ReadableItem>): String? {
+    val source = items.firstOrNull()?.sourceType ?: return null
+    return if (source == SourceType.KAVITA && items.all { it.sourceType == source }) {
+        "Asking ${source.displayName()} how large they are"
+    } else null
+}
+
 @Composable
 private fun SeriesDownloadDialog(
     title: String,
@@ -116,14 +125,17 @@ private fun SeriesDownloadDialog(
 ) {
     val sizeOf by rememberUpdatedState(batch.sizeOf)
     val label by rememberUpdatedState(batch.sizeLabel)
-    val size by produceState<String?>("Asking Kavita how large they are", batch.missing) {
+    val prompt = seriesSizePrompt(batch.missing)
+    val size by produceState(prompt, batch.missing) {
+        value = prompt
+        if (prompt == null) return@produceState
         val bytes = withContext(Dispatchers.Default) { runSuspendCatching { sizeOf(batch.missing) }.getOrNull() }
         value = bytes?.takeIf { it > 0 }?.let(label)
     }
     AppDialog(
         onDismissRequest = dismiss,
         title = { Text(title) },
-        text = size?.let { line -> { Text(line) } },
+        text = size?.takeIf { prompt != null }?.let { line -> { Text(line) } },
         confirmButton = { AppDialogConfirmButton("Download", confirm) },
         dismissButton = { AppDialogDismissButton("Not now", dismiss) },
     )

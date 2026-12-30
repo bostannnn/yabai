@@ -34,6 +34,31 @@ class BookOrbitCreationTest {
     private fun saved() = SharedPreferencesBookOrbitCredentialStore(context.credentialPreferences(file), cipher)
 
     @Test
+    fun explicitRetryCanAdoptTheUniqueShelfAfterBooksWereAddedOnline() = runTest {
+        val populated = created.replace("\"bookCount\":0", "\"bookCount\":1")
+        var posted = false
+        var online = true
+        OrbitReadingDevice { call ->
+            when {
+                !online -> throw ConnectException()
+                call.route == "GET collections" -> if (posted) "[$populated]" else "[]"
+                call.route == "POST collections" -> {
+                    posted = true
+                    online = false
+                    throw ConnectException()
+                }
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val lists = OrbitLists(device)
+            assertTrue(runSuspendCatching { lists.store.createShelf("Mixed") }.isFailure)
+            online = true
+            assertEquals(shelf, lists.store.createShelf("Mixed"))
+            assertEquals(1, device.calls.count { it.route == "POST collections" })
+        }
+    }
+
+    @Test
     fun lostCreateWithBackupAdoptsOnlyNewEmptyShelfAndRestoresQueuesAfterRestart() = runTest {
         val server = mutableListOf<String>()
         var online = false
@@ -108,23 +133,51 @@ class BookOrbitCreationTest {
     }
 
     @Test
-    fun unresolvedCreateNeverPostsAgainOrPicksTheOnlyEmptyMatch() = runTest {
-        var response = "[]"
+    fun emptyRecheckAllowsOneNewPostOnExplicitRetry() = runTest {
+        var posts = 0
         OrbitReadingDevice { call ->
-            if (call.route == "GET collections") response else throw ConnectException()
+            when (call.route) {
+                "GET collections" -> "[]"
+                "POST collections" -> if (++posts == 1) throw ConnectException() else created
+                else -> error(call.route)
+            }
         }.use { device ->
             val lists = OrbitLists(device)
-            val populated = """{"id":2,"name":"Mixed","isOwner":true,"bookCount":1}"""
-            val shared = """{"id":3,"name":"Mixed","isOwner":false}"""
-            for (index in listOf("[]", "[]", "[$created,$populated]", "[$shared,$created]")) {
-                response = index
-                val failure = runSuspendCatching { lists.store.createShelf("Mixed") }.exceptionOrNull()
-                assertEquals("Couldn't create the shelf. Refresh Lists to see if it was created.",
-                    shelfChangeFailedMessage("BookOrbit", checkNotNull(failure)))
-            }
-            response = "[$created]"
+            val failure = runSuspendCatching { lists.store.createShelf("Mixed") }.exceptionOrNull()
+            assertEquals("Couldn't create the shelf. Try again.", checkNotNull(failure).message)
+            assertEquals(1, posts)
             assertEquals(shelf, lists.store.createShelf("Mixed"))
-            assertEquals(1, device.calls.count { it.route == "POST collections" })
+            assertEquals(2, posts)
+            assertEquals(3, device.calls.count { it.route == "GET collections" })
+        }
+    }
+
+    @Test
+    fun retryIgnoresForeignShelfButNeverGuessesBetweenOwnedCandidates() = runTest {
+        val foreign = """{"id":8,"name":"Mixed","isOwner":false}"""
+        val second = created.replace(""""id":1""", """"id":2""")
+        for (candidates in listOf(foreign, "$foreign,$created", "$created,$second")) {
+            var posts = 0
+            var retrying = false
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET collections" -> when {
+                        posts == 0 -> "[]"
+                        !retrying -> throw ConnectException()
+                        else -> "[$candidates]"
+                    }
+                    "POST collections" -> if (++posts == 1) throw ConnectException() else created
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                val lists = OrbitLists(device)
+                val first = runSuspendCatching { lists.store.createShelf("Mixed") }
+                assertTrue(first.isFailure)
+                retrying = true
+                val retry = runSuspendCatching { lists.store.createShelf("Mixed") }
+                if (candidates == "$created,$second") assertTrue(retry.isFailure) else assertEquals(shelf, retry.getOrThrow())
+                assertEquals(if (candidates == foreign) 2 else 1, posts)
+            }
         }
     }
 

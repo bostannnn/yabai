@@ -40,6 +40,7 @@ class BookOrbitFirstSyncTest {
     private var ids = listOf(1, 2, 3)
     private var queries = 0
     private var lists = 0
+    private var failRefresh = false
     private var instance = "first"
 
     private fun client() = HttpClient(MockEngine { request ->
@@ -48,6 +49,7 @@ class BookOrbitFirstSyncTest {
             "auth/me" -> respond("""{"id":7,"authenticationMethod":"api_key","permissions":["library_download"]}""")
             "libraries" -> {
                 lists++
+                if (failRefresh) throw java.net.ConnectException()
                 respond(ids.joinToString(prefix = "[", postfix = "]") { """{"id":$it}""" })
             }
             "books/query" -> {
@@ -106,6 +108,31 @@ class BookOrbitFirstSyncTest {
         suspend fun confirm(id: String) = coroutineScope { actions(this).sync(setOf(id)) }
     }
 
+    @Test
+    fun everyPickerOpenRequestsLibrariesAndFailureKeepsCachedChoices() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, UnifiedReaderDatabase::class.java).allowMainThreadQueries().build()
+        try {
+            client().use { http ->
+                val catalog = RoomRemoteCatalogRepository(db.remoteCatalogDao(), scope = backgroundScope)
+                val app = App(this, http, catalog, catalog)
+                app.signIn()
+                val cached = checkNotNull(app.connection.libraryPicker).libraries
+                app.cancel()
+                failRefresh = true
+                repeat(2) { index ->
+                    app.openPicker()
+                    assertEquals(2 + index, lists)
+                    assertEquals(cached, app.connection.availableLibraries)
+                    assertEquals(cached, checkNotNull(app.connection.libraryPicker).libraries)
+                    app.cancel()
+                }
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     private suspend fun TestScope.checkFirstLaunch(
         http: HttpClient,
         catalog: RoomRemoteCatalogRepository,
@@ -120,7 +147,7 @@ class BookOrbitFirstSyncTest {
         setup.cancelWithoutWriting(offered, catalog)
         setup.libraryRefresh() // Menu, Refresh library
         setup.cancelWithoutWriting(offered, catalog)
-        assertEquals(1, lists)
+        assertEquals(4, lists)
     }
 
     @Test
@@ -138,7 +165,7 @@ class BookOrbitFirstSyncTest {
                 pending.started.await()
                 restarted.settingsOrSetup() // Settings while the cached list is still loading
                 restarted.cancelWithoutWriting(offered, catalog)
-                assertEquals(2, lists)
+                assertEquals(5, lists)
                 pending.release.complete(Unit)
 
                 val emptyCache = object : RemoteLibraryCacheStore by FakeRemoteLibraryCacheStore() {
@@ -148,7 +175,7 @@ class BookOrbitFirstSyncTest {
                 val missing = App(this, http, catalog, emptyCache)
                 missing.libraryRefresh()
                 missing.cancelWithoutWriting(offered, catalog)
-                assertEquals(3, lists)
+                assertEquals(6, lists)
                 missing.libraryRefresh()
                 missing.confirm(offered[1])
                 assertEquals(1, queries)

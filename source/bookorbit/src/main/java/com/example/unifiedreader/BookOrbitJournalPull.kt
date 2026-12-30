@@ -2,10 +2,10 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
-import com.example.unifiedreader.data.bookorbit.BookOrbitHistoryItem
 import com.example.unifiedreader.data.bookorbit.BookOrbitSession
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.journal.JournalReadingEventType.STARTED
@@ -16,12 +16,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 private const val DETAIL_CONCURRENCY = 4
-
-private data class History(
-    val reads: Map<Long?, List<BookOrbitHistoryItem>>,
-    val timeline: Map<Long?, List<BookOrbitSession>>?,
-    val weekly: Set<Long>,
-)
 
 class BookOrbitJournalPull @Inject constructor(
     private val queue: BookOrbitQueue,
@@ -36,25 +30,11 @@ class BookOrbitJournalPull @Inject constructor(
     ): Boolean {
         val pending = sync.pending
         val failures = sync.failures
-        // With no new/changed cards and no pending work, even history pagination is unnecessary.
-        val candidates = cards.filter { card ->
-            card.item.id in pending || session.cardRevisions[card.item.bookId] != card.revision()
-        }
-        if (candidates.isEmpty()) return true
+        if (cards.isEmpty()) return true
         val before = rows.snapshot()
-        val reads = api.allHistory()
-        val timeline = api.timeline(session.info)
-        val weekly = if (timeline == null && cards.isNotEmpty()) {
-            val since = session.librarySync.lastSyncedAt?.takeIf { cards.all { it.item.bookId in session.cardRevisions } }
-            api.weeklyBooks(reads.values, cards, since)
-        } else emptySet()
-        val history = History(reads, timeline, weekly)
+        val history = api.scopedHistory(session, cards, pending)
         val next = mutableMapOf<String, OrbitJournal>()
-        val changed = candidates.filter { card ->
-            val book = card.item.bookId
-            card.item.id in pending || book in session.cardRevisions || card.hasReadingState() ||
-                book in reads || book in timeline.orEmpty() || book in weekly
-        }
+        val changed = cards.filter { it.item.id in before || history.includes(it) }
         for (batch in changed.chunked(DETAIL_CONCURRENCY)) {
             queue.checkCurrent(session)
             val group = coroutineScope {
@@ -80,39 +60,59 @@ class BookOrbitJournalPull @Inject constructor(
         return next.values.all { it.attemptsComplete }
     }
 
+    private fun BookOrbitScopedHistory.includes(card: BookOrbitCatalogEntry): Boolean {
+        val book = card.item.bookId
+        val listed = book in reads || book in timeline || book in weekly
+        return listed || card.item.id in pending || card.hasReadingState()
+    }
+
     private class UploadState(val echo: Long?, val failed: Boolean)
 
     private suspend fun BookOrbitApi.load(
         card: BookOrbitCatalogEntry,
         previous: OrbitJournal,
-        history: History,
+        history: BookOrbitScopedHistory,
         progress: ProgressSyncStore,
         upload: UploadState,
     ): OrbitJournal {
-        val item = card.item
-        val book = catalog.getBook(item.bookId)
-        requireOrbit(book.id == item.bookId)
-        val status = book.readStatus ?: card.readStatus
+        val book = catalog.getBook(card.item.bookId)
+        requireOrbit(book.id == card.item.bookId)
+        val status = if (book.hasReadStatus) book.readStatus else card.readStatus
         val active = history.active(card, previous) ||
             status?.status?.let { it != BookOrbitStatus.UNREAD.value } == true
+        val sessions = sessionsFor(card.item, active, history, previous)
+        val archive = rows.forHistory(history.owner, card.item, sessions, media, active)
+        val item = archive.item
         val readingNow = status?.status == BookOrbitStatus.READING.value || status?.status == BookOrbitStatus.REREADING.value
-        val precise = if (readingNow || card.progress != null || progress.getProgress(item) != null) {
+        val precise = if (readingNow || card.showsProgress() || progress.getProgress(item) != null) {
             reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
         } else null
         if (!upload.failed || progress.getProgress(item)?.syncState != SyncState.DIRTY) {
             progress.acceptOrbitPosition(item, rows.forReading(item.bookId, status), precise, card.progress?.percent, upload.echo)
         }
-        val sessions = sessionsFor(item, active, history.timeline, previous)
-        val sittings = item.orbitSessions(sessions, previous.sessions, upload.failed)
-        val attempts = if (active || sittings.isNotEmpty()) attemptsFor(item.bookId) else OrbitAttempts(emptyList(), true)
-        val events = item.orbitEvents(attempts.items, status, sittings, sessions).toMutableList()
+        val sittings = item.orbitSessions(sessions, previous.sessions, archive.counts)
+        val needsOpen = readingNow || previous.pending || status?.status == BookOrbitStatus.ON_HOLD.value
+        val attempts = attemptsForPull(item, history, needsOpen, active || sittings.isNotEmpty())
+        val events = item.orbitEvents(attempts.items, status, sittings, sessions).map(archive::resolve).toMutableList()
         if (readingNow) previous.retainStart(events)
         return OrbitJournal(
             attemptsComplete = attempts.complete,
+            archiveBindings = archive.bindings(history.owner, events),
             events = previous.mergeEvents(events, attempts.complete),
             sessions = sittings,
             entry = previous.mergeEntry(item.orbitEntry(book, card.personalRating)),
         )
+    }
+
+    private suspend fun BookOrbitApi.attemptsForPull(
+        item: ReadableItem, history: BookOrbitScopedHistory, needsOpen: Boolean, active: Boolean,
+    ): OrbitAttempts {
+        val closed = history.reads[item.bookId].orEmpty()
+        return when {
+            !needsOpen && item.id !in history.pending && closed.isNotEmpty() -> closed.closedAttempts()
+            active -> attemptsFor(item.bookId)
+            else -> OrbitAttempts(emptyList(), true)
+        }
     }
 
     private fun OrbitJournal.retainStart(events: MutableList<JournalReadingEvent>) {
@@ -128,21 +128,24 @@ class BookOrbitJournalPull @Inject constructor(
     private suspend fun BookOrbitApi.sessionsFor(
         item: ReadableItem,
         active: Boolean,
-        timeline: Map<Long?, List<BookOrbitSession>>?,
+        history: BookOrbitScopedHistory,
         previous: OrbitJournal,
     ): List<BookOrbitSession> {
-        val listed = timeline?.get(item.bookId).orEmpty()
+        val listed = history.timeline[item.bookId].orEmpty()
         // A missing session on a timeline can also mean the day was cut short. Verify
         // removals against the complete per-book list, including an empty last page.
         val seen = listed.mapTo(mutableSetOf()) { it.id }
         val missing = previous.sessions.mapNotNull { it.remoteSessionId }.any { it.toLongOrNull() !in seen }
-        val needsList = timeline == null && active
+        val ambiguous = listed.any { it.bookFileId == null && it.fileFormat(item).isComicReaderFormat() }
+        val needsList = ambiguous || (item.libraryId in history.fallback && active)
         return if (needsList || missing) allSessions(item.bookId) else listed
     }
 
-    private fun History.active(card: BookOrbitCatalogEntry, previous: OrbitJournal) =
-        card.item.bookId in weekly || card.progress != null || card.lastReadAt != null ||
-            reads[card.item.bookId].orEmpty().isNotEmpty() || previous.hasActivity()
+    private fun BookOrbitScopedHistory.active(card: BookOrbitCatalogEntry, previous: OrbitJournal): Boolean {
+        val listed = card.item.bookId in weekly || card.item.bookId in reads
+        val recent = card.showsProgress() || card.lastReadAt != null
+        return listed || recent || previous.hasActivity()
+    }
 
     private fun OrbitJournal.hasActivity() = sessions.isNotEmpty() || events.isNotEmpty()
 }

@@ -86,7 +86,7 @@ fun ComicsReaderScreen(
     ) {
         resolveComicReaderInitialPosition(
             openMode = openMode,
-            savedPage = progressStore.loadPage(item),
+            savedPage = progressStore.loadPage(item.copy(pageCount = pages.size)),
             savedResumeAnchorPage = preferencesStore.loadResumeAnchorPage(item),
             savedResumeSegment = preferencesStore.loadResumeSegment(item),
             savedResumeScrollOffsetRatio = preferencesStore.loadResumeScrollOffsetRatio(item),
@@ -231,14 +231,12 @@ fun ComicsReaderScreen(
     )
     val restoredPage = savedPagesByItemId[item.id]
     LaunchedEffect(item.id, progressHydrated, restoredPage, pages.size) {
-        if (!progressHydrated) {
-            progressRestoreCompleted = false
-            return@LaunchedEffect
-        }
+        progressRestoreCompleted = progressHydrated
+        if (!progressHydrated) return@LaunchedEffect
         if (shouldRestoreComicReaderPosition(openMode)) {
-            restoredPage?.coerceIn(0, pages.lastIndex)?.let(readerState::restorePageIfUnchanged)
+            val page = restoredPage ?: progressStore.loadPage(item.copy(pageCount = pages.size))
+            page?.coerceIn(0, pages.lastIndex)?.let(readerState::restorePageIfUnchanged)
         }
-        progressRestoreCompleted = true
     }
 
     LaunchedEffect(item.id, preferencesHydrated, restoredPreferences) {

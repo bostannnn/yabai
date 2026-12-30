@@ -32,6 +32,28 @@ class BookOrbitWantToReadTest {
     )
 
     @Test
+    fun noticeOnlyIncludesConfirmedEligibleBooks() {
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            val sources = BookOrbitWantedSources(device.credentials, device.reader)
+            val connected = setOf(orbit)
+            for (status in listOf("reading", "on_hold", "read", "unread", null)) {
+                val revision = card.copy(readStatus = status?.let { BookOrbitReadStatus(it) }, hasReadStatus = true).revision()
+                device.credentials.sessionFlow.value = device.session.copy(cardRevisions = mapOf(item.bookId to revision))
+                val eligible = status == null || status == "unread"
+                assertEquals(eligible, orbit in sources.forItems(listOf(item), connected))
+                assertFalse(orbit in sources.forItems(listOf(item, orbitItem(2)), connected))
+            }
+            val eligible = device.session
+            device.credentials.sessionFlow.value = eligible.copy(goneItems = setOf(item.id))
+            assertTrue(sources.forItems(listOf(item), connected).isEmpty())
+            device.credentials.sessionFlow.value = eligible.copy(mergedBooks = mapOf(item.bookId to 42L))
+            assertTrue(sources.forItems(listOf(item), connected).isEmpty())
+            device.credentials.sessionFlow.value = eligible.copy(readOnlyKey = true)
+            assertTrue(sources.forItems(listOf(item), connected).isEmpty())
+        }
+    }
+
+    @Test
     fun fullSyncUsesCardsAndListsRefreshUsesOneFilteredQuery() = runTest {
         var wantedCard = card(2351).dropLast(1) + ""","readStatus":{"status":"want_to_read"}}"""
         OrbitReadingDevice { call ->
@@ -67,8 +89,8 @@ class BookOrbitWantToReadTest {
             wantedCard = card(2351).dropLast(1) + ""","readStatus":{"status":"unread"}}"""
             assertTrue(catalog.sync(device.session) {} is BookOrbitSyncResult.Synced)
             assertEquals(listOf(local.id), device.entries())
-            // The journal rechecks exactly the changed card. Lists adds no individual requests.
-            assertEquals(listOf("GET books/2351"), device.calls.map { it.route }.filter { it.startsWith("GET books/") })
+            // Both statuses are covered by the catalogue. Neither has a reading history.
+            assertTrue(device.calls.none { it.route.startsWith("GET books/") })
             assertEquals(1, device.calls.count { it.route == "POST books/query" })
             lists.wanted.observe(device.session, item, card.readStatus)
             device.calls.clear()

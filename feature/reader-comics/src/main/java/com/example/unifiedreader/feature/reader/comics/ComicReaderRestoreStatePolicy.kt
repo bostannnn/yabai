@@ -2,13 +2,17 @@ package com.example.unifiedreader.feature.reader.comics
 
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.reader.core.pageIndexForFraction
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 
 internal fun savedComicReaderPage(
     progress: ReaderProgressSnapshot?,
-): Int? = progress
-    ?.takeIf(::hasRestorableComicReaderPosition)
-    ?.page
+    pageCount: Int? = null,
+): Int? = when {
+    progress == null || progress.isExplicitUnreadReset -> null
+    progress.locatorType == LocatorType.PERCENT -> pageIndexForFraction(progress.percent, pageCount)
+    else -> progress.takeIf(::hasRestorableComicReaderPosition)?.page
+}
 
 internal fun effectiveComicReaderPreferences(
     session: ReaderSessionSnapshot?,

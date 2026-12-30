@@ -127,6 +127,12 @@ internal fun SittingDto.toDomain() = BookOrbitSitting(
 )
 
 @Serializable
+internal data class BriefDto(val sittings: List<SittingDto>)
+
+@Serializable
+internal data class FullDayDto(val day: TimelineDayDto)
+
+@Serializable
 internal data class TimelineDayDto(
     val day: String? = null,
     val seconds: Long? = null,
@@ -135,6 +141,7 @@ internal data class TimelineDayDto(
     val removedSeconds: Long? = null,
     val sittings: List<SittingDto>? = null,
     val more: JsonElement? = null,
+    val brief: BriefDto? = null,
 )
 
 internal fun TimelineDayDto.toDomain() = BookOrbitTimelineDay(
@@ -144,7 +151,7 @@ internal fun TimelineDayDto.toDomain() = BookOrbitTimelineDay(
     listeningSeconds = listeningSeconds,
     removedSeconds = removedSeconds,
     incomplete = sittings == null || more != null && more != JsonNull,
-    sittings = sittings.orEmpty().map { it.toDomain() },
+    sittings = (sittings.orEmpty() + brief?.sittings.orEmpty()).map { it.toDomain() },
 )
 
 @Serializable

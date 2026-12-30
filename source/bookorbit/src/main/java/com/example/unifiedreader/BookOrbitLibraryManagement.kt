@@ -12,6 +12,7 @@ class BookOrbitLibraryManagement internal constructor(
         val session = checkNotNull(store.sessionFlow.value)
         val result = syncer.connect(session)
         store.rememberAccess(session, result.session, result.writable)
+        store.updateIfCurrent(session) { it.copy(finishThresholds = result.session.finishThresholds) }
         check(store.sessionFlow.value?.sameAccountAndServer(session) == true)
         return result.libraries.map { it.withContent(session.librarySync) }
     }

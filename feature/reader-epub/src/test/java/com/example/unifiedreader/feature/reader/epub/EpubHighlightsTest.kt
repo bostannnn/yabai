@@ -34,6 +34,24 @@ class EpubHighlightsTest {
     )
 
     @Test
+    fun deviceNoticeOnlyAppearsForServerBooks() {
+        for (source in listOf(SourceType.BOOKORBIT, SourceType.KAVITA, SourceType.GRIMMORY)) {
+            assertEquals("Highlights stay on this device for now. They aren’t on the server yet.", highlightNotice(source))
+        }
+        assertNull(highlightNotice(SourceType.LOCAL))
+    }
+
+    @Test
+    fun removalToastOffersUndo() {
+        var restored = false
+        val toast = highlightRemoved { restored = true }
+        assertEquals("Undo", toast.actionLabel)
+        assertFalse(restored)
+        checkNotNull(toast.onAction).invoke()
+        assertTrue(restored)
+    }
+
+    @Test
     fun stableIdsAndPageTintsEvenWithoutCfi() {
         for (page in ReaderPageColor.entries) {
             for (color in AnnotationColor.entries) {

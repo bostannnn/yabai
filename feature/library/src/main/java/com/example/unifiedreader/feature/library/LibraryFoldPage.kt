@@ -73,7 +73,7 @@ internal class LibraryPiledBooks(
         front?.let(::read)
     }
 
-    fun read(book: LibraryPileBook) = book.order?.onRead?.invoke() ?: open.read(book.item)
+    fun read(book: LibraryPileBook) = book.order?.onRead?.invoke() ?: openLibraryBook(book.item, book.progress, open.again, open.read)
 
     fun showDetails() {
         front?.let(::showDetails)
@@ -88,7 +88,11 @@ internal class LibraryPiledBooks(
 }
 
 /** What a tap and a long press on the front cover do. */
-internal class LibraryPileOpen(val read: (ReadableItem) -> Unit, val details: (ReadableItem) -> Unit)
+internal class LibraryPileOpen(
+    val read: (ReadableItem) -> Unit,
+    val details: (ReadableItem) -> Unit,
+    val again: (ReadableItem) -> Unit,
+)
 
 /** Which cover is pressed or has the keyboard, for the layer behind the list. */
 internal class LibraryPileTouch {
@@ -153,12 +157,13 @@ internal fun rememberLibraryPiledBooks(
         snapshotFlow { books.isMoving }.first { moving -> !moving }
         shown.replace(pile.books, pile.keepFront)?.let { books.restock(pile.books.size, it) }
     }
+    val again by rememberUpdatedState(LocalLibraryReadAgain.current)
     val read by rememberUpdatedState(onRead)
     val details by rememberUpdatedState(onDetails)
     return remember(books, shown.books, pile.isLoading, pile.description) {
         LibraryPiledBooks(
             books, pile.copy(books = shown.books, isLoading = pile.isLoading && shown.books.isEmpty()),
-            LibraryPileOpen(read = { read(it) }, details = { details(it) }),
+            LibraryPileOpen(read = { read(it) }, details = { details(it) }, again = { again(it) }),
         )
     }
 }

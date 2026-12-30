@@ -27,7 +27,14 @@ data class LibraryPickerRequest(
     val libraries: List<Library>,
     val inPlace: Boolean = false,
     val failed: Boolean = false,
-)
+) {
+    fun shouldLoad(refresh: Boolean) = refresh || libraries.isEmpty()
+
+    fun refreshed(result: List<Library>?, cached: List<Library> = libraries): LibraryPickerRequest {
+        val available = result ?: cached.ifEmpty { libraries }
+        return copy(libraries = available, failed = available.isEmpty())
+    }
+}
 
 internal val SourceSettingsEntry.canChooseLibraries: Boolean
     get() = SourceCapability.LIBRARY_LIST in sourceType.profile.capabilities &&
@@ -58,10 +65,9 @@ fun ServerLibraryPicker(
 ) {
     val request = connection.libraryPicker ?: return
     val libraries = request.libraries
-    var selected: List<String> by rememberSaveable(request) {
-        val saved = connection.librarySync?.takeUnless { it.needsChoice }?.ids.orEmpty()
-        mutableStateOf<List<String>>(ArrayList(selectedLibraryIds(libraries, saved)))
-    }
+    var edited by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    val saved = connection.librarySync?.takeUnless { it.needsChoice }?.ids.orEmpty()
+    val selected = edited?.intersect(libraries.mapTo(hashSetOf(), Library::id)) ?: selectedLibraryIds(libraries, saved)
     AppDialog(
         onDismissRequest = actions.cancel,
         modifier = modifier,
@@ -76,7 +82,7 @@ fun ServerLibraryPicker(
                         label = library.title,
                         checked = checked,
                         onClick = {
-                            selected = ArrayList(if (checked) selected - library.id else selected + library.id)
+                            edited = ArrayList(if (checked) selected - library.id else selected + library.id)
                         },
                     )
                 }

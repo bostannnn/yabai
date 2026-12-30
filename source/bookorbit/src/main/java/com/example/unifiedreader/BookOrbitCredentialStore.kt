@@ -27,6 +27,7 @@ data class BookOrbitStoredSession(
     val cardRevisions: Map<Long, String> = emptyMap(),
     val progressEchoes: Map<Long, Long> = emptyMap(),
     val goneItems: Set<String> = emptySet(),
+    val finishThresholds: Map<String, Double> = emptyMap(),
     // Transient. Only the choice applied to Room is written to preferences.
     internal val requestedLibraries: Set<String>? = null,
 ) : AccessTokenStoredSession, AddressedSession<BookOrbitStoredSession>, VersionedSourceSession,
@@ -101,6 +102,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         instanceId = decrypt(INSTANCE),
         userId = decrypt(USER)?.toLongOrNull(),
         cardRevisions = decrypt(REVISIONS).pairs(),
+        finishThresholds = decrypt(THRESHOLDS).orEmpty().split(',').mapNotNull { pair ->
+            pair.substringAfter('=').toDoubleOrNull()?.let { pair.substringBefore('=') to it }
+        }.toMap(),
         progressEchoes = decrypt(ECHOES).pairs().mapValues { it.value.toLong() },
         librarySync = LibrarySyncState(
             ids = decrypt(LIBRARIES).orEmpty().split(',').filter(String::isNotBlank).toSet(),
@@ -123,6 +127,7 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         INSTANCE to session.instanceId,
         USER to session.userId?.toString(),
         REVISIONS to session.cardRevisions.encodePairs(),
+        THRESHOLDS to session.finishThresholds.entries.joinToString(",") { "${it.key}=${it.value}" }.ifEmpty { null },
         ECHOES to session.progressEchoes.encodePairs(),
         // BookOrbit library IDs are namespaced integers.
         LIBRARIES to session.librarySync.ids.joinToString(",").ifEmpty { null },
@@ -142,6 +147,7 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         const val DOWNLOAD = "can_download"
         const val VERSION = "server_version"
         const val USER = "user_id"
+        const val THRESHOLDS = "finish_thresholds"
         const val REVISIONS = "card_revisions"
         const val ECHOES = "position_echoes"
         const val INSTANCE = "instance_id"
