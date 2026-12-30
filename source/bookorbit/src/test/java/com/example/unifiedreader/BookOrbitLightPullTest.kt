@@ -160,10 +160,13 @@ class BookOrbitLightPullTest {
     }
 
     @Test
-    fun missingMarksUseFullSyncThenNewSeriesUsesTheSavedGrouping() = runTest {
+    fun missingMarksRequireExplicitSyncBeforeLightRefresh() = runTest {
         val sample = OrbitLightSample(2)
         OrbitReadingDevice(sample::answer).use { device ->
-            device.light()
+            val result = device.fastSync() as SourceSyncExecutionResult.Failure
+            assertEquals("Use Sync in Settings to update this library.", result.connection.message)
+            assertTrue(device.calls.isEmpty())
+            device.refresh()
             assertTrue(device.calls.any { it.route == "GET app-info" })
             assertTrue(device.calls.any { it.route == "GET annotations" })
             device.catalog.showSeries(orbitItem().libraryId, true)

@@ -41,7 +41,9 @@ class BookOrbitFullPullTest {
         }.use { device ->
             val store = device.store()
             val key = store.bind(com.example.unifiedreader.feature.annotations.AnnotationItem(item))
-            val passage = com.example.unifiedreader.feature.annotations.HighlightPassage("{}", "Sample", 0.1)
+            val passage = com.example.unifiedreader.feature.annotations.HighlightPassage(
+                "{}", "Sample", 0.1, cfi = "epubcfi(/6/2!/4/2,/1:0,/1:6)",
+            )
             store.add(key, passage, com.example.unifiedreader.feature.annotations.AnnotationColor.Blue)
             val row = device.marks().single()
             val dao = device.db.annotationDao()

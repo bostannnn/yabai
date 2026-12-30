@@ -43,6 +43,12 @@ class BookOrbitProgressUploads @Inject constructor(
         for (batch in items.chunked(BATCH_SIZE)) {
             val writes = batch.mapNotNull { item ->
                 val row = reader.getProgress(item)?.takeIf { it.syncState == SyncState.DIRTY } ?: return@mapNotNull null
+                val session = reader.getSession(item)
+                val origin = row.originFile(session)
+                if (origin != null && origin != item.remoteFileId) {
+                    failures.defer(item)
+                    return@mapNotNull null
+                }
                 failures.attempt(item) {
                     val status = rows.forReading(item.bookId, api.catalog.getBook(item.bookId).readStatus)
                     if (row.isExplicitUnreadReset) {
@@ -53,7 +59,7 @@ class BookOrbitProgressUploads @Inject constructor(
                         reader.replaceProgressIfCurrent(row, null)
                         null
                     } else {
-                        val write = rows.positionWrite(item, row, reader.getSession(item)?.pageCount)
+                        val write = rows.positionWrite(item, row, session?.pageCount)
                         val wanted = status?.status == BookOrbitStatus.WANT_TO_READ.value
                         val upload = OrbitPositionUpload(item, row, write, null, history[item.id], wanted)
                         upload.copy(finish = rows.completionFor(api, status, upload))

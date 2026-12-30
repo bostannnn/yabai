@@ -11,8 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 internal fun highlightNotice(source: SourceType, marks: List<Annotation> = emptyList()): String? = when (source) {
-    SourceType.BOOKORBIT -> if (marks.any { it.passage.cfi.isNullOrBlank() }) {
-        "Some highlights have no saved location. Highlight that text again to upload it."
+    SourceType.BOOKORBIT -> if (marks.any { it.item.owner == null || it.remoteId == null && it.passage.cfi.isNullOrBlank() }) {
+        "Some highlights stay on this device."
     } else null
     SourceType.GRIMMORY, SourceType.KAVITA ->
         "Highlights stay on this device for now. They aren’t on the server yet."

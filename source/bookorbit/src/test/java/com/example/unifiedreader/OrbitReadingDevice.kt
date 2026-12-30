@@ -140,7 +140,11 @@ internal class OrbitReader(db: UnifiedReaderDatabase) : ReaderSessionStore {
     override val progressByItemIdFlow = MutableStateFlow(emptyMap<String, ReaderProgressSnapshot>())
     override val sessionByItemIdFlow = MutableStateFlow(emptyMap<String, ReaderSessionSnapshot>())
     override fun getProgress(item: ReadableItem) = dao.getByItemId(item.id)?.toSnapshot()
-    override fun getSession(item: ReadableItem): ReaderSessionSnapshot? = null
+    override fun getSession(item: ReadableItem) = sessionByItemIdFlow.value[item.id]
+    override fun replaceSession(itemId: String, replacement: ReaderSessionSnapshot?) {
+        if (replacement == null) sessionByItemIdFlow.value -= itemId
+        else sessionByItemIdFlow.value += itemId to replacement
+    }
     override fun updateSession(itemId: String, pageCount: Int?, preferences: Map<String, String>) = Unit
     override fun restoreItem(itemId: String) = Unit
     override fun clearItem(itemId: String) = clearProgress(itemId)

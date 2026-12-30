@@ -207,32 +207,21 @@ class BookOrbitHighlightConflictTest {
     }
 
     @Test
-    fun legacyCreateUploadsOnceAndOnlyForTheClaimingAccount() = runTest {
-        var row = ""
-        OrbitReadingDevice { call ->
-            if (call.route.startsWith("POST")) {
-                row = fixture("highlight-create").replace("#C084FC", "#4ADE80")
-                row
-            } else "[$row]"
-        }.use { device ->
+    fun ownerlessHighlightStaysVisibleAcrossAccountsWithoutUpload() = runTest {
+        OrbitReadingDevice { "[]" }.use { device ->
             val passage = HighlightPassage("{}", "Sample", 0.1, "Sample chapter", "epubcfi(/6/2!/4/2,/1:0,/1:6)")
             device.store().add(device.store().bind(key), passage, AnnotationColor.Green)
             val mark = device.marks().single().copy(
                 owner = null, syncState = null, remoteFingerprint = null, note = "Sample note",
             )
             device.db.annotationDao().upsert(mark)
-            val service = device.service()
-            repeat(2) { service.open(item) }
-            assertEquals("5", device.marks().single().remoteId)
-            assertEquals("CLEAN", device.marks().single().syncState)
-            assertEquals(1, device.calls.count { it.route.startsWith("POST") })
-            val first = device.session
-            device.credentials.save(first.copy(userId = 2))
-            assertTrue(device.store().observe(key).first().isEmpty())
-            device.db.annotationDao().claim(orbit.name, device.session.listOwner)
-            assertTrue(device.marks().isEmpty())
-            assertEquals(1, device.db.annotationDao().forOwner(orbit.name, first.listOwner).size)
-            assertEquals("12", device.calls.single { it.route.startsWith("POST") }.json["bookFileId"].toString())
+            for (account in listOf(device.session, device.session.copy(userId = 2))) {
+                device.credentials.save(account)
+                device.service().open(item)
+                assertEquals("Sample note", device.store().observe(key).first().single().note)
+                assertTrue(device.marks().isEmpty())
+            }
+            assertTrue(device.calls.all { it.route.startsWith("GET") })
         }
     }
 }

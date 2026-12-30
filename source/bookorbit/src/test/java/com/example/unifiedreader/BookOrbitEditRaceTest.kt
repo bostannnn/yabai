@@ -13,6 +13,33 @@ class BookOrbitEditRaceTest {
     private val item = orbitItem()
 
     @Test
+    fun lostRatingResponseDoesNotEraseTheNextRating() = runTest {
+        var rating = "3"
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET books/2351" -> """{"id":2351,"ratingExact":$rating}"""
+                "GET user-statistics/session-timeline", "GET reading-history" -> """{"total":0,"items":[]}"""
+                "PATCH books/2351/personal-rating" -> {
+                    rating = call.json["rating"].toString()
+                    if (rating == "4.0") throw java.net.ConnectException()
+                    null
+                }
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.pull()
+            device.journal.saveJournalEntry(item, 8, "")
+            assertTrue(device.push().isNotEmpty())
+            assertEquals("4.0", rating)
+            device.journal.saveJournalEntry(item, 10, "")
+            assertTrue(device.push().isEmpty())
+            assertEquals("5.0", rating)
+            assertEquals(10, device.rows.entry(item.id)?.rating)
+            assertEquals(SyncState.CLEAN, device.rows.entry(item.id)?.syncState)
+        }
+    }
+
+    @Test
     fun newerRatingUploadsAgainstTheAcknowledgedRating() = runTest {
         var rating = "3"
         OrbitReadingDevice { call ->

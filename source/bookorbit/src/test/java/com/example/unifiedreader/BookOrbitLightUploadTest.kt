@@ -22,6 +22,20 @@ class BookOrbitLightUploadTest {
     private val sample = OrbitLightSample(12)
 
     @Test
+    fun emptyQueueDoesNotLetLightRefreshReplaceTheReadersFile() = runTest {
+        OrbitReadingDevice(sample::answer).use { device ->
+            device.refresh()
+            sample.updates = listOf(2)
+            sample.replaceSecondFile = true
+            device.light()
+            val original = device.writer.rows.items.single { it.remoteId == "2" }
+            assertEquals("2", original.toDomainOrNull()?.remoteFileId)
+            assertTrue(2 !in device.details())
+            assertTrue(2L in checkNotNull(device.credentials.index.read(device.session)).deferred)
+        }
+    }
+
+    @Test
     fun eachPendingKindAloneBlocksReadingAndSurvivesFastSyncUnchanged() = runTest {
         OrbitReadingDevice(sample::answer).use { device ->
             val lists = OrbitLists(device)
@@ -60,8 +74,8 @@ class BookOrbitLightUploadTest {
             }
             device.reader.clearProgress(2L.localKey())
             device.light(catalog)
-            assertEquals(listOf(2), device.details())
-            assertEquals("12", device.writer.rows.items.single { it.remoteId == "2" }.toDomainOrNull()?.remoteFileId)
+            assertTrue(device.details().isEmpty())
+            assertEquals("2", device.writer.rows.items.single { it.remoteId == "2" }.toDomainOrNull()?.remoteFileId)
         }
     }
 

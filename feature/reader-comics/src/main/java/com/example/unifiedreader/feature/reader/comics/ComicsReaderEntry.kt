@@ -165,7 +165,7 @@ fun ComicsReaderScreen(
                 item = item,
                 pageIndex = readerState.currentPage,
                 pageCount = pages.size,
-                isFinished = readerState.isFinished(pages.size),
+                isFinished = progressStore.finishOnSave(item, readerState.isFinished(pages.size), readerState.explicitlyFinished),
                 journalVisit = journalVisit,
             )
         },

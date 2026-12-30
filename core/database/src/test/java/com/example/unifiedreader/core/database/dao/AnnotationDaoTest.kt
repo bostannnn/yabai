@@ -95,14 +95,12 @@ class AnnotationDaoTest {
     }
 
     @Test
-    fun claimAndMergeOnlyMoveTheFirstOwnersBookOrbitHighlights() = runBlocking {
-        val first = annotation("a").copy(sourceType = "BOOKORBIT", itemId = "bookorbit:item:1")
+    fun mergeOnlyMovesTheFirstOwnersBookOrbitHighlights() = runBlocking {
+        val first = annotation("a").copy(owner = "first", sourceType = "BOOKORBIT", itemId = "bookorbit:item:1")
         val second = first.copy(id = "b", owner = "second")
         val bookmark = first.copy(id = "c", kind = "bookmark")
         val local = annotation("d")
         listOf(first, second, bookmark, local).forEach(dao::upsert)
-        dao.claim("BOOKORBIT", "first")
-        dao.claim("BOOKORBIT", "second")
         dao.moveItem(first.itemId, "target", "library", "first")
         assertEquals("target", dao.forOwner("BOOKORBIT", "first").single().itemId)
         assertEquals(second, dao.forOwner("BOOKORBIT", "second").single())
@@ -111,17 +109,14 @@ class AnnotationDaoTest {
     }
 
     @Test
-    fun unclaimedHighlightsAreInvisibleUntilClaimed() = runBlocking {
+    fun ownerlessHighlightsAreVisibleButNeverWaitingForAnyAccount() = runBlocking {
         val row = annotation("Sample").copy(sourceType = "BOOKORBIT")
         dao.upsert(row)
-        assertEquals(emptyList<AnnotationEntity>(), dao.observeForItem(row.itemId, "Sample owner").first())
-        assertEquals(emptyList<AnnotationEntity>(), dao.observeForItem(row.itemId).first())
-        assertEquals(emptyList<AnnotationEntity>(), dao.waiting("BOOKORBIT", "Sample owner").first())
-        dao.markDeleted(row.id, 4)
-        dao.deleteById(row.id)
-        dao.claim("BOOKORBIT", "Sample owner")
-        assertEquals(row.id, dao.observeForItem(row.itemId, "Sample owner").first().single().id)
-        assertNull(dao.findById(row.id, "Sample other"))
+        for (owner in listOf("first", "second")) {
+            assertEquals(listOf(row), dao.observeForItem(row.itemId, owner).first())
+            assertEquals(emptyList<AnnotationEntity>(), dao.waiting("BOOKORBIT", owner).first())
+            assertEquals(emptyList<AnnotationEntity>(), dao.forOwner("BOOKORBIT", owner))
+        }
     }
 
     private fun annotation(id: String, progression: Double = 0.0, createdAt: Long = 1L) = AnnotationEntity(

@@ -38,8 +38,12 @@ internal fun HighlightPassage.locateQuote(file: String, resolve: () -> Locator?)
     )
 }
 
-internal fun Annotation.withoutUncheckedLocator() =
-    if (item.sourceType != SourceType.BOOKORBIT) this else copy(passage = passage.copy(locatorJson = ""))
+internal fun Annotation.withoutUncheckedLocator(): Annotation {
+    val captured = remoteId == null && (item.owner == null || passage.cfi.isNullOrBlank())
+    val sameFile = item.owner == null || passage.fileId == item.fileId
+    return if (item.sourceType != SourceType.BOOKORBIT || captured && sameFile) this
+    else copy(passage = passage.copy(locatorJson = ""))
+}
 
 private fun Annotation.readerCfi(projected: Map<String, HighlightProjection>): String? {
     val opened = item.fileId ?: return null

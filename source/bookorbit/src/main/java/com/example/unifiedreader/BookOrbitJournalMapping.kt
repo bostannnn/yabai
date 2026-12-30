@@ -51,8 +51,14 @@ internal fun ReadableItem.orbitEvents(
         requireOrbit(attempt.id != null)
         val day = checkNotNull(attempt.endedOn).day()
         val key = "attempt:${attempt.id}"
-        attempt.startedOn?.let { add(event("$key:start", it.day().midnight(), false)) }
-        val time = sessions.lastFinish(day, attempt.id, links) ?: day.midnight()
+        val last = sessions.lastFinish(day, attempt.id, links)
+        val time = last ?: day.midnight()
+        val evidence = last != null || (attempt.totalSessions ?: 0) > 0 || (attempt.totalSeconds ?: 0L) > 0L
+        attempt.startedOn?.day()?.takeIf { it != day || evidence }?.let {
+            val start = event("$key:start", it.midnight(), false)
+            // Journal breaks ties by local ID. Keep the remote receipt stable.
+            add(if (start.occurredAtEpochMillis == time) start.copy(id = "$id:attempt-start:${attempt.id}") else start)
+        }
         add(event(key, time, true, attempt.id, attempt.updatedAt.toServerEpochMillisOrNull()))
     }
     attempts.currentStart(status, completed)?.let { add(event("start", it.midnight(), false)) }
@@ -91,11 +97,11 @@ private fun ReadableItem.event(
     itemKind = kind,
     format = format,
     eventType = if (finished) JournalReadingEventType.FINISHED else JournalReadingEventType.STARTED,
-    // A finish records the endpoint only. Page deltas belong to the actual sittings.
+    // Attempt status does not measure movement. Leave the endpoint to the recorded sitting.
     fromPercent = if (finished) null else 0.0,
-    toPercent = if (finished) 1.0 else 0.0,
+    toPercent = if (finished) null else 0.0,
     fromPage = null,
-    toPage = if (finished) pageCount else null,
+    toPage = null,
     pageCount = pageCount,
     occurredAtEpochMillis = time,
     remoteEventId = attempt?.toString() ?: key,

@@ -100,9 +100,6 @@ class BookOrbitProgressSyncService @Inject constructor(
         val marks = locks.withLock(sourceType) {
             queue.checkCurrent(expected)
             val owner = checkNotNull(queue.session).listOwner
-            if (!expected.librarySync.needsChoice && !expected.queueHeld) {
-                rows.write { rows.database.annotationDao().claim(orbitSource.name, owner) }
-            }
             rows.annotations(owner)
         }
         // Active hub IDs relocate clean marks. Only outstanding work needs an extra merge lookup.

@@ -21,15 +21,15 @@ internal class OrbitLightCatalog(private val writer: RemoteCatalogWriter, val pa
     }
 
     suspend fun prepare(
-        api: BookOrbitApi, session: BookOrbitStoredSession, pending: Set<String>,
+        api: BookOrbitApi, session: BookOrbitStoredSession,
     ): List<BookOrbitCatalogEntry> {
         val history = items(pages.historyOnly.mapTo(hashSetOf()) { it.localKey() }).values
             .filter { session.selected(it.libraryId) }.map { it.storedCard() }
-        // A pending locator still belongs to the old file. Keep its file identity until delivery.
+        // A closing reader can save after the queue snapshot. Only full Sync can move its locator.
         val old = items(pages.changed.mapTo(hashSetOf()) { it.item.id })
         val changed = pages.changed.filterNot { card ->
-            val previous = old[card.item.id]
-            card.item.id in pending && previous != null && previous.remoteFileId != card.item.remoteFileId
+            val previous = old[card.item.id]?.remoteFileId ?: session.cardRevisions[card.item.bookId]?.substringBefore(':')
+            previous != null && previous != card.item.remoteFileId
         }
         val grouped = changed.filter { it.item.remoteSeries != null }
         val series = grouped.filterNot { it.item.sameSeriesPosition(old[it.item.id]) }

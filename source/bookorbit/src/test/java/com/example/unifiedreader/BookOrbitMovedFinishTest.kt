@@ -5,9 +5,11 @@ import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +43,50 @@ class BookOrbitMovedFinishTest {
         val card = BookOrbitCatalogEntry(it, null, null, null, null)
         val plan = OrbitPlan(setOf(item.id), emptySet(), emptySet(), emptyMap())
         reader.reconcileFiles(listOf(card), mapOf(item.id to item), session, plan, rows)
+    }
+
+    @Test
+    fun pendingReaderPageCannotUploadAgainstAnotherPrimaryFile() = runTest {
+        OrbitReadingDevice(::answer).use { device ->
+            val replacement = item.copy(remoteFileId = "73", pageCount = 200)
+            val row = ReaderProgressSnapshot(
+                item.id, LocatorType.PAGE, page = 49, syncState = SyncState.DIRTY, updatedAtEpochMillis = 1234L,
+            )
+            device.reader.put(row)
+            val saved = ReaderSessionSnapshot(item.id, 100, mapOf("bookorbit.positionFile" to "1234:72"))
+            device.reader.replaceSession(item.id, saved)
+            device.credentials.save(device.session.copy(serverVersion = "3.15.0"))
+            assertTrue(device.sync.pushPendingProgress(listOf(replacement)).isNotEmpty())
+            assertFalse(device.session.queueHeld)
+            assertTrue(device.calls.none { it.route == put })
+            val plan = OrbitPlan(setOf(item.id), emptySet(), emptySet(), emptyMap())
+            val card = BookOrbitCatalogEntry(replacement, null, null, null, null)
+            device.reader.reconcileFiles(listOf(card), mapOf(item.id to replacement), device.session, plan, device.rows)
+            assertEquals(99, device.reader.getProgress(replacement)?.page)
+            assertTrue(device.sync.pushPendingProgress(listOf(replacement)).isEmpty())
+            assertEquals(1, device.calls.count { it.route == put })
+        }
+    }
+
+    @Test
+    fun replacementPdfNeverUsesTheOldLengthToTurnHalfwayIntoFinished() = runTest {
+        OrbitReadingDevice(::answer).use { device ->
+            val old = item.copy(format = FormatType.PDF, pageCount = 100)
+            val replacement = old.copy(remoteFileId = "73", pageCount = 200)
+            val card = BookOrbitCatalogEntry(replacement, null, null, null, null)
+            val plan = OrbitPlan(setOf(old.id), emptySet(), emptySet(), emptyMap())
+            val session = ReaderSessionSnapshot(old.id, 100, mapOf("zoom" to "fit"))
+            device.reader.sessionByItemIdFlow.value = mapOf(old.id to session)
+            device.reader.put(ReaderProgressSnapshot(old.id, LocatorType.PAGE, page = 49, syncState = SyncState.DIRTY))
+            device.reader.reconcileFiles(listOf(card), mapOf(old.id to old), device.session, plan, device.rows)
+            val moved = checkNotNull(device.reader.getProgress(replacement))
+            val current = device.reader.sessionByItemIdFlow.value[old.id]
+            val write = device.rows.positionWrite(replacement, moved, current?.pageCount)
+            assertEquals(100, write.page)
+            assertEquals(50.0, write.percentage, 0.0)
+            assertEquals(null, current?.pageCount)
+            assertEquals("fit", current?.preferences?.get("zoom"))
+        }
     }
 
     @Test

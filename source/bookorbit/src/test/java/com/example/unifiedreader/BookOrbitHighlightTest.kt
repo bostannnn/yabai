@@ -99,13 +99,12 @@ class BookOrbitHighlightTest {
     }
 
     @Test
-    fun mergedLegacyMarkAdoptsTargetsIdWithoutPostingTwice() = runTest {
+    fun mergedOwnedMarkAdoptsTargetsIdWithoutPostingTwice() = runTest {
         OrbitReadingDevice(::answer).use { device ->
             val dao = device.db.annotationDao()
             val id = device.store().add(device.store().bind(key), passage, AnnotationColor.Pink).id
-            val old = device.marks().single().copy(itemId = 1L.localKey(), owner = null, syncState = null, note = "Sample note")
+            val old = device.marks().single().copy(itemId = 1L.localKey(), note = "Sample note")
             dao.upsert(old)
-            dao.claim(orbit.name, device.session.listOwner)
             dao.moveItem(old.itemId, item.id, item.libraryId, device.session.listOwner)
             device.service().flush(listOf(item))
             device.service().flush(listOf(item))
@@ -179,12 +178,11 @@ class BookOrbitHighlightTest {
     }
 
     @Test
-    fun readOnlyAndHeldQueuesKeepWorkAndOwnerSwitchCannotClaimItAgain() = runTest {
+    fun readOnlyAndHeldQueuesKeepWorkIsolatedByOwner() = runTest {
         OrbitReadingDevice(::answer).use { device ->
             val id = device.store().add(device.store().bind(key), passage, AnnotationColor.Blue).id
             val dao = device.db.annotationDao()
-            dao.upsert(device.marks().single().copy(owner = null, syncState = null))
-            val first = device.session.copy(userId = 1, instanceId = "Sample", readOnlyKey = true)
+            val first = device.session.copy(readOnlyKey = true)
             device.credentials.save(first)
             device.service().full(listOf(item))
             assertEquals(SyncState.DIRTY.name, device.marks().single().syncState)

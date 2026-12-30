@@ -44,11 +44,13 @@ class EpubHighlightsTest {
             assertEquals("Highlights stay on this device for now. They aren’t on the server yet.", highlightNotice(source))
         }
         assertNull(highlightNotice(SourceType.BOOKORBIT))
-        assertEquals(
-            "Some highlights have no saved location. Highlight that text again to upload it.",
-            highlightNotice(SourceType.BOOKORBIT, listOf(mark)),
-        )
-        assertNull(highlightNotice(SourceType.BOOKORBIT, listOf(mark.copy(passage = passage.copy(cfi = "Sample")))))
+        val book = mark.item.copy(sourceType = SourceType.BOOKORBIT)
+        val old = mark.copy(item = book, passage = passage.copy(cfi = "Sample"))
+        assertEquals("Some highlights stay on this device.", highlightNotice(SourceType.BOOKORBIT, listOf(old)))
+        assertEquals(old, old.withoutUncheckedLocator())
+        val owned = mark.copy(item = book.copy(owner = "account"))
+        assertEquals("Some highlights stay on this device.", highlightNotice(SourceType.BOOKORBIT, listOf(owned)))
+        assertNull(highlightNotice(SourceType.BOOKORBIT, listOf(owned.copy(passage = old.passage))))
         assertNull(highlightNotice(SourceType.LOCAL))
     }
 

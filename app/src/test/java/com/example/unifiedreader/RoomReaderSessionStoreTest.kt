@@ -38,6 +38,25 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 class RoomReaderSessionStoreTest {
     @Test
+    fun pendingBookOrbitPositionKeepsItsOriginatingFileAcrossRestart() = runTest {
+        val progress = FakeReadingProgressDaoForStore()
+        val sessions = RecordingReaderSessionStateDao()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val store = RoomReaderSessionStore(progress, sessions, dispatcher, writeScope = this)
+        val item = testItem().copy(sourceType = SourceType.BOOKORBIT, remoteFileId = "72")
+        store.hydrate()
+        store.saveProgress(
+            item, ReaderLocator(LocatorType.PAGE, page = 49), pageCount = 100,
+            syncState = SyncState.DIRTY, updatedAtEpochMillis = 1234L,
+        )
+        store.flushPendingWrites()
+        val reopened = RoomReaderSessionStore(progress, sessions, dispatcher, writeScope = this)
+        reopened.hydrate()
+        assertEquals("1234:72", reopened.getSession(item)?.preferences?.get("bookorbit.positionFile"))
+        assertEquals(49, reopened.getProgress(item)?.page)
+    }
+
+    @Test
     fun `returning catalog item without remote progress accepts reader writes again`() = runTest {
         val progress = FakeReadingProgressDaoForStore()
         val sessions = RecordingReaderSessionStateDao()

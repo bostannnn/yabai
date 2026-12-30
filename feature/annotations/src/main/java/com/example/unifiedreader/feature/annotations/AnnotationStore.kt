@@ -61,7 +61,7 @@ class RoomAnnotationStore(
         return (source?.owners ?: flowOf(null)).distinctUntilChanged().flatMapLatest { owner ->
             val bound = item.owner == null || item.owner == owner
             if (!bound) flowOf(emptyList()) else dao.observeForItem(item.itemId, owner).map { rows ->
-                rows.filter { it.belongsTo(item, source?.owner) }.map { it.annotation(item.copy(owner = owner)) }
+                rows.filter { it.belongsTo(item, source?.owner) }.map { it.annotation(item.copy(owner = it.owner)) }
             }
         }.distinctUntilChanged().flowOn(io)
     }
@@ -85,13 +85,14 @@ class RoomAnnotationStore(
             val owner = item.owner
             check(item == bind(item))
             check(item.sourceType != SourceType.BOOKORBIT || owner != null)
+            val cfi = passage.cfi?.takeIf { it.isNotBlank() && it.length <= MaxAnnotationCfiLength }
             val entity = AnnotationEntity(
                 id = UUID.randomUUID().toString(),
                 itemId = item.itemId,
                 sourceType = item.sourceType.name,
                 libraryId = item.libraryId,
                 kind = Highlight,
-                cfi = passage.cfi?.takeIf { it.length <= MaxAnnotationCfiLength },
+                cfi = cfi,
                 locatorJson = passage.locatorJson,
                 text = passage.text,
                 note = null,
@@ -106,14 +107,14 @@ class RoomAnnotationStore(
                 owner = owner,
                 remoteFingerprint = owner?.let { HighlightReceipt(file = item.fileId).encode() },
                 resolvedFile = owner?.let { "" },
-                syncState = owner?.let { SyncState.DIRTY.name },
+                syncState = owner?.let { if (cfi == null) SyncState.LOCAL_ONLY.name else SyncState.DIRTY.name },
                 deletedAtEpochMillis = null,
             )
             transact {
                 check(item == bind(item))
                 dao.upsert(entity)
             }
-            if (owner != null) sync?.changed(item.itemId)
+            if (entity.canSync()) sync?.changed(item.itemId)
             entity.annotation(item)
         }
 
@@ -159,7 +160,7 @@ class RoomAnnotationStore(
                 row.undo(dao.findById(row.id, row.owner), deleted)?.let(dao::upsert)
             }
         }
-        if (row.owner != null) sync?.changed(row.itemId)
+        if (row.canSync()) sync?.changed(row.itemId)
     }
 
     private suspend fun edit(id: String, action: (AnnotationEntity) -> Unit) {
@@ -168,7 +169,7 @@ class RoomAnnotationStore(
             val row = dao.findById(id, sync?.owner) ?: return@transact
             if (row.kind == Highlight && row.deletedAtEpochMillis == null && row.ownedBy(sync?.owner)) {
                 action(row)
-                if (row.owner != null) changed = row.itemId
+                if (row.canSync()) changed = row.itemId
             }
         }
         changed?.let { sync?.changed(it) }
@@ -203,7 +204,9 @@ private fun AnnotationEntity.editorReceipt() = owner?.let {
 }
 
 private fun AnnotationEntity.ownedBy(current: String?) =
-    if (sourceType == SourceType.BOOKORBIT.name) owner != null && owner == current else owner == null
+    owner == null || (sourceType == SourceType.BOOKORBIT.name && owner == current)
+
+private fun AnnotationEntity.canSync() = owner != null && syncState != SyncState.LOCAL_ONLY.name
 
 private fun AnnotationEntity.belongsTo(item: AnnotationItem, current: String?) =
     kind == Highlight && sourceType == item.sourceType.name && libraryId == item.libraryId && ownedBy(current)

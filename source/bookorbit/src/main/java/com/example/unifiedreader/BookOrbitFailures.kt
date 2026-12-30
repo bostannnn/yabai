@@ -22,6 +22,10 @@ internal class OrbitFailures(private val queue: BookOrbitQueue) {
     @Volatile
     private var refused = false
     fun failed(item: ReadableItem) = item.id in failed
+    fun defer(item: ReadableItem) {
+        failed.add(item.id)
+    }
+
     fun problem() = if (failed.isEmpty()) null else
         BookOrbitMessage(if (refused) REFUSED_REQUEST else PARTIAL_READING_SYNC)
 

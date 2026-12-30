@@ -129,10 +129,12 @@ class RoomReaderSessionStore(
             syncState = syncState,
             updatedAtEpochMillis = updatedAtEpochMillis,
         )
+        val origin = snapshot.bookOrbitPositionPreferences(item)
         val accepted = synchronized(stateMonitor) {
             if (item.id in tombstonedItemIds) {
                 false
             } else {
+                if (origin.isNotEmpty()) updateSession(item, pageCount, origin)
                 progressState.value = progressState.value + (item.id to snapshot)
                 true
             }
@@ -147,9 +149,7 @@ class RoomReaderSessionStore(
                 snapshotToPersist?.toEntity()?.let(readingProgressDao::insertOrReplace)
             }
         })
-        if (pageCount != null) {
-            updateSession(item = item, pageCount = pageCount)
-        }
+        if (pageCount != null && origin.isEmpty()) updateSession(item, pageCount)
     }
 
     override suspend fun replaceProgressIfCurrent(

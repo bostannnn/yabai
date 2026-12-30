@@ -6,7 +6,8 @@ import androidx.room.Upsert
 import com.example.unifiedreader.core.database.entity.AnnotationEntity
 import kotlinx.coroutines.flow.Flow
 
-private const val OWNED = "((sourceType = 'BOOKORBIT' AND owner = :owner) OR (sourceType != 'BOOKORBIT' AND owner IS NULL))"
+private const val VISIBLE = "((sourceType = 'BOOKORBIT' AND owner = :owner) OR " +
+    "(owner IS NULL AND (sourceType != 'BOOKORBIT' OR kind = 'highlight')))"
 
 @Dao
 interface AnnotationDao {
@@ -14,13 +15,13 @@ interface AnnotationDao {
         """
         SELECT * FROM annotations
         WHERE itemId = :itemId AND deletedAtEpochMillis IS NULL AND
-        ((sourceType = 'BOOKORBIT' AND owner = :owner) OR (sourceType != 'BOOKORBIT' AND owner IS NULL))
+        """ + VISIBLE + """
         ORDER BY progression, createdAtEpochMillis, id
         """,
     )
     fun observeForItem(itemId: String, owner: String? = null): Flow<List<AnnotationEntity>>
 
-    @Query("SELECT * FROM annotations WHERE id = :id AND " + OWNED)
+    @Query("SELECT * FROM annotations WHERE id = :id AND " + VISIBLE)
     fun findById(id: String, owner: String? = null): AnnotationEntity?
 
     @Query(
@@ -36,14 +37,6 @@ interface AnnotationDao {
     fun waiting(sourceType: String, owner: String): Flow<List<AnnotationEntity>>
 
     @Query(
-        """UPDATE annotations SET owner = :owner, syncState = 'DIRTY',
-        remoteFingerprint = coalesce(remoteFingerprint,
-            (SELECT remoteFileId || '|' FROM readable_items WHERE id = annotations.itemId AND sourceType = :sourceType))
-        WHERE sourceType = 'BOOKORBIT' AND sourceType = :sourceType AND kind = 'highlight' AND owner IS NULL""",
-    )
-    fun claim(sourceType: String, owner: String)
-
-    @Query(
         """UPDATE annotations SET itemId = :target, libraryId = :library,
         remoteFingerprint = CASE WHEN remoteId IS NOT NULL AND remoteFingerprint NOT LIKE 'moved:%'
             THEN 'moved:' || remoteFingerprint ELSE remoteFingerprint END,
@@ -55,14 +48,14 @@ interface AnnotationDao {
     @Upsert
     fun upsert(annotation: AnnotationEntity)
 
-    @Query("DELETE FROM annotations WHERE id = :id AND " + OWNED)
+    @Query("DELETE FROM annotations WHERE id = :id AND " + VISIBLE)
     fun deleteById(id: String, owner: String? = null)
 
     @Query(
         """
         UPDATE annotations
         SET deletedAtEpochMillis = :deletedAtEpochMillis, updatedAtEpochMillis = :deletedAtEpochMillis
-        WHERE id = :id AND """ + OWNED,
+        WHERE id = :id AND """ + VISIBLE,
     )
     fun markDeleted(id: String, deletedAtEpochMillis: Long, owner: String? = null)
 }

@@ -10,7 +10,6 @@ import javax.inject.Inject
 
 @HiltAndroidApp
 class UnifiedReaderApp : Application(), ImageLoaderFactory {
-    @Inject lateinit var highlights: BookOrbitHighlightStartup
     @Inject lateinit var thumbnailRepair: CoverRepairInterceptor
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
@@ -19,7 +18,6 @@ class UnifiedReaderApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
-        highlights.claimAtStartup()
         val themeMode = loadStartupSettingsPreferences(this).themeMode
         applyAndroidThemeMode(themeMode)
     }

@@ -162,10 +162,6 @@ class AnnotationStoreTest {
         val orbit = key.copy(sourceType = SourceType.BOOKORBIT)
         val bound = room.bind(orbit)
         val mark = room.add(bound, passage, AnnotationColor.Green)
-        val legacy = checkNotNull(dao.findById(mark.id, sync.owner)).copy(id = "Sample old", owner = null)
-        dao.upsert(legacy)
-        room.changeNote(legacy.id, "Sample bad edit")
-        assertNull(room.delete(legacy.id))
         for (other in listOf("Sample server:2", "Sample other:1")) {
             ownersFlow.value = other
             val result = com.example.unifiedreader.core.model.runSuspendCatching { room.add(bound, passage, AnnotationColor.Pink) }
@@ -195,7 +191,7 @@ private class MemoryDao : AnnotationDao {
     private val rows = MutableStateFlow<Map<String, AnnotationEntity>>(emptyMap())
     override fun observeForItem(itemId: String, owner: String?) = rows.map { table ->
         table.values.filter {
-            val owned = if (it.sourceType == SourceType.BOOKORBIT.name) owner != null && it.owner == owner else it.owner == null
+            val owned = it.owner == null || it.owner == owner
             it.itemId == itemId && it.deletedAtEpochMillis == null && owned
         }
             .sortedWith(compareBy({ it.progression }, { it.createdAtEpochMillis }, { it.id }))
@@ -205,14 +201,13 @@ private class MemoryDao : AnnotationDao {
         rows.value.values.filter { it.sourceType == sourceType && it.owner == owner && (itemId == null || it.itemId == itemId) }
 
     override fun waiting(sourceType: String, owner: String) = rows.map { forOwner(sourceType, owner) }
-    override fun claim(sourceType: String, owner: String) = Unit
 
     override fun moveItem(old: String, target: String, library: String, owner: String) {
         rows.value.values.filter { it.itemId == old && it.owner == owner }.forEach { upsert(it.copy(itemId = target, libraryId = library)) }
     }
 
     override fun findById(id: String, owner: String?) = rows.value[id]?.takeIf {
-        it.sourceType != SourceType.BOOKORBIT.name || owner != null && owner == it.owner
+        it.owner == null || owner == it.owner
     }
     override fun upsert(annotation: AnnotationEntity) {
         rows.value += annotation.id to annotation

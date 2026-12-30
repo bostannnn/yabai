@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadingAttempt
 import com.example.unifiedreader.data.bookorbit.BookOrbitSession
 import com.example.unifiedreader.feature.journal.JournalStateComputer
@@ -17,6 +18,36 @@ class BookOrbitFinishMappingTest {
     private val journal = JournalStateComputer { noon.toEpochMilli() }
 
     private fun finish(id: Long) = BookOrbitReadingAttempt(id = id, endedOn = day.toString(), outcome = "completed")
+
+    @Test
+    fun statusOnlyFinishCannotExtendASittingPastTheRecordedThreshold() {
+        val comic = item.copy(format = FormatType.CBZ, pageCount = 100)
+        val remote = listOf(BookOrbitSession(
+            id = 1, bookId = comic.bookId, bookFileId = comic.fileId, attemptId = 7, durationSeconds = 600,
+            startedAt = noon.minusSeconds(600).toString(), endedAt = noon.toString(),
+            progressFrom = 80.0, endProgress = 90.0,
+        ))
+        val sessions = comic.orbitSessions(remote, emptyList(), mapOf(comic.fileId to 100))
+        val events = comic.orbitEvents(listOf(finish(7)), null, sessions, remote)
+        assertNull(events.single().toPage)
+        assertNull(events.single().toPercent)
+        assertEquals(10, journal.snapshot(events, sessions, emptyList()).monthStats.pagesRead)
+    }
+
+    @Test
+    fun sameDayDateOnlyStartCannotReopenItsOwnFinish() {
+        val attempt = finish(7).copy(startedOn = day.toString())
+        val events = item.orbitEvents(listOf(attempt), null, emptyList(), emptyList())
+        assertEquals(FINISHED, events.single().eventType)
+        val midnight = day.atStartOfDay(ZoneId.systemDefault()).toInstant()
+        val remote = listOf(BookOrbitSession(
+            id = 1, attemptId = 7, bookId = item.bookId, durationSeconds = 1,
+            startedAt = midnight.minusSeconds(1).toString(), endedAt = midnight.toString(),
+        ))
+        val tied = item.orbitEvents(listOf(attempt), null, item.orbitSessions(remote, emptyList()), remote)
+        assertEquals(2, tied.size)
+        assertEquals(FINISHED, tied.sortedBy { it.id }.last().eventType)
+    }
 
     @Test
     fun manualFinishCountsOnItsDayWithoutCreditingAnyPages() {

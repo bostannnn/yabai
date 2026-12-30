@@ -29,6 +29,22 @@ class BookOrbitHighlightSafetyTest {
     }
 
     @Test
+    fun missingBlankAndOversizeCfisNeverQueueAnUnlinkedHighlight() = runTest {
+        OrbitReadingDevice(::answer).use { device ->
+            val store = device.store()
+            for (cfi in listOf(null, " ", "x".repeat(2001))) {
+                val value = HighlightPassage("{}", "Sample", 0.1, cfi = cfi)
+                val mark = store.add(store.bind(key), value, AnnotationColor.Green)
+                store.changeNote(mark.id, "Private")
+            }
+            assertTrue(device.marks().all { it.syncState == "LOCAL_ONLY" })
+            assertTrue(device.db.annotationDao().waiting(orbit.name, device.session.listOwner).first().isEmpty())
+            device.service().flush(listOf(item))
+            assertTrue(device.calls.isEmpty())
+        }
+    }
+
+    @Test
     fun finalDeleteWinsBeforeAndDuringRestore() = runTest {
         for (inFlight in listOf(false, true)) OrbitReadingDevice(::answer).use { device ->
             active = fixture("highlight-create")
@@ -163,42 +179,22 @@ class BookOrbitHighlightSafetyTest {
     }
 
     @Test
-    fun startupClaimsBeforeSyncButUnconfirmedSyncCannotClaim() = runTest {
+    fun openingAndSyncNeverAdoptAnOwnerlessHighlightAtTheSameRange() = runTest {
         OrbitReadingDevice(::answer).use { device ->
-            val lists = OrbitLists(device, item)
             val store = device.store()
-            store.add(store.bind(key), HighlightPassage("{}", "Sample", 0.1), AnnotationColor.Green)
-            device.db.annotationDao().upsert(device.marks().single().copy(owner = null, syncState = null))
-            device.credentials.save(device.session.copy(librarySync = device.session.librarySync.copy(confirmed = false)))
+            val passage = HighlightPassage("{}", "Sample", 0.1, cfi = "epubcfi(/6/2!/4/2,/1:0,/1:6)")
+            store.add(store.bind(key), passage, AnnotationColor.Green)
+            val old = device.marks().single().copy(owner = null, syncState = null, note = "Private")
+            device.db.annotationDao().upsert(old)
+            device.service().open(item)
+            val local = store.observe(key).first().single { it.id == old.id }
+            assertNull(local.item.owner)
+            assertNull(local.remoteId)
+            store.saveDraft(local, "Private edit")
             device.service().full(listOf(item))
-            assertTrue(device.marks().isEmpty())
-            val startup = BookOrbitHighlightStartup({ lists.edits }, lists.locks, device.delivery)
-            startup.claimAtStartup()
-            device.delivered()
-            assertEquals("Sample", store.observe(key).first().single().passage.text)
-            assertTrue(device.calls.isEmpty())
-        }
-    }
-
-    @Test
-    fun signedOutFirstStartLeavesClaimToConfirmedSyncEvenAfterRestart() = runTest {
-        OrbitReadingDevice(::answer).use { device ->
-            val lists = OrbitLists(device, item)
-            val store = device.store()
-            store.add(store.bind(key), HighlightPassage("{}", "Sample", 0.1), AnnotationColor.Green)
-            device.db.annotationDao().upsert(device.marks().single().copy(owner = null, syncState = null))
-            val account = device.session
-            val startup = BookOrbitHighlightStartup({ lists.edits }, lists.locks, device.delivery)
-            device.credentials.clear()
-            startup.claimAtStartup()
-            device.delivered()
-            device.credentials.save(account.copy(librarySync = account.librarySync.copy(confirmed = false)))
-            startup.claimAtStartup()
-            device.delivered()
-            assertTrue(device.marks().isEmpty())
-            device.credentials.save(account)
-            device.service().full(listOf(item))
-            assertEquals("Sample", store.observe(key).first().single().passage.text)
+            assertEquals("Private edit", device.db.annotationDao().findById(old.id)?.note)
+            assertEquals("5", device.marks().single().remoteId)
+            assertTrue(device.calls.all { it.route.startsWith("GET") })
         }
     }
 

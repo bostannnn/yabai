@@ -86,19 +86,22 @@ class BookOrbitSourceJournalPusher @Inject constructor(
     private suspend fun pushRating(
         api: BookOrbitApi, item: ReadableItem, entry: ItemJournalEntry, book: BookOrbitBook, card: BookOrbitCatalogEntry?,
     ): ItemJournalEntry? {
-        val receipt = entry.remoteEntryId
-        val acknowledged = receipt?.substringAfter(':')?.toIntOrNull()?.takeIf { it > 0 }
         requireOrbit(book.hasRating || card != null)
         val stars = if (book.hasRating) book.personalRating else card?.personalRating
         val remote = stars?.times(2)?.roundToInt()?.takeIf { it > 0 }
-        val changedElsewhere = remote != acknowledged
+        val changedElsewhere = !entry.recognizesRating(remote)
         val patched = !changedElsewhere && remote != entry.rating
-        if (patched) api.reading.updateRating(item.bookId, entry.rating?.div(2.0))
+        val sent = if (patched) {
+            val attempt = entry.copy(remoteEntryId = "pending:${remote ?: 0}:${entry.rating ?: 0}")
+            if (!rows.settle(entry, attempt) { it }) return null
+            api.reading.updateRating(item.bookId, entry.rating?.div(2.0))
+            attempt
+        } else entry
         val rated = entry.copy(
             remoteEntryId = item.bookId.toString(), rating = if (changedElsewhere) remote else entry.rating,
             syncState = if (entry.remoteReviewNoteId == null) SyncState.DIRTY else SyncState.CLEAN,
         )
-        val current = rows.settle(entry, rated) { edit ->
+        val current = rows.settle(sent, rated) { edit ->
             if (patched) edit.copy(remoteEntryId = "pending:${rated.rating ?: 0}") else edit
         }
         return rated.takeIf { current }

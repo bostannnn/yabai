@@ -31,9 +31,7 @@ internal fun buildProgressSummaries(
         }
 
         LocatorType.PERCENT -> buildPercentProgressSummary(
-            percent = if (comic && item.sourceType == SourceType.BOOKORBIT) {
-                progress.percent?.coerceAtMost(UnfinishedComicMaximum.toDouble())
-            } else progress.percent,
+            percent = progress.percent,
             pageCount = sessionPageCount,
             isFinished = finished,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
@@ -46,7 +44,8 @@ internal fun buildProgressSummaries(
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
         )
     } ?: return@associateNotNull null
-    item.id to summary.withChapter(sessionByItemId[item.id]?.chapterPosition)
+    val status = if (item.sourceType == SourceType.BOOKORBIT) summary.copy(inferFinishFromFraction = false) else summary
+    item.id to status.withChapter(sessionByItemId[item.id]?.chapterPosition)
 }
 
 private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): Boolean =
@@ -169,14 +168,14 @@ private fun pageSummary(
         val page = pageIndex.coerceAtLeast(0) + 1
         ItemProgressSummary(
             label = "Resume on page $page",
-            fraction = progress.percent?.toFloat()?.coerceIn(0f, UnfinishedComicMaximum) ?: 0f,
+            fraction = progress.percent?.toFloat()?.coerceIn(0f, 1f) ?: 0f,
             currentPage = page,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
             pageWithoutCount = true,
         )
     } else buildItemProgressSummary(
         pageIndex = pageIndex,
-        comic = comic,
+        comic = comic && item.sourceType != SourceType.BOOKORBIT,
         pageCount = pageCount,
         isFinished = finished,
         lastReadAtEpochMillis = progress.updatedAtEpochMillis,

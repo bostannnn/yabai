@@ -112,23 +112,22 @@ private suspend fun ReaderSessionStore.reconcilePosition(
 ) {
     val positions = progressByItemIdFlow.value
     val target = positions[item.id]
-    if (target?.syncState == SyncState.LOCAL_ONLY) return
-    val latest = (ids + item.id).mapNotNull { positions[it] }.filter { it.canMoveTo(item, target) }
-        .maxByOrNull { it.updatedAtEpochMillis }
-    if (latest != null) {
-        val prior = old[latest.itemId]
-        val file = prior?.remoteFileId ?: session.cardRevisions[item.bookId]?.substringBefore(':')
-        if (latest.itemId != item.id || file != null && item.remoteFileId != file) {
-            val percent = latest.pagePercent(sessionByItemIdFlow.value[latest.itemId]?.pageCount ?: prior?.pageCount) ?: latest.percent
-            val portable = latest.copy(locatorType = LocatorType.PERCENT, page = null, cfi = null, percent = percent)
-            rows.rememberFinish(session, latest, item.id)
-            val safe = portable.resolveOrbitPage(item)
-            if (latest.itemId == item.id) {
-                check(replaceProgressIfCurrent(latest, safe))
-            } else {
-                moveProgress(item, safe, positions)
-            }
-        }
+    val latest = (ids + item.id).takeUnless { target?.syncState == SyncState.LOCAL_ONLY }.orEmpty()
+        .mapNotNull { positions[it] }.filter { it.canMoveTo(item, target) }
+        .maxByOrNull { it.updatedAtEpochMillis } ?: return
+    val prior = old[latest.itemId]
+    val saved = sessionByItemIdFlow.value[latest.itemId]
+    val file = latest.originFile(saved) ?: prior?.remoteFileId ?: session.cardRevisions[item.bookId]?.substringBefore(':')
+    if (latest.itemId == item.id && (file == null || item.remoteFileId == file)) return
+    val percent = latest.pagePercent(saved?.pageCount ?: prior?.pageCount) ?: latest.percent
+    val portable = latest.copy(locatorType = LocatorType.PERCENT, page = null, cfi = null, percent = percent)
+    rows.rememberFinish(session, latest, item.id)
+    val safe = portable.resolveOrbitPage(item)
+    if (latest.itemId == item.id) {
+        check(replaceProgressIfCurrent(latest, safe))
+        replacePositionFile(item, safe)
+    } else {
+        moveProgress(item, safe, positions)
     }
 }
 

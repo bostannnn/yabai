@@ -93,6 +93,7 @@ interface ComicReaderProgressStore {
 
     fun loadPage(item: ReadableItem): Int?
     fun isFinished(item: ReadableItem): Boolean = false
+    fun finishOnSave(item: ReadableItem, atEnd: Boolean, explicit: Boolean): Boolean = atEnd
     fun savePage(
         item: ReadableItem,
         pageIndex: Int,

@@ -38,7 +38,7 @@ interface BookOrbitCatalogSyncer {
     suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection
     suspend fun sync(request: BookOrbitStoredSession, onProgress: (SourceSyncProgress) -> Unit): BookOrbitSyncResult
     val refresh: suspend (BookOrbitStoredSession, (SourceSyncProgress) -> Unit) -> BookOrbitSyncResult
-        get() = ::sync
+        get() = { _, _ -> throw BookOrbitMessage(SYNC_REQUIRED) }
 }
 
 @javax.inject.Singleton
@@ -104,7 +104,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
         }.value
     }
 
-    override val refresh = OrbitLightRefresh(server, store, writer, reading).locked(catalogLock, ::syncConfirmed)
+    override val refresh = OrbitLightRefresh(server, store, writer, reading).locked(catalogLock)
 
     override suspend fun sync(
         request: BookOrbitStoredSession,

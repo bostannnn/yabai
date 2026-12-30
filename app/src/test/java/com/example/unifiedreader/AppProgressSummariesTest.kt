@@ -19,6 +19,24 @@ import org.junit.Test
 
 class AppProgressSummariesTest {
     @Test
+    fun lastPositionDoesNotFinishAnUnfinishedBookOrbitReread() {
+        val cases = listOf(
+            FormatType.PDF to LocatorType.PAGE,
+            FormatType.EPUB to LocatorType.CFI,
+            FormatType.EPUB to LocatorType.PERCENT,
+            FormatType.CBZ to LocatorType.PAGE,
+        )
+        for ((format, locator) in cases) {
+            val item = book.copy(format = format, sourceType = SourceType.BOOKORBIT, pageCount = 100)
+            val last = ReaderProgressSnapshot(item.id, locator, page = 99, percent = 1.0)
+            val progress = summary(item, last)
+            assertEquals(LibraryReadingStatus.IN_PROGRESS, progress.readingStatus())
+            assertEquals("100%", progress.tileLabel)
+            assertEquals(LibraryReadingStatus.FINISHED, summary(item, last.copy(isFinished = true)).readingStatus())
+        }
+    }
+
+    @Test
     fun firstStreamedPageKeepsItsStatusAndAnIndexAloneStillResumes() {
         val issue = book.copy(format = FormatType.CBZ, sourceType = SourceType.BOOKORBIT)
         val saved = ReaderProgressSnapshot(issue.id, LocatorType.PAGE, page = 0, percent = 0.125)

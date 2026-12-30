@@ -3,7 +3,7 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 
 internal val ItemProgressSummary.isComplete: Boolean
-    get() = isFinished || fraction >= 0.999f
+    get() = isFinished || (inferFinishFromFraction && fraction >= 0.999f)
 
 internal val ItemProgressSummary.hasStarted: Boolean
     get() = fraction > 0f || (pageWithoutCount && !isJustStarted)

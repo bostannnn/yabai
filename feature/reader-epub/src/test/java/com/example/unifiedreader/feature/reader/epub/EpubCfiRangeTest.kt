@@ -14,6 +14,15 @@ class EpubCfiRangeTest {
         checkNotNull(chapter.resolve(checkNotNull(parseCfiRange("epubcfi(/6/14!$path)")), words))
 
     @Test
+    fun intermediateIdCannotPlaceRepeatedWordsOnTheWrongParagraph() {
+        val html = """<html><head/><body><p id="other">echo here</p><p id="target">echo there</p></body></html>"""
+        val parsed = checkNotNull(CfiChapter.parse(html))
+        fun resolve(id: String) = parsed.resolve(checkNotNull(parseCfiRange("epubcfi(/6/2!/4/2[$id],/1:0,/1:4)")), "echo")
+        assertEquals(" there", resolve("target")?.after)
+        assertNull(resolve("missing"))
+    }
+
+    @Test
     fun capturedAndFoliateRangesShareTheSameSpine() {
         val own = checkNotNull(parseCfiRange("epubcfi(/6/14!/4/34,/1:65,/1:116)"))
         val web = checkNotNull(parseCfiRange("epubcfi(/6/14[id154]!/4/36[p12],/1:0,/1:30)"))

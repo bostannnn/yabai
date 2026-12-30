@@ -29,6 +29,7 @@ data class ItemProgressSummary(
     // Where each chapter starts, as a share of the book; empty when the reader didn't say.
     val chapterStarts: List<Float> = emptyList(),
     val pageWithoutCount: Boolean = false,
+    val inferFinishFromFraction: Boolean = true,
 ) {
     /** Rounded, as the readers' own percentages are, so the card and the reader agree. */
     val percentLabel: String
@@ -59,7 +60,7 @@ data class ItemProgressSummary(
     /** What a tile says about progress: the percentage while the book is in progress, else nothing. */
     val tileLabel: String?
         get() = when {
-            isFinished || fraction >= CompleteFraction || isJustStarted -> null
+            isComplete || isJustStarted -> null
             pageWithoutCount && fraction == 0f -> detailLabel
             else -> percentLabel
         }

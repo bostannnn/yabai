@@ -16,7 +16,6 @@ private val DocType = Regex("<!DOCTYPE[^>]*>", RegexOption.IGNORE_CASE)
 // DOM textContent offsets, in UTF-16 code units. Index the chapter once for all its highlights.
 internal class CfiChapter private constructor(html: Element) {
     private val text = StringBuilder()
-    private val ids = mutableMapOf<String, CfiNode>()
     private var body: CfiNode? = null
     private val root = index(html, 0)
 
@@ -36,29 +35,24 @@ internal class CfiChapter private constructor(html: Element) {
     }.getOrNull()
 
     private fun boundary(point: CfiPoint): Int {
-        point.steps.last().id?.let { id -> ids[id]?.let { return it.start } }
         var node = root
         for (step in point.steps.dropLast(1)) {
-            node = node.elements[step.index / 2 - 1]
+            node = node.element(step)
         }
-        val last = point.steps.last().index
+        val step = point.steps.last()
+        if (step.id != null) return node.element(step).boundary(point.offset)
+        val last = step.index
         return when {
             last == 0 -> node.start
             last == (node.elements.size + 1) * 2 -> node.end
             last % 2 == 1 -> node.chunk(last / 2, point.offset ?: 0)
-            else -> {
-                val element = node.elements[last / 2 - 1]
-                // On an element Range.setStart/setEnd counts DOM children, including comments.
-                val offset = point.offset ?: 0
-                if (offset == 0) element.start else element.childEnds[offset - 1]
-            }
+            else -> node.element(step).boundary(point.offset)
         }
     }
 
     private fun index(element: Element, depth: Int): CfiNode {
         require(depth < MaximumDepth)
-        val node = CfiNode(text.length)
-        element.getAttribute("id").takeIf { it.isNotEmpty() }?.let { ids.putIfAbsent(it, node) }
+        val node = CfiNode(text.length, element.getAttribute("id"))
         if (element.localName == "body") body = node
         require(element.localName !in UnstableText)
         var child = element.firstChild
@@ -89,10 +83,19 @@ internal class CfiChapter private constructor(html: Element) {
     }
 }
 
-private class CfiNode(val start: Int) {
+private class CfiNode(val start: Int, private val id: String) {
     val elements = mutableListOf<CfiNode>()
     val childEnds = mutableListOf<Int>()
     var end = start
+
+    // Resolve assertions within the verified parent. Missing or ambiguous IDs invalidate the range.
+    fun element(step: CfiStep): CfiNode {
+        require(step.index % 2 == 0)
+        return if (step.id == null) elements[step.index / 2 - 1] else elements.single { it.id == step.id }
+    }
+
+    // On an element Range.setStart/setEnd counts DOM children, including comments.
+    fun boundary(offset: Int?) = if (offset == null || offset == 0) start else childEnds[offset - 1]
 
     // Text between two elements forms a single odd step, even across a comment.
     // Foliate resolves a virtual last chunk to the *start* of the last child.

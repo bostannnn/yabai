@@ -1,9 +1,13 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.feature.reader.comics.ComicReaderProgressStore
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.journal.JournalProgressInput
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -14,6 +18,31 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitThresholdTest {
     private val item = orbitItem()
+
+    @Test
+    fun restoringAnUnchangedComicPageCannotPromoteItAfterThresholdDrops() = runTest {
+        val comic = item.copy(format = FormatType.CBZ)
+        val saved = mutableListOf<Boolean>()
+        val delegate = object : ComicReaderProgressStore {
+            override val isHydratedFlow = MutableStateFlow(true)
+            override val savedPagesFlow = MutableStateFlow(mapOf(comic.id to 97))
+            override fun loadPage(item: ReadableItem) = savedPagesFlow.value[item.id]
+            override fun savePage(item: ReadableItem, pageIndex: Int, pageCount: Int, isFinished: Boolean) {
+                saved += isFinished
+                savedPagesFlow.value = mapOf(item.id to pageIndex)
+            }
+        }
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            device.credentials.save(device.session.copy(finishThresholds = mapOf(comic.libraryId to 98.0)))
+            val reader = BookOrbitReaderPolicy(device.credentials).comics(delegate)
+            reader.savePage(comic, 97, 100, false, 1L)
+            reader.savePage(comic, 98, 100, false)
+            delegate.savedPagesFlow.value = mapOf(comic.id to 99)
+            reader.savePage(comic, 99, 100, reader.finishOnSave(comic, atEnd = true, explicit = false))
+            reader.savePage(comic, 99, 100, reader.finishOnSave(comic, atEnd = true, explicit = true))
+            assertEquals(listOf(false, true, false, true), saved)
+        }
+    }
 
     @Test
     fun predictionWithoutEventWaitsForSuccessfulStatusReadBack() = runTest {

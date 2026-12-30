@@ -22,6 +22,18 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitLightSafetyTest {
     @Test
+    fun lostIndexCannotTriggerFullSyncWithAnEmptyQueue() = runTest {
+        val sample = OrbitLightSample(2)
+        OrbitReadingDevice(sample::answer).use { device ->
+            device.refresh()
+            device.credentials.index.save(null)
+            val result = device.fastSync() as SourceSyncExecutionResult.Failure
+            assertEquals("Use Sync in Settings to update this library.", result.connection.message)
+            assertTrue(device.calls.isEmpty())
+        }
+    }
+
+    @Test
     fun omittedBooksKeepTheirRowsPlacesSittingsAndHighlightsWithoutSendingWaitingWork() = runTest {
         val sample = OrbitLightSample()
         OrbitReadingDevice(sample::answer).use { device ->

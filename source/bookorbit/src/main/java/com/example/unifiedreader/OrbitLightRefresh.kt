@@ -11,6 +11,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+internal const val SYNC_REQUIRED = "Use Sync in Settings to update this library."
+
 /** Called under the same catalogue lock as full sync, sign-in publication and regrouping. */
 internal class OrbitLightRefresh(
     private val server: BookOrbitServer,
@@ -23,29 +25,20 @@ internal class OrbitLightRefresh(
 
     fun locked(
         lock: Mutex,
-        full: suspend (BookOrbitStoredSession, (SourceSyncProgress) -> Unit) -> BookOrbitSyncResult,
     ): suspend (BookOrbitStoredSession, (SourceSyncProgress) -> Unit) -> BookOrbitSyncResult = { request, onProgress ->
-        lock.withLock { refresh(request, onProgress, full) }
+        lock.withLock { refresh(request, onProgress) }
     }
 
     private suspend fun refresh(
         request: BookOrbitStoredSession,
         onProgress: (SourceSyncProgress) -> Unit,
-        full: suspend (BookOrbitStoredSession, (SourceSyncProgress) -> Unit) -> BookOrbitSyncResult,
     ): BookOrbitSyncResult = withContext(Dispatchers.IO) {
         val session = checkNotNull(store.sessionFlow.value)
         check(session.sameAccountAndServer(request))
         val index = indexes?.read(session)
         when {
             session.librarySync.needsChoice || session.requestedLibraries != null -> BookOrbitSyncResult.ChooseLibraries
-            session.changeMarks == null || index == null -> {
-                // Older installations need a full baseline. Never turn this automatic visit
-                // into a delivery attempt while the device still holds unsent work.
-                if (!reading?.pending(session).isNullOrEmpty()) {
-                    throw BookOrbitMessage("Changes are waiting. Use Sync in Settings to finish updating the library.")
-                }
-                withContext(OrbitSyncRun()) { full(session, onProgress) }
-            }
+            session.changeMarks == null || index == null -> throw BookOrbitMessage(SYNC_REQUIRED)
             else -> {
                 onProgress(SourceSyncProgress("Checking for new books and reading", null))
                 // Pin discovery, series and every detail to this verified endpoint. Never replay a
@@ -68,7 +61,7 @@ internal class OrbitLightRefresh(
         val catalog = OrbitLightCatalog(writer, pages)
         val pending = if (pages.changed.isEmpty() && pages.historyOnly.isEmpty()) emptySet()
             else reading?.pending(session).orEmpty()
-        val cards = catalog.prepare(api, session, pending)
+        val cards = catalog.prepare(api, session)
         checkNotNull(store.sessionFlow.value).checkSelection(session)
         val outcome = catalog.save(session)
         val finished = mutableSetOf<Long>()

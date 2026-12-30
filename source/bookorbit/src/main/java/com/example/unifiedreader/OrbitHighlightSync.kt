@@ -27,7 +27,6 @@ internal class OrbitHighlightSync(
     suspend fun full(items: List<ReadableItem>) {
         val session = checkNotNull(queue.session)
         if (session.librarySync.needsChoice || session.queueHeld) return
-        claim(session)
         val selected = items.filter { session.acceptsHighlight(it) }
         val hub = queue.run(session) { api ->
             val active = api.annotations.hub(trashed = false)
@@ -47,14 +46,9 @@ internal class OrbitHighlightSync(
         }
     }
 
-    private suspend fun claim(session: BookOrbitStoredSession) {
-        edits.write(session) { dao.claim(orbitSource.name, session.listOwner) }
-    }
-
     suspend fun open(item: ReadableItem): Map<String, HighlightProjection> {
         val session = checkNotNull(queue.session)
         if (!session.acceptsHighlight(item) || session.queueHeld) return emptyMap()
-        claim(session)
         return queue.run(session, replay = false) { api ->
             queue.forBook(item) {
                 val remote = api.annotations.bookHighlights(item)

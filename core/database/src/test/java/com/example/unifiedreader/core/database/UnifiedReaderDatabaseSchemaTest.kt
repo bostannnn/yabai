@@ -92,7 +92,7 @@ class UnifiedReaderDatabaseSchemaTest {
     }
 
     @Test
-    fun migration38To39KeepsLegacyHighlightsUnclaimed() {
+    fun migration38To39KeepsLegacyHighlightsLocalOnly() {
         val name = "schema-38-39-${System.nanoTime()}"
         helper.createDatabase(name, 38).use { database ->
             database.execSQL(
@@ -105,10 +105,11 @@ class UnifiedReaderDatabaseSchemaTest {
             )
         }
         helper.runMigrationsAndValidate(name, 39, true, MIGRATION_38_39).use { database ->
-            database.query("SELECT note, owner, remoteColor, resolvedFile, remoteFingerprint FROM annotations").use {
+            database.query("SELECT note, syncState, owner, remoteColor, resolvedFile, remoteFingerprint FROM annotations").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Sample note", it.getString(0))
-                for (column in 1 until it.columnCount) assertTrue(it.isNull(column))
+                assertEquals("LOCAL_ONLY", it.getString(1))
+                for (column in 2 until it.columnCount) assertTrue(it.isNull(column))
             }
         }
     }
