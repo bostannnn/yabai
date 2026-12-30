@@ -986,6 +986,43 @@ Run on local `main` after the join; no release yet.
   themselves (`JournalDaysComposeTest`, `ReadiumHighlightRangeTest`), which need their own test packages.
 
 
+### After 0.65.1: the owner's tablet, the sync test and the fix round (30 December, night)
+
+The owner installed 0.65.1 and reported four things; the orchestrator then drove the owner's tablet (0.65.1) against the
+owner's server, on the test book only, and undid every test write.
+
+**Sync, as measured on the tablet.** Place, reading/finished, a sitting, rating and note go up within seconds. A place,
+rating and note set on the server arrive with "Refresh library"; "unread" set on the server arrives only with a full
+Sync (decided, the Settings text says so). A highlight's colour and note from the server arrive when the book opens; a
+delete goes up at once. Not tested: a comic (every issue of the test series shows twice, the copies could not be told
+apart), shelves, bookmarks, a phone.
+
+**Fixed on `fix/after-0.65.1` (`f98f68d2`), not merged, not released.** All unit tests, detekt, lint and the app build
+pass on the PC.
+- A new highlight was not uploaded until "Retry now" or reopening the book: the reader saved the mark's place while the
+  upload was in flight, and the uploader took that for a concurrent edit and skipped the send. Checked for real on the PC
+  emulator with this build: uploaded within five seconds, once, no duplicate after reopening.
+- The chapter on a reading card follows a place pulled from the server (it kept the old chapter); dropped where it cannot
+  be known (Kavita's spine positions).
+- Settings › Reading progress sync: "Discard unsent reading" for books that left Grimmory or Kavita, beside Keep (deletes
+  only the unsent rows shown, sends nothing); no "Up to date" tick while a book waits for a choice; a waiting row shows
+  the book's title, not "Book 2351".
+- Lists: a Kavita or Grimmory list keeps the server's count (the overview said "Empty" for lists whose books were not
+  matched locally); tab and column counts come from one figure. Not yet seen on the owner's tablet.
+- Reader: the 1 dp line between the two pages of a spread is gone (the owner's choice; system page and prototype first).
+
+**Open, waiting for the owner.**
+- Sketches in `docs/design/after-0.65.1/`: a finish without a sitting as a row with its cover (A blank time, B a tick),
+  and the reading pile (A reaches all 33, B stays at 12 and says so). No code until the owner chooses.
+- The place goes to BookOrbit as a percentage only: an ordinary page turn gives no exact EPUB position, so an exact one
+  needs a change in the EPUB reader. Not started.
+- The annotation's origin reads "web" on the server; the 3.14.0 contract does not show another value is accepted.
+- One 31-second sitting on a real book (opened by mistake during the tablet test) is on the server and in the Journal;
+  left for the owner to keep or delete.
+- The `yabai-test` API key should be replaced: it was shown once in a tool output on this Mac while signing in on the
+  emulator.
+
+
 ## Fixes after 0.65.0: the server lane
 
 Packages 1 and 5 of the proposed order, Android only, started 30 December 2026. Codex writes, a second Codex session
