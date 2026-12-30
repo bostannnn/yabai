@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.library
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.ui.components.AppLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,11 +12,27 @@ import org.junit.Test
 
 class LibraryFoldMetricsTest {
     @Test
-    fun `the phone leaves room after the facts for the pile position and order`() {
+    fun `a two-line title never pushes the phone pile hint under the resting sheet`() {
+        for (scale in listOf(1f, 1.15f, 1.3f, 1.6f, 2f)) {
+            val phone = libraryFoldMetrics(390.dp, 844.dp, 32.dp, scale, LibraryFoldContent.Pile)
+            assertFalse(phone.compactWords)
+            val title = phone.titleLine * 1.5f
+            assertHintFits(phone, scale, title)
+        }
+
         val phone = libraryFoldMetrics(390.dp, 844.dp, 32.dp, 1f, LibraryFoldContent.Pile)
-        assertTrue(phone.height - phone.wordsTop >= 135.dp)
-        assertTrue(phone.cover.height >= 228.dp)
+        val single = libraryFoldMetrics(390.dp, 844.dp, 32.dp, 1f)
+        assertTrue(phone.cover.height >= single.cover.height - phone.titleLine)
         near(481.dp, phone.height + 32.dp)
+    }
+
+    private fun assertHintFits(phone: LibraryFoldMetrics, scale: Float, title: Dp) {
+        val byline = if (phone.compactWords) 0f else 3 + 20 * scale
+        val progress = phone.progressGap.value + 5 + 7
+        val facts = 17 * scale * if (phone.stacked) 3 else 1
+        val hint = AppLayout.headingGap + AppLayout.gridGap * 2 * scale
+        val room = (phone.height - phone.wordsTop - title - hint).value
+        assertTrue("at font scale $scale: $phone", room >= byline + progress + facts + AppLayout.headingGap.value)
     }
 
     @Test
@@ -147,6 +164,11 @@ class LibraryFoldMetricsTest {
             val wordsEnd = header.wordsTop + header.titleLine + header.progressGap + 5.dp + 7.dp + facts
             assertTrue(wordsEnd <= header.height)
             assertTrue(header.height <= 336.dp)
+
+            val pile = libraryFoldMetrics(width, 360.dp, 24.dp, 2f, LibraryFoldContent.Pile)
+            assertTrue(pile.compactWords)
+            assertHintFits(pile, 2f, pile.titleLine)
+            assertTrue(pile.height <= 336.dp)
         }
     }
 
