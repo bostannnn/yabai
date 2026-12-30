@@ -51,6 +51,7 @@ data class SourceProfile(
     val canRenameShelves: Boolean = true,
     val refreshListsOnBook: Boolean = true,
     val shelfDescription: String? = null,
+    val syncExplanation: String? = null,
     val firstSyncLead: String = "Books appear as they arrive, so you can start reading now.",
 )
 
@@ -141,6 +142,7 @@ private val BookOrbitProfile = SourceProfile(
     defaultBackupServerUrl = "",
     serverUrlExample = "http://192.168.1.10:3000",
     capabilities = setOf(
+        SourceCapability.FAST_SYNC,
         SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
         SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
         SourceCapability.SERVER_SHELVES, SourceCapability.WANT_TO_READ,
@@ -171,6 +173,9 @@ private val BookOrbitProfile = SourceProfile(
     sharedListsUsePromotedCount = false,
     emptyListsTitle = "Empty shelves",
     seriesGrouping = BookOrbitSeriesGrouping,
+    syncExplanation = "The library refreshes by itself with new books and reading from other devices. " +
+        "Sync also brings ratings, notes and statuses set elsewhere, old reads added by hand, " +
+        "removed books and highlights of books you have not opened.",
     showsSettingsFastSyncAction = false,
     serverAssetPathFragments = emptyList(),
     serverAssetPathPattern = """.*/api/v1/books/[0-9]+/(thumbnail|cover)$""",

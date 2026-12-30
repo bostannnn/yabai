@@ -21,17 +21,21 @@ internal suspend fun BookOrbitCredentialStore.rememberAccess(
         current.copy(
             canDownload = verified.canDownload, readOnlyKey = current.readOnlyKey && !writable,
             serverVersion = verified.serverVersion, features = verified.features,
+            verifiedAddressHash = verified.verifiedAddressHash,
             heldVersion = current.heldVersion?.takeIf { it == verified.serverVersion },
             userId = verified.userId, instanceId = verified.instanceId ?: current.instanceId,
         )
     }
 }
 
-// One opportunity per full sync, shared across reading, Want to read and shelves.
+// One opportunity per sync, shared across reading, Want to read and shelves.
 // Background flushes still respect the saved denial. A read or a failed write cannot clear it.
 internal class OrbitSyncRun : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<OrbitSyncRun>
     var refused = false
+    val times = OrbitServerTimes()
+    val skipped = mutableSetOf<String>()
+    var historyIds: Set<Long> = emptySet()
 }
 
 internal suspend fun BookOrbitQueue.mayWrite(): Boolean {

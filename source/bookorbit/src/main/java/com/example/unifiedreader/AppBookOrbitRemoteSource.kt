@@ -12,6 +12,7 @@ class AppBookOrbitRemoteSource @Inject constructor(
     override val libraryManagement = coordinator.libraryManagement
     override val sourceType = SourceType.BOOKORBIT
     override val sessionFlow = store.sessionFlow
+    override val libraryRefreshAction = ServerConnectionAction.FastSync
     override val syncStartProgress = SourceSyncProgress("Connecting", null)
 
     override fun refreshedConnectionState(connection: RemoteSourceConnectionUiState) =
@@ -26,5 +27,5 @@ class AppBookOrbitRemoteSource @Inject constructor(
         action: ServerConnectionAction,
         clearCoverState: suspend () -> Unit,
         onProgress: (SourceSyncProgress) -> Unit,
-    ) = coordinator.executeSync(preparation, clearCoverState, onProgress)
+    ) = coordinator.executeSync(preparation, clearCoverState, onProgress, refresh = action == ServerConnectionAction.FastSync)
 }

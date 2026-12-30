@@ -175,6 +175,15 @@ class SettingsHubLabelsTest {
     }
 
     @Test
+    fun hubUsesFullSyncTimeAfterALightRefresh() {
+        val state = RemoteSourceConnectionUiState(SourceType.BOOKORBIT, hasStoredSession = true, lastFullSyncAt = NOW - DAY)
+        assertEquals(
+            remoteSourceHubStatus(state.copy(lastFullSyncAt = null), SourceConnectivityState.Online, NOW - DAY, NOW),
+            remoteSourceHubStatus(state, SourceConnectivityState.Online, NOW, NOW),
+        )
+    }
+
+    @Test
     fun librarySyncCountsReadingAndListChanges() {
         val connection = RemoteSourceConnectionUiState(source = SourceType.BOOKORBIT, hasStoredSession = true)
         val reading = SyncSettingsItemRow("Sample", artifactLabel = "Progress", stateLabel = "Queued", itemId = "book")
@@ -184,6 +193,9 @@ class SettingsHubLabelsTest {
         )
         val status = remoteSourceHubStatus(connection, SourceConnectivityState.Online, NOW, uploads = uploads)
         assertEquals(SourceHubStatus("Library up to date · 2 changes waiting", AppStatusTone.Neutral), status)
+        val refreshed = connection.copy(lastFullSyncAt = NOW - DAY)
+        val afterRefresh = remoteSourceHubStatus(refreshed, SourceConnectivityState.Online, NOW, NOW, uploads)
+        assertEquals("Synced " + formatSettingsShortMoment(NOW - DAY, NOW) + " · 2 changes waiting", afterRefresh.label)
         val checking = uploads.copy(readingReady = false)
         assertEquals(
             SourceHubStatus("Checking uploads…", AppStatusTone.Neutral),

@@ -47,19 +47,20 @@ internal class BookOrbitPageHistory(
 private fun JournalReadingEvent.attemptId() = remoteEventId?.removePrefix("attempt:")?.substringBefore(':')?.toLongOrNull()
 
 internal suspend fun BookOrbitJournalStore.forHistory(
-    owner: BookOrbitStoredSession,
+    history: BookOrbitScopedHistory,
     item: ReadableItem,
     sessions: List<BookOrbitSession>,
     media: BookOrbitMediaApi,
     active: Boolean,
 ): BookOrbitPageHistory {
+    val owner = history.owner
     val primary = item.format.isComicReaderFormat()
     val comics = sessions.filter { it.fileFormat(item).isComicReaderFormat() }
     if (!primary && comics.isEmpty()) return BookOrbitPageHistory(item)
     val files = comics.mapNotNull { it.bookFileId }.toMutableSet()
     if (primary && (active || sessions.isNotEmpty())) files.add(item.fileId)
     val counts = files.mapNotNull { file ->
-        archiveLength(owner, file, media)?.let { file to it }
+        archiveLength(history, file, media)?.let { file to it }
     }.toMap()
     val bindings = comics.associate { row ->
         "${item.id}:session:${row.id}" to (row.bookFileId?.let(owner::lengthKey) ?: "unknown")
@@ -71,11 +72,13 @@ internal suspend fun BookOrbitJournalStore.forHistory(
 }
 
 private suspend fun BookOrbitJournalStore.archiveLength(
-    owner: BookOrbitStoredSession, file: Long, media: BookOrbitMediaApi,
+    history: BookOrbitScopedHistory, file: Long, media: BookOrbitMediaApi,
 ): Int? {
+    val owner = history.owner
     val key = owner.lengthKey(file)
     val cached = withContext(Dispatchers.IO) { database.listPreferenceDao().settingValue(key)?.toIntOrNull().positive() }
-    val count = cached ?: runSuspendCatching { media.getPageCount(file) }.getOrNull().positive()
+    val count = cached ?: runSuspendCatching { media.getPageCount(file) }
+        .onFailure { if (history.perBook) throw it }.getOrNull().positive()
     if (cached == null && count != null) write {
         queue?.checkCurrent(owner)
         database.listPreferenceDao().upsertSetting(ListSettingEntity(key, count.toString()))

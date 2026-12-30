@@ -36,6 +36,7 @@ data class RemoteSourceConnectionUiState(
     val downloadWarning: String? = null,
     val librarySync: LibrarySyncState? = null,
     val libraryPicker: LibraryPickerRequest? = null,
+    val lastFullSyncAt: Long? = null,
 ) {
     // A draft credential can be an API key. Never include it in diagnostic state dumps.
     override fun toString(): String = "RemoteSourceConnectionUiState(source=$source, hasStoredSession=$hasStoredSession)"
@@ -114,18 +115,25 @@ fun remoteSourceHubStatus(
     connectivity == SourceConnectivityState.Checking -> SourceHubStatus("Checking", AppStatusTone.Neutral)
     connection.uploadWarning != null -> SourceHubStatus("Uploads paused", AppStatusTone.Problem)
     connection.downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
+    connection.lastFullSyncAt != null -> libraryStatus(
+        connection.source, uploads, connection.lastFullSyncAt, nowEpochMillis, full = true,
+    )
     lastSyncedAtEpochMillis != null -> libraryStatus(connection.source, uploads, lastSyncedAtEpochMillis, nowEpochMillis)
     else -> SourceHubStatus("Connected", AppStatusTone.Good)
 }
 
-private fun libraryStatus(source: SourceType, uploads: SyncSettingsUiState?, last: Long, now: Long): SourceHubStatus {
+private fun libraryStatus(
+    source: SourceType, uploads: SyncSettingsUiState?, last: Long, now: Long, full: Boolean = false,
+): SourceHubStatus {
+    val synced = "Synced ${formatSettingsShortMoment(last, now)}"
+    val line = if (full) synced else "Library up to date"
     val count = uploads?.waitingFor(source) ?: 0
     return when {
         uploads?.checkingUploads == true -> SourceHubStatus("Checking uploads…", AppStatusTone.Neutral)
         count > 0 -> SourceHubStatus(
-            "Library up to date · $count ${if (count == 1) "change" else "changes"} waiting", AppStatusTone.Neutral,
+            "$line · $count ${if (count == 1) "change" else "changes"} waiting", AppStatusTone.Neutral,
         )
-        else -> SourceHubStatus("Synced ${formatSettingsShortMoment(last, now)}", AppStatusTone.Good)
+        else -> SourceHubStatus(synced, AppStatusTone.Good)
     }
 }
 

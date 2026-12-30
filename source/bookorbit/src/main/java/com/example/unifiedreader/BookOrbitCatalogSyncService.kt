@@ -37,6 +37,8 @@ interface BookOrbitCatalogSyncer {
     suspend fun showSeries(libraryId: String, grouped: Boolean) = Unit
     suspend fun connect(request: BookOrbitStoredSession): BookOrbitConnection
     suspend fun sync(request: BookOrbitStoredSession, onProgress: (SourceSyncProgress) -> Unit): BookOrbitSyncResult
+    val refresh: suspend (BookOrbitStoredSession, (SourceSyncProgress) -> Unit) -> BookOrbitSyncResult
+        get() = ::sync
 }
 
 @javax.inject.Singleton
@@ -102,6 +104,8 @@ class BookOrbitCatalogSyncService @Inject constructor(
         }.value
     }
 
+    override val refresh = OrbitLightRefresh(server, store, writer, reading).locked(catalogLock, ::syncConfirmed)
+
     override suspend fun sync(
         request: BookOrbitStoredSession,
         onProgress: (SourceSyncProgress) -> Unit,
@@ -132,24 +136,16 @@ class BookOrbitCatalogSyncService @Inject constructor(
         onProgress(SourceSyncProgress("Getting the book list", null))
         val generation = reading?.wanted?.generation ?: 0L
         val catalog = withContext(Dispatchers.Default) {
-            server.withSession(request) { api ->
-                server.inspect(api, request) { verified ->
-                    store.rememberAccess(request, verified)
-                    fetchCatalog(api, verified)
-                }
+            server.withInspection(request) { api, verified ->
+                store.rememberAccess(request, verified)
+                fetchCatalog(api, verified)
             }
         }
         onProgress(SourceSyncProgress("Saving the library", null))
         withContext(Dispatchers.Default) {
             val current = currentSession(request)
             val outcome = saveCatalog(current, catalog, generation, progress)
-            val cards = catalog.cards
-            val plan = catalog.plan
-            val revisions = cards.filter { it.item.libraryId in current.librarySync.ids || it.item.id in plan?.pending.orEmpty() }
-                .associate { it.item.bookId to it.revision() }
-            store.updateIfCurrent(current) { saved ->
-                saved.copy(cardRevisions = revisions, librarySync = saved.librarySync.copy(lastSyncedAt = System.currentTimeMillis()))
-            }
+            store.finishFullPull(current, catalog.cards, catalog.plan?.pending.orEmpty(), outcome.supportedFormatCounts)
             BookOrbitSyncResult.Synced(catalog.connection.copy(session = checkNotNull(store.sessionFlow.value)), outcome)
         }
     }
@@ -198,6 +194,8 @@ class BookOrbitCatalogSyncService @Inject constructor(
                 store.updateIfCurrent(current) { saved ->
                     saved.copy(
                         librarySync = catalog.connection.session.librarySync,
+                        cardRevisions = if (saved.librarySync.ids == current.librarySync.ids) saved.cardRevisions else emptyMap(),
+                        changeMarks = saved.changeMarks?.takeIf { saved.librarySync.ids == current.librarySync.ids },
                         finishThresholds = catalog.connection.session.finishThresholds,
                         goneItems = plan?.let { it.removed intersect (it.pending + it.pendingMarks) }.orEmpty(),
                     )
@@ -266,13 +264,12 @@ class BookOrbitCatalogSyncService @Inject constructor(
         val available = remote.map { it.toLibrary() }
         val known = available.mapTo(mutableSetOf()) { it.remoteId }
         val libraries = available.filter { it.id in session.librarySync.ids }
-        if (libraries.isEmpty()) {
-            throw BookOrbitMessage(INCOMPLETE_SYNC)
-        }
+        if (libraries.isEmpty()) throw BookOrbitMessage(INCOMPLETE_SYNC)
         // Query all pages before filtering. The server's total includes other libraries and unsupported files.
         val seen = mutableSetOf<String>()
         val incomplete = mutableSetOf<String>()
         val books = api.catalog.getAllBooks()
+        currentCoroutineContext()[OrbitSyncRun]?.times?.include(books)
         val cards = books.mapNotNull { book ->
             val id = book.id?.let { SourceType.BOOKORBIT.remoteItemId(it.toString()) }
             if (id == null || !seen.add(id) || book.libraryId?.toString() !in known) {

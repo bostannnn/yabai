@@ -92,7 +92,14 @@ class SourceProfilesTest {
     fun `BookOrbit queues reading state for its book readers`() {
         val profile = SourceType.BOOKORBIT.profile
         assertEquals(
+            "The library refreshes by itself with new books and reading from other devices. " +
+                "Sync also brings ratings, notes and statuses set elsewhere, old reads added by hand, " +
+                "removed books and highlights of books you have not opened.",
+            profile.syncExplanation,
+        )
+        assertEquals(
             setOf(
+                SourceCapability.FAST_SYNC,
                 SourceCapability.LIBRARY_LIST, SourceCapability.BOOK_DESCRIPTIONS, SourceCapability.COMIC_PAGE_STREAMING,
                 SourceCapability.PROGRESS_SYNC, SourceCapability.JOURNAL_SESSION_PUSH,
                 SourceCapability.SERVER_SHELVES, SourceCapability.WANT_TO_READ,
@@ -104,6 +111,7 @@ class SourceProfilesTest {
         assertEquals(AppReadableFormats, profile.downloadFormats)
         assertEquals(AppReadableFormats, profile.remoteStreamFormats)
         assertEquals(true, profile.supportsManualReadStatus)
+        assertEquals(false, profile.showsSettingsFastSyncAction)
         assertEquals(BookOrbitSeriesGrouping, profile.seriesGrouping)
         assertEquals(SourceListKind.Shelf, profile.newListKind)
         assertEquals(true, profile.shelvesInAdditionOrder)

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.LibrarySyncState
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
@@ -91,6 +92,35 @@ class AppLibraryAutoRefreshCoordinatorTest {
         show(grimmory())
         show(kavita())
         assertEquals(2, refreshes)
+    }
+
+    @Test
+    fun `BookOrbit waits fifteen minutes from its own saved sync and skips offline or busy visits`() {
+        val source = SourceType.BOOKORBIT
+        val choice = LibrarySyncState(setOf("Sample"), confirmed = true, lastSyncedAt = now)
+        val connected = RemoteSourceConnectionUiState(source, hasStoredSession = true, librarySync = choice)
+        val state = AppUiState(selectedSource = source).withConnection(source, connected)
+        now += 15 * MINUTE - 1
+        show(state)
+        now++
+        show(state.copy(sourceConnectivityBySource = mapOf(source to SourceConnectivityState.Offline)))
+        show(state.withConnection(source, connected.copy(isConnecting = true, activeAction = ServerConnectionAction.Sync)))
+        assertEquals(0, refreshes)
+        show(state)
+        show(state)
+        assertEquals(1, refreshes)
+    }
+
+    @Test
+    fun `automatic refresh waits for library confirmation without starting the cooldown`() {
+        val source = SourceType.BOOKORBIT
+        val choice = LibrarySyncState(setOf("Sample"), confirmed = false)
+        val connected = RemoteSourceConnectionUiState(source, hasStoredSession = true, librarySync = choice)
+        val state = AppUiState(selectedSource = source).withConnection(source, connected)
+        show(state)
+        assertEquals(0, refreshes)
+        show(state.withConnection(source, connected.copy(librarySync = choice.copy(confirmed = true))))
+        assertEquals(1, refreshes)
     }
 
     private fun grimmory() = AppUiState(selectedSource = SourceType.GRIMMORY).withConnection(

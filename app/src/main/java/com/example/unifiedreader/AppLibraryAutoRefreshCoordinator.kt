@@ -3,6 +3,7 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.feature.settings.lastSyncOr
 import javax.inject.Inject
 
 /**
@@ -11,7 +12,7 @@ import javax.inject.Inject
  * back, another source picked, a reader or a sheet closed); it refreshes once the server last
  * synced [LIBRARY_AUTO_REFRESH_AFTER_MILLIS] ago or more, and not sooner after a try that failed.
  *
- * Servers whose refresh saves just the books that changed (Kavita and Grimmory). A server that is
+ * Servers whose refresh saves just the books that changed (Kavita, Grimmory and BookOrbit). A server that is
  * offline, not connected or already syncing is left alone.
  */
 class AppLibraryAutoRefreshCoordinator internal constructor(
@@ -32,10 +33,10 @@ class AppLibraryAutoRefreshCoordinator internal constructor(
         val source = state.selectedSource
         if (SourceCapability.FAST_SYNC !in source.profile.capabilities) return
         val connection = state.remoteConnection(source) ?: return
-        if (!connection.hasStoredSession || connection.isConnecting) return
+        if (!connection.hasStoredSession || connection.isConnecting || connection.librarySync?.needsChoice == true) return
         if (state.selectedSourceConnectivity == SourceConnectivityState.Offline) return
         val now = nowEpochMillis()
-        val lastActivity = listOfNotNull(lastSyncedAt(source), lastTriedAt[source]).maxOrNull()
+        val lastActivity = listOfNotNull(connection.lastSyncOr(lastSyncedAt(source)), lastTriedAt[source]).maxOrNull()
         if (lastActivity != null && now - lastActivity < LIBRARY_AUTO_REFRESH_AFTER_MILLIS) return
         lastTriedAt[source] = now
         refresh()

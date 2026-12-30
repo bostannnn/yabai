@@ -30,11 +30,14 @@ data class BookOrbitStoredSession(
     val finishThresholds: Map<String, Double> = emptyMap(),
     // Transient. Only the choice applied to Room is written to preferences.
     internal val requestedLibraries: Set<String>? = null,
+    val changeMarks: OrbitChangeMarks? = null,
+    internal val verifiedAddressHash: String? = null,
 ) : AccessTokenStoredSession, AddressedSession<BookOrbitStoredSession>, VersionedSourceSession,
     SourceSyncRequest, LibrarySyncSession {
     internal val pageCacheIdentity = (instanceId?.trim()?.takeIf(String::isNotEmpty)?.let { "instance:$it" }
         ?: "primary:" + (normalizeServerBaseUrl(baseUrl) ?: baseUrl.trim().trimEnd('/'))).sha256Hex()
 
+    override val lastFullSyncAt get() = changeMarks?.fullSyncAt
     override val libraryCacheKey get() = listOfNotNull(instanceId, userId).joinToString(":")
     override val sourceType = SourceType.BOOKORBIT
     override val username = ""
@@ -76,12 +79,20 @@ interface BookOrbitCredentialStore : SourceSessionStore<BookOrbitStoredSession>
 internal class SharedPreferencesBookOrbitCredentialStore(
     preferences: SharedPreferences,
     cipher: GrimmoryCredentialCipher,
-) : EncryptedCredentialStore<BookOrbitStoredSession>(preferences, cipher, "BookOrbit"), BookOrbitCredentialStore {
-    constructor(context: Context) : this(
-        context.credentialPreferences("unified_reader_bookorbit_credentials"),
-        AndroidKeystoreGrimmoryCredentialCipher(),
-    )
+    override val index: OrbitIndexStore = OrbitIndexStore(),
+) : BookOrbitCredentialStore by encryptedCredentials(preferences, cipher, index), OrbitIndexOwner {
+    constructor(context: Context) : this(context, AndroidKeystoreGrimmoryCredentialCipher())
 
+    private constructor(context: Context, cipher: GrimmoryCredentialCipher) : this(
+        context.credentialPreferences("unified_reader_bookorbit_credentials"), cipher,
+        OrbitIndexStore(context.credentialPreferences("unified_reader_bookorbit_index"), cipher),
+    )
+}
+
+private fun encryptedCredentials(
+    preferences: SharedPreferences, cipher: GrimmoryCredentialCipher, index: OrbitIndexStore,
+): BookOrbitCredentialStore = object : EncryptedCredentialStore<BookOrbitStoredSession>(preferences, cipher, "BookOrbit"),
+    BookOrbitCredentialStore {
     override fun sessionFrom(fields: StoredSessionFields, decrypt: (String) -> String?) = BookOrbitStoredSession(
         displayName = fields.displayName,
         baseUrl = fields.baseUrl,
@@ -102,6 +113,8 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         instanceId = decrypt(INSTANCE),
         userId = decrypt(USER)?.toLongOrNull(),
         cardRevisions = decrypt(REVISIONS).pairs(),
+        verifiedAddressHash = decrypt(VERIFIED),
+        changeMarks = decrypt(MARKS).orbitMarks(),
         finishThresholds = decrypt(THRESHOLDS).orEmpty().split(',').mapNotNull { pair ->
             pair.substringAfter('=').toDoubleOrNull()?.let { pair.substringBefore('=') to it }
         }.toMap(),
@@ -114,7 +127,15 @@ internal class SharedPreferencesBookOrbitCredentialStore(
             seriesOverrides = decrypt(SERIES_OVERRIDES).seriesChoices(),
             comicLibraries = decrypt(COMIC_LIBRARIES).orEmpty().split(',').filter(String::isNotBlank).toSet(),
         ),
-    )
+    ).let { saved ->
+        val cached = index.read(saved)
+        if (cached == null || saved.cardRevisions.isNotEmpty()) saved else saved.copy(cardRevisions = cached.revisions)
+    }
+
+    override suspend fun clear() {
+        super.clear()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { index.save(null) }
+    }
 
     override fun extraFields(session: BookOrbitStoredSession) = mapOf(
         READ_ONLY to session.readOnlyKey.toString(),
@@ -126,7 +147,9 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         VERSION to session.serverVersion,
         INSTANCE to session.instanceId,
         USER to session.userId?.toString(),
-        REVISIONS to session.cardRevisions.encodePairs(),
+        VERIFIED to session.verifiedAddressHash,
+        REVISIONS to index.legacyRevisions(session)?.encodePairs(),
+        MARKS to session.changeMarks?.encode(),
         THRESHOLDS to session.finishThresholds.entries.joinToString(",") { "${it.key}=${it.value}" }.ifEmpty { null },
         ECHOES to session.progressEchoes.encodePairs(),
         // BookOrbit library IDs are namespaced integers.
@@ -137,28 +160,28 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         SERIES_OVERRIDES to session.librarySync.seriesOverrides.encodedChoices(),
         COMIC_LIBRARIES to session.librarySync.comicLibraries.joinToString(",").ifEmpty { null },
     )
-
-    private companion object {
-        const val READ_ONLY = "read_only_key"
-        const val FEATURES = "features"
-        const val GONE = "gone_uploads"
-        const val HELD = "held_version"
-        const val MERGES = "merged_books"
-        const val DOWNLOAD = "can_download"
-        const val VERSION = "server_version"
-        const val USER = "user_id"
-        const val THRESHOLDS = "finish_thresholds"
-        const val REVISIONS = "card_revisions"
-        const val ECHOES = "position_echoes"
-        const val INSTANCE = "instance_id"
-        const val LIBRARIES = "sync_libraries"
-        const val CONFIRMED = "libraries_confirmed"
-        const val LAST_SYNC = "last_sync"
-        const val SERIES_DEFAULTS = "series_defaults"
-        const val SERIES_OVERRIDES = "series_overrides"
-        const val COMIC_LIBRARIES = "comic_libraries"
-    }
 }
+
+private const val VERIFIED = "verified_address"
+private const val READ_ONLY = "read_only_key"
+private const val FEATURES = "features"
+private const val GONE = "gone_uploads"
+private const val HELD = "held_version"
+private const val MERGES = "merged_books"
+private const val DOWNLOAD = "can_download"
+private const val VERSION = "server_version"
+private const val USER = "user_id"
+private const val THRESHOLDS = "finish_thresholds"
+private const val MARKS = "change_marks"
+private const val REVISIONS = "card_revisions"
+private const val ECHOES = "position_echoes"
+private const val INSTANCE = "instance_id"
+private const val LIBRARIES = "sync_libraries"
+private const val CONFIRMED = "libraries_confirmed"
+private const val LAST_SYNC = "last_sync"
+private const val SERIES_DEFAULTS = "series_defaults"
+private const val SERIES_OVERRIDES = "series_overrides"
+private const val COMIC_LIBRARIES = "comic_libraries"
 
 private fun Map<String, Boolean>.encodedChoices() =
     entries.joinToString(",") { (id, value) -> "$id=$value" }.ifEmpty { null }

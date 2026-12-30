@@ -37,6 +37,7 @@ class AppBookOrbitCoordinator @Inject constructor(
             newerThanTested = session?.newerThanTested == true,
             uploadWarning = session?.uploadWarning,
             downloadWarning = session?.downloadWarning,
+            lastFullSyncAt = session?.lastFullSyncAt,
         )
     }
 
@@ -108,6 +109,7 @@ class AppBookOrbitCoordinator @Inject constructor(
                         librarySync = it.librarySync, mergedBooks = it.mergedBooks,
                         goneItems = if (it.accessToken == result.session.accessToken) it.goneItems else emptySet(),
                         cardRevisions = it.cardRevisions, progressEchoes = it.progressEchoes,
+                        changeMarks = if (it.accessToken == result.session.accessToken) it.changeMarks else null,
                         readOnlyKey = it.readOnlyKey && !result.writable && it.accessToken == result.session.accessToken,
                         heldVersion = it.heldVersion?.takeIf { version -> version == result.session.serverVersion },
                     )
@@ -133,8 +135,11 @@ class AppBookOrbitCoordinator @Inject constructor(
         ready: BookOrbitReady,
         clearCoverState: suspend () -> Unit,
         onProgress: (SourceSyncProgress) -> Unit,
+        refresh: Boolean = false,
     ): SourceSyncExecutionResult = runSuspendCatching {
-        val (connection, outcome) = when (val result = syncer.sync(ready.request.session, onProgress)) {
+        val request = ready.request.session
+        val result = if (refresh) syncer.refresh(request, onProgress) else syncer.sync(request, onProgress)
+        val (connection, outcome) = when (result) {
             BookOrbitSyncResult.ChooseLibraries -> return@runSuspendCatching SourceSyncExecutionResult.ChooseLibraries
             is BookOrbitSyncResult.Synced -> result
         }

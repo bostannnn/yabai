@@ -24,7 +24,8 @@ internal fun fixture(name: String) = checkNotNull(
     OrbitFixture::class.java.getResourceAsStream("/bookorbit/v3.14.0/$name.json"),
 ).bufferedReader().use { it.readText() }
 
-internal class OrbitStore : BookOrbitCredentialStore {
+internal class OrbitStore : BookOrbitCredentialStore, OrbitIndexOwner {
+    override val index = OrbitIndexStore()
     override val sessionFlow = MutableStateFlow<BookOrbitStoredSession?>(null)
     var failSave = false
     override suspend fun save(session: BookOrbitStoredSession) {

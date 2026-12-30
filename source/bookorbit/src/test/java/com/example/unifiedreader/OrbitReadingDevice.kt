@@ -79,7 +79,7 @@ internal class OrbitReadingDevice(
     var beforeResponse: suspend (OrbitCall) -> Unit = {}
     var failure: HttpStatusCode? = null
     var error = "{}"
-    private val client = HttpClient(MockEngine { request ->
+    val client = HttpClient(MockEngine { request ->
         val path = request.url.encodedPath.removePrefix("/api/v1/")
         val call = OrbitCall("${request.method.value} $path", request.body.toByteArray().decodeToString(), request.url.encodedQuery)
         calls += call

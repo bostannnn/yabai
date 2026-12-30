@@ -9,6 +9,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.repository.JournalUploadLocks
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 
 class BookOrbitProgressSyncService @Inject constructor(
@@ -142,15 +143,17 @@ class BookOrbitProgressSyncService @Inject constructor(
             result
         }
         if (!expected.queueHeld) reader.progressStoreForPull().use { progress ->
-            val complete = queue.run(expected) { api ->
-                pull.pull(api, expected, scope, progress, sync)
-            }
+            val writes = OrbitPullWrites(progress)
+            val complete = queue.run(expected) { api -> pull.pull(api, expected, scope, writes, sync) }
+            currentCoroutineContext()[OrbitSyncRun]?.skipped?.addAll(writes.unconfirmed(reader, rows))
             ensureComplete(complete)
         }
         failures.problem()?.let { throw it }
         ensureComplete(plan.retained.isEmpty())
         return outcome
     }
+
+    internal fun lightReading() = OrbitLightReading(reader, rows, pull, queue)
 
     private suspend fun uploadPending(
         expected: BookOrbitStoredSession,

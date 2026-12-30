@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.sha256Hex
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
@@ -49,8 +50,14 @@ class BookOrbitServer @Inject constructor(
         return RemoteSourceHealthCheckResult.Online
     }
 
-    internal suspend fun verifyAccess(session: BookOrbitStoredSession) = withSession(session) { api ->
-        inspect(api, session) { verified -> store.rememberAccess(session, verified) }
+    internal suspend fun verifyAccess(session: BookOrbitStoredSession) = withInspection(session) { _, verified ->
+        store.rememberAccess(session, verified)
+    }
+
+    internal suspend fun <T> withInspection(
+        session: BookOrbitStoredSession, block: suspend (BookOrbitApi, BookOrbitStoredSession) -> T,
+    ): T = runWithStoredSessionAddressFailover(store, session, { api(it, session) }) { api, active ->
+        inspect(api, active) { verified -> block(api, verified) }
     }
 
     internal fun api(baseUrl: String, session: BookOrbitStoredSession): BookOrbitApi =
@@ -67,15 +74,20 @@ class BookOrbitServer @Inject constructor(
     internal suspend fun <T> inspect(
         api: BookOrbitApi,
         session: BookOrbitStoredSession,
+        light: Boolean = false,
         block: suspend (BookOrbitStoredSession) -> T,
     ): T {
-        val info = api.catalog.getServerInfo()
+        val address = (session.activeBaseUrl ?: session.baseUrl).sha256Hex()
+        val cached = light && session.verifiedAddressHash == address
+        val info = if (cached) session.info else api.catalog.getServerInfo()
+        if (light) info.requireSameInstance(session)
         info.requireSupportedVersion()
         return runSuspendCatching {
             val user = api.catalog.getMe().requireKeySignIn()
             block(
                 session.copy(
                     userId = user.id,
+                    verifiedAddressHash = address,
                     instanceId = info.instanceId?.trim()?.takeIf(String::isNotEmpty),
                     serverVersion = info.version,
                     features = info.features,
@@ -84,11 +96,20 @@ class BookOrbitServer @Inject constructor(
             )
         }.getOrElse { failure ->
             if (BookOrbitContract.shouldHoldQueue(failure, info)) {
-                store.updateIfCurrent(session) { it.copy(serverVersion = info.version, heldVersion = info.version) }
+                store.updateIfCurrent(session) { current ->
+                    if (light && current.serverVersion != info.version) current
+                    else current.copy(serverVersion = info.version, heldVersion = info.version)
+                }
                 throw BookOrbitMessage(info.updateMessage())
             }
             throw failure
         }
+    }
+}
+
+private fun BookOrbitServerInfo.requireSameInstance(session: BookOrbitStoredSession) {
+    if (instanceId?.trim()?.takeIf(String::isNotEmpty) != session.instanceId) {
+        throw BookOrbitMessage("This is a different BookOrbit server. Check the address and sign in again.")
     }
 }
 

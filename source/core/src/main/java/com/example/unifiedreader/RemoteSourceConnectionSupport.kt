@@ -13,6 +13,7 @@ fun RemoteSourceConnectionUiState.withStoredSession(
         availableLibraries = emptyList(),
         hasStoredSession = false,
         librarySync = null,
+        lastFullSyncAt = null,
         libraryPicker = null,
         newerThanTested = false,
         uploadWarning = null,
@@ -32,6 +33,7 @@ fun RemoteSourceConnectionUiState.withStoredSession(
         availableLibraries = emptyList(),
         hasStoredSession = true,
         librarySync = (session as? LibrarySyncSession)?.librarySync,
+        lastFullSyncAt = (session as? LibrarySyncSession)?.lastFullSyncAt,
         newerThanTested = (session as? VersionedSourceSession)?.newerThanTested == true,
         uploadWarning = (session as? VersionedSourceSession)?.uploadWarning,
         downloadWarning = (session as? VersionedSourceSession)?.downloadWarning,
@@ -51,6 +53,7 @@ fun RemoteSourceConnectionUiState.withCurrentStoredFlag(stored: StoredSourceSess
     return copy(
         hasStoredSession = matches,
         librarySync = (stored as? LibrarySyncSession)?.librarySync,
+        lastFullSyncAt = (stored as? LibrarySyncSession)?.lastFullSyncAt,
         newerThanTested = current?.newerThanTested == true,
         uploadWarning = current?.uploadWarning,
         downloadWarning = current?.downloadWarning,
