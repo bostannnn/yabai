@@ -157,7 +157,7 @@ private fun SyncCurrentHeader(hasGoneBooks: Boolean) {
             Icon(AppIcons.Check, contentDescription = null, tint = colors.positive)
         }
         Text(
-            text = if (hasGoneBooks) "No pending uploads for books in your library" else "Everything is uploaded",
+            text = if (hasGoneBooks) "Some uploads are unavailable" else "Everything is uploaded",
             style = MaterialTheme.typography.bodyMedium, color = colors.muted,
         )
     }
@@ -170,7 +170,7 @@ private fun SyncGoneGroup(
     onKeepUploadsOnDevice: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppSettingsGroup(label = if (unavailable == null) "No longer in your library" else "Books unavailable now") {
+        AppSettingsGroup(label = if (unavailable == null) "No longer in your library" else "Unavailable uploads") {
             rows.forEachIndexed { index, row ->
                 if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
                 AppBookRow(
@@ -182,8 +182,8 @@ private fun SyncGoneGroup(
         }
         Text(
             text = if (unavailable != null) {
-                "Some books aren’t available on $unavailable now. Sync again when you have access. " +
-                    "Keep on this device stops uploads for the books shown here."
+                "Some books or highlights aren’t available on $unavailable. Sync again to retry. " +
+                    "Keep on this device stops the uploads shown here."
             } else {
                 "These books left your library on the server. Keep your reading on this device to stop uploads."
             },
@@ -348,6 +348,7 @@ internal fun SyncSettingsUiState.summaryLabel(): String = when {
     checkingUploads -> "Checking uploads…"
     pendingCount == 1 -> "1 item waiting to upload"
     pendingCount > 1 -> "$pendingCount items waiting to upload"
+    additional?.highlights?.any { it.unavailable } == true -> "Some highlights are unavailable"
     unavailableSource() != null -> {
         val unit = if (goneBookCount == 1) "book" else "books"
         if (goneItems.all { it.bookKey in additional?.goneIds.orEmpty() }) {

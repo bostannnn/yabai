@@ -92,6 +92,28 @@ class UnifiedReaderDatabaseSchemaTest {
     }
 
     @Test
+    fun migration38To39KeepsLegacyHighlightsUnclaimed() {
+        val name = "schema-38-39-${System.nanoTime()}"
+        helper.createDatabase(name, 38).use { database ->
+            database.execSQL(
+                """
+                INSERT INTO annotations (id, itemId, sourceType, libraryId, kind, locatorJson, text, color, style,
+                    progression, createdAtEpochMillis, updatedAtEpochMillis, note)
+                VALUES ('a', 'bookorbit:item:1', 'BOOKORBIT', 'Sample', 'highlight', '{}', 'Sample', 'pink',
+                    'highlight', 0.25, 1, 1, 'Sample note')
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(name, 39, true, MIGRATION_38_39).use { database ->
+            database.query("SELECT note, owner, remoteColor, resolvedFile, remoteFingerprint FROM annotations").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Sample note", it.getString(0))
+                for (column in 1 until it.columnCount) assertTrue(it.isNull(column))
+            }
+        }
+    }
+
+    @Test
     fun `room opens a version 36 database at the current version with every migration`() {
         val name = "schema-36-current-${System.nanoTime()}"
         helper.createDatabase(name, 36).close()

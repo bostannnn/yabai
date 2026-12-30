@@ -5,7 +5,7 @@ import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.remoteItemSourceType
 
 // Carries the immutable record from the displayed queue through confirmation without exposing its contents in logs.
-data class UploadRecord(val itemId: String, val revision: Any) {
+data class UploadRecord(val itemId: String, val revision: Any, val unavailable: Boolean = false) {
     override fun toString() = "UploadRecord"
 }
 
@@ -18,6 +18,7 @@ data class AdditionalUploads(
     val warning: String? = null,
     val checking: Boolean = false,
     val resolve: (List<UploadRecord>, Boolean) -> Unit = { _, _ -> },
+    val highlights: List<UploadRecord> = emptyList(),
     val retry: () -> Unit = {},
 )
 
@@ -25,8 +26,30 @@ data class AdditionalUploads(
 // a missing book, even when the last book on that server disappeared.
 fun SyncSettingsUiState.withAdditionalUploads(extra: AdditionalUploads?): SyncSettingsUiState {
     if (extra == null) return this
+    return withHighlights(extra).withListChanges(extra)
+}
+
+private fun SyncSettingsUiState.withHighlights(extra: AdditionalUploads): SyncSettingsUiState {
+    if (extra.highlights.isEmpty()) return this
+    val current = sourceGroups.firstOrNull { it.sourceType == extra.source }
+    val group = current ?: SyncSettingsSourceGroup(extra.source.displayName(), "Waiting", 0, 0, sourceType = extra.source)
+    val rows = extra.highlights.map { mark ->
+        SyncSettingsItemRow(
+            "Book ${mark.itemId.substringAfterLast(':')}", artifactLabel = "Highlight", stateLabel = "Queued",
+            itemId = mark.itemId, revision = mark.revision,
+        )
+    }
+    val updated = group.copy(items = group.items + rows, queuedCount = group.queuedCount + rows.size)
+    return copy(
+        pendingCount = pendingCount + rows.size, queuedCount = queuedCount + rows.size,
+        sourceGroups = sourceGroups.filterNot { it === current } + updated,
+    )
+}
+
+private fun SyncSettingsUiState.withListChanges(extra: AdditionalUploads): SyncSettingsUiState {
     val previous = sourceGroups.firstOrNull { it.sourceType == extra.source }
-    val gone = previous?.items.orEmpty().filter { it.itemId in extra.goneIds }
+    val unavailable = extra.highlights.filter { it.unavailable }.mapTo(hashSetOf()) { it.revision }
+    val gone = previous?.items.orEmpty().filter { it.itemId in extra.goneIds || it.revision in unavailable }
     val failures = gone.count { it.stateLabel == "Failed" }
     val removed = gone.map { item ->
         SyncSettingsGoneItem(checkNotNull(item.itemId), item.title, extra.source.displayName(), item.artifactLabel, item.revision)
@@ -54,8 +77,9 @@ fun SyncSettingsUiState.withAdditionalUploads(extra: AdditionalUploads?): SyncSe
 
 internal fun SyncSettingsUiState.resolution(): ((Boolean) -> Unit)? {
     val extra = additional ?: return null
-    val records = goneItems.filter { it.bookKey in extra.goneIds }.mapNotNull { item ->
-        item.revision?.let { UploadRecord(item.bookKey, it) }
+    val records = goneItems.mapNotNull { item ->
+        val mark = extra.highlights.firstOrNull { it.unavailable && it.revision == item.revision }
+        mark ?: item.revision?.takeIf { item.bookKey in extra.goneIds }?.let { UploadRecord(item.bookKey, it) }
     }
     return if (records.isEmpty()) null else { keep -> extra.resolve(records, keep) }
 }
@@ -73,4 +97,6 @@ internal fun SyncSettingsUiState.waitingFor(source: SourceType): Int {
 }
 
 internal fun SyncSettingsUiState.unavailableSource(): String? =
-    additional?.takeIf { extra -> goneItems.any { it.bookKey in extra.goneIds } }?.source?.displayName()
+    additional?.takeIf { extra ->
+        goneItems.any { it.bookKey in extra.goneIds } || extra.highlights.any { it.unavailable }
+    }?.source?.displayName()

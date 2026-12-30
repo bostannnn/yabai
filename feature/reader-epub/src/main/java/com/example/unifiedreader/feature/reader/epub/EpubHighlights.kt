@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.reader.epub
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,7 @@ import com.example.unifiedreader.feature.annotations.AnnotationColor
 import com.example.unifiedreader.feature.annotations.AnnotationItem
 import com.example.unifiedreader.feature.annotations.AnnotationStore
 import com.example.unifiedreader.feature.annotations.HighlightPassage
+import com.example.unifiedreader.feature.annotations.HighlightProjection
 import com.example.unifiedreader.feature.annotations.byChapter
 import com.example.unifiedreader.feature.reader.preferences.ReaderPageColorPreferencesStore
 import com.example.unifiedreader.ui.components.AppToastIcon
@@ -28,7 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The factory passes its book-scoped controller to both the chrome and the fragment host. */
@@ -41,33 +44,31 @@ internal fun rememberEpubHighlights(
     colors: ReaderPageColorPreferencesStore,
 ): EpubHighlights {
     val toast = LocalAppToastState.current
-    val key = remember(item.id, item.sourceType, item.libraryId) { AnnotationItem(item) }
+    val key = remember(item.id, item.sourceType, item.libraryId, item.remoteFileId) { AnnotationItem(item) }
     val modelKey = "epub-highlights:$key"
     val owner = if (store == null) {
         hiltViewModel<EpubHighlightsViewModel>(key = modelKey)
     } else {
         viewModel(key = modelKey) { EpubHighlightsViewModel(store) }
     }
-    val highlights = remember(owner) { owner.highlights(key, colors) }
+    val sync = owner.sync?.takeIf { it.source == item.sourceType }
+    val account = if (sync == null) null else sync.owners.collectAsState(initial = sync.owner).value
+    val highlights = remember(owner, key, account) { owner.highlights(key.copy(owner = account), colors) }
     DisposableEffect(highlights, toast) {
         highlights.toast = toast?.let { it::show }
         onDispose { highlights.toast = null }
     }
     LaunchedEffect(highlights) { highlights.observe() }
-    return highlights
-}
-
-internal sealed interface HighlightPanel {
-    data object Book : HighlightPanel
-    class Editor(mark: Annotation, val focusNote: Boolean) : HighlightPanel {
-        var mark by mutableStateOf(mark)
+    LaunchedEffect(highlights) {
+        highlights.projections.value = runSuspendCatching { owner.refresh(item) }.getOrNull().orEmpty()
     }
+    return highlights
 }
 
 /** One open book. A pending edit finishes on the host's scope even if the sheet has left. */
 internal class EpubHighlights(
     private val store: AnnotationStore,
-    private val item: AnnotationItem,
+    val item: AnnotationItem,
     private val colors: ReaderPageColorPreferencesStore,
     private val scope: CoroutineScope,
     var toast: ((AppToastMessage) -> Unit)?,
@@ -76,21 +77,35 @@ internal class EpubHighlights(
     private data class Book(val marks: List<Annotation>, val chapters: List<AnnotationChapter>)
 
     private var book by mutableStateOf(Book(emptyList(), emptyList()))
-    val notice = highlightNotice(item.sourceType)
+    val notice get() = highlightNotice(item.sourceType, book.marks)
     val marks get() = book.marks
     val chapters get() = book.chapters
     var panel by mutableStateOf<HighlightPanel?>(null)
         private set
     private val editor get() = panel as? HighlightPanel.Editor
+    internal var invalidated = false
     private var lastColor: AnnotationColor? = null
     private var pendingNote: Job? = null
-    private var draft: Pair<String, String>? = null
+    private var draft: HighlightDraft? = null
+
+    val projections = MutableStateFlow<Map<String, HighlightProjection>>(emptyMap())
+    val locators = MutableStateFlow<EpubHighlightLocators?>(null)
 
     suspend fun observe() {
-        store.observe(item)
-            .map { Book(it, it.byChapter()) }
-            .flowOn(Dispatchers.Default)
-            .collect { book = it }
+        try {
+            combine(store.observe(item), locators, projections) { rows, resolver, projected ->
+                val placed = resolver?.locate(rows, store, projected) ?: rows.map { it.withoutUncheckedLocator() }
+                Book(placed, placed.byChapter())
+            }.flowOn(Dispatchers.Default).collect { next ->
+                book = next
+                val open = editor ?: return@collect
+                val fresh = next.marks.firstOrNull { it.id == open.mark.id }
+                if (fresh == null) panel = null else open.refresh(fresh)
+            }
+        } finally {
+            book = Book(emptyList(), emptyList())
+            panel = null
+        }
     }
 
     fun showList() {
@@ -112,7 +127,9 @@ internal class EpubHighlights(
         val color = lastColor ?: AnnotationColor.fromValue(colors.pickFlow.value.highlightColor)
         write(HighlightFailed) {
             val measured = runSuspendCatching { measure() }.getOrDefault(passage)
+            if (invalidated) return@write
             val mark = store.add(item, measured, color)
+            if (invalidated) return@write
             if (withNote) panel = HighlightPanel.Editor(mark, focusNote = true)
             onSaved()
         }
@@ -126,8 +143,9 @@ internal class EpubHighlights(
     }
 
     fun edit(id: String, note: String) {
-        editor?.takeIf { it.mark.id == id }?.let { it.mark = it.mark.copy(note = note) }
-        draft = id to note
+        val open = editor?.takeIf { it.mark.id == id } ?: return
+        open.type(note)
+        draft = HighlightDraft(open, open.base, note)
         pendingNote?.cancel()
         pendingNote = scope.launch {
             delay(NoteDelayMillis)
@@ -136,9 +154,9 @@ internal class EpubHighlights(
     }
 
     private fun flushNote() {
-        val (id, value) = draft ?: return
+        val pending = draft ?: return
         draft = null
-        write { store.changeNote(id, value) }
+        write { pending.save(store) }
     }
 
     fun dismiss() {
@@ -148,16 +166,17 @@ internal class EpubHighlights(
     }
 
     fun delete(id: String) {
-        val unsaved = draft?.takeIf { it.first == id }
+        val unsaved = draft?.takeIf { it.base.id == id }
         if (unsaved != null) {
             pendingNote?.cancel()
             pendingNote = null
             draft = null
         }
-        if (editor?.mark?.id == id) panel = null
+        // Removing the adaptive sheet unregisters its toast host. The reader host clears the dock.
+        panel = null
         val host = toast
         write("Couldn’t delete the highlight. Try again.") {
-            if (unsaved != null) store.changeNote(id, unsaved.second)
+            unsaved?.save(store)
             val undo = store.delete(id) ?: return@write
             host?.offerHighlightUndo(undo, undoScope)
         }
@@ -170,6 +189,11 @@ internal class EpubHighlights(
             }
         }
     }
+}
+
+internal fun EpubHighlights.invalidate() {
+    invalidated = true
+    dismiss()
 }
 
 internal fun EpubHighlights.reportError(message: String) {

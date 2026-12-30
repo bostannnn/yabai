@@ -10,6 +10,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
 import com.example.unifiedreader.feature.settings.UploadRecord
+import com.example.unifiedreader.feature.annotations.highlightReceipt
 import io.ktor.http.HttpStatusCode
 import javax.inject.Inject
 
@@ -72,6 +73,18 @@ private fun JournalDao.rewriteOrbitRows(id: String, next: (String, Boolean, Any?
     if (entry != null) insertJournalEntry(entry)
 }
 
+private suspend fun BookOrbitJournalStore.resolveHighlights(
+    owner: String, ids: List<String>, selected: Map<String, List<Any>>, keep: Boolean,
+) = write {
+    val dao = database.annotationDao()
+    for (row in dao.forOwner(orbitSource.name, owner)) {
+        val eligible = row.itemId in ids || row.highlightReceipt.unavailable
+        if (eligible && row.waitingHighlight && row in selected[row.itemId].orEmpty()) {
+            if (keep) dao.upsert(row.copy(syncState = SyncState.LOCAL_ONLY.name)) else dao.deleteById(row.id, owner)
+        }
+    }
+}
+
 class BookOrbitGoneUploads @Inject constructor(
     private val rows: BookOrbitJournalStore,
     private val reader: ReaderSessionStore,
@@ -93,7 +106,12 @@ class BookOrbitGoneUploads @Inject constructor(
             refresh = returned.isNotEmpty()
             if (refresh) store.updateIfCurrent(current) { it.copy(goneItems = it.goneItems - returned) }
             applyChoice(eligible, selected, keep)
-            reader.pendingIds(rows).any { it in eligible }
+            rows.resolveHighlights(current.listOwner, eligible, selected, keep)
+            reader.pendingIds(rows).any { it in eligible } ||
+                rows.annotations(current.listOwner).any {
+                    val unresolved = it.itemId in eligible || it.highlightReceipt.unavailable && it.itemId in selected
+                    it.waitingHighlight && unresolved
+                }
         }
         if (refresh) catalog.sync(expected) {}
         return changed

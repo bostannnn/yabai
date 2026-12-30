@@ -2,6 +2,13 @@ package com.example.unifiedreader.feature.annotations
 
 import com.example.unifiedreader.core.database.dao.AnnotationDao
 import com.example.unifiedreader.core.database.entity.AnnotationEntity
+import com.example.unifiedreader.core.database.UnifiedReaderDatabase
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +25,18 @@ fun interface AnnotationUndo {
 }
 
 interface AnnotationStore {
+    val sync: AnnotationSync? get() = null
+    fun bind(item: AnnotationItem): AnnotationItem =
+        item.copy(owner = sync?.takeIf { it.source == item.sourceType }?.owner)
+
+    suspend fun refresh(item: ReadableItem): Map<String, HighlightProjection> =
+        sync?.takeIf { it.source == item.sourceType }?.refresh(item).orEmpty()
+
+    suspend fun saveDraft(base: Annotation, value: String): Annotation {
+        changeNote(base.id, value)
+        return base.copy(note = value.takeUnless(String::isBlank))
+    }
+    suspend fun cache(placements: Map<Annotation, HighlightPassage>) = Unit
     /** Live highlights in book order. */
     fun observe(item: AnnotationItem): Flow<List<Annotation>>
     suspend fun add(item: AnnotationItem, passage: HighlightPassage, color: AnnotationColor): Annotation
@@ -30,20 +49,42 @@ class RoomAnnotationStore(
     private val dao: AnnotationDao,
     private val now: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    override val sync: AnnotationSync? = null,
+    private val database: UnifiedReaderDatabase? = null,
 ) : AnnotationStore {
     // Read-modify-write edits must not overwrite each other or bring back a deleted mark.
     private val writes = Mutex()
 
-    override fun observe(item: AnnotationItem): Flow<List<Annotation>> =
-        dao.observeForItem(item.itemId).map { rows ->
-            // The DAO orders by progression, creation time and id, like AnnotationOrder.
-            rows.filter { it.kind == Highlight && it.sourceType == item.sourceType.name && it.libraryId == item.libraryId }
-                .map { it.annotation(item) }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observe(item: AnnotationItem): Flow<List<Annotation>> {
+        val source = sync?.takeIf { it.source == item.sourceType }
+        return (source?.owners ?: flowOf(null)).distinctUntilChanged().flatMapLatest { owner ->
+            val bound = item.owner == null || item.owner == owner
+            if (!bound) flowOf(emptyList()) else dao.observeForItem(item.itemId, owner).map { rows ->
+                rows.filter { it.belongsTo(item, source?.owner) }.map { it.annotation(item.copy(owner = owner)) }
+            }
         }.distinctUntilChanged().flowOn(io)
+    }
+
+    override suspend fun cache(placements: Map<Annotation, HighlightPassage>) {
+        transact {
+            for ((mark, passage) in placements) {
+                val row = dao.findById(mark.id, sync?.owner) ?: continue
+                if (row.matchesPlacement(mark, passage)) {
+                    dao.upsert(row.copy(
+                        locatorJson = passage.locatorJson, progression = passage.progression, resolvedFile = passage.resolvedFile,
+                    ))
+                }
+            }
+        }
+    }
 
     override suspend fun add(item: AnnotationItem, passage: HighlightPassage, color: AnnotationColor): Annotation =
         withContext(io) {
             val at = now()
+            val owner = item.owner
+            check(item == bind(item))
+            check(item.sourceType != SourceType.BOOKORBIT || owner != null)
             val entity = AnnotationEntity(
                 id = UUID.randomUUID().toString(),
                 itemId = item.itemId,
@@ -62,31 +103,50 @@ class RoomAnnotationStore(
                 updatedAtEpochMillis = at,
                 remoteId = null,
                 remoteUpdatedAtEpochMillis = null,
-                syncState = null,
+                owner = owner,
+                remoteFingerprint = owner?.let { HighlightReceipt(file = item.fileId).encode() },
+                resolvedFile = owner?.let { "" },
+                syncState = owner?.let { SyncState.DIRTY.name },
                 deletedAtEpochMillis = null,
             )
-            dao.upsert(entity)
+            transact {
+                check(item == bind(item))
+                dao.upsert(entity)
+            }
+            if (owner != null) sync?.changed(item.itemId)
             entity.annotation(item)
         }
 
     override suspend fun changeColor(id: String, color: AnnotationColor) = edit(id) { row ->
-        dao.upsert(row.copy(color = color.value, updatedAtEpochMillis = now()))
+        dao.upsert(row.edited(now()).copy(color = color.value, remoteColor = null))
     }
 
     override suspend fun changeNote(id: String, note: String?) = edit(id) { row ->
-        dao.upsert(row.copy(note = note?.takeUnless(String::isBlank), updatedAtEpochMillis = now()))
+        dao.upsert(row.edited(now()).copy(note = note?.takeUnless(String::isBlank)))
+    }
+
+    override suspend fun saveDraft(base: Annotation, value: String): Annotation {
+        var saved: Annotation? = null
+        edit(base.id) { row ->
+            check(row.owner == base.item.owner)
+            val note = value.takeUnless(String::isBlank)
+            val stale = row.owner != null && row.editorReceipt() != base.receipt && row.note != base.note
+            val next = if (stale) combinedNote(row.note, note) else note
+            val result = if (next == row.note) row else row.edited(now()).copy(note = next).also(dao::upsert)
+            saved = result.annotation(base.item)
+        }
+        return checkNotNull(saved)
     }
 
     override suspend fun delete(id: String): AnnotationUndo? {
         var undo: AnnotationUndo? = null
         edit(id) { row ->
-            val deleted = if (row.remoteId == null) {
-                dao.deleteById(id)
+            val deleted = if (row.remoteId == null && row.syncState != HighlightState.Creating) {
+                dao.deleteById(id, row.owner)
                 null
             } else {
                 val at = now()
-                dao.markDeleted(id, at)
-                row.copy(deletedAtEpochMillis = at, updatedAtEpochMillis = at)
+                row.edited(at).copy(deletedAtEpochMillis = at).also(dao::upsert)
             }
             undo = AnnotationUndo { restore(row, deleted) }
         }
@@ -94,18 +154,30 @@ class RoomAnnotationStore(
     }
 
     private suspend fun restore(row: AnnotationEntity, deleted: AnnotationEntity?) {
-        writes.withLock {
-            withContext(io) {
-                if (dao.findById(row.id) == deleted) dao.upsert(row)
+        transact {
+            if (row.ownedBy(sync?.owner)) {
+                row.undo(dao.findById(row.id, row.owner), deleted)?.let(dao::upsert)
             }
         }
+        if (row.owner != null) sync?.changed(row.itemId)
     }
 
     private suspend fun edit(id: String, action: (AnnotationEntity) -> Unit) {
+        var changed: String? = null
+        transact {
+            val row = dao.findById(id, sync?.owner) ?: return@transact
+            if (row.kind == Highlight && row.deletedAtEpochMillis == null && row.ownedBy(sync?.owner)) {
+                action(row)
+                if (row.owner != null) changed = row.itemId
+            }
+        }
+        changed?.let { sync?.changed(it) }
+    }
+
+    private suspend fun transact(block: () -> Unit) {
         writes.withLock {
             withContext(io) {
-                val row = dao.findById(id)
-                if (row?.kind == Highlight && row.deletedAtEpochMillis == null) action(row)
+                if (database == null) block() else database.runInTransaction(Runnable { block() })
             }
         }
     }
@@ -114,12 +186,32 @@ class RoomAnnotationStore(
 private fun AnnotationEntity.annotation(item: AnnotationItem) = Annotation(
     id = id,
     item = item,
-    passage = HighlightPassage(locatorJson, text, progression, chapterTitle, cfi),
+    passage = HighlightPassage(
+        locatorJson, text, progression, chapterTitle, cfi, resolvedFile,
+        fileId = highlightReceipt.file, drawable = !highlightReceipt.unsafe,
+    ),
+    remoteId = remoteId,
+    receipt = editorReceipt(),
     color = AnnotationColor.fromValue(color),
     note = note,
     createdAtEpochMillis = createdAtEpochMillis,
     updatedAtEpochMillis = updatedAtEpochMillis,
 )
+
+private fun AnnotationEntity.editorReceipt() = owner?.let {
+    "$remoteId:$remoteUpdatedAtEpochMillis:${highlightReceipt.acknowledged}"
+}
+
+private fun AnnotationEntity.ownedBy(current: String?) =
+    if (sourceType == SourceType.BOOKORBIT.name) owner != null && owner == current else owner == null
+
+private fun AnnotationEntity.belongsTo(item: AnnotationItem, current: String?) =
+    kind == Highlight && sourceType == item.sourceType.name && libraryId == item.libraryId && ownedBy(current)
+
+private fun AnnotationEntity.matchesPlacement(mark: Annotation, passage: HighlightPassage): Boolean {
+    val owned = owner != null && owner == mark.item.owner && itemId == mark.item.itemId
+    return owned && cfi == passage.cfi && text == passage.text && highlightReceipt.file == passage.fileId
+}
 
 private const val ChapterLimit = 500
 private const val Highlight = "highlight"

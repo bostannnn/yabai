@@ -76,17 +76,17 @@ class BookOrbitPullScopeTest {
             }
         }.use { device ->
             device.refresh()
-            assertEquals(22, device.calls.size)
+            assertEquals(24, device.calls.size)
             assertEquals(5, device.rows.snapshot().size)
             device.calls.clear()
             device.refresh()
-            assertEquals(22, device.calls.size)
+            assertEquals(24, device.calls.size)
             assertEquals(2, device.calls.count { it.route == "POST books/query" })
             assertEquals(5, device.calls.count { it.route.endsWith("reading-attempts") })
             changed = true
             device.calls.clear()
             device.refresh()
-            assertEquals(23, device.calls.size)
+            assertEquals(25, device.calls.size)
             assertEquals("memo", device.rows.snapshot()[400L.localKey()]?.entry?.reviewText)
             changed = false
             device.calls.clear()

@@ -32,4 +32,8 @@ data class AnnotationEntity(
     val remoteUpdatedAtEpochMillis: Long?,
     val syncState: String?,
     val deletedAtEpochMillis: Long?,
+    val owner: String? = null,
+    val remoteColor: String? = null,
+    val remoteFingerprint: String? = null,
+    val resolvedFile: String? = null,
 )

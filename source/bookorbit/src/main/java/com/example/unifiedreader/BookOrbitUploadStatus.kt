@@ -48,12 +48,13 @@ class BookOrbitUploadStatus @Inject constructor(
     private val gone: BookOrbitGoneUploads,
     private val shelves: BookOrbitShelfStore,
     private val wanted: BookOrbitWantToRead,
+    private val highlights: BookOrbitHighlights,
 ) {
-    fun observe(scope: CoroutineScope, onError: (String) -> Unit) = edits.uploadSnapshot().map { (session, changes) ->
+    fun observe(scope: CoroutineScope, onError: (String) -> Unit) = edits.withHighlightUploads().map { (session, changes, marks) ->
         val owner = session?.listOwner
         AdditionalUploads(
             orbitSource, session?.goneItems.orEmpty(), changes,
-            warning = session?.uploadWarning,
+            warning = session?.uploadWarning, highlights = marks,
             resolve = { records, keep ->
                 if (session != null) scope.launch {
                     runSuspendCatching { gone.resolve(session, records, keep) }
@@ -62,6 +63,7 @@ class BookOrbitUploadStatus @Inject constructor(
                 }
             },
             retry = {
+                highlights.retry(owner, marks.map { it.itemId })
                 if (session != null && changes.isNotEmpty()) scope.launch(Dispatchers.IO + OrbitSyncRun()) {
                     runSuspendCatching { shelves.refreshShelves(session, force = true) }
                     if (edits.queue.session?.listOwner == owner) runSuspendCatching { wanted.flush() }

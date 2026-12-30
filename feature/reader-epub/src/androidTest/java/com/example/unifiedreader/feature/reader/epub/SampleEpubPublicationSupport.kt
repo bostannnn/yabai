@@ -15,6 +15,7 @@ internal suspend fun ensureSampleEpubFile(
     context: Context,
     item: ReadableItem,
     nestedTitle: String? = null,
+    cdata: Boolean = false,
 ): File = withContext(Dispatchers.IO) {
     val outputDirectory = File(context.cacheDir, "epub-samples").apply { mkdirs() }
     val outputFile = File(outputDirectory, "${item.id}.epub")
@@ -39,7 +40,7 @@ internal suspend fun ensureSampleEpubFile(
             zipTextEntry(
                 zip = zip,
                 name = "OEBPS/chapter-${index + 1}.xhtml",
-                content = chapterDocument(item, chapter),
+                content = chapterDocument(item, chapter, cdata),
             )
         }
         zipTextEntry(
@@ -139,6 +140,7 @@ private fun navigationDocument(
 private fun chapterDocument(
     item: ReadableItem,
     chapter: SampleChapter,
+    cdata: Boolean,
 ): String = buildString {
     appendLine("""<?xml version="1.0" encoding="UTF-8"?>""")
     appendLine("""<!DOCTYPE html>""")
@@ -150,7 +152,8 @@ private fun chapterDocument(
     appendLine("<body>")
     appendLine("""  <section aria-label="${escapeXml(chapter.title)}">""")
     appendLine("""    <h1>${escapeXml(chapter.title)}</h1>""")
-    appendLine("""    <p>${escapeXml(item.title)}</p>""")
+    val title = if (cdata) "<![CDATA[Sample ]]>echo echo" else escapeXml(item.title)
+    appendLine("""    <p>$title</p>""")
     chapter.paragraphs.forEach { paragraph ->
         appendLine("""    <p>${escapeXml(paragraph)}</p>""")
     }

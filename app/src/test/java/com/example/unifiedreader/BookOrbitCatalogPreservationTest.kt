@@ -67,6 +67,7 @@ class BookOrbitCatalogPreservationTest {
             "auth/me" -> respond("""{"id":7,"authenticationMethod":"api_key","permissions":["library_download"]}""")
             "libraries" -> respond("""[{"id":1},{"id":2}]""")
             "reading-progress" -> respondToProgress(request.method)
+            "annotations" -> respond("""{"page":1,"pageSize":100,"total":0,"items":[]}""")
             "reading-history", "user-statistics/session-timeline" -> respond("""{"items":[],"total":0}""")
             "books/1", "books/2" -> respondToBook(route.last().digitToInt())
             "books/query" -> respond("""{"items":[${books.joinToString()}],"total":${books.size}}""")

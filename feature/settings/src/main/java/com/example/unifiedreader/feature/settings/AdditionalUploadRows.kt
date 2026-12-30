@@ -44,13 +44,13 @@ internal fun DiscardGoneUploads(state: SyncSettingsUiState) {
     var confirmation by remember(extra.resolve) { mutableStateOf<((Boolean) -> Unit)?>(null) }
     val source = extra.source.displayName()
     AppSettingsGroup {
-        AppSettingsRow(title = "Discard unsent reading for unavailable $source books",
+        AppSettingsRow(title = "Discard unavailable $source uploads",
             onClick = { confirmation = resolve }, showChevron = false)
         val confirmed = confirmation
         if (confirmed != null) AppDialog(
             onDismissRequest = { confirmation = null },
             title = { SettingsPageLine("Discard unsent reading?") },
-            text = { SettingsPageLine("This deletes unsent progress, sessions, ratings and reviews for unavailable $source books.") },
+            text = { SettingsPageLine("This deletes the unavailable reading and highlight changes shown here.") },
             dismissButton = { AppDialogDismissButton("Cancel", { confirmation = null }) },
             confirmButton = {
                 AppDialogConfirmButton("Discard", destructive = true, onClick = {

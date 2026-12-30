@@ -89,6 +89,7 @@ internal fun ReadiumEpubNavigatorHost(
     val footnoteNavigationScope = rememberCoroutineScope()
     val latestTranslation = rememberUpdatedState(translation)
     val highlights = LocalEpubHighlights.current
+    BindHighlightLocators(highlights, publication, bookProgress)
     val latestProgress = rememberUpdatedState(bookProgress)
     val attachedNavigator = remember(publication) { mutableStateOf<EpubNavigatorFragment?>(null) }
     val isLandscape = remember(

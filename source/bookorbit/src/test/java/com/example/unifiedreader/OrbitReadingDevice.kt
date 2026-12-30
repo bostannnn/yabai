@@ -75,6 +75,7 @@ internal class OrbitReadingDevice(
     val reader = OrbitReader(db)
     val journal = RoomJournalRepository(db.journalDao(), db.remoteCatalogDao())
     val calls = CopyOnWriteArrayList<OrbitCall>()
+    var hub: (OrbitCall) -> String = { """{"page":1,"pageSize":100,"total":0,"items":[]}""" }
     var beforeResponse: suspend (OrbitCall) -> Unit = {}
     var failure: HttpStatusCode? = null
     var error = "{}"
@@ -85,7 +86,7 @@ internal class OrbitReadingDevice(
         beforeResponse(call)
         failure?.let { return@MockEngine respond(error, it) }
         val body = try {
-            answer(call)
+            if (path == "annotations") hub(call) else answer(call)
         } catch (problem: OrbitHttpFailure) {
             return@MockEngine respond(problem.body, problem.status)
         }
@@ -99,7 +100,7 @@ internal class OrbitReadingDevice(
     }
     val session get() = checkNotNull(credentials.sessionFlow.value)
     val server = BookOrbitServer(client, credentials)
-    private val queue = BookOrbitQueue(credentials, server)
+    val queue = BookOrbitQueue(credentials, server)
     val rows = BookOrbitJournalStore(db, journal, queue)
     private val attempts = BookOrbitAttempts(rows, reader)
     val pusher = BookOrbitSourceJournalPusher(queue, rows, attempts)

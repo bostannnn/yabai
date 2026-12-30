@@ -160,10 +160,11 @@ class BookOrbitRecoveryTest {
             assertTrue(device.rows.snapshot().isEmpty())
             device.refresh()
             val target = device.item()
-            assertEquals(mark.copy(itemId = target.id, libraryId = target.libraryId), dao.findById(mark.id))
+            val claimed = mark.copy(owner = device.session.listOwner, syncState = "DIRTY", libraryId = target.libraryId)
+            assertEquals(claimed.copy(itemId = target.id), dao.findById(mark.id, device.session.listOwner))
             assertEquals(kept, device.reader.getProgress(orbitItem(1)))
-            assertEquals(existing, dao.findById(existing.id))
-            assertEquals(listOf(target.id), dao.itemIdsForSource(orbit.name))
+            assertEquals(claimed.copy(id = existing.id, itemId = target.id), dao.findById(existing.id, device.session.listOwner))
+            assertEquals(listOf(target.id), dao.forOwner(orbit.name, device.session.listOwner).map { it.itemId }.distinct())
             assertTrue(device.calls.none { !it.route.startsWith("GET") && it.route != "POST books/query" })
         }
     }

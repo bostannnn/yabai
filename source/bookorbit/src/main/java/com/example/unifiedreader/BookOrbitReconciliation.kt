@@ -25,6 +25,7 @@ internal data class OrbitPlan(
     val retained: Set<String>,
     val removed: Set<String>,
     val moves: Map<String, ReadableItem>,
+    val pendingMarks: Set<String> = emptySet(),
 )
 
 internal suspend fun ReaderSessionStore.pendingIds(rows: BookOrbitJournalStore): Set<String> =
@@ -32,9 +33,9 @@ internal suspend fun ReaderSessionStore.pendingIds(rows: BookOrbitJournalStore):
         remoteItemSourceType(id) == SourceType.BOOKORBIT && row.syncState.waitingForOrbit
     }.keys + rows.snapshot().filterValues { it.pending || it.unlinked }.keys + rows.rereads().keys
 
-internal suspend fun BookOrbitJournalStore.annotatedItems() = withContext(Dispatchers.IO) {
-    database.annotationDao().itemIdsForSource(orbitSource.name).filterTo(mutableSetOf()) { id ->
-        id.substringAfterLast(':').toLongOrNull()?.localKey() == id
+internal suspend fun BookOrbitJournalStore.annotations(owner: String) = withContext(Dispatchers.IO) {
+    database.annotationDao().forOwner(orbitSource.name, owner).filter {
+        it.itemId.substringAfterLast(':').toLongOrNull()?.localKey() == it.itemId
     }
 }
 
@@ -60,7 +61,7 @@ internal suspend fun BookOrbitApi.resolve(
             else -> retained += id
         }
     }
-    // Local marks need a lookup, never an upload or an extra journal pull.
+    // Highlight delivery has its own queue. A mark alone never requires a journal pull.
     val movedPending = moves.filterKeys { it in pending }.values.map { it.id }
     return OrbitPlan(pending - moves.keys + movedPending, retained, removed, moves)
 }
@@ -74,18 +75,18 @@ internal suspend fun ReaderSessionStore.reconcileFiles(
     for ((item) in cards) {
         val ids = aliases[item.id].orEmpty()
         if (item.id in plan.pending) reconcilePosition(item, ids, old, session, rows)
-        if (ids.isNotEmpty()) rows.move(ids, item)
+        if (ids.isNotEmpty()) rows.move(ids, item, session.listOwner)
     }
 }
 
-private suspend fun BookOrbitJournalStore.move(ids: List<String>, target: ReadableItem) = write {
+private suspend fun BookOrbitJournalStore.move(ids: List<String>, target: ReadableItem, owner: String) = write {
     val all = ids + target.id
     val entries = all.mapNotNull { getJournalEntry(it) }.sortedByDescending { it.updatedAtEpochMillis }
     for (id in ids) {
         moveReread(id, target.id)
         insertReadingSessions(getReadingSessionsForItem(id).map { it.copy(itemId = target.id, libraryId = target.libraryId) })
         insertReadingEvents(getReadingEventsForItem(id).map { it.copy(itemId = target.id, libraryId = target.libraryId) })
-        database.annotationDao().moveItem(id, target.id, target.libraryId)
+        database.annotationDao().moveItem(id, target.id, target.libraryId, owner)
         deleteJournalEntry(id)
     }
     entries.merged(target)?.let { insertJournalEntry(it) }

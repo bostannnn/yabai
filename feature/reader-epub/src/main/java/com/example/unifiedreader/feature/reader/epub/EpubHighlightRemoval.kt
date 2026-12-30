@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.reader.epub
 
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.annotations.Annotation
 import com.example.unifiedreader.feature.annotations.AnnotationUndo
 import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
@@ -9,8 +10,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-internal fun highlightNotice(source: SourceType): String? = when (source) {
-    SourceType.BOOKORBIT, SourceType.GRIMMORY, SourceType.KAVITA ->
+internal fun highlightNotice(source: SourceType, marks: List<Annotation> = emptyList()): String? = when (source) {
+    SourceType.BOOKORBIT -> if (marks.any { it.passage.cfi.isNullOrBlank() }) {
+        "Some highlights have no saved location. Highlight that text again to upload it."
+    } else null
+    SourceType.GRIMMORY, SourceType.KAVITA ->
         "Highlights stay on this device for now. They aren’t on the server yet."
     else -> null
 }

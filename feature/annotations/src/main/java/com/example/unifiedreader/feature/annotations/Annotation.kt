@@ -4,8 +4,13 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 
 /** Journal identity survives switching between a cached file and the server copy. */
-data class AnnotationItem(val itemId: String, val sourceType: SourceType, val libraryId: String) {
-    constructor(item: ReadableItem) : this(item.id, item.sourceType, item.libraryId)
+data class AnnotationItem(
+    val itemId: String, val sourceType: SourceType, val libraryId: String,
+    val fileId: String? = null, val owner: String? = null,
+) {
+    constructor(item: ReadableItem) : this(
+        item.id, item.sourceType, item.libraryId, item.remoteFileId.takeIf { item.sourceType == SourceType.BOOKORBIT },
+    )
 }
 
 enum class AnnotationColor(val value: String) {
@@ -23,6 +28,10 @@ data class HighlightPassage(
     val progression: Double,
     val chapterTitle: String? = null,
     val cfi: String? = null,
+    // null for a captured locator, empty until a server range has been checked against this file.
+    val resolvedFile: String? = null,
+    val fileId: String? = null,
+    val drawable: Boolean = true,
 )
 
 data class Annotation(
@@ -33,6 +42,8 @@ data class Annotation(
     val note: String?,
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long,
+    val remoteId: String? = null,
+    val receipt: String? = null,
 )
 
 const val MaxAnnotationCfiLength = 2000

@@ -589,7 +589,7 @@ class EpubReaderEdgeTapSmokeTest {
 }
 
 @androidx.compose.runtime.Composable
-private fun LightThemeTestSurface(
+internal fun LightThemeTestSurface(
     content: @androidx.compose.runtime.Composable () -> Unit,
 ) {
     MaterialTheme(
@@ -609,7 +609,7 @@ private fun sampleEpubUri(item: ReadableItem, nestedTitle: String? = null): Uri 
     },
 )
 
-private fun sampleEpubItem(
+internal fun sampleEpubItem(
     id: String = "epub-edge-top",
 ): ReadableItem = ReadableItem(
     id = id,
@@ -623,7 +623,7 @@ private fun sampleEpubItem(
     coverUrl = null,
 )
 
-private class FakeReaderSessionStore : ReaderSessionStore {
+internal class FakeReaderSessionStore : ReaderSessionStore {
     constructor(
         initialSessions: Map<String, ReaderSessionSnapshot> = emptyMap(),
     ) {

@@ -114,7 +114,11 @@ private fun HighlightsList(highlights: EpubHighlights, publication: Publication?
                                 this@AppAdaptiveSheet.dismissThen { onJump(locator) }
                             }
                         },
-                    ) { HighlightMenu(mark, highlights) }
+                    ) {
+                        HighlightMenu(mark, highlights) {
+                            this@AppAdaptiveSheet.dismissThen { highlights.delete(mark.id) }
+                        }
+                    }
                 }
             }
         }
@@ -122,7 +126,7 @@ private fun HighlightsList(highlights: EpubHighlights, publication: Publication?
 }
 
 @Composable
-private fun HighlightMenu(mark: Annotation, highlights: EpubHighlights) {
+private fun HighlightMenu(mark: Annotation, highlights: EpubHighlights, onDelete: () -> Unit) {
     val text = mark.passage.text
     val excerpt = text.take(ExcerptLength) + if (text.length > ExcerptLength) "…" else ""
     var open by remember { mutableStateOf(false) }
@@ -142,7 +146,7 @@ private fun HighlightMenu(mark: Annotation, highlights: EpubHighlights) {
                 leadingIcon = { Icon(AppIcons.Delete, null) },
                 onClick = {
                     open = false
-                    highlights.delete(mark.id)
+                    onDelete()
                 },
             )
         }

@@ -1,5 +1,6 @@
 package com.example.unifiedreader.data.bookorbit
 
+import io.ktor.client.request.parameter
 import io.ktor.http.HttpMethod
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -7,7 +8,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 interface BookOrbitAnnotationsApi {
-    suspend fun getAnnotations(bookId: Long): List<BookOrbitAnnotation>
+    suspend fun hub(trashed: Boolean): List<BookOrbitAnnotation>
+    suspend fun restoreAnnotation(annotationId: Long): BookOrbitAnnotation
+    suspend fun getAnnotations(bookId: Long, readerFileId: Long? = null): List<BookOrbitAnnotation>
     suspend fun createAnnotation(bookId: Long, annotation: BookOrbitAnnotation): BookOrbitAnnotation?
     suspend fun updateAnnotation(bookId: Long, annotationId: Long, changes: BookOrbitAnnotationEdit): BookOrbitAnnotation?
     suspend fun deleteAnnotation(bookId: Long, annotationId: Long)
@@ -17,8 +20,15 @@ interface BookOrbitAnnotationsApi {
 }
 
 internal class AnnotationsApi(private val http: BookOrbitHttp) : BookOrbitAnnotationsApi {
-    override suspend fun getAnnotations(bookId: Long) =
-        http.read<List<AnnotationDto>>("books/$bookId/annotations").map { it.toDomain() }
+    override suspend fun hub(trashed: Boolean) = http.annotationHub(trashed)
+
+    override suspend fun restoreAnnotation(annotationId: Long) =
+        http.read<AnnotationDto>("annotations/$annotationId/restore", HttpMethod.Post).toDomain().also { http.accepted() }
+
+    override suspend fun getAnnotations(bookId: Long, readerFileId: Long?) =
+        http.read<List<AnnotationDto>>("books/$bookId/annotations") {
+            readerFileId?.let { parameter("readerFileId", it) }
+        }.map { it.toDomain() }
 
     override suspend fun createAnnotation(bookId: Long, annotation: BookOrbitAnnotation) =
         http.writeAndRead<AnnotationDto>("books/$bookId/annotations", HttpMethod.Post, annotation.body())?.toDomain()
@@ -53,6 +63,7 @@ data class BookOrbitAnnotation(
     val style: String? = null,
     val origin: String? = null,
     val positionStatus: String? = null,
+    val deletedAt: String? = null,
     val highlightedAt: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
@@ -74,12 +85,7 @@ data class BookOrbitBookmark(
     val pageIndex: Int? get() = page
 }
 
-data class BookOrbitAnnotationEdit(
-    val note: String? = null,
-    val color: String? = null,
-    val text: String? = null,
-    val chapterTitle: String? = null,
-)
+data class BookOrbitAnnotationEdit(val note: String?, val color: String? = null)
 
 private fun BookOrbitAnnotation.body() = buildJsonObject {
     require((cfi == null) != (page == null))
@@ -98,10 +104,8 @@ private fun BookOrbitAnnotation.body() = buildJsonObject {
 }
 
 private fun BookOrbitAnnotationEdit.body() = buildJsonObject {
-    note?.let { put("note", it) }
+    put("note", note)
     color?.let { put("color", it) }
-    text?.let { put("text", it) }
-    chapterTitle?.let { put("chapterTitle", it) }
 }
 
 private fun BookOrbitBookmark.body() = buildJsonObject {
@@ -130,6 +134,7 @@ internal data class AnnotationDto(
     val style: String? = null,
     val origin: String? = null,
     val positionStatus: String? = null,
+    val deletedAt: String? = null,
     val highlightedAt: String? = null,
     val createdAt: String? = null,
     val updatedAt: String? = null,
@@ -149,6 +154,7 @@ internal fun AnnotationDto.toDomain() = BookOrbitAnnotation(
     style = style,
     origin = origin,
     positionStatus = positionStatus,
+    deletedAt = deletedAt,
     highlightedAt = highlightedAt,
     createdAt = createdAt,
     updatedAt = updatedAt,

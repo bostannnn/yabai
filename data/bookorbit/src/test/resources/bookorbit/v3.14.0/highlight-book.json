@@ -1,0 +1,23 @@
+[
+  {
+    "id": 5,
+    "bookId": 9,
+    "cfi": "epubcfi(/6/2!/4/2,/1:0,/1:6)",
+    "jumpFileId": 12,
+    "pageno": null,
+    "text": "Sample",
+    "color": "#C084FC",
+    "style": "highlight",
+    "note": null,
+    "chapterTitle": "Sample chapter",
+    "origin": "web",
+    "positionStatus": "exact",
+    "chapterIndex": null,
+    "highlightedAt": "2026-01-02T03:04:05.000Z",
+    "createdAt": "2026-01-02T03:04:05.000Z",
+    "pdf": null,
+    "page": null,
+    "updatedAt": "2026-01-02T03:05:05.000Z",
+    "starredAt": null
+  }
+]

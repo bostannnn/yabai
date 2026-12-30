@@ -94,6 +94,36 @@ class AnnotationDaoTest {
         )
     }
 
+    @Test
+    fun claimAndMergeOnlyMoveTheFirstOwnersBookOrbitHighlights() = runBlocking {
+        val first = annotation("a").copy(sourceType = "BOOKORBIT", itemId = "bookorbit:item:1")
+        val second = first.copy(id = "b", owner = "second")
+        val bookmark = first.copy(id = "c", kind = "bookmark")
+        val local = annotation("d")
+        listOf(first, second, bookmark, local).forEach(dao::upsert)
+        dao.claim("BOOKORBIT", "first")
+        dao.claim("BOOKORBIT", "second")
+        dao.moveItem(first.itemId, "target", "library", "first")
+        assertEquals("target", dao.forOwner("BOOKORBIT", "first").single().itemId)
+        assertEquals(second, dao.forOwner("BOOKORBIT", "second").single())
+        assertNull(dao.findById("c"))
+        assertEquals(local, dao.findById("d"))
+    }
+
+    @Test
+    fun unclaimedHighlightsAreInvisibleUntilClaimed() = runBlocking {
+        val row = annotation("Sample").copy(sourceType = "BOOKORBIT")
+        dao.upsert(row)
+        assertEquals(emptyList<AnnotationEntity>(), dao.observeForItem(row.itemId, "Sample owner").first())
+        assertEquals(emptyList<AnnotationEntity>(), dao.observeForItem(row.itemId).first())
+        assertEquals(emptyList<AnnotationEntity>(), dao.waiting("BOOKORBIT", "Sample owner").first())
+        dao.markDeleted(row.id, 4)
+        dao.deleteById(row.id)
+        dao.claim("BOOKORBIT", "Sample owner")
+        assertEquals(row.id, dao.observeForItem(row.itemId, "Sample owner").first().single().id)
+        assertNull(dao.findById(row.id, "Sample other"))
+    }
+
     private fun annotation(id: String, progression: Double = 0.0, createdAt: Long = 1L) = AnnotationEntity(
         id = id,
         itemId = "grimmory:7",

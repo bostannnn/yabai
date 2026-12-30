@@ -92,10 +92,23 @@ class BookOrbitProgressSyncService @Inject constructor(
         }
     }
 
-    internal suspend fun plan(api: BookOrbitApi, seen: Set<String>, cards: List<BookOrbitCatalogEntry>): OrbitPlan {
+    internal suspend fun plan(
+        api: BookOrbitApi, seen: Set<String>, cards: List<BookOrbitCatalogEntry>, expected: BookOrbitStoredSession,
+    ): OrbitPlan {
         reader.isHydratedFlow.first { it }
-        val missingMarks = rows.annotatedItems() - seen
-        return api.resolve(reader.pendingIds(rows), seen, cards, missingMarks)
+        val marks = locks.withLock(sourceType) {
+            queue.checkCurrent(expected)
+            val owner = checkNotNull(queue.session).listOwner
+            if (!expected.librarySync.needsChoice && !expected.queueHeld) {
+                rows.write { rows.database.annotationDao().claim(orbitSource.name, owner) }
+            }
+            rows.annotations(owner)
+        }
+        // Active hub IDs relocate clean marks. Only outstanding work needs an extra merge lookup.
+        val outstanding = marks.filter { it.waitingHighlight }.mapTo(hashSetOf()) { it.itemId }
+        val missing = outstanding - seen
+        val plan = api.resolve(reader.pendingIds(rows), seen, cards, missing)
+        return plan.copy(pendingMarks = outstanding)
     }
 
     internal suspend fun afterCatalog(
@@ -125,6 +138,7 @@ class BookOrbitProgressSyncService @Inject constructor(
             rows.removeGone(changes.serverIds, plan.removed)
             wanted?.merge(checkNotNull(queue.session), cards, changes.generation)
             uploadPending(expected, items, scope, sync)
+            OrbitHighlightSync(rows.database, queue).full(scope.map { it.item })
             result
         }
         if (!expected.queueHeld) reader.progressStoreForPull().use { progress ->

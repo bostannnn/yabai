@@ -15,6 +15,8 @@ import javax.inject.Singleton
 object AppAnnotationsModule {
     @Provides
     @Singleton
-    fun provideAnnotationStore(database: UnifiedReaderDatabase, dispatchers: AppDispatchers): AnnotationStore =
-        RoomAnnotationStore(database.annotationDao(), io = dispatchers.io)
+    fun provideAnnotationStore(
+        database: UnifiedReaderDatabase, dispatchers: AppDispatchers, sync: BookOrbitHighlights,
+    ): AnnotationStore =
+        RoomAnnotationStore(database.annotationDao(), io = dispatchers.io, sync = sync, database = database)
 }

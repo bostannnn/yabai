@@ -70,7 +70,7 @@ import com.example.unifiedreader.core.database.entity.UserListEntryEntity
         ListSettingEntity::class,
         AnnotationEntity::class,
     ],
-    version = 38,
+    version = 39,
     exportSchema = true,
 )
 abstract class UnifiedReaderDatabase : RoomDatabase() {
@@ -1024,5 +1024,5 @@ internal val allMigrations: Array<Migration> = arrayOf(
     MIGRATION_34_35,
     MIGRATION_35_36,
     MIGRATION_36_37,
-    MIGRATION_37_38,
+    MIGRATION_37_38, MIGRATION_38_39,
 )

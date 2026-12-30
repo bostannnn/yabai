@@ -199,7 +199,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
                     saved.copy(
                         librarySync = catalog.connection.session.librarySync,
                         finishThresholds = catalog.connection.session.finishThresholds,
-                        goneItems = plan?.let { it.removed intersect it.pending }.orEmpty(),
+                        goneItems = plan?.let { it.removed intersect (it.pending + it.pendingMarks) }.orEmpty(),
                     )
                 }
                 committed = true
@@ -293,7 +293,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
         return Catalog(
             BookOrbitConnection(session.withThresholds(remote).copy(librarySync = choice), available.map { it.withContent(choice) }),
             RemoteCatalogFetch(libraries.map { it.withContent(choice) }, api.withSeries(entries, choice) + previous),
-            seen, cards, reading?.plan(api, seen, cards),
+            seen, cards, reading?.plan(api, seen, cards, session),
         )
     }
 }

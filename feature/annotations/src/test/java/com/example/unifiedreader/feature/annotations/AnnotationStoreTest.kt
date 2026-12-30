@@ -149,6 +149,41 @@ class AnnotationStoreTest {
     }
 
     @Test
+    fun secondAccountAndSecondServerCannotSeeOrEditFirstOwnersHighlights() = runTest {
+        val ownersFlow = MutableStateFlow<String?>("Sample server:1")
+        val sync = object : AnnotationSync {
+            override val source = SourceType.BOOKORBIT
+            override val owner get() = ownersFlow.value
+            override val owners = ownersFlow
+            override suspend fun refresh(item: ReadableItem) = emptyMap<String, HighlightProjection>()
+            override fun changed(itemId: String) = Unit
+        }
+        val room = RoomAnnotationStore(dao, sync = sync)
+        val orbit = key.copy(sourceType = SourceType.BOOKORBIT)
+        val bound = room.bind(orbit)
+        val mark = room.add(bound, passage, AnnotationColor.Green)
+        val legacy = checkNotNull(dao.findById(mark.id, sync.owner)).copy(id = "Sample old", owner = null)
+        dao.upsert(legacy)
+        room.changeNote(legacy.id, "Sample bad edit")
+        assertNull(room.delete(legacy.id))
+        for (other in listOf("Sample server:2", "Sample other:1")) {
+            ownersFlow.value = other
+            val result = com.example.unifiedreader.core.model.runSuspendCatching { room.add(bound, passage, AnnotationColor.Pink) }
+            assertTrue(result.isFailure)
+            assertTrue(room.observe(orbit).first().isEmpty())
+            room.changeNote(mark.id, "Sample edit")
+            assertNull(room.delete(mark.id))
+        }
+        ownersFlow.value = "Sample server:1"
+        assertEquals(mark, room.observe(bound).first().single())
+        assertEquals("DIRTY", dao.findById(mark.id, sync.owner)?.syncState)
+        for (source in listOf(SourceType.LOCAL, SourceType.GRIMMORY, SourceType.KAVITA)) {
+            val other = room.add(key.copy(sourceType = source), passage, AnnotationColor.Pink)
+            assertNull(dao.findById(other.id)?.owner)
+        }
+    }
+
+    @Test
     fun stableColorNames() {
         assertEquals(listOf("yellow", "blue", "green", "pink"), AnnotationColor.entries.map { it.value })
         AnnotationColor.entries.forEach { assertEquals(it, AnnotationColor.fromValue(it.value)) }
@@ -158,29 +193,37 @@ class AnnotationStoreTest {
 
 private class MemoryDao : AnnotationDao {
     private val rows = MutableStateFlow<Map<String, AnnotationEntity>>(emptyMap())
-    override fun observeForItem(itemId: String) = rows.map { table ->
-        table.values.filter { it.itemId == itemId && it.deletedAtEpochMillis == null }
+    override fun observeForItem(itemId: String, owner: String?) = rows.map { table ->
+        table.values.filter {
+            val owned = if (it.sourceType == SourceType.BOOKORBIT.name) owner != null && it.owner == owner else it.owner == null
+            it.itemId == itemId && it.deletedAtEpochMillis == null && owned
+        }
             .sortedWith(compareBy({ it.progression }, { it.createdAtEpochMillis }, { it.id }))
     }
 
-    override fun itemIdsForSource(sourceType: String) =
-        rows.value.values.filter { it.sourceType == sourceType }.map { it.itemId }.distinct()
+    override fun forOwner(sourceType: String, owner: String, itemId: String?) =
+        rows.value.values.filter { it.sourceType == sourceType && it.owner == owner && (itemId == null || it.itemId == itemId) }
 
-    override fun moveItem(old: String, target: String, library: String) {
-        rows.value.values.filter { it.itemId == old }.forEach { upsert(it.copy(itemId = target, libraryId = library)) }
+    override fun waiting(sourceType: String, owner: String) = rows.map { forOwner(sourceType, owner) }
+    override fun claim(sourceType: String, owner: String) = Unit
+
+    override fun moveItem(old: String, target: String, library: String, owner: String) {
+        rows.value.values.filter { it.itemId == old && it.owner == owner }.forEach { upsert(it.copy(itemId = target, libraryId = library)) }
     }
 
-    override fun findById(id: String) = rows.value[id]
+    override fun findById(id: String, owner: String?) = rows.value[id]?.takeIf {
+        it.sourceType != SourceType.BOOKORBIT.name || owner != null && owner == it.owner
+    }
     override fun upsert(annotation: AnnotationEntity) {
         rows.value += annotation.id to annotation
     }
 
-    override fun deleteById(id: String) {
-        rows.value -= id
+    override fun deleteById(id: String, owner: String?) {
+        if (findById(id, owner) != null) rows.value -= id
     }
 
-    override fun markDeleted(id: String, deletedAtEpochMillis: Long) {
-        upsert(checkNotNull(findById(id)).copy(
+    override fun markDeleted(id: String, deletedAtEpochMillis: Long, owner: String?) {
+        upsert(checkNotNull(findById(id, owner)).copy(
             deletedAtEpochMillis = deletedAtEpochMillis, updatedAtEpochMillis = deletedAtEpochMillis,
         ))
     }

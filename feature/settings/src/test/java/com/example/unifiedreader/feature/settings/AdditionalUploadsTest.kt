@@ -29,6 +29,38 @@ class AdditionalUploadsTest {
     }
 
     @Test
+    fun highlightsCountAndUnavailableOnesKeepTheirOwnRevision() {
+        var shown = emptyList<UploadRecord>()
+        val extra = AdditionalUploads(
+            SourceType.BOOKORBIT, setOf("gone"), emptyList(),
+            highlights = listOf(UploadRecord("gone", "Sample old"), UploadRecord("live", "Sample new")),
+            resolve = { rows, _ -> shown = rows },
+        )
+        val state = SyncSettingsUiState().withAdditionalUploads(extra)
+        assertEquals(1, state.pendingCount)
+        assertEquals(1, state.queuedCount)
+        assertEquals(2, state.waitingFor(extra.source))
+        assertEquals("Highlight", state.sourceGroups.single().items.single().artifactLabel)
+        state.resolution()?.invoke(true)
+        assertEquals(listOf(UploadRecord("gone", "Sample old")), shown)
+    }
+
+    @Test
+    fun unavailableHighlightLeavesReadingForTheSameBookAlone() {
+        var shown = emptyList<UploadRecord>()
+        val extra = AdditionalUploads(
+            SourceType.BOOKORBIT, emptySet(), emptyList(),
+            highlights = listOf(UploadRecord("Sample", "Sample lost", unavailable = true), UploadRecord("Sample", "Sample new")),
+            resolve = { rows, _ -> shown = rows },
+        )
+        val state = SyncSettingsUiState().withAdditionalUploads(extra)
+        assertEquals(1, state.goneItems.size)
+        assertEquals(1, state.queuedCount)
+        state.resolution()?.invoke(false)
+        assertEquals("Sample lost", shown.single().revision)
+    }
+
+    @Test
     fun checkingListEditsDoesNotClaimSuccess() {
         val checking = AdditionalUploads(SourceType.BOOKORBIT, emptySet(), emptyList(), checking = true)
         val state = SyncSettingsUiState().withAdditionalUploads(checking)
