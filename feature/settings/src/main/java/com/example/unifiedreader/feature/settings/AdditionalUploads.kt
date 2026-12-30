@@ -86,14 +86,34 @@ internal fun SyncSettingsUiState.resolution(): ((Boolean) -> Unit)? {
 
 internal val SyncSettingsUiState.checkingUploads get() = !readingReady || additional?.checking == true
 
-internal fun SyncSettingsUiState.waitingFor(source: SourceType): Int {
-    val reading = sourceGroups.firstOrNull { it.sourceType == source }?.items.orEmpty().size
+/** Shared by the server's hub line and the link just below Sync now. */
+internal fun SyncSettingsUiState.uploadLabel(source: SourceType): String? {
+    if (checkingUploads) return null
+    val group = sourceGroups.firstOrNull { it.sourceType == source }
     val extra = additional?.takeIf { it.source == source }
-    val goneIds = extra?.goneIds.orEmpty()
-    val unavailable = goneItems.distinctBy { it.bookKey }.count {
-        it.bookKey in goneIds || remoteItemSourceType(it.bookKey) == source
+    val choices = goneItems.distinctBy { it.bookKey }.count {
+        val owner = remoteItemSourceType(it.bookKey)
+        if (owner == null) it.sourceLabel == source.displayName() else owner == source
     }
-    return reading + extra?.changes.orEmpty().size + unavailable
+    val failed = group?.failedCount ?: 0
+    val queued = group?.queuedCount ?: 0
+    val changes = extra?.changes.orEmpty()
+    val unconfirmed = changes.count { it.unconfirmed }
+    return listOfNotNull(
+        if (choices > 0) choiceLabel(choices) else null,
+        if (failed > 0) "$failed reading ${if (failed == 1) "upload" else "uploads"} failed" else null,
+        if (queued > 0) "$queued reading ${if (queued == 1) "update" else "updates"} waiting" else null,
+        listChangeLabel(unconfirmed, "unconfirmed"),
+        listChangeLabel(changes.size - unconfirmed, "waiting"),
+    ).joinToString(" · ").ifEmpty { null }
+}
+
+internal fun choiceLabel(count: Int) = if (count == 1) "1 book needs your choice" else "$count books need your choice"
+
+private fun listChangeLabel(count: Int, status: String): String? = when (count) {
+    0 -> null
+    1 -> "1 list change $status"
+    else -> "$count list changes $status"
 }
 
 internal fun SyncSettingsUiState.unavailableSource(): String? =

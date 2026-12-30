@@ -18,7 +18,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /** What a connected server can do: sync now on a tap, and the pages for its covers and its reading defaults. */
 @Composable
-internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) -> Unit) {
+internal fun SourceActionRows(entry: SourceSettingsEntry, uploadLabel: String?, onOpen: (SourceTopic) -> Unit) {
     val actions = entry.actions
     AppSettingsGroup {
         SyncRow(
@@ -32,6 +32,10 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             onClick = actions.onSync,
         )
         AppSettingsRowDivider()
+        if (uploadLabel != null) {
+            ReadingUploadsRow(uploadLabel) { onOpen(SourceTopic.SyncStatus) }
+            AppSettingsRowDivider()
+        }
         if (entry.canChooseLibraries) {
             LibraryChoiceRow(entry.connection, checkNotNull(actions.libraries).open)
             AppSettingsRowDivider()
@@ -69,6 +73,16 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             )
         }
     }
+}
+
+@Composable
+private fun ReadingUploadsRow(label: String, onOpen: () -> Unit) {
+    AppSettingsRow(
+        title = SourceTopic.SyncStatus.title,
+        icon = LoopIcons.RestartY,
+        supporting = label,
+        onClick = onOpen,
+    )
 }
 
 internal fun SourceSettingsEntry.syncLine(): String {

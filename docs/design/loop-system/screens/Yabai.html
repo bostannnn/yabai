@@ -2555,8 +2555,6 @@ body:not(.inJournal) main aside #views{display:flex}
 .flow .serverCard small,.flow .sourcePosition small{margin:2px 0 0;font-size:13px}
 .flow .sourcePosition{font-weight:730}
 .flow .sourcePosition>small,.flow .positionY{color:var(--subtle);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
-.flow .accountBooks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:17px 0 24px;max-width:560px}
-.flow .accountBooks .jacket{width:100%;box-shadow:0 6px 12px #0002}
 .flow .settingLeaf>.menuLink,.flow .settingLeaf>.lineRow{padding-block:15px}
 .flow .settingLeaf .menuLink+.menuLink{box-shadow:0 -1px var(--hair)}
 .flow .settingLeaf[data-section=cache],.flow .settingLeaf[data-section=sync]{padding-right:3px}
@@ -4868,15 +4866,21 @@ views.importing=({i=7})=>sheet('Importing',bookLabel(i,'Reading metadata')+bar(6
 views.invalid=()=>sheet('Can’t read this file',menuLink('pageY','Notes.txt',null,'Unsupported type','')+hint('Choose an EPUB, PDF, CBZ or CBR file you can open on this device.'),primary('Choose another',()=>replace('files')))
 const settingNames={themes:'Theme',account:'Grimmory',kavita:'Kavita',sync:'Reading progress sync',chips:'Filter chips',tags:'Tags',order:'Source order',translation:'Translation',licenses:'Open-source licenses',notice:'Notice',version:'Version',defaults:'Reading defaults',cache:'Cached covers',credentials:'Edit account',languages:'Device languages'}
 function openSetting(tab,o={}){home(3);Object.assign(top(),{tab,...o});paint()}
-function setTab(tab){let o=find('settings');o.tab=tab;o.y=0;o.sy=0;paint()}
+function setTab(tab,origin){let o=find('settings');o.syncOrigin=origin;o.tab=tab;o.y=0;o.sy=0;paint()}
+function settingsUploads(server){
+ if(server!=='Grimmory')return ''
+ return [V.kept?'':'1 book needs your choice',V.synced?'':'1 reading upload failed · 2 reading updates waiting'].filter(Boolean).join(' · ')
+}
 function settingsHub(s){
- const line=(k,sub,i)=>row(settingNames[k],()=>setTab(k),sub,(k==='themes'?themeFan(themes[theme]):'')+I('right',16),'<span class="prefIcon">'+I(({themes:'palette',tags:'tagY',translation:'translateY',kavita:'shelfY',licenses:'pageY'})[k]||i,22)+'</span>','prefRow '+((s.tab||(form?'themes':''))===k?'accentRow':''))
- return heading('Settings')+band('Appearance')+line('themes',V.system?'System':themes[theme].name,'gear')+band('Sources')+sources.filter(x=>x!=='Local').map(x=>line(x==='Grimmory'?'account':'kavita',connected.includes(x)?offline?'Offline':'Synced at 09:12':'Not connected','cloud')).join('')+line('sync',V.synced?'Up to date':'3 pending','redo')+band('Library')+line('chips','Order and visibility','filter')+line('tags','Review suggestions','save')+line('order',sources.join(', '),'sort')+band('Reading')+line('translation','Into '+V.target,'book')+band('About')+(platform==='Android'?line('version','0.1.0 · Check for updates','download'):info('Version','0.1.0'))+line('licenses','','list')
+ const summary=V.synced?(V.kept?'Up to date':'1 book no longer in your library'):(V.kept?'3 items waiting to upload':'4 changes waiting')
+ const serverLine=x=>connected.includes(x)?[offline?'Offline':'Synced 09:12',settingsUploads(x)].filter(Boolean).join(' · '):'Not connected'
+ const line=(k,sub,i)=>row(settingNames[k],()=>setTab(k),sub,(k==='themes'?themeFan(themes[theme]):'')+I('right',16),'<span class="prefIcon">'+I(({themes:'palette',tags:'tagY',translation:'translateY',kavita:'shelfY',licenses:'pageY'})[k]||i,22)+'</span>','prefRow '+((s.syncOrigin||s.tab||(form?'themes':''))===k?'accentRow':''))
+ return heading('Settings')+band('Appearance')+line('themes',V.system?'System':themes[theme].name,'gear')+band('Sources')+sources.filter(x=>x!=='Local').map(x=>line(x==='Grimmory'?'account':'kavita',serverLine(x),'cloud')).join('')+line('sync',summary,'redo')+band('Library')+line('chips','Order and visibility','filter')+line('tags','Review suggestions','save')+line('order',sources.join(', '),'sort')+band('Reading')+line('translation','Into '+V.target,'book')+band('About')+(platform==='Android'?line('version','0.1.0 · Check for updates','download'):info('Version','0.1.0'))+line('licenses','','list')
 }
 const sections={}
 views.settings=o=>{
- const key=o.tab||(form?'themes':null),back=()=>{o.tab=({notice:'licenses',defaults:o.last,cache:o.last,credentials:o.last,languages:'translation'})[key];o.y=o.sy=0;paint()}
- let detail=key?'<div class="settingLeaf" data-section="'+key+'">'+tools(form&&!['credentials','defaults','cache','languages','notice'].includes(key)?'':icon('left',back,'Back'),'<h3>'+settingNames[key]+'</h3>')+sections[key](o)+'</div>':''
+ const key=o.tab||(form?'themes':null),back=()=>setTab(({notice:'licenses',defaults:o.last,cache:o.last,credentials:o.last,languages:'translation',sync:o.syncOrigin})[key])
+ let detail=key?'<div class="settingLeaf" data-section="'+key+'">'+tools(form&&!o.syncOrigin&&!['credentials','defaults','cache','languages','notice'].includes(key)?'':icon('left',back,'Back'),'<h3>'+settingNames[key]+'</h3>')+sections[key](o)+'</div>':''
  return pageView('',form?'<div class="settingsY"><div>'+settingsHub(o)+'</div>'+detail+'</div>':detail||settingsHub(o),'','','prefsY')
 }
 sections.themes=()=>toggle('Follow device appearance',V,'system','',()=>{V.resolveMode(V.system?'system':themes[theme].key)})+[true,false].map(d=>band(d?'Dark':'Light')+'<div class="paletteY">'+themes.map((t,i)=>t.dark===d?themeOption(t,i):'').join('')+'</div>').join('')
@@ -4885,9 +4889,10 @@ sections.account=sections.kavita=o=>{
  if(!connected.includes(s))return connectForm(o)
  const edit=()=>{o.display=s;o.url='https://books.example';o.user='reader';setTab('credentials')}
  const account=act(sourceMark(s)+'<span class="grow">books.example<small>reader · '+(offline?'Offline':'Connected')+'</small></span>'+I('pencil',18),edit,'serverCard','Edit '+s+' account')
- const ids=sampleBooks(s)
- return account+band('Library',bookCount(ids.length))+'<div class="accountBooks">'+ids.slice(0,5).map(i=>act(cover(i),()=>detail(i),'',B(i).title)).join('')+'</div>'+
+ const ids=sampleBooks(s),uploads=settingsUploads(s)
+ return account+band('Library',ids.length.toLocaleString('en-US')+(ids.length===1?' item':' items'))+
  menuLink('syncY','Sync now',()=>startSync(o),o.syncing?'Syncing titles…':o.fresh?'Just now':'Today at 09:12','')+(o.syncing?bar(54):'')+
+ (uploads?menuLink('redo','Reading progress sync',()=>setTab('sync',o.tab),uploads):'')+
  (s==='Kavita'?menuLink('clockY','Fast sync',()=>startSync(o),'Recent changes only'):'')+
  menuLink('layerY','Cached covers',()=>setTab('cache'),o.cacheError?'2 failed':o.cleared?'None saved':Math.min(ids.length,o.cached??34)+' on this device')+
  menuLink('book','Reading defaults',()=>setTab('defaults'),'Layout and direction by library')
@@ -4907,9 +4912,9 @@ sections.cache=o=>{
 }
 sections.defaults=o=>band(o.server+' · Comics')+hint('A choice for a series or a book takes priority.')+chooseSetting(defaults,'direction','Direction',directions)+chooseSetting(defaults,'mode','Open as',modes)+chooseSetting(V,'otherDirection','Collected works · Direction',directions)+chooseSetting(V,'otherMode','Open as',modes)
 sections.sync=()=>{
- const keep=V.kept?'':band('No longer in your library')+menuLink('logY','River crossing',()=>{V.kept=true;paint();toast('Journal entry kept on this device')},'Journal entry','Keep')
+ const keep=V.kept?'':band('No longer in your library')+menuLink('logY','River crossing',()=>{V.kept=true;paint();toast('Reading kept on this device')},'Grimmory · Rating or review','Keep')
  const retry=()=>{V.synced=true;paint();toast('Reading progress uploaded')}
- const status='<div class="syncStatus">'+over('Grimmory')+heading(V.synced?'Up to date':'3 pending')+hint(V.synced?'Uploaded just now':'Since 8 December · Tried at 09:12')+(V.synced?I('check',24):act(I('syncY',18)+'Retry now',retry,'linkY'))+'</div>'
+ const status='<div class="syncStatus">'+over('Grimmory')+heading(V.synced?(V.kept?'Up to date':'1 book needs your choice'):(V.kept?'3 pending':'4 waiting'))+hint(V.synced?(V.kept?'Uploaded just now':'Some uploads are unavailable'):(V.kept?'Since 8 December · Tried at 09:12':'3 to upload · 1 book needs your choice'))+(V.synced?(V.kept?I('check',24):''):act(I('syncY',18)+'Retry now',retry,'linkY'))+'</div>'
  return status+(V.synced?'':item(5,()=>detail(5),'Progress · Server timeout','<span class="alertText">Failed</span>')+item(20,()=>detail(20),'2 reading sessions','Waiting'))+keep
 }
 function sourceSeg(o){return seg(sources,o.scope||'Grimmory',s=>{o.scope=s;paint()})}
@@ -4955,7 +4960,7 @@ for(const [k,[t,sub,cta,next]] of Object.entries(updates)){
  scenes[k]=()=>{platform='Android';$('#os').value=platform;openSetting('version');push(k)}
 }
 for(const key of Object.keys(sections))scenes[key]=()=>openSetting(key,{last:'account',server:'Grimmory',display:'Grimmory',user:'reader',url:'https://books.example',notice:noticesY()[0].split('\n## ')[1]})
-Object.assign(scenes,{settings:()=>home(3),start:()=>{connected=['Local'];rebuildRail();push('start')},addsource:()=>push('start',{add:true}),refresh:()=>openSetting('account',{syncing:true}),coverfail:()=>openSetting('cache',{cacheError:true,last:'account'}),tag:()=>{openSetting('tags');push('tag',{v:'Lisbon',kind:'Set in'})},synced:()=>{V.synced=true;openSetting('sync')},key:()=>{openSetting('translation');push('key')},badkey:()=>{openSetting('translation');push('key',{error:true})},offline:()=>{offline=true;paint()},checking:()=>{V.checking=true;paint()}})
+Object.assign(scenes,{settings:()=>home(3),start:()=>{connected=['Local'];rebuildRail();push('start')},addsource:()=>push('start',{add:true}),refresh:()=>openSetting('account',{syncing:true}),coverfail:()=>openSetting('cache',{cacheError:true,last:'account'}),tag:()=>{openSetting('tags');push('tag',{v:'Lisbon',kind:'Set in'})},synced:()=>{V.synced=V.kept=true;openSetting('sync')},key:()=>{openSetting('translation');push('key')},badkey:()=>{openSetting('translation');push('key',{error:true})},offline:()=>{offline=true;paint()},checking:()=>{V.checking=true;paint()}})
 for(const [k,status] of Object.entries({downloads:'Downloading',waiting:'Waiting',stopping:'Stopping',canceled:'Cancelled',downloaded:'Finished',clear:''}))scenes[k]=()=>{
  if(k==='downloads')job={5:'Downloading',9:'Queued',17:'Failed',3:'Finished'}
  else if(status)job[status==='Finished'?3:5]=status

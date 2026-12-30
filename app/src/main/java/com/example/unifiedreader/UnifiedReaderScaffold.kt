@@ -90,6 +90,7 @@ import com.example.unifiedreader.feature.settings.SyncSettingsUiState
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.feature.settings.direction.buildComicReadingDirectionLibraryRows
 import com.example.unifiedreader.feature.settings.formatSettingsMoment
+import com.example.unifiedreader.feature.settings.journalUploadLabel
 import com.example.unifiedreader.feature.settings.mode.buildComicReaderModeLibraryRows
 import com.example.unifiedreader.feature.settings.parent
 import com.example.unifiedreader.feature.settings.settingsUsesSidePane
@@ -861,7 +862,7 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
                 items = group.items.map { item ->
                     SyncSettingsItemRow(
                         title = item.itemTitle, subtitle = item.itemSubtitle,
-                        artifactLabel = item.artifact.settingsLabel(),
+                        artifactLabel = item.settingsLabel(),
                         stateLabel = item.state.settingsLabel(),
                         updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
                         itemId = item.itemId, revision = item.revision,
@@ -873,10 +874,9 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
             .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
             .map { item ->
                 SyncSettingsGoneItem(
-                    bookKey = item.itemId,
-                    title = item.itemTitle,
+                    bookKey = item.itemId, title = item.itemTitle,
                     sourceLabel = item.sourceType.displayName(),
-                    artifactLabel = item.artifact.settingsLabel(),
+                    artifactLabel = item.settingsLabel(),
                 )
             },
     )
@@ -890,9 +890,9 @@ private fun AppPendingRemoteSyncSourceGroup.syncStatusLabel(): String = when {
     else -> "Queued"
 }
 
-private fun RemoteSyncArtifact.settingsLabel(): String = when (this) {
+private fun AppPendingRemoteSyncItem.settingsLabel(): String = when (artifact) {
     RemoteSyncArtifact.PROGRESS -> "Progress"
-    RemoteSyncArtifact.JOURNAL_ENTRY -> "Journal entry"
+    RemoteSyncArtifact.JOURNAL_ENTRY -> journalUploadLabel(revision)
     RemoteSyncArtifact.READING_SESSION -> "Reading session"
 }
 

@@ -92,6 +92,13 @@ fun SettingsScreen(
         orderedSourceSettingsEntries(sources, sourceOrder)
     }
     RestoreAccountOnLeave(page, orderedSources)
+    val syncPage: @Composable (Dp) -> Unit = { horizontalPadding ->
+        SyncStatusSettingsPage(
+            state = syncSettings, catalog = catalog, cover = cover,
+            onRetrySync = onRetrySync, onKeepUploadsOnDevice = onKeepUploadsOnDevice,
+            contentTopInset = contentTopInset, horizontalPadding = horizontalPadding,
+        )
+    }
     val pageContent: @Composable (SettingsPage, Dp) -> Unit = { openPage, horizontalPadding ->
         CompositionLocalProvider(LocalSettingsScrollReporter provides pageScroll) {
             when (openPage) {
@@ -105,7 +112,7 @@ fun SettingsScreen(
                     SourceSettingsPage(
                         entry = entry,
                         catalog = catalog,
-                        cover = cover,
+                        uploadLabel = syncSettings.uploadLabel(entry.sourceType),
                         onOpen = { topic -> onPageChanged(SettingsPage.SourceDetail(entry.sourceType, topic)) },
                         contentTopInset = contentTopInset,
                         horizontalPadding = horizontalPadding,
@@ -116,6 +123,7 @@ fun SettingsScreen(
                         SourceTopic.Account -> SourceAccountPage(
                             entry, onDone = { onPageChanged(openPage.parent) }, contentTopInset, horizontalPadding,
                         )
+                        SourceTopic.SyncStatus -> syncPage(horizontalPadding)
                         SourceTopic.Covers -> CoverCachePage(entry, catalog, cover, contentTopInset, horizontalPadding)
                         SourceTopic.ReadingDefaults -> ReadingDefaultsPage(
                             entry, onLibraryDirectionSelected, onLibraryReaderModeSelected, contentTopInset, horizontalPadding,
@@ -147,15 +155,7 @@ fun SettingsScreen(
                         onSourceOrderChanged = onSourceOrderChanged,
                     )
                 }
-                SettingsPage.SyncStatus -> SyncStatusSettingsPage(
-                    state = syncSettings,
-                    catalog = catalog,
-                    cover = cover,
-                    onRetrySync = onRetrySync,
-                    onKeepUploadsOnDevice = onKeepUploadsOnDevice,
-                    contentTopInset = contentTopInset,
-                    horizontalPadding = horizontalPadding,
-                )
+                SettingsPage.SyncStatus -> syncPage(horizontalPadding)
                 SettingsPage.Translation -> {
                     val translation = LocalTranslationService.current
                     if (translation != null) {

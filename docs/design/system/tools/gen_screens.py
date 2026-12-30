@@ -60,12 +60,14 @@ HUB_GROUPS = [
 ]
 
 
-def hub(selected_theme=True, selected=None, supporting=None):
+def hub(selected_theme=True, selected=None, supporting=None, show_orbit=False):
     selected = selected or ("Theme" if selected_theme else None)
     supporting = supporting or {}
     out = []
     for label, rows in HUB_GROUPS:
         rs = []
+        if show_orbit and label == "Sources":
+            rows = rows[:-1] + [("BookOrbit", ("Full sync 19:21", "good"), "cloud", None)] + rows[-1:]
         for title, sup, icon, extra in rows:
             tr = (theme_preview() + chev()) if extra == "theme" else "chev"
             rs.append(row(title, supporting.get(title, sup), icon, tr, selected=(title == selected)))
@@ -95,7 +97,7 @@ def sync_page():
         return (f'<div class="yb-row">{cover_box(40, title, ground)}<span class="yb-row-text"><span class="yb-row-title" style="font-family:var(--font-book)">{title}</span>'
                 f'<span class="yb-supporting">{line}</span></span><span style="font:600 14px/20px var(--font-sans);color:{colour}">{state}</span></div>')
     waiting = [book("Glass Meridian", "Progress · since 8 Dec", "Failed", "#4b2a86", True), book("The Left Hand of Darkness", "2 reading sessions · since 30 Oct", "Waiting", "#2f5d50")]
-    gone = [book("Moths of Lisbon", "Grimmory · Progress, 2 reading sessions", "", "#7a3b3b"), book("A Field Guide to Fog", "Grimmory · Journal entry", "", "#5b7080")]
+    gone = [book("Moths of Lisbon", "Grimmory · Progress, 2 reading sessions", "", "#7a3b3b"), book("A Field Guide to Fog", "Grimmory · Rating or review", "", "#5b7080")]
     return ('<div style="display:flex;gap:16px;align-items:center;justify-content:space-between"><div>'
             '<div style="font:800 32px/38px var(--font-sans);letter-spacing:-.04em">5 waiting</div>'
             '<span class="yb-supporting" style="font-size:14px">3 to upload · 2 books need your choice</span></div>'
@@ -111,19 +113,18 @@ def sync_page():
 
 def source_page():
     """A connected server: its card, what is in it, then the rows that act or open a page of their own."""
-    server = (f'<div class="yb-row">{source_mark("cloud")}<span class="yb-row-text"><span class="yb-row-title">192.168.1.10:5000</span>'
+    server = (f'<div class="yb-row">{source_mark("cloud")}<span class="yb-row-text"><span class="yb-row-title">Kavita</span>'
               f'<span class="yb-supporting has-dot is-good">Connected · reader</span></span><button class="yb-icon-btn">{ic("edit")}</button></div>')
-    books = [("Glass Meridian", "#4b2a86"), ("The Salt Orchard", "#1f5a45"), ("How to Lose a Moon", "#1d2348"), ("River House", "#8a3a35"), ("A Field Guide to Fog", "#7f98a3")]
-    covers = "".join(cover_box(84, *b) for b in books)
     rows = [
         row("Sync now", "Synced today at 09:12", "refresh", None),
+        row("Reading progress sync", "1 book needs your choice", "history"),
         row("Fast sync", "Only what changed on the server lately", "bolt", None),
         row("Cached covers", "2 covers didn&#8217;t download", "layers"),
         row("Reading defaults", "Layout and direction by library", "menu_book"),
     ]
     return (f'{group(None, [server])}'
-            '<section style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between"><b style="font:790 20px/24px var(--font-sans)">Library</b><span class="yb-supporting">36 books</span></div>'
-            f'<div style="display:flex;gap:8px">{covers}</div></section>{group(None, rows)}')
+            '<div style="display:flex;align-items:baseline;gap:8px"><b style="font:790 20px/24px var(--font-sans)">Library</b>'
+            f'<span class="yb-supporting">15,821 items</span></div>{group(None, rows)}')
 
 
 def theme_page():
@@ -157,7 +158,7 @@ settings_sync_expanded = f"""
   <div class="yb-device-body">
     {rail("Settings")}
     <div class="yb-pane" style="--yb-gutter:24px">
-      <div style="position:absolute;top:84px;left:24px;width:320px;display:flex;flex-direction:column;gap:24px">{hub(selected="Reading progress sync", supporting={"Grimmory": ("Synced yesterday · 5 changes waiting", "neutral"), "Reading progress sync": "5 changes waiting"})}</div>
+      <div style="position:absolute;top:84px;left:24px;width:320px;display:flex;flex-direction:column;gap:24px">{hub(selected="Reading progress sync", supporting={"Grimmory": ("Synced yesterday · 2 books need your choice · 1 reading upload failed · 2 reading updates waiting", "neutral"), "Reading progress sync": "5 changes waiting"})}</div>
       <div style="position:absolute;top:84px;left:368px;right:24px;display:flex;flex-direction:column;gap:24px;max-width:800px">{sync_page()}</div>
       <div class="yb-spec">{g(24)}{g(344)}{g(368)}{h(84)}<span class="t" style="left:700px;top:62px">84 content top, both panes</span></div>
     </div>
@@ -170,7 +171,7 @@ settings_source_expanded = f"""
   <div class="yb-device-body">
     {rail("Settings")}
     <div class="yb-pane" style="--yb-gutter:24px">
-      <div style="position:absolute;top:84px;left:24px;width:320px;display:flex;flex-direction:column;gap:24px">{hub(selected="Kavita")}</div>
+      <div style="position:absolute;top:84px;left:24px;width:320px;display:flex;flex-direction:column;gap:24px">{hub(selected="Kavita", show_orbit=True, supporting={"Kavita": ("Synced 09:12 · 1 book needs your choice", "neutral"), "Reading progress sync": "1 book no longer in your library", "Source order": "Kavita, Grimmory, Local, BookOrbit"})}</div>
       <div style="position:absolute;top:84px;left:368px;right:24px;display:flex;flex-direction:column;gap:24px;max-width:800px">{source_page()}</div>
       <div class="yb-spec">{g(24)}{g(344)}{g(368)}{h(84)}<span class="t" style="left:700px;top:62px">84 content top, both panes</span></div>
     </div>
@@ -184,7 +185,7 @@ settings_compact = f"""
   <div class="yb-device-body">
     <div class="yb-pane">
       <div class="yb-bar"><button class="yb-icon-btn">{ic("menu")}</button></div>
-      <div class="yb-scroll">{hub(selected_theme=False)}</div>
+      <div class="yb-scroll">{hub(selected_theme=False, show_orbit=True, supporting={"Grimmory": ("Synced 18:36 · 1 book needs your choice", "neutral"), "Reading progress sync": "1 book no longer in your library", "Source order": "Kavita, Grimmory, Local, BookOrbit"})}</div>
       <div class="yb-spec">{g(16)}{g(PW - 16)}<span class="t" style="left:20px;top:30px">16</span>{h(84)}<span class="t" style="left:300px;top:62px">84</span></div>
     </div>
   </div>
@@ -215,12 +216,15 @@ The settings hub and its pages, on the frame in Layout and spacing.
 - **Every row says its value**, not what its page is for: a server's row its state ("Synced 09:12", "Synced yesterday", "Offline", "Checking", "Syncing", "Not connected") after the status dot (`AppSettingsRow(supportingTone)`: Good while connected, Neutral otherwise); Filter chips how many each library shows ("8 in Kavita, 6 in Grimmory"); Source order the order ("Kavita, Grimmory, Local"). Nothing claims which source opens on launch: launch restores where you were.
 - **Groups:** Appearance (Theme); Sources (one row per server, then Reading progress sync, which is about those servers); Library (Filter chips, Tags, Source order); About (Version, Check for updates daily, Open-source licenses).
 
+**Owner’s decision, 31 December 2026.** Kavita and Grimmory say “Synced 18:36”. BookOrbit says “Full sync 19:21” for the last full sync, even after a later automatic refresh. Append that server’s unsent reading after a middle dot. Count each missing book once, then failed uploads, then queued updates. For example, “1 book needs your choice · 1 reading upload failed · 2 reading updates waiting”. Use “2 books need your choice”, “2 reading uploads failed” and “1 reading update waiting” as appropriate. Name list edits separately.
+
 ## A server's page
 
 Connected, top to bottom:
 
 - **The server** (Loop's card). The source's mark (`SourceMark`: its icon on a 44 tile of its own colour, Grimmory in the accent, Kavita in the highlight, Local in the positive green), the address, and under it the state's dot with "Connected · reader · backup books.example.com". A pencil at the end opens Edit account. A connection or sync error stands above it as one plain line, with Details for the raw one.
-- **Library.** The heading with the number of books, then the first five covers.
+- **Library** (owner’s decision, 31 December 2026). Show the catalogue count beside the heading, “1 item” or “15,821 items”. Each comic issue counts separately. Omit the cover strip here. Keep the previews in first sync, the source picker and Cached covers.
+- **Reading progress sync** (owner’s decision, 31 December 2026). Only when this server has outstanding uploads or choices, place one `AppSettingsRow` immediately below **Sync now** with the same wording as the server row. It opens the shared Reading progress sync page. Back returns to this server.
 - **Rows.** **Sync now** does it on a tap: "Synced today at 09:12" under it, or the step and an `AppProgressBar` the row's width while it runs. Kavita adds **Fast sync**, a row of its own ("Only what changed on the server lately"), not a hidden •••. **Cached covers** and **Reading defaults** open pages and have a chevron. When covers failed the row says so in `alert` ("2 covers didn't download"); while they load it carries the bar.
 
 Not connected, the page is the source's mark, one line that says what signing in brings, and the form.
@@ -247,10 +251,11 @@ Each row has its place ("01"), the source's mark, its name and what is in it ("3
 What waits to upload, and why. With nothing waiting it says "Up to date" and "Everything is uploaded".
 
 - **Waiting uploads.** "3 pending" in the heading style, "Since 30 Oct · Last tried today at 09:14" under it and Retry now at the end, in the accent (green is for what went well). Then a group per server: a book's uploads of one kind on one `AppBookRow` with its cover, "Waiting" or "Failed" at the end, and under the group the server's last error in plain words, the raw one behind Details.
+- **Upload details** (owner’s decision, 31 December 2026). Name a Journal edit “Rating”, “Review” or “Rating and review” when field receipts identify the edit. Otherwise say “Rating or review”, even when a value is present. Reading events appear as “Reading status”. Show six grouped rows per server. “and N more” opens the rest of that server’s queue in place.
 - **Books no longer in your library** (30 December 2026). Show one row per book with its saved cover and a line like “Grimmory · Progress, 2 reading sessions”. Use the catalogue title for highlights too. Match books by ID. A server with no books here may still be loading or signed out. Keep its uploads waiting until removal is known.
 - **Keep on this device** is the only action for Grimmory and Kavita. It stops uploads for these books and keeps the reading on this device. BookOrbit’s unavailable uploads have their own group with Keep and **Discard unavailable BookOrbit uploads**. Its confirmation mentions reading and highlights.
 - Discard for Grimmory and Kavita was built on **30 December 2026** and held back before 0.65.2 after review. It needs proof of removal from a complete sync, verification of the account that owns the reading and a way to keep a synced review when discarding a rating.
-- **Counts.** The server row, Reading progress sync row and page count each waiting upload and each unavailable book once. With both, say “5 changes waiting” in the hub and “5 waiting” above “3 to upload · 2 books need your choice” on the page. Retry applies to uploads only. With just removed books, say “1 book no longer in your library” in the hub and “1 book needs your choice” on the page. Reserve the green check for a completed check with no waits, choices or warnings.
+- **Counts.** The server row, Reading progress sync row and page count each waiting upload and each unavailable book once. With both, say “5 changes waiting” on the shared Reading progress sync row and “5 waiting” above “3 to upload · 2 books need your choice” on the page. Retry applies to uploads only. With just removed books, say “1 book no longer in your library” on the shared row and “1 book needs your choice” on the page. Reserve the green check for a completed check with no waits, choices or warnings.
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}

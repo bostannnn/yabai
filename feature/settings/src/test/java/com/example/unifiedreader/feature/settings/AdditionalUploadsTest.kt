@@ -39,7 +39,7 @@ class AdditionalUploadsTest {
         val state = SyncSettingsUiState().withAdditionalUploads(extra)
         assertEquals(1, state.pendingCount)
         assertEquals(1, state.queuedCount)
-        assertEquals(2, state.waitingFor(extra.source))
+        assertEquals("1 book needs your choice · 1 reading update waiting", state.uploadLabel(extra.source))
         assertEquals("Highlight", state.sourceGroups.single().items.single().artifactLabel)
         state.resolution()?.invoke(true)
         assertEquals(listOf(UploadRecord("gone", "Sample old")), shown)
@@ -54,6 +54,7 @@ class AdditionalUploadsTest {
             resolve = { rows, _ -> shown = rows },
         )
         val state = SyncSettingsUiState().withAdditionalUploads(extra)
+        assertEquals("1 book needs your choice · 1 reading update waiting", state.uploadLabel(extra.source))
         assertEquals(1, state.goneItems.size)
         assertEquals(1, state.queuedCount)
         state.resolution()?.invoke(false)

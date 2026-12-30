@@ -16,7 +16,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -133,7 +136,9 @@ internal fun SyncStatusSettingsPage(
             }
             ListUploadRows(state.additional, catalog)
             state.sourceGroups.forEach { group ->
-                SyncSourceGroup(group, books) { itemId -> SyncBookCover(books[itemId], cover) }
+                key(group.sourceType, group.sourceLabel) {
+                    SyncSourceGroup(group, books) { itemId -> SyncBookCover(books[itemId], cover) }
+                }
             }
         }
         val (removed, unavailable) = state.goneItems.partition { it.isRemovedReading() }
@@ -247,21 +252,21 @@ private fun SyncSourceGroup(
     books: Map<String, ReadableItem>,
     cover: @Composable (itemId: String?) -> Unit,
 ) {
-    val rows = group.queueRows(books)
+    val expanded = rememberSaveable { mutableStateOf(false) }
+    val rows = remember(group, books) { group.queueRows(books) }
+    val visible = rows.visibleQueueRows(expanded.value)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AppSettingsGroup(label = group.sourceLabel) {
-            rows.take(MaxVisibleSyncRowsPerSource).forEachIndexed { index, row ->
+            visible.forEachIndexed { index, row ->
                 if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
                 SyncQueueRowItem(row) { cover(row.itemId) }
             }
-            val hiddenCount = rows.size - MaxVisibleSyncRowsPerSource
+            val hiddenCount = rows.size - visible.size
             if (hiddenCount > 0) {
-                Text(
-                    text = "and $hiddenCount more",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                AppTextButton(
+                    onClick = { expanded.value = true },
                     modifier = Modifier.padding(bottom = 14.dp),
-                )
+                ) { Text("and $hiddenCount more") }
             }
         }
         group.lastError?.let { error -> ServerProblemText(uploadProblem(group.sourceType, error)) }
@@ -319,7 +324,7 @@ internal fun SyncSettingsUiState.summaryLabel(): String = when {
     hasPending && goneBookCount > 0 -> "${pendingCount + goneBookCount} changes waiting"
     pendingCount == 1 -> "1 item waiting to upload"
     pendingCount > 1 -> "$pendingCount items waiting to upload"
-    additional?.highlights?.any { it.unavailable } == true -> choiceLabel()
+    additional?.highlights?.any { it.unavailable } == true -> choiceLabel(goneBookCount)
     unavailableSource() != null -> {
         val unit = if (goneBookCount == 1) "book" else "books"
         if (goneItems.all { it.bookKey in additional?.goneIds.orEmpty() }) {
@@ -345,15 +350,10 @@ internal fun SyncSettingsUiState.detailLabel(): String = when {
 internal fun SyncSettingsUiState.headerLabel(): String = when {
     checkingUploads -> summaryLabel()
     goneBookCount > 0 && hasPending -> "${pendingCount + goneBookCount} waiting"
-    goneBookCount > 0 -> choiceLabel()
+    goneBookCount > 0 -> choiceLabel(goneBookCount)
     hasPending -> "$pendingCount pending"
     else -> summaryLabel()
 }
 
-private fun SyncSettingsUiState.choiceLabel() =
-    if (goneBookCount == 1) "1 book needs your choice" else "$goneBookCount books need your choice"
-
 private fun SyncSettingsUiState.choiceBreakdown() =
-    if (hasPending) "$pendingCount to upload · ${choiceLabel()}" else choiceLabel()
-
-private const val MaxVisibleSyncRowsPerSource = 6
+    if (hasPending) "$pendingCount to upload · ${choiceLabel(goneBookCount)}" else choiceLabel(goneBookCount)

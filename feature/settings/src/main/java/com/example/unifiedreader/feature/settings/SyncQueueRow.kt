@@ -3,7 +3,10 @@ package com.example.unifiedreader.feature.settings
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
+import com.example.unifiedreader.core.model.profile
+import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalItemRef
+import com.example.unifiedreader.journal.JournalReadingEvent
 import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.journal.toItemRef
 
@@ -76,6 +79,33 @@ internal fun SyncSettingsUiState.goneRows(books: Map<String, ReadableItem> = emp
 
 private fun String.pluralArtifact(): String = when (this) {
     "Reading session" -> "reading sessions"
-    "Journal entry" -> "journal entries"
+    "Reading status" -> "reading status updates"
     else -> "${lowercase()} updates"
+}
+
+private const val MaxVisibleSyncRowsPerSource = 6
+
+internal fun List<SyncQueueRow>.visibleQueueRows(expanded: Boolean): List<SyncQueueRow> =
+    if (expanded || size <= MaxVisibleSyncRowsPerSource) this else take(MaxVisibleSyncRowsPerSource)
+
+/** Reading attempts use the same upload channel as Journal edits. Only independent receipts identify edited fields. */
+fun journalUploadLabel(revision: Any?): String = when {
+    revision is JournalReadingEvent -> "Reading status"
+    revision is ItemJournalEntry && revision.sourceType.profile.independentJournalFields -> revision.fieldLabel()
+    else -> UnknownJournalEdit
+}
+
+private const val UnknownJournalEdit = "Rating or review"
+
+private fun ItemJournalEntry.fieldLabel(): String {
+    // Older unlinked entries have no receipt. Neither a saved value nor an empty one proves an edit.
+    val receipt = remoteEntryId ?: return UnknownJournalEdit
+    val ratingPending = receipt.startsWith("pending:")
+    val reviewPending = remoteReviewNoteId == null
+    return when {
+        ratingPending && reviewPending -> "Rating and review"
+        ratingPending -> "Rating"
+        reviewPending -> "Review"
+        else -> UnknownJournalEdit
+    }
 }
