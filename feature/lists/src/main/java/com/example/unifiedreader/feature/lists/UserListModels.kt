@@ -135,6 +135,8 @@ data class ServerListRef(
     val remoteId: String,
     val isOwned: Boolean,
     val hasHiddenBooks: Boolean = false,
+    /** Includes members outside the local catalogue. Only resolved entries can be opened. */
+    val memberCount: Int? = null,
 ) {
     val canDelete get() = sourceType.profile.canDeleteShelves
 }

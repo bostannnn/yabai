@@ -75,25 +75,28 @@ internal fun UserList.folderBooks(itemsById: Map<String, ReadableItem>): List<Re
     sortedEntries().take(AppListFolderDefaults.Covers).map { entry -> itemsById[entry.itemId] ?: entry.asReadableItem() }
 
 /** A series isn't a book, so a list with one in it counts titles: "5 books", "13 titles". */
-internal fun UserList.countLabel(): String {
-    val count = entries.size
+internal fun UserList.countLabel(count: Int = entries.size): String {
     val noun = if (entries.any { it.asReadableItem().isSeriesContainer() }) "title" else "book"
     return "${appCount(count)} $noun" + if (count == 1) "" else "s"
 }
 
+internal val UserList.folderCount: Int get() = server?.memberCount ?: entries.size
+
 /**
  * A folder's line: how much is in it, or how far you are, then where it lives ([withPlace], where lists of every
- * place lie together) or what kind of list it is. "5 books · Your lists", "9 of 22 read · Kavita", "Empty · Grimmory".
+ * place lie together) or what kind of list it is. "5 books · Your lists", "9 of 22 read · Kavita", "Empty · Your lists".
  */
 internal fun UserList.folderLine(progressByItemId: Map<String, ItemProgressSummary>, withPlace: Boolean): String {
-    val count = entries.size
+    val count = folderCount
     val read = if (isReadingOrder) entries.count { entry -> progressByItemId[entry.itemId]?.isFinished == true } else 0
     val holds = when {
+        // Without any member IDs a zero in the server cache can also mean no count was supplied.
+        server?.memberCount == 0 -> null
         count == 0 -> "Empty"
         read > 0 -> "${appCount(read)} of ${appCount(count)} read"
         kind == UserListKind.ServerCollection -> "${appCount(count)} series"
         kind == UserListKind.ServerReadingList -> if (count == 1) "1 issue" else "${appCount(count)} issues"
-        else -> countLabel()
+        else -> countLabel(count)
     }
     val about = when {
         kind.worksItselfOut -> "Fills itself"

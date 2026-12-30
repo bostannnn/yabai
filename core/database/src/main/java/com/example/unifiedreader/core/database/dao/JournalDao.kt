@@ -131,6 +131,34 @@ abstract class JournalDao {
         insertJournalEntry(change(getJournalEntry(itemId)))
     }
 
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM readable_items WHERE sourceType = :source) " +
+            "AND NOT EXISTS(SELECT 1 FROM readable_items WHERE id = :itemId)",
+    )
+    protected abstract fun missingFromCatalog(itemId: String, source: String): Boolean
+
+    /** Compare entire rows inside the delete transaction. Two edits can share a timestamp. */
+    @Transaction
+    open fun discardMissingReading(
+        itemId: String,
+        source: String,
+        sessions: List<JournalReadingSessionEntity>,
+        entry: ItemJournalEntryEntity?,
+    ): Boolean {
+        if (!missingFromCatalog(itemId, source)) return false
+        val pending = setOf("DIRTY", "FAILED")
+        if (sessions.isNotEmpty()) {
+            val shown = sessions.toHashSet()
+            getReadingSessionsForItem(itemId)
+                .filter { it.sourceType == source && it.syncState in pending && it in shown }
+                .map { it.id }.chunked(DiscardBatchSize).forEach { deleteReadingSessionsByIds(it) }
+        }
+        if (entry != null && entry.sourceType == source && entry.syncState in pending) {
+            if (getJournalEntry(itemId) == entry) deleteJournalEntry(itemId)
+        }
+        return true
+    }
+
     @Transaction
     open fun deleteItemJournal(itemId: String) {
         deleteReadingEventsForItem(itemId)
@@ -301,6 +329,8 @@ abstract class JournalDao {
         insertJournalEntries(mergedEntries + reviewOnlyEntries + ratingOnlyEntries)
     }
 }
+
+private const val DiscardBatchSize = 500
 
 private fun ItemJournalEntryEntity.hasReviewCache(): Boolean =
     reviewText.isNotBlank() || remoteEntryId != null || remoteReviewNoteId != null

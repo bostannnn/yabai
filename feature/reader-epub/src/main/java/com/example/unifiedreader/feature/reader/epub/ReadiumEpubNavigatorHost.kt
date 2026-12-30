@@ -16,8 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.graphics.toArgb
@@ -170,13 +168,6 @@ internal fun ReadiumEpubNavigatorHost(
         AndroidView(
             modifier = Modifier
                 .fillMaxSize()
-                .drawWithContent {
-                    drawContent()
-                    if (reflowableSpread && curlHost.showsTwoColumns == true) {
-                        val ink = preferences.theme.colors.text.copy(alpha = 0.12f)
-                        drawLine(ink, Offset(center.x, 0f), Offset(center.x, size.height), 1.dp.toPx())
-                    }
-                }
                 .pointerInput(pageTaps) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

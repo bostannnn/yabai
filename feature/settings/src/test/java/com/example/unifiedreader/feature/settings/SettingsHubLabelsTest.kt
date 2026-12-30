@@ -94,7 +94,7 @@ class SettingsHubLabelsTest {
     }
 
     @Test
-    fun `books no longer in the library show only when nothing waits`() {
+    fun `removed books count once each alongside retryable uploads`() {
         val gone = listOf(
             goneItem("grimmory:item:2", "Moths of Lisbon", "Progress"),
             goneItem("grimmory:item:2", "Moths of Lisbon", "Reading session"),
@@ -105,7 +105,9 @@ class SettingsHubLabelsTest {
         assertEquals(2, uploads.waitingFor(SourceType.GRIMMORY))
         assertEquals(0, uploads.waitingFor(SourceType.BOOKORBIT))
         assertEquals("1 book no longer in your library", SyncSettingsUiState(goneItems = gone.take(2)).summaryLabel())
-        assertEquals("1 item waiting to upload", SyncSettingsUiState(pendingCount = 1, queuedCount = 1, goneItems = gone).summaryLabel())
+        val mixed = SyncSettingsUiState(pendingCount = 1, queuedCount = 1, goneItems = gone)
+        assertEquals("3 changes waiting", mixed.summaryLabel())
+        assertEquals("3 waiting", mixed.headerLabel())
     }
 
     @Test
@@ -121,8 +123,8 @@ class SettingsHubLabelsTest {
 
         assertEquals(
             listOf(
-                SyncQueueRow("Moths of Lisbon", "Grimmory · Progress, 2 reading sessions", failed = false),
-                SyncQueueRow("A Field Guide to Fog", "Grimmory · Journal entry", failed = false),
+                SyncQueueRow("Moths of Lisbon", "Grimmory · Progress, 2 reading sessions", false, "grimmory:item:2"),
+                SyncQueueRow("A Field Guide to Fog", "Grimmory · Journal entry", false, "grimmory:item:5"),
             ),
             rows,
         )
@@ -191,8 +193,9 @@ class SettingsHubLabelsTest {
         val uploads = SyncSettingsUiState(1, 1, sourceGroups = listOf(group), readingReady = true).withAdditionalUploads(
             AdditionalUploads(connection.source, emptySet(), listOf(ListUpload("book", "Sample shelf", true))),
         )
-        val status = remoteSourceHubStatus(connection, SourceConnectivityState.Online, NOW, uploads = uploads)
-        assertEquals(SourceHubStatus("Library up to date · 2 changes waiting", AppStatusTone.Neutral), status)
+        val status = remoteSourceHubStatus(connection, SourceConnectivityState.Online, NOW, NOW, uploads)
+        val synced = "Synced ${formatSettingsShortMoment(NOW, NOW)}"
+        assertEquals(SourceHubStatus("$synced · 2 changes waiting", AppStatusTone.Neutral), status)
         val refreshed = connection.copy(lastFullSyncAt = NOW - DAY)
         val afterRefresh = remoteSourceHubStatus(refreshed, SourceConnectivityState.Online, NOW, NOW, uploads)
         assertEquals("Synced " + formatSettingsShortMoment(NOW - DAY, NOW) + " · 2 changes waiting", afterRefresh.label)

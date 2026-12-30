@@ -82,7 +82,8 @@ import com.example.unifiedreader.feature.settings.SettingsScreen
 import com.example.unifiedreader.feature.settings.SettingsTagsPage
 import com.example.unifiedreader.feature.settings.SourceSettingsEntry
 import com.example.unifiedreader.feature.settings.SourceStartMode
-import com.example.unifiedreader.feature.settings.AdditionalUploads
+import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
+import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.settings.withAdditionalUploads
 import com.example.unifiedreader.feature.settings.SyncSettingsGoneItem
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
@@ -601,7 +602,9 @@ fun UnifiedReaderScaffold(
                             onThemeModeSelected = viewModel::onThemeModeSelected,
                             onSourceOrderChanged = viewModel::reorderSources,
                             onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
-                            additionalUploads = viewModel.additionalUploads?.collectAsState()?.value,
+                            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder)
+                                .withAdditionalUploads(viewModel.additionalUploads?.collectAsState()?.value)
+                                .copy(journal = uiState.journalSnapshot, discardReading = viewModel.discardGoneUploads),
                             onRetrySync = viewModel::retryPendingRemoteSync,
                             onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
                             onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
@@ -783,7 +786,7 @@ private fun SettingsRoute(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onSourceOrderChanged: (List<SourceType>) -> Unit,
     onLibraryFilterPanelsChanged: (SourceType, List<LibraryFilterPanel>) -> Unit,
-    additionalUploads: AdditionalUploads?,
+    syncSettings: SyncSettingsUiState,
     onRetrySync: () -> Unit,
     onKeepUploadsOnDevice: () -> Unit,
     onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
@@ -825,8 +828,7 @@ private fun SettingsRoute(
                 )
             },
             onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged,
-            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder)
-                .withAdditionalUploads(additionalUploads),
+            syncSettings = syncSettings,
             onRetrySync = onRetrySync,
             onKeepUploadsOnDevice = onKeepUploadsOnDevice,
             onLibraryDirectionSelected = onLibraryDirectionSelected,
@@ -846,16 +848,13 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
     val order = groups.map { it.sourceType }.inRailOrder(sourceOrder)
     return SyncSettingsUiState(
         pendingCount = totalCount, readingReady = readingReady,
-        queuedCount = queuedCount,
-        failedCount = failedCount,
+        queuedCount = queuedCount, failedCount = failedCount,
         waitingSinceLabel = groups.flatMap { it.items }.mapNotNull { it.updatedAtEpochMillis }.minOrNull()?.let { shortDayLabel(it) },
         lastAttemptLabel = groups.mapNotNull { it.lastAttempt?.attemptedAtEpochMillis }.maxOrNull()?.let { formatSettingsMoment(it) },
         sourceGroups = groups.sortedBy { order.indexOf(it.sourceType) }.map { group ->
             SyncSettingsSourceGroup(
-                sourceLabel = group.sourceType.displayName(),
-                stateLabel = group.syncStatusLabel(),
-                queuedCount = group.queuedCount,
-                failedCount = group.failedCount,
+                sourceLabel = group.sourceType.displayName(), stateLabel = group.syncStatusLabel(),
+                queuedCount = group.queuedCount, failedCount = group.failedCount,
                 lastAttemptLabel = group.lastAttempt?.attemptedAtEpochMillis?.let { attemptedAt ->
                     "Last attempt: ${attemptedAt.toSettingsDateTimeLabel()}"
                 },
@@ -863,8 +862,7 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
                 sourceType = group.sourceType,
                 items = group.items.map { item ->
                     SyncSettingsItemRow(
-                        title = item.itemTitle,
-                        subtitle = item.itemSubtitle,
+                        title = item.itemTitle, subtitle = item.itemSubtitle,
                         artifactLabel = item.artifact.settingsLabel(),
                         stateLabel = item.state.settingsLabel(),
                         updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
@@ -877,10 +875,11 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
             .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
             .map { item ->
                 SyncSettingsGoneItem(
-                    bookKey = item.itemId,
-                    title = item.itemTitle,
-                    sourceLabel = item.sourceType.displayName(),
-                    artifactLabel = item.artifact.settingsLabel(),
+                    item.itemId, item.itemTitle, item.sourceType.displayName(), item.artifact.settingsLabel(),
+                    revision = (item.revision as? ReaderProgressSnapshot)?.run {
+                        ProgressSyncSnapshot(itemId, locatorType, page, cfi, percent, isFinished,
+                            isExplicitUnreadReset, syncState, updatedAtEpochMillis)
+                    } ?: item.revision,
                 )
             },
     )

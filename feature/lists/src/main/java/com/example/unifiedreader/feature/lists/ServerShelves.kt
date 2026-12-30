@@ -186,7 +186,8 @@ class RoomServerShelfStore(
         val itemsByList = contents.associate { (shelf, itemIds) ->
             val id = serverListId(sourceType, kind, shelf.remoteId)
             id to (itemIds ?: io { dao.getItems(id) }.map(ServerListItemEntity::itemId).takeIf { held ->
-                kept[id] != null && held.size == shelf.itemCount
+                // An omitted count also arrives as zero. It cannot confirm an empty cache.
+                kept[id] != null && held.isNotEmpty() && held.size == shelf.itemCount
             } ?: client.fetchItems(shelf.remoteId).also { fetched += id })
         }
         io {
@@ -212,7 +213,11 @@ class RoomServerShelfStore(
         if (!force && last != null && at - last < refreshCooldownMillis) return
         val list = io { dao.getList(listId) } ?: return
         val itemIds = client.fetchItems(list.remoteId)
-        io { dao.replaceItems(listId, itemIds.distinct()) }
+        io {
+            val ids = itemIds.distinct()
+            dao.replaceItems(listId, ids)
+            if (list.remoteItemCount != ids.size) dao.upsertList(list.copy(remoteItemCount = ids.size))
+        }
         listRefreshedAt[listId] = at
     }
 
@@ -302,7 +307,10 @@ class RoomServerShelfStore(
             }
         } finally {
             if (accepted.isNotEmpty()) withContext(NonCancellable) {
-                io { if (onShelf) dao.addItems(listId, accepted) else dao.deleteItems(listId, accepted) }
+                io {
+                    if (onShelf) dao.addItems(listId, accepted) else dao.deleteItems(listId, accepted)
+                    dao.upsertList(list.copy(remoteItemCount = dao.getItems(listId).size))
+                }
             }
         }
         currentCoroutineContext().ensureActive()
@@ -357,7 +365,13 @@ fun ServerShelf.toUserList(itemsById: Map<String, ReadableItem>): UserList = Use
     },
     server = ServerListRef(sourceType, remote.remoteId, remote.isOwned,
         hasHiddenBooks = sourceType == SourceType.BOOKORBIT &&
-            (remote.itemCount > itemIds.size || itemIds.any { it !in itemsById })),
+            (remote.itemCount > itemIds.size || itemIds.any { it !in itemsById }),
+        memberCount = when {
+            sourceType == SourceType.BOOKORBIT -> null
+            itemIds.isNotEmpty() -> itemIds.size
+            else -> remote.itemCount
+        },
+    ),
     smart = remote.rules?.let(::decodeListRules)?.let { rules -> SmartListSpec(rules) },
     startYear = remote.startYear,
     endYear = remote.endYear,

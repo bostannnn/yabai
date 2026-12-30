@@ -1,5 +1,9 @@
 # Reader pages
 
+## Two-page EPUB spreads
+
+On 30 December 2026 the owner chose uninterrupted paper between the columns in every theme. Leave the existing margins and pagination in place. Draw no centre line.
+
 ## EPUB highlights on Android
 
 - Select text for **Highlight**, **Note**, **Translate** and **Copy**. Translate appears only when translation is available and the card does not open automatically. Highlight saves and clears the selection. If Highlight or Note cannot save it, a toast says “Couldn't highlight this selection.” The first mark is yellow. Later marks use the last colour picked in any book.

@@ -89,7 +89,7 @@ def cover_box(width, title, ground):
 
 
 def sync_page():
-    """Reading progress sync with two uploads waiting and two books gone from the library."""
+    """Reading progress sync with three uploads waiting and two books gone from the library."""
     def book(title, line, state, ground, failed=False):
         colour = "var(--error)" if failed else "var(--on-surface-variant)"
         return (f'<div class="yb-row">{cover_box(40, title, ground)}<span class="yb-row-text"><span class="yb-row-title" style="font-family:var(--font-book)">{title}</span>'
@@ -97,16 +97,16 @@ def sync_page():
     waiting = [book("Glass Meridian", "Progress · since 8 Dec", "Failed", "#4b2a86", True), book("The Left Hand of Darkness", "2 reading sessions · since 30 Oct", "Waiting", "#2f5d50")]
     gone = [book("Moths of Lisbon", "Grimmory · Progress, 2 reading sessions", "", "#7a3b3b"), book("A Field Guide to Fog", "Grimmory · Journal entry", "", "#5b7080")]
     return ('<div style="display:flex;gap:16px;align-items:center;justify-content:space-between"><div>'
-            '<div style="font:800 32px/38px var(--font-sans);letter-spacing:-.04em">3 pending</div>'
-            '<span class="yb-supporting" style="font-size:14px">Since 30 Oct · Last tried today at 09:14</span></div>'
+            '<div style="font:800 32px/38px var(--font-sans);letter-spacing:-.04em">5 waiting</div>'
+            '<span class="yb-supporting" style="font-size:14px">3 to upload · 2 books need your choice</span></div>'
             '<button class="yb-btn is-text">Retry now</button></div>'
             '<div style="display:flex;flex-direction:column;gap:8px">'
             f'{group("Grimmory", waiting)}'
             '<p class="yb-supporting" style="margin:0;color:var(--error)">Can&#8217;t reach Grimmory. Uploads wait here until it answers. <b>Details</b></p></div>'
             '<div style="display:flex;flex-direction:column;gap:8px">'
             f'{group("No longer in your library", gone)}'
-            '<p class="yb-supporting" style="margin:0">These books left your library on the server, so what you read in them can&#8217;t upload. Keep it on this device: your journal keeps it and the app stops trying.</p>'
-            '<div style="margin:6px 0 0"><button class="yb-btn is-tonal">Keep on this device</button></div></div>')
+            '<p class="yb-supporting" style="margin:0">These books left your library on the server. Keep your reading on this device to stop uploads.</p>'
+            '<div style="margin:6px 0 0"><button class="yb-btn is-tonal">Keep on this device</button> <button class="yb-btn is-text">Discard unsent reading</button></div></div>')
 
 
 def source_page():
@@ -157,7 +157,7 @@ settings_sync_expanded = f"""
   <div class="yb-device-body">
     {rail("Settings")}
     <div class="yb-pane" style="--yb-gutter:24px">
-      <div style="position:absolute;top:84px;left:24px;width:320px;display:flex;flex-direction:column;gap:24px">{hub(selected="Reading progress sync", supporting={"Reading progress sync": "1 item waiting to upload"})}</div>
+      <div style="position:absolute;top:84px;left:24px;width:320px;display:flex;flex-direction:column;gap:24px">{hub(selected="Reading progress sync", supporting={"Grimmory": ("Synced yesterday · 5 changes waiting", "neutral"), "Reading progress sync": "5 changes waiting"})}</div>
       <div style="position:absolute;top:84px;left:368px;right:24px;display:flex;flex-direction:column;gap:24px;max-width:800px">{sync_page()}</div>
       <div class="yb-spec">{g(24)}{g(344)}{g(368)}{h(84)}<span class="t" style="left:700px;top:62px">84 content top, both panes</span></div>
     </div>
@@ -247,8 +247,9 @@ Each row has its place ("01"), the source's mark, its name and what is in it ("3
 What waits to upload, and why. With nothing waiting it says "Up to date" and "Everything is uploaded".
 
 - **Waiting uploads.** "3 pending" in the heading style, "Since 30 Oct · Last tried today at 09:14" under it and Retry now at the end, in the accent (green is for what went well). Then a group per server: a book's uploads of one kind on one `AppBookRow` with its cover, "Waiting" or "Failed" at the end, and under the group the server's last error in plain words, the raw one behind Details.
-- **Books no longer in your library.** An upload whose book is no longer in the app's copy of its server's library can't go anywhere: the server removed the book, so no retry helps. Those leave the count and the server groups for their own group, last on the page, "No longer in your library": one row per book, "Grimmory · Progress, 2 reading sessions", nothing at the end. Under it one line says why, and a tonal **Keep on this device** stops the uploads and keeps everything: the journal keeps the sessions and the entry, the progress stays, and the app stops trying. Nothing is deleted, so it needs no confirm. A server whose library the app holds no books from (signed out, never synced) proves nothing, so its uploads stay waiting.
-- **The hub row**, last in Sources, says what is waiting ("1 item waiting to upload", in `error` once one failed); with only gone books, "1 book no longer in your library"; otherwise "Up to date".
+- **Books no longer in your library** (30 December 2026). Show one row per book with its saved cover and a line like “Grimmory · Progress, 2 reading sessions”. Use the catalogue title for highlights too. Match books by ID. A server with no books here may still be loading or signed out. Keep its uploads waiting until removal is known.
+- **Keep on this device** stops the uploads shown in the group and keeps the reading without confirmation. Beside it, **Discard unsent reading** opens the same dialog on all three servers. Offer Cancel and a destructive Discard. On Grimmory and Kavita delete only the pending progress, sessions and Journal revisions shown at confirmation. Keep synced history, local-only reading, newer edits, events, highlights and downloads. Nothing goes to the server. Keep BookOrbit’s unavailable uploads in their own group and mention highlights when included.
+- **Counts.** The server row, Reading progress sync row and page count each waiting upload and each unavailable book once. With both, say “5 changes waiting” in the hub and “5 waiting” above “3 to upload · 2 books need your choice” on the page. Retry applies to uploads only. With just removed books, say “1 book no longer in your library” in the hub and “1 book needs your choice” on the page. Reserve the green check for a completed check with no waits, choices or warnings.
 """, f"""
 <div class="yb" style="padding:16px">
   {TOGGLE}
@@ -2160,6 +2161,10 @@ rp_zoom_tablet = f"""
 
 comp("ReaderPages", "Screens", 2000, """
 # Reader pages
+
+## Two-page EPUB spreads
+
+On 30 December 2026 the owner chose uninterrupted paper between the columns in every theme. Leave the existing margins and pagination in place. Draw no centre line.
 
 ## EPUB highlights on Android
 

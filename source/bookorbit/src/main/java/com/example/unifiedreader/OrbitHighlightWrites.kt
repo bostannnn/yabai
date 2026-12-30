@@ -119,14 +119,19 @@ internal class OrbitHighlightWrites(
     }
 
     private suspend fun replace(row: AnnotationEntity, next: AnnotationEntity?): Boolean {
-        var current = false
+        var matched = false
         edits.write(session) {
-            current = dao.findById(row.id, session.listOwner) == row
-            if (current && row != next) {
-                if (next == null) dao.deleteById(row.id, session.listOwner) else dao.upsert(next)
+            val current = dao.findById(row.id, session.listOwner) ?: return@write
+            matched = row.withPlacementOf(current) == current
+            if (matched && row != next) {
+                when {
+                    next == null -> dao.deleteById(row.id, session.listOwner)
+                    current == row || next.highlightReceipt.unsafe -> dao.upsert(next)
+                    else -> dao.upsert(next.withPlacementOf(current))
+                }
             }
         }
-        return current
+        return matched
     }
 
     private suspend fun accept(row: AnnotationEntity, remote: BookOrbitAnnotation, written: Boolean) {
@@ -135,10 +140,10 @@ internal class OrbitHighlightWrites(
         if (written) {
             requireOrbit(remote.sameRange(row) && remote.note == row.note && remote.color?.normalizedColor() == row.uploadColor)
         }
-        val next = remote.asHighlight(item, session.listOwner, row)
         edits.write(session) {
             val current = dao.findById(row.id, session.listOwner) ?: return@write
-            if (current == row) {
+            val next = remote.asHighlight(item, session.listOwner, current)
+            if (row.withPlacementOf(current) == current) {
                 dao.upsert(next)
             } else if (written && current.owner == row.owner && current.waitingHighlight) {
                 // Receipt for our write, never a receipt for a later edit or a concurrent delete.
@@ -150,3 +155,9 @@ internal class OrbitHighlightWrites(
         }
     }
 }
+
+// RoomAnnotationStore.cache can resolve a range during either HTTP request.
+// Only these three reader fields are independent of the edit and its upload receipt.
+private fun AnnotationEntity.withPlacementOf(current: AnnotationEntity) = copy(
+    locatorJson = current.locatorJson, progression = current.progression, resolvedFile = current.resolvedFile,
+)

@@ -142,7 +142,7 @@ private class ListsCellBuilder(
 
     fun section(section: ListsDrawerSection, index: Int = 0, lists: List<UserList> = section.lists, withPlace: Boolean = false) {
         if (lists.isEmpty()) return
-        if (!withPlace) cells += ListsCell.Heading("${section.id}:$index", section.title, section.lists.size)
+        if (!withPlace) cells += ListsCell.Heading("${section.id}:$index", section.title, section.count)
         val run = ListsPileRun(cells.size, lists.size)
         lists.forEachIndexed { row, list ->
             cells += ListsCell.Folder(section.id, list, lazy { list.folderLine(progress, withPlace) }, ListsPileSlot(run, row))

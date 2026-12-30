@@ -74,8 +74,11 @@ class ListsCatalog(
     fun isLeftOut(list: UserList): Boolean = preference(list).hidden || list.isLeftOutBy(showing)
 
     /** Every book read; an empty list never is, nor is Finished, which holds nothing else and would always fold away. */
-    fun isFinished(list: UserList): Boolean = list.kind != UserListKind.Finished &&
-        list.entries.isNotEmpty() && list.entries.all { entry -> progressByItemId[entry.itemId]?.isFinished == true }
+    fun isFinished(list: UserList): Boolean {
+        if (list.kind == UserListKind.Finished) return false
+        return list.entries.isNotEmpty() && list.entries.size == list.folderCount &&
+            list.entries.all { entry -> progressByItemId[entry.itemId]?.isFinished == true }
+    }
 
     /** When the list was last opened: its page, or a book from it. */
     fun openedAt(list: UserList): Long = recency.openedAt(list, preference(list))
@@ -95,20 +98,25 @@ class ListsCatalog(
 
     fun visibleOf(filter: ListsFilter): List<UserList> = listsOf(filter).filterNot(::isLeftOut)
 
-    /** The place row: All, Your lists, then each server that has lists, with how many show. */
-    val places: List<Pair<ListsFilter, Int?>>
-        get() = buildList {
-            add(ListsFilter.All to null)
-            add(ListsFilter.Yours to visibleOf(ListsFilter.Yours).size)
-            servers.forEach { source -> add(ListsFilter.Server(source) to visibleOf(ListsFilter.Server(source)).size) }
+    /** Count a folded list once in its place, even when All leaves it out of the pile. */
+    internal val placeCounts by lazy {
+        val filters: List<ListsFilter> = listOf(ListsFilter.Yours) + servers.map { ListsFilter.Server(it) }
+        filters.associateWith { place ->
+            visibleOf(place).count { list ->
+                showing.finished != ListsFinished.Hide || preference(list).isPinned || !isFinished(list)
+            }
         }
+    }
+
+    val places: List<Pair<ListsFilter, Int?>>
+        get() = listOf(ListsFilter.All to null) + placeCounts.toList()
 }
 
 /** A server's lists that What Lists shows leaves out: someone else's, empty ones, Kavita's collections. */
 fun UserList.isLeftOutBy(showing: ListsShowing): Boolean {
     val source = server?.sourceType ?: return false
     return (server.isOwned.not() && source in showing.hideOthers) ||
-        (entries.isEmpty() && source in showing.hideEmpty) ||
+        (folderCount == 0 && source in showing.hideEmpty) ||
         (kind == UserListKind.ServerCollection && showing.hideCollections)
 }
 
@@ -145,7 +153,7 @@ fun ListsCatalog.overview(): ListsOverview {
         val candidates = shown.filter(::inRow)
         val opened = candidates.filter { openedAt(it) > 0L }.sortedByDescending(::openedAt)
         val rest = (candidates - opened.toSet()).sortedWith(byName)
-        ListsServerRow(filter, count = shown.size, lists = opened + rest)
+        ListsServerRow(filter, count = placeCounts.getValue(filter), lists = opened + rest)
     }
     return ListsOverview(
         pinned = pinned,
@@ -247,7 +255,7 @@ private fun ListsCatalog.sortOthers(lists: List<UserList>, sort: ListsSort, filt
     } else {
         lists.sortedWith(compareByDescending<UserList>(::openedAt).then(byName))
     }
-    ListsSort.Size -> lists.sortedWith(compareByDescending<UserList> { it.entries.size }.then(byName))
+    ListsSort.Size -> lists.sortedWith(compareByDescending<UserList> { it.folderCount }.then(byName))
     ListsSort.Year -> lists.sortedWith(compareBy<UserList, Int?>(nullsLast()) { it.startYear }.then(byName))
 }
 

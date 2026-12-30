@@ -25,6 +25,20 @@ class ListsDrawerTest {
         ListsCatalog(yours, servers, preferences, ListsShowing(), emptyMap()).holding(recency)
 
     @Test
+    fun `All headings count folded lists just like the tabs on every server and Your lists`() {
+        val other = list("g1", UserListKind.ServerShelf, SourceType.GRIMMORY)
+        val orbit = List(34) { list("o$it", UserListKind.ServerShelf, SourceType.BOOKORBIT) }
+        val finished = listOf(yours.first(), servers.first(), other, orbit.last())
+        val read = ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true)
+        val progress = finished.associate { it.entries.single().itemId to read }
+        val catalog = ListsCatalog(yours, servers + other + orbit, emptyMap(), ListsShowing(), progress)
+        val headers = catalog.buildListsColumns(ListsShown(ListsFilter.All), null, 3)
+            .flatten().map { it.cell }.filterIsInstance<ListsCell.Heading>()
+        assertEquals(34, headers.single { it.title == "BookOrbit" }.count)
+        assertEquals(catalog.places.drop(1).associate { it.first.label() to it.second }, headers.associate { it.title to it.count })
+    }
+
+    @Test
     fun `one column lays every place in one pile, pinned first and Finished last of yours`() {
         val pile = catalog(mapOf("k3" to ListPreference(pinnedAtEpochMillis = 1))).drawer(columns = 1).single()
 

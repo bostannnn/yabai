@@ -39,6 +39,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.components.AppToastIcon
+import com.example.unifiedreader.ui.components.AppToastMessage
 import com.example.unifiedreader.ui.components.AppToastState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -85,6 +86,7 @@ class AppViewModel @Inject constructor(
     seriesStackResolver: AppSeriesStackResolver? = null,
     seriesDownloadSize: AppSeriesDownloadSize? = null,
     private val libraryAutoRefreshCoordinator: AppLibraryAutoRefreshCoordinator,
+    discardReading: DiscardUnsentReadingUseCase? = null,
 ) : ViewModel() {
     internal val seriesStacks: SeriesStackResolver? = seriesStackResolver?.let { it::resolve }
     internal val seriesSizeOf: suspend (List<ReadableItem>) -> Long? = { seriesDownloadSize?.of(it) }
@@ -570,14 +572,12 @@ class AppViewModel @Inject constructor(
     }
 
     internal val additionalUploads = settingsController.uploads(viewModelScope, toasts)
-
+    internal val discardGoneUploads = discardReading?.action(viewModelScope) {
+        toasts.show(AppToastMessage("Couldn’t discard reading. Try again.", AppToastIcon.Error))
+    }
     fun retryPendingRemoteSync() { retryPendingRemoteSync(uiState.pendingRemoteSyncSummary) }
-
-    /** Settings › Reading progress sync: Keep on this device, for the books no longer in the library. */
     fun keepGoneUploadsOnDevice() {
-        val itemIds = uiState.pendingRemoteSyncSummary.goneItemIds
-        if (itemIds.isEmpty()) return
-        viewModelScope.launch { keepUploadsOnDeviceUseCase(itemIds) }
+        viewModelScope.launch { keepUploadsOnDeviceUseCase(uiState.pendingRemoteSyncSummary.goneItemIds) }
     }
 
     private fun retryPendingRemoteSync(

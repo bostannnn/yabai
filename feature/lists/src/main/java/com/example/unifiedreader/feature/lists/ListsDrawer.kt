@@ -19,7 +19,7 @@ import com.example.unifiedreader.ui.components.AppListFolderDefaults
 import com.example.unifiedreader.ui.components.AppListFolderSize
 
 /** Lists that lie in the drawer together: a place's, the pinned ones first. [title] heads them beside other places. */
-internal data class ListsDrawerSection(val id: String, val title: String, val lists: List<UserList>)
+internal data class ListsDrawerSection(val id: String, val title: String, val lists: List<UserList>, val count: Int = lists.size)
 
 /**
  * All, as a drawer. In one column every place lies in one pile, as the line on each folder says where it lives.
@@ -36,9 +36,11 @@ internal fun ListsCatalog.drawer(columns: Int, sort: ListsSort = ListsSort.Recen
     val yours = overview.pinned.filter { it.server == null } + ordered(overview.yours)
     val servers = overview.servers.map { row ->
         val pinned = overview.pinned.filter { it.server?.sourceType == row.filter.sourceType }
-        ListsDrawerSection(row.filter.key, row.filter.label(), pinned + ordered(row.lists))
+        ListsDrawerSection(row.filter.key, row.filter.label(), pinned + ordered(row.lists), row.count)
     }
-    return (listOf(ListsDrawerSection(ListsFilter.Yours.key, ListsFilter.Yours.label(), yours)) + servers).filter { it.lists.isNotEmpty() }
+    val own = ListsFilter.Yours
+    return (listOf(ListsDrawerSection(own.key, own.label(), yours, placeCounts.getValue(own))) + servers)
+        .filter { it.lists.isNotEmpty() }
 }
 
 @Composable

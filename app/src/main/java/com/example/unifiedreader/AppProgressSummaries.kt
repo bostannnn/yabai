@@ -45,7 +45,8 @@ internal fun buildProgressSummaries(
         )
     } ?: return@associateNotNull null
     val status = if (item.sourceType == SourceType.BOOKORBIT) summary.copy(inferFinishFromFraction = false) else summary
-    item.id to status.withChapter(sessionByItemId[item.id]?.chapterPosition)
+    val chapter = sessionByItemId[item.id]?.chapterPosition
+    item.id to status.withChapter(chapter, item.sourceType, progress)
 }
 
 private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): Boolean =
@@ -53,18 +54,27 @@ private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): 
 
 private val statusOnlySources = setOf(SourceType.LOCAL, SourceType.BOOKORBIT)
 
-/** The chapter the reader saved (number and title), while the book is not finished; how many it has and where they start, always. */
-private fun ItemProgressSummary.withChapter(position: ReaderChapterPosition?): ItemProgressSummary =
-    if (position == null) {
-        this
-    } else {
-        copy(
-            chapter = position.index.takeUnless { isFinished },
-            chapterCount = position.count,
-            chapterTitle = position.title.takeUnless { isFinished },
-            chapterStarts = position.starts,
-        )
+private fun ItemProgressSummary.withChapter(
+    position: ReaderChapterPosition?, source: SourceType, progress: ReaderProgressSnapshot,
+): ItemProgressSummary {
+    if (position == null) return this
+    // Reader saves pair a Readium locator with its page, even after upload. Pulls
+    // replace progress independently of the chapter cached in session preferences.
+    val readerPlace = progress.locatorType == LocatorType.CFI && progress.page != null
+    val index = when {
+        isFinished -> null
+        source == SourceType.LOCAL || readerPlace -> position.index
+        // A server spine index is not a table-of-contents index or a text fraction.
+        progress.locatorType == LocatorType.PAGE || progress.percent == null -> null
+        else -> position.starts.indexOfLast { it <= fraction }.takeIf { it >= 0 }?.plus(1)
     }
+    return copy(
+        chapter = index,
+        chapterCount = position.count,
+        chapterTitle = position.title.takeIf { index == position.index },
+        chapterStarts = position.starts,
+    )
+}
 
 // The top of a tall page and the first half of a split page are still in progress, even in the last slot.
 private const val UnfinishedComicMaximum = 0.99f

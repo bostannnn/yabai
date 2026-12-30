@@ -6,6 +6,7 @@ import com.example.unifiedreader.feature.annotations.AnnotationItem
 import com.example.unifiedreader.feature.annotations.HighlightPassage
 import com.example.unifiedreader.feature.annotations.RoomAnnotationStore
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,6 +19,74 @@ class BookOrbitHighlightConflictTest {
     private val item = orbitItem(9, 12)
     private val key = AnnotationItem(item)
     private val empty = """{"page":1,"pageSize":100,"total":0,"items":[]}"""
+
+    @Test
+    fun freshHighlightUploadsAndSettlesWhileReaderCachesPlacement() = runTest {
+        for (during in listOf("GET", "POST")) {
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET books/9/annotations" -> "[]"
+                    "POST books/9/annotations" -> createdHighlight()
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                val lists = OrbitLists(device, item)
+                val sync = BookOrbitHighlights(lists.edits, lists.locks, device.delivery)
+                val store = RoomAnnotationStore(device.db.annotationDao(), sync = sync, database = device.db)
+                device.beforeResponse = { call ->
+                    if (call.route.startsWith(during)) {
+                        val mark = store.observe(key).first().single()
+                        val placed = mark.passage.copy(locatorJson = "resolved", progression = 0.12, resolvedFile = "checked")
+                        store.cache(mapOf(mark to placed))
+                    }
+                }
+                val passage = HighlightPassage("{}", "Sample", 0.1, "Sample chapter", "epubcfi(/6/2!/4/2,/1:0,/1:6)")
+                val added = store.add(store.bind(key), passage, AnnotationColor.Green)
+                device.delivered()
+                assertEquals(listOf("GET books/9/annotations", "POST books/9/annotations"), device.calls.map { it.route })
+                val row = device.marks().single()
+                assertEquals(added.id, row.id)
+                assertEquals("5", row.remoteId)
+                assertEquals(SyncState.CLEAN.name, row.syncState)
+                assertEquals("checked", row.resolvedFile)
+                assertEquals("resolved", row.locatorJson)
+                assertEquals(0.12, row.progression, 0.0)
+            }
+        }
+    }
+
+    @Test
+    fun retryAndReopenDuringAutomaticCreateDoNotPostTwice() = runTest {
+        var active = ""
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET books/9/annotations" -> "[$active]"
+                "POST books/9/annotations" -> createdHighlight().also { active = it }
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val lists = OrbitLists(device, item)
+            val sync = BookOrbitHighlights(lists.edits, lists.locks, device.delivery)
+            val store = RoomAnnotationStore(device.db.annotationDao(), sync = sync, database = device.db)
+            device.beforeResponse = { call ->
+                if (call.route.startsWith("POST") && active.isEmpty()) {
+                    sync.retry(sync.owner, listOf(item.id))
+                    device.delivery.launch { sync.refresh(item) }
+                }
+            }
+            val passage = HighlightPassage("{}", "Sample", 0.1, "Sample chapter", "epubcfi(/6/2!/4/2,/1:0,/1:6)")
+            val added = store.add(store.bind(key), passage, AnnotationColor.Green)
+            device.delivered()
+            device.delivered() // Includes the jobs launched from inside the POST.
+            assertEquals(1, device.calls.count { it.route.startsWith("POST") })
+            assertEquals(2, device.calls.count { it.route.startsWith("GET") })
+            assertEquals(added.id, device.marks().single().id)
+            assertEquals("5", device.marks().single().remoteId)
+        }
+    }
+
+    private fun createdHighlight() = fixture("highlight-create").replace("#C084FC", "#4ADE80")
+        .replace("\"Sample note\"", "null")
 
     @Test
     fun openingMergeTargetBeforeCatalogueMoveReusesPendingRow() = runTest {

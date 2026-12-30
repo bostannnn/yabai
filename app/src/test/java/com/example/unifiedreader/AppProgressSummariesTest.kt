@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.librarySeriesFront
 import com.example.unifiedreader.feature.library.librarySeriesMissing
 import com.example.unifiedreader.feature.library.librarySeriesNextIssue
@@ -70,6 +71,52 @@ class AppProgressSummariesTest {
         assertEquals(6, summary.chapterCount)
         assertEquals("Low Tide", summary.chapterTitle)
         assertEquals(chapterStarts, summary.chapterStarts)
+    }
+
+    @Test
+    fun serverMoveReplacesThePreviousChapterAndTitle() {
+        for (source in listOf(SourceType.BOOKORBIT, SourceType.GRIMMORY)) {
+            val percent = ReaderProgressSnapshot(book.id, LocatorType.PERCENT, percent = 0.4)
+            val exact = percent.copy(locatorType = LocatorType.CFI, cfi = "epubcfi(/6/8!/4/2/1:0)")
+            for (place in listOf(percent, exact)) {
+                val moved = serverSummary(source, place)
+                assertEquals(0.4f, moved.fraction)
+                assertEquals(4, moved.chapter)
+                assertNull(moved.chapterTitle)
+                assertEquals(6, moved.chapterCount)
+                assertEquals(chapterStarts, moved.chapterStarts)
+                assertNull(serverSummary(source, place, emptyList()).chapter)
+                assertNull(serverSummary(source, place.copy(percent = 0.05), chapterStarts.map { it + 0.1f }).chapter)
+            }
+            assertNull(serverSummary(source, exact.copy(percent = null)).chapter)
+        }
+    }
+
+    @Test
+    fun kavitaSpineIndexDoesNotReuseTheLastChapterOrEstimateOneFromPages() {
+        val spine = ReaderProgressSnapshot(book.id, LocatorType.PAGE, page = 4, percent = 0.4)
+        val moved = serverSummary(SourceType.KAVITA, spine)
+        assertNull(moved.chapter)
+        assertNull(moved.chapterTitle)
+        assertEquals(6, moved.chapterCount)
+    }
+
+    @Test
+    fun acknowledgedReaderPageKeepsItsChapterEvenWithoutAChapterTable() {
+        val saved = ReaderProgressSnapshot(book.id, LocatorType.CFI, page = 8, percent = 0.1, cfi = "{}")
+        val summary = serverSummary(SourceType.BOOKORBIT, saved, emptyList())
+        assertEquals(2, summary.chapter)
+        assertEquals("Low Tide", summary.chapterTitle)
+    }
+
+    private fun serverSummary(
+        source: SourceType, progress: ReaderProgressSnapshot, starts: List<Float> = chapterStarts,
+    ): ItemProgressSummary {
+        val previous = ReaderChapterPosition(index = 2, count = 6, title = "Low Tide", starts = starts)
+        val session = ReaderSessionSnapshot(book.id, pageCount = 73, preferences = readerSessionChapterPreferences(previous))
+        return buildProgressSummaries(
+            listOf(book.copy(sourceType = source)), mapOf(book.id to progress), mapOf(book.id to session),
+        ) { 0 }.getValue(book.id)
     }
 
     @Test

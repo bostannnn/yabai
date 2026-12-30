@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
@@ -55,12 +56,13 @@ data class SyncSettingsUiState(
     val goneItems: List<SyncSettingsGoneItem> = emptyList(),
     val additional: AdditionalUploads? = null,
     val readingReady: Boolean = true,
+    val journal: JournalSnapshot? = null,
+    val discardReading: ((Map<String, List<Any>>) -> Unit)? = null,
 ) {
     val hasPending: Boolean
         get() = pendingCount > 0
 
-    val goneBookCount: Int
-        get() = goneItems.distinctBy(SyncSettingsGoneItem::bookKey).size
+    val goneBookCount: Int = goneItems.distinctBy(SyncSettingsGoneItem::bookKey).size
 }
 
 data class SyncSettingsSourceGroup(
@@ -98,7 +100,7 @@ data class SyncSettingsItemRow(
  * What waits to upload to the servers, and why. With nothing waiting it says so. With a queue: how many and
  * since when, when it last tried, Retry now, then each source with its books (a book's reading sessions on
  * one row, beside its cover) and the server's last answer in plain words. Last, the books no longer in the
- * library, whose uploads can't go anywhere, with Keep on this device.
+ * library, with Keep on this device and confirmed Discard.
  */
 @Composable
 internal fun SyncStatusSettingsPage(
@@ -111,10 +113,7 @@ internal fun SyncStatusSettingsPage(
     catalog: List<ReadableItem> = emptyList(),
     cover: (@Composable (ReadableItem, Modifier) -> Unit)? = null,
 ) {
-    val waiting = remember(state.sourceGroups) {
-        state.sourceGroups.flatMapTo(mutableSetOf()) { group -> group.items.mapNotNull { it.itemId } }
-    }
-    val books = remember(waiting, catalog) { catalog.filter { it.id in waiting }.associateBy { it.id } }
+    val books = remember(state.sourceGroups, state.goneItems, catalog, state.journal) { state.uploadBooks(catalog) }
     SettingsPageContainer(
         contentTopInset = contentTopInset,
         modifier = modifier,
@@ -122,8 +121,12 @@ internal fun SyncStatusSettingsPage(
     ) {
         val warning = state.additional?.warning
         if (warning != null) ServerProblemText(ServerProblem(warning))
-        if (state.checkingUploads) SettingsPageLine(state.summaryLabel())
-        else if (!state.hasPending && warning == null) SyncCurrentHeader(hasGoneBooks = state.goneItems.isNotEmpty())
+        if (!state.hasPending) {
+            when {
+                state.checkingUploads -> SettingsPageLine(state.summaryLabel())
+                warning == null || state.goneBookCount > 0 -> SyncCurrentHeader(state)
+            }
+        }
         if (state.hasPending) {
             SyncQueueHeader(state = state) {
                 onRetrySync()
@@ -131,33 +134,35 @@ internal fun SyncStatusSettingsPage(
             }
             ListUploadRows(state.additional, catalog)
             state.sourceGroups.forEach { group ->
-                SyncSourceGroup(group = group) { itemId -> SyncBookCover(books[itemId], cover) }
+                SyncSourceGroup(group, books) { itemId -> SyncBookCover(books[itemId], cover) }
             }
         }
-        if (state.goneItems.isNotEmpty()) {
-            SyncGoneGroup(rows = state.goneRows(), unavailable = state.unavailableSource()) {
-                onKeepUploadsOnDevice()
-                state.resolution()?.invoke(true)
-            }
-            DiscardGoneUploads(state)
+        val (removed, unavailable) = state.goneItems.partition { it.isRemovedReading() }
+        if (removed.isNotEmpty()) {
+            SyncGoneGroup(state.copy(goneItems = removed, additional = null), books, cover, onKeepUploadsOnDevice)
+        }
+        if (unavailable.isNotEmpty()) {
+            val orbit = state.copy(goneItems = unavailable)
+            SyncGoneGroup(orbit, books, cover) { orbit.resolution()?.invoke(true) }
         }
     }
 }
 
 @Composable
-private fun SyncCurrentHeader(hasGoneBooks: Boolean) {
+private fun SyncCurrentHeader(state: SyncSettingsUiState) {
+    val hasGoneBooks = state.goneBookCount > 0
     val colors = LocalLoopColors.current
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Up to date", style = MaterialTheme.typography.headlineLarge,
+                text = state.headerLabel(), style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold, color = colors.onBackground,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            Icon(AppIcons.Check, contentDescription = null, tint = colors.positive)
+            if (!hasGoneBooks) Icon(AppIcons.Check, contentDescription = null, tint = colors.positive)
         }
         Text(
-            text = if (hasGoneBooks) "Some uploads are unavailable" else "Everything is uploaded",
+            text = if (hasGoneBooks) "Keep or discard the unsent reading below." else "Everything is uploaded",
             style = MaterialTheme.typography.bodyMedium, color = colors.muted,
         )
     }
@@ -165,17 +170,20 @@ private fun SyncCurrentHeader(hasGoneBooks: Boolean) {
 
 @Composable
 private fun SyncGoneGroup(
-    rows: List<SyncQueueRow>,
-    unavailable: String?,
+    state: SyncSettingsUiState,
+    books: Map<String, ReadableItem>,
+    cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
     onKeepUploadsOnDevice: () -> Unit,
 ) {
+    val unavailable = state.unavailableSource()
+    val rows = state.goneRows(books)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AppSettingsGroup(label = if (unavailable == null) "No longer in your library" else "Unavailable uploads") {
             rows.forEachIndexed { index, row ->
                 if (index > 0) AppSettingsRowDivider(inset = AppSettingsDefaults.dividerInsetNoIcon)
                 AppBookRow(
                     title = row.title,
-                    cover = { SyncBookCover(null, null) },
+                    cover = { SyncBookCover(books[row.itemId], cover) },
                     supporting = { AppBookRowLine(row.line, maxLines = 2) },
                 )
             }
@@ -190,11 +198,14 @@ private fun SyncGoneGroup(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AppTonalButton(
-            onClick = onKeepUploadsOnDevice,
-            modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
-        ) {
-            Text(text = "Keep on this device")
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
+            AppTonalButton(
+                onClick = onKeepUploadsOnDevice,
+                modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
+            ) {
+                Text(text = "Keep on this device")
+            }
+            DiscardGoneUploads(state)
         }
     }
 }
@@ -213,7 +224,7 @@ private fun SyncQueueHeader(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "${state.pendingCount} pending", style = MaterialTheme.typography.headlineLarge,
+                text = state.headerLabel(), style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold, color = colors.onBackground,
                 modifier = Modifier.semantics { heading(); contentDescription = status },
             )
@@ -222,6 +233,7 @@ private fun SyncQueueHeader(
                 Text(text = "Retry now", modifier = Modifier.padding(start = AppLayout.headingGap))
             }
         }
+        if (state.goneBookCount > 0) SettingsPageLine(state.choiceBreakdown())
         val timing = listOfNotNull(
             state.waitingSinceLabel?.let { "Since $it" },
             state.lastAttemptLabel?.let { "Last tried $it" },
@@ -235,9 +247,10 @@ private fun SyncQueueHeader(
 @Composable
 private fun SyncSourceGroup(
     group: SyncSettingsSourceGroup,
+    books: Map<String, ReadableItem>,
     cover: @Composable (itemId: String?) -> Unit,
 ) {
-    val rows = group.queueRows()
+    val rows = group.queueRows(books)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         AppSettingsGroup(label = group.sourceLabel) {
             rows.take(MaxVisibleSyncRowsPerSource).forEachIndexed { index, row ->
@@ -296,49 +309,9 @@ private fun SyncBookCover(book: ReadableItem?, cover: (@Composable (ReadableItem
     }
 }
 
-/** One row of a source's queue: a book's waiting uploads of one kind, counted together. */
-internal data class SyncQueueRow(
-    val title: String,
-    val line: String,
-    val failed: Boolean,
-    val itemId: String? = null,
-)
-
-/** "2 reading sessions · since 20 Oct", "Progress · since 20 Oct": a book's uploads of one kind on one row. */
-internal fun SyncSettingsSourceGroup.queueRows(): List<SyncQueueRow> =
-    items.groupBy { item -> Triple(item.title, item.artifactLabel, item.stateLabel) }
-        .map { (key, group) ->
-            val (title, artifact, state) = key
-            val kind = if (group.size == 1) artifact else "${group.size} ${artifact.pluralArtifact()}"
-            SyncQueueRow(
-                title = title,
-                line = listOfNotNull(kind, group.last().updatedAtLabel).joinToString(" · "),
-                failed = state == "Failed",
-                itemId = group.firstNotNullOfOrNull { it.itemId },
-            )
-        }
-
-/** "Grimmory · Progress, 2 reading sessions": a book no longer in the library, with what it held. */
-internal fun SyncSettingsUiState.goneRows(): List<SyncQueueRow> =
-    goneItems.groupBy(SyncSettingsGoneItem::bookKey).values.map { book ->
-        val kinds = book.groupBy(SyncSettingsGoneItem::artifactLabel).map { (artifact, items) ->
-            if (items.size == 1) artifact else "${items.size} ${artifact.pluralArtifact()}"
-        }
-        SyncQueueRow(
-            title = book.first().title,
-            line = "${book.first().sourceLabel} · ${kinds.joinToString(", ")}",
-            failed = false,
-        )
-    }
-
-private fun String.pluralArtifact(): String = when (this) {
-    "Reading session" -> "reading sessions"
-    "Journal entry" -> "journal entries"
-    else -> "${lowercase()} updates"
-}
-
 /** "2 waiting since 20 Oct", "1 failed, 1 waiting". */
 internal fun SyncSettingsUiState.pillLabel(): String = when {
+    goneBookCount > 0 -> choiceBreakdown()
     failedCount > 0 && queuedCount > 0 -> "$failedCount failed, $queuedCount waiting"
     failedCount > 0 -> "$failedCount failed"
     else -> listOfNotNull("$pendingCount waiting", waitingSinceLabel?.let { "since $it" }).joinToString(" ")
@@ -346,9 +319,10 @@ internal fun SyncSettingsUiState.pillLabel(): String = when {
 
 internal fun SyncSettingsUiState.summaryLabel(): String = when {
     checkingUploads -> "Checking uploads…"
+    hasPending && goneBookCount > 0 -> "${pendingCount + goneBookCount} changes waiting"
     pendingCount == 1 -> "1 item waiting to upload"
     pendingCount > 1 -> "$pendingCount items waiting to upload"
-    additional?.highlights?.any { it.unavailable } == true -> "Some highlights are unavailable"
+    additional?.highlights?.any { it.unavailable } == true -> choiceLabel()
     unavailableSource() != null -> {
         val unit = if (goneBookCount == 1) "book" else "books"
         if (goneItems.all { it.bookKey in additional?.goneIds.orEmpty() }) {
@@ -364,10 +338,25 @@ internal fun SyncSettingsUiState.summaryLabel(): String = when {
 internal fun SyncSettingsUiState.detailLabel(): String = when {
     !readingReady -> "Checking reading uploads"
     additional?.checking == true -> "Checking lists"
+    goneBookCount > 0 -> choiceBreakdown()
     failedCount > 0 && queuedCount > 0 -> "$failedCount failed, $queuedCount queued"
     failedCount > 0 -> "$failedCount failed"
     queuedCount > 0 -> "$queuedCount queued"
     else -> "Nothing waiting"
 }
+
+internal fun SyncSettingsUiState.headerLabel(): String = when {
+    checkingUploads -> summaryLabel()
+    goneBookCount > 0 && hasPending -> "${pendingCount + goneBookCount} waiting"
+    goneBookCount > 0 -> choiceLabel()
+    hasPending -> "$pendingCount pending"
+    else -> summaryLabel()
+}
+
+private fun SyncSettingsUiState.choiceLabel() =
+    if (goneBookCount == 1) "1 book needs your choice" else "$goneBookCount books need your choice"
+
+private fun SyncSettingsUiState.choiceBreakdown() =
+    if (hasPending) "$pendingCount to upload · ${choiceLabel()}" else choiceLabel()
 
 private const val MaxVisibleSyncRowsPerSource = 6

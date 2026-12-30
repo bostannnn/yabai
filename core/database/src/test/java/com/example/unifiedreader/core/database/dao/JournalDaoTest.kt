@@ -6,6 +6,10 @@ import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.ItemJournalEntryEntity
 import com.example.unifiedreader.core.database.entity.JournalReadingEventEntity
 import com.example.unifiedreader.core.database.entity.JournalReadingSessionEntity
+import com.example.unifiedreader.core.database.entity.toEntity
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,6 +17,44 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class JournalDaoTest {
+    @Test
+    fun `discard removes only the shown pending revisions while the book is still missing`() {
+        val database = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext(), UnifiedReaderDatabase::class.java,
+        ).allowMainThreadQueries().build()
+        try {
+            val dao = database.journalDao()
+            val id = "kavita:item:1"
+            val other = ReadableItem("kavita:item:2", SourceType.KAVITA, "lib", title = "Other", format = FormatType.EPUB)
+            database.remoteCatalogDao().insertOrReplaceItems(listOf(other.toEntity(1L)))
+            val entry = journalEntry(id, "before", "FAILED")
+            val edit = entry.copy(reviewText = "after")
+            val shown = journalSession("one", id, "DIRTY")
+            val changed = shown.copy(id = "two", toPage = 2)
+            val clean = shown.copy(id = "three", syncState = "CLEAN")
+            val local = shown.copy(id = "four", syncState = "LOCAL_ONLY")
+            val unseen = shown.copy(id = "five")
+            val kept = listOf(changed, clean, local, unseen)
+            val event = journalEvent("event", id, 100L)
+            val unrelated = shown.copy(id = "other", itemId = other.id)
+            dao.insertReadingSessions(kept + shown + unrelated)
+            dao.insertReadingEvent(event)
+            dao.insertJournalEntry(edit)
+            val expected = listOf(shown, changed.copy(toPage = 1), clean, local, unrelated)
+            assertEquals(true, dao.discardMissingReading(id, "KAVITA", expected, entry))
+            assertEquals(kept.toSet(), dao.getReadingSessionsForItem(id).toSet())
+            assertEquals(listOf(unrelated), dao.getReadingSessionsForItem(other.id))
+            assertEquals(listOf(event), dao.getReadingEventsForItem(id))
+            assertEquals(edit, dao.getJournalEntry(id))
+            dao.discardMissingReading(id, "KAVITA", emptyList(), edit)
+            assertEquals(null, dao.getJournalEntry(id))
+            assertEquals(false, dao.discardMissingReading(other.id, "KAVITA", listOf(unrelated), null))
+            assertEquals(listOf(unrelated), dao.getReadingSessionsForItem(other.id))
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun `replace clean source journal cache preserves dirty local entry conflicts`() {
         val database = Room.inMemoryDatabaseBuilder(

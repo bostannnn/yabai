@@ -115,23 +115,18 @@ fun remoteSourceHubStatus(
     connectivity == SourceConnectivityState.Checking -> SourceHubStatus("Checking", AppStatusTone.Neutral)
     connection.uploadWarning != null -> SourceHubStatus("Uploads paused", AppStatusTone.Problem)
     connection.downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
-    connection.lastFullSyncAt != null -> libraryStatus(
-        connection.source, uploads, connection.lastFullSyncAt, nowEpochMillis, full = true,
-    )
-    lastSyncedAtEpochMillis != null -> libraryStatus(connection.source, uploads, lastSyncedAtEpochMillis, nowEpochMillis)
-    else -> SourceHubStatus("Connected", AppStatusTone.Good)
+    else -> libraryStatus(connection.source, uploads, connection.lastFullSyncAt ?: lastSyncedAtEpochMillis, nowEpochMillis)
 }
 
 private fun libraryStatus(
-    source: SourceType, uploads: SyncSettingsUiState?, last: Long, now: Long, full: Boolean = false,
+    source: SourceType, uploads: SyncSettingsUiState?, last: Long?, now: Long,
 ): SourceHubStatus {
-    val synced = "Synced ${formatSettingsShortMoment(last, now)}"
-    val line = if (full) synced else "Library up to date"
+    val synced = if (last == null) "Connected" else "Synced ${formatSettingsShortMoment(last, now)}"
     val count = uploads?.waitingFor(source) ?: 0
     return when {
         uploads?.checkingUploads == true -> SourceHubStatus("Checking uploads…", AppStatusTone.Neutral)
         count > 0 -> SourceHubStatus(
-            "$line · $count ${if (count == 1) "change" else "changes"} waiting", AppStatusTone.Neutral,
+            "$synced · $count ${if (count == 1) "change" else "changes"} waiting", AppStatusTone.Neutral,
         )
         else -> SourceHubStatus(synced, AppStatusTone.Good)
     }

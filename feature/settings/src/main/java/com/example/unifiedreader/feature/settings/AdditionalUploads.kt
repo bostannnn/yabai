@@ -100,3 +100,16 @@ internal fun SyncSettingsUiState.unavailableSource(): String? =
     additional?.takeIf { extra ->
         goneItems.any { it.bookKey in extra.goneIds } || extra.highlights.any { it.unavailable }
     }?.source?.displayName()
+
+internal fun SyncSettingsGoneItem.isRemovedReading(): Boolean = when (remoteItemSourceType(bookKey)) {
+    SourceType.GRIMMORY, SourceType.KAVITA -> true
+    else -> false
+}
+
+/** Capture the rows before opening the dialog, even if the queue changes while it is open. */
+internal fun SyncSettingsUiState.removedDiscard(): (() -> Unit)? {
+    val discard = discardReading ?: return null
+    val shown = goneItems.filter { it.isRemovedReading() && it.revision != null }
+        .groupBy({ it.bookKey }, { checkNotNull(it.revision) })
+    return shown.takeIf { it.isNotEmpty() }?.let { records -> { discard(records) } }
+}
