@@ -1014,3 +1014,35 @@ Nothing is merged into `main`, pushed, tagged, released or installed.
 Finding 10 (an EPUB's exact place across devices), 11 (time zone before upload), 12 to 14 (series labels and filters),
 23 first part (progress of the first sync). None looked like an hour's work. Kavita's Want to read note has the same
 fault BookOrbit's had (names Kavita for an item Kavita will skip); `source/kavita` is outside this lane.
+
+### Slice 5, settled before any code: how each side writes a place (30 December)
+
+Read in BookOrbit 3.14.0's source (server at `/tmp/bookorbit-read-3140`, the web client from the public repository at
+tag `v3.14.0`) and tried on book 2351 only.
+
+- **Both write a standard EPUB CFI range.** BookOrbit's web reader is foliate-js (`client/public/assets/foliate/`
+  `epubcfi.js`, called without a node filter): `epubcfi(/6/<spine>!<common element path>,<start>,<end>)`, text steps odd,
+  offsets in UTF-16 units, counted from `<html>`. yabai writes the same form (`EpubHighlightsCfi.kt`).
+- **yabai to BookOrbit, tried.** A highlight made in the app on the emulator (51 characters in chapter 2) was stored as
+  `epubcfi(/6/14!/4/34,/1:65,/1:116)`. A resolver written for this test from the CFI rules, run on the book's own file,
+  returns exactly the highlighted words. Posted to BookOrbit with a key it was accepted, `positionStatus: exact`.
+  **Not seen by eye in BookOrbit's web reader:** that needs the owner's sign-in.
+- **BookOrbit to yabai: places agree, but two things must be built.** (1) foliate adds `[id]` assertions to steps
+  (`/6/14[id154]!/4/36[p12],/1:0,/1:30`) and may end a range on an element; yabai's own check accepts bare numbers
+  only, so the reader needs a real CFI parser. (2) yabai does not draw from the CFI at all: it draws from Readium's
+  locator (the file, the words, and the text before and after). A highlight from the server has only the CFI and the
+  words, and the words alone would land on their first occurrence in the chapter. So the app resolves the CFI in the
+  chapter's file, takes the words and their surroundings from there, and builds the locator; if the words at the CFI are
+  not the highlight's words, the highlight is listed but not drawn ("place not found"), never drawn elsewhere.
+- **Routes a key may use** (none is closed to other apps): per book `GET/POST books/:id/annotations`,
+  `PATCH/DELETE books/:id/annotations/:annotationId`; across all books `GET annotations` (paged, at most 100, filters,
+  `status=active|trashed`), `POST annotations/:id/restore`, `DELETE annotations/:id` (removes from the trash for good).
+- **What a change can be:** `PATCH` takes note, colour, style and star only; a place or the words cannot be changed.
+  `DELETE` on the book's route moves the highlight to BookOrbit's trash; it can be restored.
+- **Colours:** BookOrbit has ten, the first four are yabai's four (yellow `#FACC15`, green `#4ADE80`, blue `#38BDF8`,
+  pink `#F472B6`). The other six map by BookOrbit's own table for four-colour devices (orange and gray to yellow, olive
+  to green, cyan to blue, red and purple to pink); an unknown colour maps to the nearest. The server's colour is kept
+  and only replaced when the user changes the colour in yabai.
+- **Test writes, undone and checked:** one highlight created on book 2351, its note and colour changed, deleted, removed
+  from the trash; afterwards the book's list, the active list and the trash for book 2351 were empty. Log:
+  `/tmp/yabai-fix/s/writes.log`.
