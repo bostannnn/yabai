@@ -56,11 +56,18 @@ internal val JournalSitting.startedKey: String get() = sessions.first().id
 /** Visits are newest first on the event date. A coalesced start can be stamped by a later visit. */
 internal fun List<JournalDatedMark>.bySitting(visits: List<JournalSitting>): Map<String?, List<JournalDaysRow.Mark>> {
     if (isEmpty()) return emptyMap()
-    val starts = visits.associate { it.item.itemId to it.startedKey }
+    val byBook = visits.groupBy { it.item.itemId }
     val finishes = visits.mapNotNull { visit -> visit.finish?.let { "finish:${it.id}" to visit.startedKey } }.toMap()
     return sortedByDescending { it.at }.groupBy(
         keySelector = { mark ->
-            if (mark.row.finished) finishes[mark.row.key] else starts[mark.row.itemId]
+            val sameBook = byBook[mark.row.itemId].orEmpty()
+            val first = sameBook.lastOrNull()?.startedKey
+            // A server can date the finish after the sitting ended, or before a later reopening.
+            if (mark.row.finished) {
+                finishes[mark.row.key] ?: sameBook.firstOrNull { it.startedAtEpochMillis <= mark.at }?.startedKey ?: first
+            } else {
+                first
+            }
         },
         valueTransform = { it.row },
     )

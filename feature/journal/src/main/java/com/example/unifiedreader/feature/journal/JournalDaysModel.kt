@@ -55,7 +55,15 @@ internal sealed interface JournalDaysRow {
         val rating: Int?,
         val finished: Boolean,
         override val key: String,
-    ) : JournalDaysRow
+    ) : JournalDaysRow {
+        fun withoutSitting(books: Map<String, JournalItemSummary>): JournalDaysRow =
+            if (finished) Finish(books.getValue(itemId), this) else this
+    }
+
+    class Finish(val summary: JournalItemSummary, val mark: Mark) : JournalDaysRow {
+        override val key = mark.key
+        val description = listOfNotNull(mark.label, mark.rating?.let(::journalRatingLabel)).joinToString(", ")
+    }
 
     class Gap(days: Long, before: Long) : JournalDaysRow {
         override val key = "gap:$before"
@@ -94,7 +102,7 @@ internal fun journalDays(
             if (year && day.month != newer?.month) add(JournalDaysRow.Month(longMonthName(day.month), day.year, day.month))
             add(JournalDaysRow.Day(day, day.heading(today, year)))
             val grouped = dayMarks.bySitting(visits)
-            addAll(grouped[null].orEmpty())
+            grouped[null].orEmpty().mapTo(this) { it.withoutSitting(books) }
             traces[day.localDayKey].orEmpty().mapNotNullTo(this) { event ->
                 books[event.itemId]?.let { JournalDaysRow.Trace(it, event) }
             }

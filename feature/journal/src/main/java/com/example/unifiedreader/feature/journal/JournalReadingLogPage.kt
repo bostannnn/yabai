@@ -121,6 +121,7 @@ private fun LazyListScope.logSittings(rows: List<JournalDaysRow>) {
             is JournalDaysRow.Trace -> AppBookRowLine(row.line, maxLines = 2)
             is JournalDaysRow.EarlierRead -> AppGroupLabel(row.label, Modifier.padding(top = AppLayout.sectionGap))
             is JournalDaysRow.Mark -> LogFinish(row)
+            is JournalDaysRow.Finish -> LogFinish(row.mark)
             is JournalDaysRow.Month -> Unit
         }
     }

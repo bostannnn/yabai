@@ -309,10 +309,24 @@ One row for a book in a list: a 40 wide cover, the title in the book serif at 18
   </div>
 </div>""", width=508)
 
+def timeline_rating(stars):
+    return f'<span style="color:var(--highlight,#d79927);white-space:nowrap">{"★" * stars}{"☆" * (5-stars)}</span>' if stars else ""
+
+
+def timeline_finish(book, stars=0):
+    title = COVERS[book][0]
+    rating = f", Rated {stars:.1f}" if stars else ""
+    return (f'<div class="yb-book-row" aria-label="Finished {title}{rating}" '
+            f'style="padding:10px 0;border-top:1px solid var(--outline-variant)">'
+            f'<span style="width:36px;display:grid;place-items:center;color:var(--positive,var(--secondary))">{ic("check", 19)}</span>'
+            f'{cover(book)}<div style="flex:1;min-width:0"><div class="yb-book-title" style="font-size:18px">{title}</div>'
+            f'<div class="yb-book-line">Finished</div></div>{timeline_rating(stars)}</div>')
+
+
 def timeline_mark(label, finished=False, stars=0):
     icon = ic("check" if finished else "menu_book", 18)
     tint = "var(--positive,var(--secondary))" if finished else "inherit"
-    rating = f'<span style="color:var(--highlight,#d79927);white-space:nowrap">{"★" * stars}{"☆" * (5-stars)}</span>' if stars else ""
+    rating = timeline_rating(stars)
     return (f'<div style="border-top:1px solid var(--outline-variant);display:flex;align-items:center;gap:8px;'
             f'padding:8px 0 8px 58px;min-height:48px;color:var(--on-surface-variant);font:650 13px/18px var(--font-sans)">'
             f'<span style="display:flex;color:{tint}">{icon}</span>{label}{rating}</div>')
@@ -352,15 +366,18 @@ Use `AppFactRow(facts)` to compare a handful of figures on the same ground, as i
 </div>""", width=440)
 
 
-comp("AppTimelineRows", "Lists", 200, """
-# Timeline marks and gaps
+comp("AppTimelineRows", "Lists", 380, """
+# Timeline rows, marks and gaps
 
-Use these lines directly on the sheet between dated rows. [Journal Days](../JournalScreen/README.md#days) uses both.
+Use these rows directly on the sheet under the dates in [Journal Days](../JournalScreen/README.md#days).
 
+- **[Journal B · tick in the time column](../../../../after-0.65.1/journal.html)** (owner’s decision, 30 December 2026). For a finish without a sitting of that book on that date, put `AppTimelineTick` in the leading slot of [AppBookRow](../AppBookRow/README.md). Centre the 19-unit positive check in the 36-wide time column. Follow it with the usual 40-wide cover, title and “Finished” on the supporting line. Put any rating at the end. At 130% text size and above, move the stars below “Finished” as for a sitting’s duration. Omit the time and duration. Keep the compact mark for a finish with a sitting and for starts.
 - `AppTimelineMark(text, icon, onClick)` puts an 18-unit icon before a quiet label. A trailing slot can hold a rating. Let the label wrap and give the whole width a tap target at least 48 tall. Set `indent` to align the icon with a cover above it. The list supplies the hairline. In the [Reading log](../ReadingLog/README.md), omit `onClick` on a finish. Keep the icon, label and optional stars together without a button role or tap action.
 - `AppTimelineGap(text)` centres a quiet label between two equal hairlines. Leave 8 on either side of the words. It has no action or heading role.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:460px">
+  {timeline_finish(3, 4)}
+  {timeline_finish(4)}
   {timeline_mark("Finished Star Courier #2", True, 4)}
   {timeline_mark("Started The Lantern Keepers")}
   {timeline_gap("12 days without reading")}

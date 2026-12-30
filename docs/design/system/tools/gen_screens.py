@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import place_tabs, fact_row, LOG_FACTS, fitted_switches, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
+from gen_components import place_tabs, fact_row, LOG_FACTS, fitted_switches, timeline_finish, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
 from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer, heat_grid  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
@@ -1129,15 +1129,16 @@ def days_calendar(overview=False):
     for day in range(1, 32):
         value = minutes.get(day, 0)
         label = f"{value // 60}h {value % 60:02}" if value >= 60 else f"{value}m" if value else ""
-        color = "#ffc293" if day == 29 else "#50d6bc" if value else "#ffffff10"
+        finished = day in (29, 30)
+        color = "#ffc293" if finished else "#50d6bc" if value else "#ffffff10"
         line = f'<i style="height:3px;border-radius:4px;background:currentColor;width:{value/1.6}%"></i>' if value else ""
         cells.append(f'<div style="border-radius:12px;padding:7px;display:grid;gap:3px;min-height:62px;background:{color};'
-                     f'color:{"#112832" if value else "#ffffff99"};{"outline:2px solid white" if day == 29 else ""}">'
-                     f'<b>{day} {"★" if day == 29 else ""}</b><span>{label}</span>{line}</div>')
+                     f'color:{"#112832" if value or finished else "#ffffff99"};{"outline:2px solid white" if day == 30 else ""}">'
+                     f'<b>{day} {"★" if finished else ""}</b><span>{label}</span>{line}</div>')
     return f"""
     <div style="border-radius:24px;padding:20px;background:linear-gradient(145deg,#124d56,#12333f,#171822);color:white">
       <b style="font-size:28px"><span style="font-size:52px;color:#72f9e1">{len(minutes)}</span> days read</b>
-      <div style="display:flex;justify-content:space-between;margin:8px 0 16px">Of 29 so far<span>★ Finished</span></div>
+      <div style="display:flex;justify-content:space-between;margin:8px 0 16px">Of 30 so far<span>★ Finished</span></div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:13px">
         {"".join(f'<b style="text-align:center">{d}</b>' for d in "MTWTFSS")}{"".join(cells)}</div>
       <div style="display:flex;justify-content:space-between;margin-top:16px">In a row now<b>3 days · best 3</b></div>
@@ -1151,13 +1152,14 @@ def days_mock(phone):
 
     def visit(time, book, line, length):
         return (f'<div class="yb-book-row" style="padding:10px 0;border-top:1px solid var(--outline-variant);font-size:13px">'
-                f'<b style="width:44px;color:var(--on-surface-variant)">{time}</b>{cover(book)}<div style="flex:1;min-width:0">'
+                f'<b style="width:36px;text-align:center;color:var(--on-surface-variant)">{time}</b>{cover(book)}<div style="flex:1;min-width:0">'
                 f'<div class="yb-book-title" style="font-size:18px">{COVERS[book][0]}</div><div class="yb-book-line">{line}</div>'
                 f'</div><b>{length}</b></div>')
 
-    rows = (heading("Today, Tuesday 29", "1 h 52 min", 0) + visit("23:10", 0, "31% to 34%", "41 min")
+    rows = (heading("Today, Wednesday 30", "", 0) + timeline_finish(3, 4)
+            + heading("Yesterday, Tuesday 29", "1 h 52 min") + visit("23:10", 0, "31% to 34%", "41 min")
             + visit("13:05", 5, "Pages 1 to 24", "18 min") + timeline_mark("Finished Star Courier #2", True, 4)
-            + visit("08:20", 0, "27% to 31%", "53 min") + heading("Yesterday, Monday 28", "46 min")
+            + visit("08:20", 0, "27% to 31%", "53 min") + heading("Monday 28", "46 min")
             + visit("22:40", 0, "24% to 27%", "45 min") + visit("19:02", 2, "Opened briefly", "1 min")
             + heading("Sunday 27", "2 h 40 min") + visit("14:15", 0, "8% to 24%", "2 h 40 min")
             + timeline_mark("Started The Lantern Keepers") + timeline_gap("12 days without reading")
@@ -1228,9 +1230,10 @@ The Journal opens on Overview. The month or year and its arrows stay above the l
 - **Dates.** List dates with reading time, a progress trace or a mark, newest first on the sheet, with the same gutters and bottom clearance as Overview. Use a group label such as “Today, Tuesday 29”, “Yesterday, Monday 28” or “Sunday 27”. In Year, open each represented month with a section heading such as “November” and include the month in every date, as in “Sunday 27 December”. Both kinds are headings for TalkBack. Sum the full reading time of the sittings listed under each heading and put the total at the end, such as “1 h 52 min”. Leave it out when there is no timed reading. The calendar cell, day sheet and heading all use whole minutes from the same sum, with a minimum of one minute for positive time.
 - **Sittings.** Show each sitting once, newest first on its start date, even across midnight. Count all its time on that day, month and year throughout the Journal, including the calendar, day sheet, list totals and book log. In an [AppBookRow](../AppBookRow/README.md), place “23:10” before the 40-wide cover, then the title, with “41 min” or “2 h 40 min” at the end. TalkBack reads the row together, as in “23:10, The Lantern Road, 31% to 34%, 41 minutes”.
 - **One supporting line.** Use “31% to 34%” for a book and “Pages 1 to 24” for a comic with both pages. Check movement before rounding. Explicit comic pages take precedence. Without pages or a count, never claim a whole page moved. Recover missing comic pages from percentages and a page count for that file. When the source leaves the file length unresolved, use percentages for the range and pace until it supplies the count. Otherwise use known percentages rounded to whole numbers, capped at 99% until completion. Leave out a forward range if both ends round to the same number. Say “Went back” only for a reversal of at least one percentage point, or one page for a comic. For less movement either way say “Opened briefly” below two minutes. Otherwise omit the line for a stay or an unknown position.
-- **[Marks and gaps](../AppTimelineRows/README.md).** Put “Finished Star Courier #2” with stars only for a rated latest read, or “Started The Lantern Keepers”, under the matching sitting. With no sitting of that book, put the mark just below the date. Use the first recorded start in the entire journal, falling back to the earliest event or session. Omit “Started” when the same book has a “Finished” mark on that date. A finish alone adds no time or day read. Between two reading dates, ignoring finish-only headings, show “12 days without reading” for three or more empty calendar days. Leave the ends of the period alone.
+- **[Journal B · tick in the time column](../../../../after-0.65.1/journal.html)** (owner’s decision, 30 December 2026). On phones and tablets, for every server and This device, a finish without a sitting of that book on that date gets a full [timeline row](../AppTimelineRows/README.md) under the date. Centre a positive tick in the time column, then show the cover, title and “Finished” under the title. Leave out time and duration. Another book’s sitting does not change this. With a sitting of the same book, keep the small “Finished Star Courier #2” mark under the sitting. Both forms show stars only for a rated latest read. TalkBack reads “Finished Moths of Lisbon, Rated 4.0” together, omitting the rating when absent.
+- **Starts and gaps.** Put “Started The Lantern Keepers” under the matching sitting or just below the date if there is none. Use the first recorded start in the entire journal, falling back to the earliest event or session. Omit “Started” when the same book finished on that date. A finish alone adds no time or day read. Between two reading dates, ignoring finish-only headings, show “12 days without reading” for three or more empty calendar days. Leave the ends of the period alone.
 - **Reading without time.** Use the calendar’s definition of a day read. For each book with a non-finish trace but no sitting that day, show one `AppBookRow` with an empty time slot and no duration. Say “Reached 34%”, “Reached page 24” for a comic or “Read, no time recorded”. These dates interrupt gaps and are tablet calendar jump targets.
-- **Opening a book.** Tap a sitting or trace to open the book’s [Reading log](../ReadingLog/README.md) directly. A mark opens its Reading journal page. There is no device information or Books view. An empty period uses Overview’s empty state.
+- **Opening a book.** Tap a sitting or trace to open the book’s [Reading log](../ReadingLog/README.md) directly. A finish row or a small mark opens its Reading journal page. There is no device information or Books view. An empty period uses Overview’s empty state.
 - **Width.** Where Overview has two piles, use two equal columns 16 apart. Scroll the list on the left. The reading-days panel stays on the right. In Month, tap a listed date to jump to it. In Year, only months with reading open from the calendar. To reach a month with marks alone, use the arrows or switch to Month. Elsewhere show just the list.
 
 ## Overview
@@ -1244,7 +1247,7 @@ The Journal opens on Overview. The month or year and its arrows stay above the l
 - **On iPhone** the [Journal motion study](../../../../loop-system/motion/index.html?idea=journal) led to a single pile on 27 December. Reduce Motion and High Contrast keep the overlap without shrinking or dimming. Accessibility text sizes, VoiceOver, Switch Control and the wide grid use plain scrolling. Sideways transitions between months remain a prototype.
 - **A panel with nothing in it steps aside.** A period with nothing at all, and a new journal, show one panel in the reading time's light: the outline of a day's hours, one line, and a button to the latest period that has reading or to the library.
 - **Reading time:** the total large, the pace per day read under it (from two days on), and the hours of the day on a round scale (4h, 2h, 0). The peak hour is yellow and named under the chart; a tap on a bar names that hour instead.
-- **Days:** a day read is lit, brighter the longer it was, with its time and a short bar; a day with a finish is amber with a star; today has an outline. A day with little reading is still clearly brighter than an empty one. The year shows twelve months of dots, four to a row, three on phones, and a month opens.
+- **Days:** Light each day read according to its reading time and show the time with a short bar. Give every finish an amber cell with a star, even on a day without reading. Outline today. A day with little reading is still clearly brighter than an empty one. The year shows twelve months of dots, four to a row, three on phones. Draw an amber star in place of a dot for every finish date. Only months with reading open.
 - **Days in a row** ends both calendars. Only a day with reading time or progress beyond a finish counts. Marking a book as read alone breaks a run. In the current period show “In a row now” opposite “4 days · best 12”. Count back from today, or yesterday if today is empty, across month and year boundaries. Best covers the whole selected journal through today too. In a past period count only its dates and show “Longest run” and “12 days”. The heading gives the number of days in the period so far.
 - **Your rhythm** appears from two hours and five reading days. [AppHeatGrid](../AppHeatGrid/README.md) shows Monday to Sunday, midnight to midnight, scaled to the busiest cell. For both hour charts, include whole sittings starting in the period. Split active time across the actual local hours and weekdays, even after the period ends. The figure names the busiest weekday and part of day. It starts at 34 sp and can use two lines, shrinking to keep each word whole. Morning starts at 05, afternoon at 12, evening at 17 and night at 22. “Saturday nights” includes Sunday before 05. The grid keeps those hours on Sunday. Ties go to the first weekday from Monday, then the first part from morning.
 - **Sittings** replaces the five groups of the Session lengths study with four. Within a read, join sessions of one book across gaps shorter than ten minutes, even across midnight. A finish closes the read, including a session already underway. Count the whole sitting where it starts, including short reads. From three sittings, show “a typical sitting”, the middle duration by count when ordered shortest first. For an even count use the shorter middle sitting. Gaps contribute no time. Cap the sum of active durations at the union of the sessions’ clock intervals. Give a long duration or enlarged text its own line above the label. Use Most read rows scaled to the largest count. Under 15 min, 15–30 min, 30–60 min, Over an hour. Exactly 15 and 30 start a group and exactly 60 stays in the third.

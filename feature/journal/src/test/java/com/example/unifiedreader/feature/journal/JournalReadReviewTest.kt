@@ -76,8 +76,8 @@ class JournalReadReviewTest {
         for (events in listOf(attempts, attempts.reversed())) {
             val snapshot = history(events, listOf(first.copy(sourceType = SourceType.BOOKORBIT)))
             val log = checkNotNull(journalReadingLog(snapshot.itemSummaries.single(), now))
-            for (list in listOf(days(snapshot), log.rows)) {
-                val marks = list.filterIsInstance<JournalDaysRow.Mark>().filter { it.finished }
+            val finishes = days(snapshot).filterIsInstance<JournalDaysRow.Finish>().map { it.mark }
+            for (marks in listOf(finishes, log.rows.filterIsInstance<JournalDaysRow.Mark>())) {
                 assertEquals(2, marks.size)
                 assertEquals("finish:z", marks.single { it.rating == 8 }.key)
             }

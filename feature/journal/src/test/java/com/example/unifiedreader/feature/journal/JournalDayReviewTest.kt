@@ -27,7 +27,7 @@ class JournalDayReviewTest {
         val snapshot = computer.snapshot(listOf(trace), listOf(b), emptyList())
         val month = overview(snapshot)
         val rows = journalDays(month, snapshot, start)
-        val selected = checkNotNull(month.activityDays.single().calendarActivity(includeMarks = true))
+        val selected = checkNotNull(month.activityDays.single().calendarActivity())
         var target = -1
         rows.dayIndices().selectDay(selected) { target = it }
         assertEquals(selected, (rows[target] as JournalDaysRow.Day).day)
@@ -37,6 +37,19 @@ class JournalDayReviewTest {
         row.openLog { opened = it }
         assertEquals(JournalSheetPage.ReadingLog(trace.itemId), opened)
         assertEquals("Reached 34%", journalReadingLog(row.summary, start)!!.rows.filterIsInstance<JournalDaysRow.Trace>().single().line)
+    }
+
+    @Test
+    fun finishOnlyDateStaysVisibleInBothCalendarsWithoutCountingAsReading() {
+        val finish = figureEvent(start, JournalReadingEventType.FINISHED)
+        val snapshot = computer.snapshot(listOf(finish), emptyList(), emptyList())
+        for (period in JournalPeriod.entries) {
+            val overview = computePeriodOverview(snapshot, period, start)
+            val day = checkNotNull(overview.activityDays.single().calendarActivity())
+            assertEquals(1, day.finishedCount)
+            assertEquals(0, day.heatValue)
+            assertEquals(0, overview.summary(start).readingDays)
+        }
     }
 
     @Test

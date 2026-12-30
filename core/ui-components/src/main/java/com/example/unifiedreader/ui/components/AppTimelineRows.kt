@@ -2,11 +2,13 @@ package com.example.unifiedreader.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +23,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+
+/** Reserve the time column before a timeline cover, even when there is no clock time. */
+val AppTimelineTimeWidth: Dp get() = MarkIconSize * 2
+
+/** A finish in the leading slot of an [AppBookRow]. The row supplies the spoken label. */
+@Composable
+fun AppTimelineTick(modifier: Modifier = Modifier) {
+    Box(modifier.width(AppTimelineTimeWidth), contentAlignment = Alignment.Center) {
+        Icon(
+            AppIcons.Check, contentDescription = null, tint = LocalLoopColors.current.positive,
+            modifier = Modifier.size(AppTimelineTimeWidth * TickShare),
+        )
+    }
+}
 
 /** A dated event with a tap target across the full width. */
 @Composable
@@ -80,3 +96,4 @@ fun AppTimelineGap(text: String, modifier: Modifier = Modifier) {
 private val DefaultMarkIndent = 0.dp
 private val MarkHeight = 48.dp
 private val MarkIconSize = 18.dp
+private const val TickShare = 19f / 36f

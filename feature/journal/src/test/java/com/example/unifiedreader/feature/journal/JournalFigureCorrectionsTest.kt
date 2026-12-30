@@ -70,8 +70,8 @@ class JournalFigureCorrectionsTest {
         assertEquals("Earlier read · finished 14 January 2026 · 9 days · 6 h 40 min", heading.label)
         assertEquals("6 h 40 min", (log.rows[log.rows.indexOf(heading) + 2] as JournalDaysRow.Sitting).duration)
         val year = computePeriodOverview(snapshot, JournalPeriod.YEAR, now)
-        val marks = journalDays(year, snapshot, now).filterIsInstance<JournalDaysRow.Mark>().filter { it.finished }
-        assertEquals(listOf(8, null), marks.map { it.rating })
+        val finishes = journalDays(year, snapshot, now).filterIsInstance<JournalDaysRow.Finish>()
+        assertEquals(listOf(8, null), finishes.map { it.mark.rating })
         assertEquals(listOf(8, null), log.rows.filterIsInstance<JournalDaysRow.Mark>().map { it.rating })
     }
 

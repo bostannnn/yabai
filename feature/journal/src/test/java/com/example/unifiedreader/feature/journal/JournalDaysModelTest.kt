@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -46,7 +47,7 @@ class JournalDaysModelTest {
         val marked = days(listOf(session), listOf(finish))
         assertEquals("Wednesday 9", (marked.first() as JournalDaysRow.Day).label)
         assertNull((marked.first() as JournalDaysRow.Day).duration)
-        assertEquals("Finished book", (marked[1] as JournalDaysRow.Mark).label)
+        assertEquals("Finished book", (marked[1] as JournalDaysRow.Finish).description)
     }
 
     @Test
@@ -100,20 +101,53 @@ class JournalDaysModelTest {
     }
 
     @Test
-    fun `a book marked read after an earlier start gets a mark without time or a day read`() {
+    fun `standalone finish has a cover row without time or a day read`() {
         val finish = figureEvent(now, JournalReadingEventType.FINISHED)
         val earlier = figureSession(journalDate("2026-11-28"), 15)
-        val rows = days(listOf(earlier), listOf(finish))
-        assertEquals(2, rows.size)
-        val day = rows.first() as JournalDaysRow.Day
-        assertNull(day.duration)
-        assertEquals(0, day.day.heatValue)
-        assertEquals("Finished book", (rows.last() as JournalDaysRow.Mark).label)
-        val mixed = days(listOf(earlier, figureSession(now - FullHour, 10, "other")), listOf(finish))
-        assertEquals("Finished book", (mixed[1] as JournalDaysRow.Mark).label)
-        val firstTrace = days(emptyList(), listOf(finish))
-        assertEquals(listOf("Finished book"), firstTrace.filterIsInstance<JournalDaysRow.Mark>().map { it.label })
-        assertEquals(0, (firstTrace.first() as JournalDaysRow.Day).day.heatValue)
+        val entry = finish.toItemRef().toJournalEntry(8, "", now, now)
+        for (sessions in listOf(emptyList(), listOf(earlier))) {
+            val rows = days(sessions, listOf(finish), listOf(entry))
+            assertEquals(2, rows.size)
+            val day = rows.first() as JournalDaysRow.Day
+            assertNull(day.duration)
+            assertEquals(0, day.day.heatValue)
+            val row = rows.last() as JournalDaysRow.Finish
+            assertEquals(finish.itemId, row.summary.item.itemId)
+            assertEquals("finish:${finish.id}", row.key)
+            assertEquals("Finished book, Rated 4.0", row.description)
+        }
+    }
+
+    @Test
+    fun `same book sitting keeps the finish as a small mark immediately below it`() {
+        val visit = figureSession(now - FullHour, 10)
+        val rows = days(listOf(visit), listOf(figureEvent(now, JournalReadingEventType.FINISHED)))
+        assertEquals(3, rows.size)
+        assertTrue(rows[1] is JournalDaysRow.Sitting)
+        assertEquals("Finished book", (rows[2] as JournalDaysRow.Mark).label)
+    }
+
+    @Test
+    fun `a sitting for another book leaves the finish in its own cover row`() {
+        val visit = figureSession(now - FullHour, 10, "other")
+        val rows = days(listOf(visit), listOf(figureEvent(now, JournalReadingEventType.FINISHED)))
+        assertEquals("10 min", (rows.first() as JournalDaysRow.Day).duration)
+        assertEquals("Finished book", (rows[1] as JournalDaysRow.Finish).description)
+        assertEquals("other", (rows[2] as JournalDaysRow.Sitting).title)
+        assertEquals("Started other", rows.filterIsInstance<JournalDaysRow.Mark>().single().label)
+    }
+
+    @Test
+    fun `a same title sitting from another source cannot claim a finish`() {
+        val visit = figureSession(now - FullHour, 10)
+        for (source in SourceType.entries) {
+            val finish = figureEvent(now, JournalReadingEventType.FINISHED).copy(itemId = "copy", sourceType = source)
+            val other = if (source == SourceType.LOCAL) SourceType.KAVITA else SourceType.LOCAL
+            val rows = days(listOf(visit.copy(sourceType = other)), listOf(finish))
+            val row = rows.filterIsInstance<JournalDaysRow.Finish>().single()
+            assertEquals(source, row.summary.item.sourceType)
+            assertEquals(finish.itemId, row.summary.item.itemId)
+        }
     }
 
     @Test
@@ -145,14 +179,14 @@ class JournalDaysModelTest {
     }
 
     @Test
-    fun `an overnight finish stays under its date before a later reopening`() {
+    fun `an overnight finish stays compact under a reopening on its finish date`() {
         val overnight = figureSession(journalDate("2026-12-28", 23, 55), 15)
         val finish = figureEvent(journalDate("2026-12-29", 0, 8), JournalReadingEventType.FINISHED)
         val later = figureSession(journalDate("2026-12-29", 18), 10)
         val rows = days(listOf(overnight, later), listOf(finish))
         assertEquals("Today, Tuesday 29", (rows.first() as JournalDaysRow.Day).label)
-        assertEquals("Finished book", (rows[1] as JournalDaysRow.Mark).label)
-        assertEquals("18:00", (rows[2] as JournalDaysRow.Sitting).time)
+        assertEquals("18:00", (rows[1] as JournalDaysRow.Sitting).time)
+        assertEquals("Finished book", (rows[2] as JournalDaysRow.Mark).label)
         assertEquals("Yesterday, Monday 28", (rows[3] as JournalDaysRow.Day).label)
         assertEquals("23:55", (rows[4] as JournalDaysRow.Sitting).time)
         assertEquals("Started book", (rows.last() as JournalDaysRow.Mark).label)
@@ -175,7 +209,11 @@ class JournalDaysModelTest {
         var day = ""
         return rows.mapNotNull { row ->
             if (row is JournalDaysRow.Day) day = row.label
-            if (row is JournalDaysRow.Mark) day to row.label else null
+            when (row) {
+                is JournalDaysRow.Mark -> day to row.label
+                is JournalDaysRow.Finish -> day to row.mark.label
+                else -> null
+            }
         }
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,12 +27,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
@@ -43,6 +47,8 @@ import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppTimelineGap
 import com.example.unifiedreader.ui.components.AppTimelineMark
+import com.example.unifiedreader.ui.components.AppTimelineTick
+import com.example.unifiedreader.ui.components.AppTimelineTimeWidth
 import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -92,6 +98,7 @@ internal fun JournalDaysList(
                         )
                         is JournalDaysRow.Day -> JournalDayHeading(row, before)
                         is JournalDaysRow.Sitting -> SittingRow(row, page)
+                        is JournalDaysRow.Finish -> FinishRow(row, page)
                         is JournalDaysRow.Trace -> TraceRow(row, page)
                         is JournalDaysRow.EarlierRead -> AppGroupLabel(row.label)
                         is JournalDaysRow.Mark -> MarkRow(row, page)
@@ -107,9 +114,6 @@ internal fun JournalDaysList(
     }
 }
 
-internal fun JournalActivityDay?.calendarActivity(includeMarks: Boolean): JournalActivityDay? =
-    this?.takeIf { includeMarks || it.heatValue > 0 }
-
 @Composable
 private fun DaysCalendar(
     page: JournalPage,
@@ -124,7 +128,7 @@ private fun DaysCalendar(
         val indices = remember(rows) { rows.dayIndices() }
         val scope = rememberCoroutineScope()
         JournalMonthReadingDaysPanel(
-            overview, summary, now, modifier = modifier, includeMarks = true,
+            overview, summary, now, modifier = modifier,
             onDaySelected = { day -> indices.selectDay(day) { index -> scope.launch { state.scrollToItem(index) } } },
         )
     } else {
@@ -153,7 +157,7 @@ internal fun JournalDayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?,
 private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
     val openLog = { page.open(JournalSheetPage.ReadingLog(row.summary.item.itemId)) }
     val source = LocalJournalSourceLabels.current.rows[row.summary.item.itemId]
-    val largeText = LocalDensity.current.fontScale >= DurationBelowScale
+    val largeText = LocalDensity.current.fontScale >= TrailingBelowScale
     val duration = @Composable {
         Text(row.duration, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
     }
@@ -170,7 +174,8 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
             },
             leading = {
                 Text(
-                    row.time, maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    modifier = Modifier.widthIn(min = AppTimelineTimeWidth), textAlign = TextAlign.Center,
+                    text = row.time, maxLines = 1, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = LocalLoopColors.current.muted, fontWeight = FontWeight.Bold,
                 )
             },
@@ -182,6 +187,36 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
             },
             trailing = { if (!largeText) duration() },
             onClick = openLog,
+        )
+    }
+}
+
+@Composable
+private fun FinishRow(row: JournalDaysRow.Finish, page: JournalPage) {
+    val openItem = { page.open(JournalSheetPage.Item(row.mark.itemId)) }
+    val source = LocalJournalSourceLabels.current.rows[row.mark.itemId]
+    val largeText = LocalDensity.current.fontScale >= TrailingBelowScale
+    Column {
+        AppDivider()
+        AppBookRow(
+            title = row.summary.daysTitle(), titleMaxLines = 2,
+            modifier = Modifier.clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = listOfNotNull(row.description, source).joinToString(", ")
+                onClick {
+                    openItem()
+                    true
+                }
+            },
+            leading = { AppTimelineTick() },
+            cover = { page.covers.Cover(row.summary, Modifier.width(AppBookRowDefaults.coverWidth)) },
+            supporting = {
+                JournalSourceLine(row.summary)
+                AppBookRowLine("Finished", maxLines = 2)
+                if (largeText) row.mark.rating?.let { JournalStars(it) }
+            },
+            trailing = { if (!largeText) row.mark.rating?.let { JournalStars(it) } },
+            onClick = openItem,
         )
     }
 }
@@ -224,5 +259,5 @@ private fun MarkRow(row: JournalDaysRow.Mark, page: JournalPage) {
     }
 }
 
-private const val DurationBelowScale = 1.3f
+private const val TrailingBelowScale = 1.3f
 private val MarkTimeInset = 44.dp

@@ -24,8 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -49,6 +53,10 @@ import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+/** Finishes stay visible even when the day contributes nothing to reading time or a streak. */
+internal fun JournalActivityDay?.calendarActivity(): JournalActivityDay? =
+    this?.takeIf { it.finishedCount > 0 || it.heatValue > 0 }
+
 /**
  * The days read in Month: every day a square lit by its share of the month's longest day, with its minutes
  * on a tablet and a line as long as that share, so the amount never rests on colour alone. A day something
@@ -61,7 +69,6 @@ internal fun JournalMonthReadingDaysPanel(
     nowEpochMillis: Long,
     onDaySelected: (JournalActivityDay) -> Unit,
     modifier: Modifier = Modifier,
-    includeMarks: Boolean = false,
 ) {
     val daysByKey = remember(overview) { overview.activityDays.associateBy(JournalActivityDay::localDayKey) }
     val most = overview.activityDays.maxOfOrNull { day -> day.heatValue } ?: 0
@@ -87,7 +94,7 @@ internal fun JournalMonthReadingDaysPanel(
                         if (day == null) {
                             Spacer(cellSize)
                         } else {
-                            val activity = daysByKey[day.localDayKey].calendarActivity(includeMarks)
+                            val activity = daysByKey[day.localDayKey].calendarActivity()
                             DayCell(
                                 day = day, activity = activity, share = (activity?.heatValue ?: 0).toFloat() / most.coerceAtLeast(1),
                                 today = day.localDayKey == today, future = day.localDayKey > today, showMinutes = !compact,
@@ -164,14 +171,17 @@ private fun MonthOfDots(monthStartEpochMillis: Long, month: Int, days: List<Jour
     val read = days.count { it.heatValue > 0 }
     val byDay = remember(days) { days.associateBy(JournalActivityDay::localDayKey) }
     val cells = remember(monthStartEpochMillis) { monthCells(monthStartEpochMillis) }
-    val empty = LocalLoopColors.current.onBackground.copy(alpha = EmptyDotAlpha)
-    val colors = cells.map { cell ->
-        val day = cell?.let { byDay[it.localDayKey] }
+    val empty = CalendarDot(LocalLoopColors.current.onBackground.copy(alpha = EmptyDotAlpha))
+    val finished = CalendarDot(finishedDayColors().first, finished = true)
+    val star = rememberVectorPainter(AppIcons.Star)
+    val tint = ColorFilter.tint(finished.color)
+    val dots = cells.map { cell ->
+        val day = cell?.let { byDay[it.localDayKey].calendarActivity() }
         when {
             cell == null -> null
-            day == null || day.heatValue <= 0 -> empty
-            day.finishedCount > 0 -> finishedDayColors().first
-            else -> dotColor(day.heatValue.toFloat() / most.coerceAtLeast(1))
+            day == null -> empty
+            day.finishedCount > 0 -> finished
+            else -> CalendarDot(dotColor(day.heatValue.toFloat() / most.coerceAtLeast(1)))
         }
     }
     Column(
@@ -195,9 +205,15 @@ private fun MonthOfDots(monthStartEpochMillis: Long, month: Int, days: List<Jour
         Spacer(
             Modifier.fillMaxWidth().aspectRatio(DaysInWeek.toFloat() / WeeksInMonth).drawBehind {
                 val pitch = size.width / DaysInWeek
-                colors.forEachIndexed { index, color ->
-                    val center = Offset(pitch * (index % DaysInWeek + 0.5f), pitch * (index / DaysInWeek + 0.5f))
-                    if (color != null) drawCircle(color, radius = pitch * DotShare, center = center)
+                dots.forEachIndexed { index, dot ->
+                    if (dot == null) return@forEachIndexed
+                    val x = pitch * (index % DaysInWeek)
+                    val y = pitch * (index / DaysInWeek)
+                    if (dot.finished) {
+                        translate(x, y) { with(star) { draw(Size(pitch, pitch), colorFilter = tint) } }
+                    } else {
+                        drawCircle(dot.color, radius = pitch * DotShare, center = Offset(x + pitch / 2, y + pitch / 2))
+                    }
                 }
             },
         )
@@ -332,6 +348,8 @@ private fun JournalActivityDay.cellDescription(): String = listOfNotNull(
     readingMillis.takeIf { it > 0L }?.let(::formatJournalMinutes),
     finishedCount.takeIf { it > 0 }?.let { "$it finished" },
 ).joinToString(", ")
+
+private class CalendarDot(val color: Color, val finished: Boolean = false)
 
 private data class CalendarCell(val localDayKey: Int, val dayOfMonth: Int)
 
