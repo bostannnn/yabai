@@ -1011,9 +1011,19 @@ pass on the PC.
   matched locally); tab and column counts come from one figure. Not yet seen on the owner's tablet.
 - Reader: the 1 dp line between the two pages of a spread is gone (the owner's choice; system page and prototype first).
 
+**The owner's choice of the sketches (30 December, "Journal B, pile A"), built on the same branch.** Sketches:
+`docs/design/after-0.65.1/`. System pages first, then code; full check passes; seen on the PC emulator with the owner's
+BookOrbit data (read only) at tablet and phone size.
+- Journal, Days: a finish with no sitting of that book on that day is a row with the cover, "Finished", the stars and a
+  tick in the time column; under its own sitting it stays the small mark. A finish-only day keeps its star in Overview
+  and Year (it was hidden). With enlarged text the stars go below the label (the coder's choice, not yet seen by the owner).
+- Library: the pile has no 12-card limit; chip and pile count one deduplicated set; "5 of 33" and one line on the order
+  (reading order's next book, then latest reading from any device, then saved progress, then title). Covers and colour
+  load for the front card and three each side only. A series whose last issue is finished but earlier ones are not gets
+  its card. On phones the fold reserves room for a two-line title so the hint is not cut.
+- Not judged: how a 33-card pile feels on the owner's tablet; the Lists count fix with Kavita and Grimmory data.
+
 **Open, waiting for the owner.**
-- Sketches in `docs/design/after-0.65.1/`: a finish without a sitting as a row with its cover (A blank time, B a tick),
-  and the reading pile (A reaches all 33, B stays at 12 and says so). No code until the owner chooses.
 - The place goes to BookOrbit as a percentage only: an ordinary page turn gives no exact EPUB position, so an exact one
   needs a change in the EPUB reader. Not started.
 - The annotation's origin reads "web" on the server; the 3.14.0 contract does not show another value is accepted.
