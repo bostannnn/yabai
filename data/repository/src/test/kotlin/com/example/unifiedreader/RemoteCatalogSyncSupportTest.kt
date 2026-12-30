@@ -30,6 +30,44 @@ import org.junit.Test
 
 class RemoteCatalogSyncSupportTest {
     @Test
+    fun `replacement retains every unacknowledged position including an edit during commit`() = runTest {
+        val items = previousItems(SourceType.KAVITA)
+        val (kept, removed, edited) = items
+        for (state in SyncState.entries) {
+            val store = RecordingProgressSyncStore()
+            val locator = ProgressSyncLocator(LocatorType.PAGE, page = 5)
+            store.saveProgress(removed, locator, syncState = state)
+            store.saveProgress(edited, locator)
+            val writer = SupportTestRemoteCatalogWriter(items) {
+                store.saveProgress(edited, locator.copy(page = 6), syncState = SyncState.DIRTY)
+            }
+
+            replaceCatalog(kept, writer, store)
+
+            assertEquals(state.takeUnless { it == SyncState.CLEAN }, store.getProgress(removed)?.syncState)
+            assertEquals(6, store.getProgress(edited)?.page)
+        }
+    }
+
+    @Test
+    fun `a dated newer catalog read settles pending positions before upload`() = runTest {
+        val item = remoteItem("returned")
+        val store = RecordingProgressSyncStore()
+        for (state in SyncState.entries.filterNot { it == SyncState.CLEAN }) {
+            store.saveProgress(item, ProgressSyncLocator(LocatorType.PAGE, page = 7), syncState = state, updatedAtEpochMillis = 1L)
+            val card = ReadingProgress(item.id, LocatorType.PAGE, page = 2, updatedAtEpochMillis = 500_000L)
+            applyRemoteCatalogProgress(
+                listOf(item), store, 500_000L, { it }, { card },
+                missingRemoteClearsLocal = { false }, remoteClearOverridesLocal = { false },
+            )
+            val applied = checkNotNull(store.getProgress(item))
+            assertEquals(2, applied.page)
+            assertEquals(500_000L, applied.updatedAtEpochMillis)
+            assertEquals(SyncState.CLEAN, applied.syncState)
+        }
+    }
+
+    @Test
     fun `a failed catalog replacement keeps all positions including unsent ones`() = runTest {
         for (source in listOf(SourceType.KAVITA, SourceType.GRIMMORY)) {
             val items = previousItems(source)

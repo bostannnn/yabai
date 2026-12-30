@@ -2,21 +2,22 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.progress.ProgressSyncLocator
 import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
-import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.feature.reader.comics.clearComicReaderPosition
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressPull
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class ReaderSessionProgressStoreAdapter(
     private val readerSessionStore: ReaderSessionStore,
     private val pull: ReaderProgressPull = ReaderProgressPull { _, change -> change() },
-) : ProgressSyncStore, AutoCloseable {
+) : CatalogProgressStore, AutoCloseable {
     override fun close() = pull.close()
 
     override val isHydratedFlow: Flow<Boolean> = readerSessionStore.isHydratedFlow
@@ -39,7 +40,7 @@ class ReaderSessionProgressStoreAdapter(
         locator: ProgressSyncLocator,
         isFinished: Boolean,
         isExplicitUnreadReset: Boolean,
-        syncState: com.example.unifiedreader.core.model.SyncState,
+        syncState: SyncState,
         pageCount: Int?,
         updatedAtEpochMillis: Long,
     ) {
@@ -82,6 +83,11 @@ class ReaderSessionProgressStoreAdapter(
         }
     }
 
+    override fun clearRemovedItem(itemId: String) {
+        readerSessionStore.markUploadRemoved(itemId, removed = true)
+        readerSessionStore.clearAcknowledgedItem(itemId)
+    }
+
     override fun clearItem(
         itemId: String,
     ) {
@@ -89,8 +95,15 @@ class ReaderSessionProgressStoreAdapter(
     }
 
     override fun restoreItem(itemId: String) {
+        readerSessionStore.markUploadRemoved(itemId, removed = false)
         pull.applyIfCurrent(itemId) { readerSessionStore.restoreItem(itemId) }
     }
+}
+
+/** Hydration must precede the snapshot or restored rows look like edits during the fetch. */
+suspend fun ReaderSessionStore.progressStoreForCatalogPull(): ReaderSessionProgressStoreAdapter {
+    isHydratedFlow.first { it }
+    return progressStoreForPull()
 }
 
 /** Capture before fetching, and release even if the request fails or is cancelled. */

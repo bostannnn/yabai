@@ -2,7 +2,9 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
+import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.journal.JournalRepository
 import javax.inject.Inject
 
@@ -21,7 +23,7 @@ class KeepUploadsOnDeviceUseCase @Inject constructor(
     ) {
         if (itemIds.isEmpty()) return
         progressSyncStore.currentProgressByItemId().values
-            .filter { progress -> progress.itemId in itemIds && progress.syncState.waitsToUpload() }
+            .filter { progress -> progress.itemId in itemIds && progress.syncState.canKeepPosition(progress.itemId) }
             .forEach { progress ->
                 progressSyncStore.replaceProgressIfCurrent(
                     expected = progress,
@@ -40,5 +42,8 @@ class KeepUploadsOnDeviceUseCase @Inject constructor(
     }
 }
 
-private fun SyncState.waitsToUpload(): Boolean =
-    this == SyncState.DIRTY || this == SyncState.FAILED
+private fun SyncState.canKeepPosition(itemId: String): Boolean = when (this) {
+    SyncState.CLEAN -> false
+    SyncState.DIRTY, SyncState.FAILED -> true
+    SyncState.LOCAL_ONLY, SyncState.SYNCING -> remoteItemSourceType(itemId)?.profile?.uploadsHiddenItems == false
+}

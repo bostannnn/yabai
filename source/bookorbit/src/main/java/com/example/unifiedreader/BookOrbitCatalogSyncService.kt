@@ -18,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -119,6 +120,7 @@ class BookOrbitCatalogSyncService @Inject constructor(
             return BookOrbitSyncResult.ChooseLibraries
         }
         try {
+            reader?.isHydratedFlow?.first { it }
             withContext(OrbitSyncRun()) { syncConfirmed(current.copy(librarySync = choice), onProgress) }
         } finally {
             if (requested != null) withContext(NonCancellable) {

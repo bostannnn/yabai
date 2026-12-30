@@ -89,9 +89,8 @@ data class AppPendingRemoteSyncSummary(
 }
 
 /**
- * What waits to upload, by server. An upload whose book is missing from [catalogItems] is gone
- * only when [isCatalogComplete] and the app holds other books from that server: a catalog still
- * loading, or a server signed out or never synced, proves nothing, so those stay waiting.
+ * A source without a loaded library or other books might be signed out or never synced.
+ * Keep its uploads waiting until the app has a catalog to compare them with.
  */
 internal fun buildPendingRemoteSyncSummary(
     progressByItemId: Map<String, ReaderProgressSnapshot>,
@@ -101,18 +100,27 @@ internal fun buildPendingRemoteSyncSummary(
     attemptsBySource: Map<SourceType, AppRemoteSyncAttempt>,
     isCatalogComplete: Boolean = false,
 ): AppPendingRemoteSyncSummary {
+    return PendingUploadCatalog(catalogItems, isCatalogComplete).summary(
+        progressByItemId, journalSnapshot, reachabilityBySource, attemptsBySource,
+    )
+}
+
+internal fun PendingUploadCatalog.summary(
+    progressByItemId: Map<String, ReaderProgressSnapshot>,
+    journalSnapshot: JournalSnapshot,
+    reachabilityBySource: Map<SourceType, SourceConnectivityState>,
+    attemptsBySource: Map<SourceType, AppRemoteSyncAttempt>,
+): AppPendingRemoteSyncSummary {
     val catalogItemsById = catalogItems.associateBy(ReadableItem::id)
-    val sourcesWithBooks = if (isCatalogComplete) {
-        catalogItems.mapTo(mutableSetOf(), ReadableItem::sourceType)
-    } else {
-        emptySet()
-    }
     val items = buildList {
         progressByItemId.values.forEach { progress ->
-            val state = progress.syncState.toPendingRemoteSyncItemState() ?: return@forEach
+            if (progress.syncState == SyncState.CLEAN) return@forEach
             val catalogItem = catalogItemsById[progress.itemId]
             val sourceType = catalogItem?.sourceType ?: remoteItemSourceType(progress.itemId) ?: return@forEach
             if (sourceType == SourceType.LOCAL) return@forEach
+            val state = progress.syncState.toPendingRemoteSyncItemState()
+                ?: AppPendingRemoteSyncItemState.QUEUED.takeIf { catalogItem == null && !sourceType.profile.uploadsHiddenItems }
+                ?: return@forEach
             add(
                 AppPendingRemoteSyncItem(
                     artifact = RemoteSyncArtifact.PROGRESS,
@@ -141,7 +149,7 @@ internal fun buildPendingRemoteSyncSummary(
         }
         .sortedBy(AppPendingRemoteSyncItem::sortKey)
     val (goneItems, waitingItems) = items.partition { item ->
-        item.itemId !in catalogItemsById && item.sourceType in sourcesWithBooks && !item.sourceType.profile.uploadsHiddenItems
+        item.itemId !in catalogItemsById && item.sourceType in loadedSources && !item.sourceType.profile.uploadsHiddenItems
     }
 
     val groups = waitingItems

@@ -81,7 +81,6 @@ class KavitaProgressSyncService @Inject constructor(
                 tokens = tokens,
                 items = kavitaItems,
                 readerSessionStore = readerSessionStore,
-                itemsAreWholeCatalog = false,
             ).map { throwable ->
                 SourceProgressSyncFailure(
                     sourceType = sourceType,

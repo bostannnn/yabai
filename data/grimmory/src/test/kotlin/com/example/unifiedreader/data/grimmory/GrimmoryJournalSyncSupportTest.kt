@@ -375,27 +375,6 @@ class GrimmoryJournalSyncSupportTest {
     }
 
     @Test
-    fun `grimmory catalog sync stops retrying an entry for a book deleted on the server`() = runTest {
-        val item = readableItem(sourceType = SourceType.GRIMMORY, remoteId = "88", format = FormatType.EPUB)
-        val repository = RecordingJournalRepository(
-            dirtyEntries = listOf(journalEntry(item = item, rating = 8, reviewText = "Updated review")),
-        )
-        val api = FakeGrimmoryApi()
-
-        val failures = pushDirtyGrimmoryJournalEntries(
-            api = api,
-            accessToken = "token",
-            entries = emptyList(),
-            journalRepository = repository,
-            itemsAreWholeCatalog = true,
-        )
-
-        assertTrue(failures.isEmpty())
-        assertEquals(SyncState.CLEAN, repository.markedSyncStates[item.id])
-        assertEquals(null, api.updatedRating)
-    }
-
-    @Test
     fun `grimmory dirty push hands an unreachable server to the address failover`() = runTest {
         val item = readableItem(sourceType = SourceType.GRIMMORY, remoteId = "88", format = FormatType.EPUB)
         val repository = RecordingJournalRepository(
@@ -721,8 +700,8 @@ class GrimmoryJournalSyncSupportTest {
     }
 }
 
-private class RecordingJournalRepository(
-    private val dirtyEntries: List<ItemJournalEntry> = emptyList(),
+internal class RecordingJournalRepository(
+    private var dirtyEntries: List<ItemJournalEntry> = emptyList(),
     private val dirtySessions: List<JournalReadingSession> = emptyList(),
     private val cleanEntries: List<ItemJournalEntry> = emptyList(),
 ) : JournalRepository {
@@ -777,7 +756,9 @@ private class RecordingJournalRepository(
     }
 
     override suspend fun getDirtyJournalEntriesForSource(sourceType: SourceType): List<ItemJournalEntry> =
-        dirtyEntries.filter { entry -> entry.sourceType == sourceType }
+        dirtyEntries.filter { entry ->
+            entry.sourceType == sourceType && (entry.syncState == SyncState.DIRTY || entry.syncState == SyncState.FAILED)
+        }
 
     override suspend fun getCleanJournalEntriesForSource(sourceType: SourceType): List<ItemJournalEntry> =
         cleanEntries.filter { entry -> entry.sourceType == sourceType }
@@ -791,6 +772,7 @@ private class RecordingJournalRepository(
         remoteReviewNoteId: String?,
     ) {
         if (expected !in dirtyEntries) return
+        dirtyEntries = dirtyEntries.map { if (it == expected) it.copy(syncState = syncState) else it }
         markedSyncStates[expected.itemId] = syncState
         if (syncState == SyncState.CLEAN) remoteReviewNoteIds[expected.itemId] = remoteReviewNoteId
     }
@@ -801,7 +783,7 @@ private class RecordingJournalRepository(
 }
 
 
-private class FakeGrimmoryApi(
+internal class FakeGrimmoryApi(
     private val notesByBook: Map<String, List<GrimmoryBookNoteV2Dto>> = emptyMap(),
     private val sessionsByBook: Map<String, List<GrimmoryReadingSessionDto>> = emptyMap(),
     private val sessionFailuresByBook: Map<String, Throwable> = emptyMap(),
@@ -886,7 +868,7 @@ private class FakeGrimmoryApi(
 }
 
 
-private fun readableItem(
+internal fun readableItem(
     sourceType: SourceType,
     remoteId: String,
     format: FormatType = FormatType.CBZ,
@@ -901,7 +883,7 @@ private fun readableItem(
     pageCount = 20,
 )
 
-private fun journalEntry(
+internal fun journalEntry(
     item: ReadableItem,
     rating: Int?,
     reviewText: String,

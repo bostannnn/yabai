@@ -40,11 +40,15 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 interface RemoteCatalogReadiness {
+    // Real catalog libraries (never the sample libraries), even if the last book was removed.
+    val catalogSources: Flow<Set<SourceType>> get() = flowOf(emptySet())
+
     val isHydratedFlow: StateFlow<Boolean>
 }
 
@@ -173,6 +177,16 @@ class RoomRemoteCatalogRepository(
     private val hydrationState = MutableStateFlow(false)
     private val hydrationMutex = kotlinx.coroutines.sync.Mutex()
     override val isHydratedFlow: StateFlow<Boolean> = hydrationState.asStateFlow()
+    // Hydration finishes even on a failed read. A library alone must not make every
+    // pending book look missing until a full item query has actually succeeded.
+    private val catalogItemsLoaded = MutableStateFlow(false)
+    // A successful sync can remove even the last library. Remember that source for this process.
+    private val committedSources = MutableStateFlow(emptySet<SourceType>())
+    override val catalogSources: Flow<Set<SourceType>> = combine(
+        librariesState, catalogItemsLoaded, committedSources,
+    ) { libraries, loaded, committed ->
+        if (loaded) libraries.mapTo(committed.toMutableSet(), Library::sourceType) else committed
+    }
 
     init {
         scope.launch {
@@ -183,6 +197,7 @@ class RoomRemoteCatalogRepository(
         scope.launch {
             remoteCatalogDao.observeLibraryItems().collect { items ->
                 itemsState.value = items.mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+                catalogItemsLoaded.value = true
             }
         }
     }
@@ -205,6 +220,7 @@ class RoomRemoteCatalogRepository(
                         .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
                 }.onSuccess { items ->
                     itemsState.value = items
+                    catalogItemsLoaded.value = true
                 }.onFailure { throwable ->
                     logSeedFailure("Unable to seed remote catalog items.", throwable)
                 }
@@ -473,6 +489,7 @@ class RoomRemoteCatalogRepository(
             items = items,
             syncGroups = syncGroups,
         )
+        committedSources.update { it + sourceType }
     }
 
     override suspend fun applySourceCatalogDelta(
@@ -486,6 +503,7 @@ class RoomRemoteCatalogRepository(
             syncGroups = delta.syncGroups,
             removeSyncGroupIds = delta.removeSyncGroupIds.toList(),
         )
+        committedSources.update { it + delta.sourceType }
     }
 
     override suspend fun getCachedLibraries(

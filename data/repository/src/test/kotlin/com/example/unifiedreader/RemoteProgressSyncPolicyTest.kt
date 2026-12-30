@@ -9,6 +9,16 @@ import org.junit.Test
 
 class RemoteProgressSyncPolicyTest {
     @Test
+    fun `newer reading can replace a local only or in flight position`() {
+        val remote = ReadingProgress("returned", LocatorType.PAGE, page = 2, updatedAtEpochMillis = 500_000L)
+        for (state in listOf(SyncState.LOCAL_ONLY, SyncState.SYNCING)) {
+            val local = ProgressSyncSnapshot("returned", LocatorType.PAGE, page = 7, syncState = state, updatedAtEpochMillis = 1L)
+            val decision = decideRemoteProgressSync(local, remote, 500_000L)
+            assertEquals(2, (decision as RemoteProgressSyncDecision.ApplyRemote).locator.page)
+        }
+    }
+
+    @Test
     fun `local position that refines the remote one is kept even when the remote is newer`() {
         val local = ProgressSyncSnapshot(
             itemId = "book-1",

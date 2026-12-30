@@ -12,9 +12,6 @@ sealed interface ProgressPushPlan {
     /** Not this run's to send: it stays unsent. */
     data object Leave : ProgressPushPlan
 
-    /** Settled without asking the server; a null [replacement] removes the position. */
-    data class SettleLocally(val replacement: ReaderProgressSnapshot?) : ProgressPushPlan
-
     /** Sent by [push], which checks the server's copy first. */
     data class Push(
         val push: suspend (isCurrent: () -> Boolean) -> PendingProgressPush,
@@ -48,10 +45,6 @@ suspend fun pushDirtyProgress(
             if (!isCurrent()) return@withProgressUploadLock null
             when (plan) {
                 ProgressPushPlan.Leave -> null
-                is ProgressPushPlan.SettleLocally -> {
-                    readerSessionStore.replaceProgressIfCurrent(progress, plan.replacement)
-                    null
-                }
                 is ProgressPushPlan.Push -> runSuspendCatching { plan.push(::isCurrent) }
                     .onSuccess { pushed ->
                         if (pushed != PendingProgressPush.Skipped) plan.onSent()

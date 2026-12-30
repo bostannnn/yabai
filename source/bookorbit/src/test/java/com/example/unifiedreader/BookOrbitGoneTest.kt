@@ -19,6 +19,37 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitGoneTest {
     @Test
+    fun positionAcknowledgedWhileFetchingIsClearedForAVanishedBook() = runTest {
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            val item = orbitItem(1)
+            val position = ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.6, syncState = SyncState.DIRTY)
+            device.reader.put(position)
+            OrbitCatalogPositions(device.reader).use { store ->
+                device.reader.put(position.copy(syncState = SyncState.CLEAN))
+                commitThenClearProgress(setOf(item.id), store) {}
+            }
+            assertNull(device.reader.getProgress(item))
+        }
+    }
+
+    @Test
+    fun aMergeCannotRemoveAnInFlightPositionOrSettleAMissingReview() = runTest {
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            val item = orbitItem(1)
+            val position = ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.6, syncState = SyncState.SYNCING)
+            device.reader.put(position)
+            device.journal.saveJournalEntry(item, 7, "Unsent")
+            OrbitCatalogPositions(device.reader).use { store ->
+                store.moves = mapOf(item.id to orbitItem(2))
+                commitThenClearProgress(setOf(item.id), store) {}
+            }
+            device.rows.removeGone(emptySet(), setOf(item.id))
+            assertEquals(position, device.reader.getProgress(item))
+            assertEquals(SyncState.DIRTY, device.rows.entry(item.id)?.syncState)
+        }
+    }
+
+    @Test
     fun keepAndDiscardOnlyAffectConfirmedMissingBooksForThisOwner() = runTest {
         OrbitReadingDevice { throw OrbitHttpFailure(HttpStatusCode.NotFound) }.use { device ->
             val keep = orbitItem(1)

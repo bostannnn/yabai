@@ -1,6 +1,5 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
@@ -84,14 +83,3 @@ internal fun List<PendingRemoteSyncKey>.toAutoFlushKeys(): List<AppRemoteArtifac
             updatedAtEpochMillis = key.updatedAtEpochMillis,
         )
     }.distinct()
-
-internal fun List<PendingRemoteSyncKey>.resolvableIn(
-    catalogItems: List<ReadableItem>,
-): Set<String> {
-    if (isEmpty() || catalogItems.isEmpty()) return emptySet()
-    val pendingItemIds = mapTo(mutableSetOf(), PendingRemoteSyncKey::itemId)
-    return catalogItems.asSequence()
-        .map(ReadableItem::id)
-        .filter(pendingItemIds::contains)
-        .toSet()
-}

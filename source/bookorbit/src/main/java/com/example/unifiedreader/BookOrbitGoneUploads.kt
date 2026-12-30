@@ -3,7 +3,6 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
-import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.feature.reader.core.ReaderProgressPull
 import com.example.unifiedreader.data.repository.JournalUploadLocks
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -19,14 +18,24 @@ import javax.inject.Inject
 internal class OrbitCatalogPositions(
     private val reader: ReaderSessionStore,
     private val pull: ReaderProgressPull = reader.beginProgressPull(),
-) : ProgressSyncStore by ReaderSessionProgressStoreAdapter(reader, pull), AutoCloseable {
+    private val positions: ReaderSessionProgressStoreAdapter = ReaderSessionProgressStoreAdapter(reader, pull),
+) : CatalogProgressStore by positions, AutoCloseable {
     var moves: Map<String, ReadableItem> = emptyMap()
 
-    override fun clearItem(itemId: String) = pull.applyIfCurrent(itemId) {
+    override fun clearRemovedItem(itemId: String) {
+        // Publication holds the upload lock. A position may already have settled during fetch.
+        if (itemId in moves && reader.progressByItemIdFlow.value[itemId]?.syncState != SyncState.CLEAN) {
+            pull.applyIfCurrent(itemId) { clearCarriedPosition(itemId) }
+        } else {
+            positions.clearRemovedItem(itemId)
+        }
+    }
+
+    private fun clearCarriedPosition(itemId: String) {
         val old = reader.progressByItemIdFlow.value[itemId]
         val target = moves[itemId]?.let { reader.getProgress(it) }
         val carried = when (old?.syncState) {
-            SyncState.LOCAL_ONLY -> false
+            SyncState.LOCAL_ONLY, SyncState.SYNCING -> false
             SyncState.DIRTY -> target?.syncState == SyncState.DIRTY
             SyncState.FAILED -> target != null && target == old.copy(itemId = target.itemId, syncState = SyncState.DIRTY)
             else -> true

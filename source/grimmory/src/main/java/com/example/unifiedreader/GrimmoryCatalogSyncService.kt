@@ -122,7 +122,7 @@ class GrimmoryCatalogSyncService(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
         refresh: Boolean,
-    ): GrimmoryCatalogSyncResult = readerSessionStore?.progressStoreForPull().use { progressSyncStore ->
+    ): GrimmoryCatalogSyncResult = readerSessionStore?.progressStoreForCatalogPull().use { progressSyncStore ->
         // Only the fetch moves to the other address and starts over: once the catalog is saved, the uploads
         // after it retry on their own, so a server that stops answering then can't fail the sync.
         val fetched = runWithServerAddressFailover(

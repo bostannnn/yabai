@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.database.dao.ReaderSessionStateDao
 import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
 import com.example.unifiedreader.core.database.entity.ReaderSessionStateEntity
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
@@ -41,7 +42,7 @@ class RoomReaderSessionStore(
     private val clears = ReaderStateClears(stateMonitor)
     private val pendingWriteJobsMonitor = Any()
     private val pendingWriteJobs = linkedSetOf<Job>()
-    private val tombstonedItemIds = mutableSetOf<String>()
+    private val tombstones = mutableMapOf<String, ReaderProgressSnapshot?>()
     private val hydrationState = MutableStateFlow(false)
     override val isHydratedFlow: StateFlow<Boolean> = hydrationState.asStateFlow()
     private val progressState = MutableStateFlow<Map<String, ReaderProgressSnapshot>>(emptyMap())
@@ -131,9 +132,10 @@ class RoomReaderSessionStore(
         )
         val origin = snapshot.bookOrbitPositionPreferences(item)
         val accepted = synchronized(stateMonitor) {
-            if (item.id in tombstonedItemIds) {
+            if (item.id in tombstones && !snapshot.isNewReading(item)) {
                 false
             } else {
+                tombstones.remove(item.id)
                 if (origin.isNotEmpty()) updateSession(item, pageCount, origin)
                 progressState.value = progressState.value + (item.id to snapshot)
                 true
@@ -150,6 +152,14 @@ class RoomReaderSessionStore(
             }
         })
         if (pageCount != null && origin.isEmpty()) updateSession(item, pageCount)
+    }
+
+    // A surviving reader can turn a page, but stop/dispose can also replay its last
+    // save with a fresh timestamp. Only the location and reading flags distinguish them.
+    private fun ReaderProgressSnapshot.isNewReading(item: ReadableItem): Boolean {
+        if (syncState != SyncState.DIRTY || item.sourceType == SourceType.LOCAL) return false
+        val previous = tombstones[itemId]
+        return previous?.copy(syncState = syncState, updatedAtEpochMillis = updatedAtEpochMillis) != this
     }
 
     override suspend fun replaceProgressIfCurrent(
@@ -215,7 +225,7 @@ class RoomReaderSessionStore(
         preferences: Map<String, String>,
     ) {
         val accepted = synchronized(stateMonitor) {
-            if (itemId in tombstonedItemIds) {
+            if (itemId in tombstones) {
                 false
             } else {
                 val current = sessionState.value[itemId] ?: ReaderSessionSnapshot(itemId = itemId)
@@ -244,7 +254,7 @@ class RoomReaderSessionStore(
         replacement: ReaderSessionSnapshot?,
     ) {
         val accepted = synchronized(stateMonitor) {
-            if (itemId in tombstonedItemIds) {
+            if (itemId in tombstones) {
                 false
             } else {
                 sessionState.value = if (replacement == null) {
@@ -292,7 +302,7 @@ class RoomReaderSessionStore(
 
     override fun clearItem(itemId: String) {
         synchronized(stateMonitor) {
-            tombstonedItemIds += itemId
+            if (itemId !in tombstones) tombstones[itemId] = progressState.value[itemId]
             clears.progressCleared(itemId)
             progressState.update { it - itemId }
             clears.sessionCleared(itemId)
@@ -325,7 +335,7 @@ class RoomReaderSessionStore(
 
     override fun restoreItem(itemId: String) {
         synchronized(stateMonitor) {
-            tombstonedItemIds.remove(itemId)
+            tombstones.remove(itemId)
         }
     }
 
@@ -351,12 +361,12 @@ class RoomReaderSessionStore(
             if (isHydratedFlow.value) return
             progressState.update { existing ->
                 persistedProgress
-                    .filterNot { snapshot -> snapshot.itemId in tombstonedItemIds || clears.skipProgress(snapshot.itemId) }
+                    .filterNot { snapshot -> snapshot.itemId in tombstones || clears.skipProgress(snapshot.itemId) }
                     .associateBy(ReaderProgressSnapshot::itemId) + existing
             }
             sessionState.update { existing ->
                 persistedSessions
-                    .filterNot { snapshot -> snapshot.itemId in tombstonedItemIds || clears.skipSession(snapshot.itemId) }
+                    .filterNot { snapshot -> snapshot.itemId in tombstones || clears.skipSession(snapshot.itemId) }
                     .associateBy(ReaderSessionSnapshot::itemId) + existing
             }
         }
