@@ -124,8 +124,6 @@ internal class LibraryPileCommand(
     val icon: ImageVector,
     val label: String,
     val compact: String?,
-    /** How many books are in progress, also those that don't lie on the pile. */
-    val count: Int = 0,
     val press: (() -> Unit)? = null,
 )
 
@@ -155,21 +153,16 @@ fun LibraryFoldCommand(tools: LibraryFoldTools, modifier: Modifier = Modifier) {
     tools.command?.let { LibraryPileButton(it, modifier.padding(end = ToolsGap)) }
 }
 
-/**
- * The number of books in progress, for the button that shows them in the list; null when one lies there or none. It is
- * still there while they come.
- */
+/** The number on the shown pile, absent with fewer than two books. */
 internal fun libraryInProgress(
     source: SourceType,
     filters: LibraryFilterState,
-    viewCounts: Map<LibraryView, Int>,
-    onPile: Int,
+    count: Int,
     pick: (LibraryFilterState) -> Unit,
 ): LibraryPileCommand? {
-    val count = viewCounts[LibraryView.InProgress] ?: onPile
     if (count < 2) return null
     val number = formatCount(count)
-    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number, count) {
+    return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number) {
         if (filters.libraryView(source) != LibraryView.InProgress) pick(filters.withView(LibraryView.InProgress, source))
     }
 }
@@ -215,7 +208,7 @@ private const val NameLeaves = 0.2f
 private const val NameGone = 0.5f
 private val ToolsEnd = 12.dp
 private val ToolsGap = 4.dp
-private val InProgressHeight = 40.dp
+internal val InProgressHeight = 40.dp
 private val InProgressIcon = 20.dp
 private val InProgressStart = 11.dp
 private val InProgressEnd = 14.dp

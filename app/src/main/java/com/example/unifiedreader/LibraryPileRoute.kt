@@ -80,8 +80,10 @@ private fun rememberPileOf(
     readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long?,
 ): LibraryPile {
     val shelves = state.libraryShelvesState
-    return remember(shelves, order, loading, state.displayProgressByItemId, state.displayPageCountByItemId, readingTimeLeftMillis) {
-        libraryPileOf(shelves.pile, order, isLoading = loading || shelves.isLoading) { entry ->
+    val journal = state.journalSnapshot
+    val shown = state.displayProgressByItemId
+    return remember(shelves, order, loading, journal, shown, state.displayPageCountByItemId, readingTimeLeftMillis) {
+        libraryPileOf(shelves.pile, order, isLoading = loading || shelves.isLoading, journal = journal) { entry ->
             val progress = state.displayProgressByItemId[entry.item.id] ?: entry.progress
             LibraryPileBook(
                 entry = entry,

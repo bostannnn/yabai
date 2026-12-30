@@ -11,7 +11,7 @@ data class LibrarySeriesNext(
 
 /**
  * The issue to read next in a series whose [issues] are in reading order: the most recently read
- * issue that is in progress; otherwise the first one after the last finished. An issue that was
+ * issue that is in progress; otherwise the first after the last finished, wrapping to fill a gap. An issue that was
  * only opened is not started. None for an untouched or fully finished series.
  */
 fun librarySeriesNextIssue(
@@ -23,16 +23,17 @@ fun librarySeriesNextIssue(
         .maxByOrNull { issue -> progressByItemId.getValue(issue.id).lastReadAtEpochMillis }
         ?.let { reading -> return LibrarySeriesNext(reading, inProgress = true) }
     val lastFinished = issues.indexOfLast { issue -> progressByItemId[issue.id]?.isComplete == true }
-    return if (lastFinished < 0) null else issues
-        .drop(lastFinished + 1)
-        .firstOrNull { issue -> progressByItemId[issue.id]?.isComplete != true }
-        ?.let { next -> LibrarySeriesNext(next, inProgress = false) }
+    val next = when {
+        lastFinished < 0 -> null
+        lastFinished < issues.lastIndex -> issues[lastFinished + 1]
+        else -> issues.firstOrNull { progressByItemId[it.id]?.isComplete != true }
+    }
+    return next?.let { LibrarySeriesNext(it, inProgress = false) }
 }
 
-/** The issue a series shows first, on its stack and on every pile: the next one, else a gap, and the first once all are read. */
+/** Untouched and fully read series show their first cover. Active series show the pile's issue. */
 fun librarySeriesFront(issues: List<ReadableItem>, progressByItemId: Map<String, ItemProgressSummary>): ReadableItem =
     librarySeriesNextIssue(issues, progressByItemId)?.item
-        ?: issues.firstOrNull { progressByItemId[it.id]?.isComplete != true }
         ?: issues.first()
 
 /** Only the jackets the tile needs, so it never holds on to a whole series. */

@@ -486,7 +486,7 @@ fun LibraryScreen(
     val libraryPage = catalogKind != null || series != null
     val phoneSeries = series != null && LocalAppBackLayer.current == null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
-        spread, selectedSource, filterState, filterFacets.counts.views, reading?.inProgress ?: 0,
+        spread, selectedSource, filterState, reading?.inProgress ?: 0,
         held || search != null || isFilterSheetOpen, onFilterStateChanged,
     )
     LibrarySpreadStage(

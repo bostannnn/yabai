@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.pileRamp
 
 /*
@@ -54,8 +55,9 @@ internal fun libraryPaneMetrics(width: Dp, height: Dp, fontScale: Float, content
         return LibraryPaneMetrics(width, DpSize.Zero, coverTop = 0.dp, wordsTop = height * LineShare, wordsEnd = height, titleLine)
     }
     val words = WordsGap + (TitleLine + ByLine + FactLine + ContinueLine) * text + WordsSpaces
-    val tall = (height - PaneTools - words - PaneFoot).coerceIn(LeastCover, width * CoverShare * LibraryFoldCoverRatio)
-    val top = ((height - tall - words) * AboveShare).coerceAtLeast(PaneTools)
+    val tools = if (content == LibraryFoldContent.Pile) PaneTools + AppLayout.gridGap * 2 * text else PaneTools
+    val tall = (height - tools - words - PaneFoot).coerceIn(LeastCover, width * CoverShare * LibraryFoldCoverRatio)
+    val top = ((height - tall - words) * AboveShare).coerceAtLeast(tools)
     val cover = DpSize(tall / LibraryFoldCoverRatio, tall)
     return LibraryPaneMetrics(width, cover, top, wordsTop = top + tall + WordsGap, wordsEnd = top + tall + words, titleLine)
 }

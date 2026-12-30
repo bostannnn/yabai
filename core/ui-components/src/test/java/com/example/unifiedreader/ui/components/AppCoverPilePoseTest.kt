@@ -8,6 +8,23 @@ import org.junit.Test
 
 class AppCoverPilePoseTest {
     @Test
+    fun `the cover window stays within three places of the front even across the seam`() {
+        for (count in listOf(1, 2, 6, 12, 13, 33, 300)) {
+            val reached = mutableSetOf<Int>()
+            for (step in 0 until count) {
+                val front = pileBook(step, count)
+                val window = appCoverPileWindow(front, count)
+                assertEquals((0 until count).filter { abs(pileDistance(it, front.toFloat(), count)) <= 3f }, window)
+                assertTrue(window.size <= 7)
+                assertTrue(front in window)
+                reached.add(front)
+            }
+            assertEquals(count, reached.size)
+            if (count > 2) assertEquals(0, pileBook(count, count))
+        }
+    }
+
+    @Test
     fun `the neighbours lie smaller and darker behind the front cover`() {
         fun looks(of: (Float) -> Float) = floatArrayOf(of(0f), of(1f), of(2f))
         assertArrayEquals(floatArrayOf(0f, 0.6f, 0.82f), looks { pileOffset(it) }, 0.001f)

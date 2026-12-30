@@ -69,8 +69,7 @@ fun AppCoverPile(
     cover: @Composable BoxScope.(index: Int) -> Unit,
 ) {
     val front = state.front
-    val count = state.count
-    val lying = (0 until count).filter { abs(pileDistance(it, front.toFloat(), count)) <= BooksReady }
+    val lying = appCoverPileWindow(front, state.count)
     val gathering by rememberUpdatedState(gathered)
     val away by rememberUpdatedState(isAway)
     val opacity by rememberUpdatedState(coverAlpha)
@@ -193,8 +192,12 @@ private fun pileFinish(state: AppCoverPileState, index: Int, shape: Shape) = Mod
     }
 }
 
-// One more on each side than show, so a quick swipe finds its cover loaded.
-private const val BooksReady = 3f
+/** Front, two visible neighbours and one ready to enter on either side. Preserve index order for equal layers. */
+fun appCoverPileWindow(front: Int, count: Int): List<Int> =
+    if (count <= BooksReady * 2 + 1) (0 until count).toList()
+    else (-BooksReady..BooksReady).map { (front + it).mod(count) }.sorted()
+
+private const val BooksReady = 3
 private const val FadeStart = 0.24f
 private const val FadeEnd = 0.84f
 private val Edge = Color.White.copy(alpha = 0.18f)
