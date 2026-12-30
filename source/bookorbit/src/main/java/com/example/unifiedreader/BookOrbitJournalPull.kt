@@ -60,6 +60,13 @@ class BookOrbitJournalPull @Inject constructor(
         return next.values.all { it.attemptsComplete }
     }
 
+    internal suspend fun loadChanged(
+        api: BookOrbitApi, history: BookOrbitScopedHistory, card: BookOrbitCatalogEntry,
+        previous: OrbitJournal, progress: ProgressSyncStore,
+    ): OrbitJournal = api.load(card, previous, history, progress, UploadState(null, false)).also {
+        requireOrbit(it.attemptsComplete)
+    }
+
     private fun BookOrbitScopedHistory.includes(card: BookOrbitCatalogEntry): Boolean {
         val book = card.item.bookId
         val listed = book in reads || book in timeline || book in weekly
@@ -81,14 +88,15 @@ class BookOrbitJournalPull @Inject constructor(
         val active = history.active(card, previous) ||
             status?.status?.let { it != BookOrbitStatus.UNREAD.value } == true
         val sessions = sessionsFor(card.item, active, history, previous)
-        val archive = rows.forHistory(history.owner, card.item, sessions, media, active)
+        val archive = rows.forHistory(history, card.item, sessions, media, active)
         val item = archive.item
         val readingNow = status?.status == BookOrbitStatus.READING.value || status?.status == BookOrbitStatus.REREADING.value
-        val precise = if (readingNow || card.showsProgress() || progress.getProgress(item) != null) {
+        val precise = if (history.needsPosition(card, readingNow, progress)) {
             reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
         } else null
         if (!upload.failed || progress.getProgress(item)?.syncState != SyncState.DIRTY) {
-            progress.acceptOrbitPosition(item, rows.forReading(item.bookId, status), precise, card.progress?.percent, upload.echo)
+            val observed = rows.forReading(item.bookId, status, resolve = !history.perBook)
+            progress.acceptOrbitPosition(item, observed, precise, card.progress?.percent, upload.echo)
         }
         val sittings = item.orbitSessions(sessions, previous.sessions, archive.counts)
         val needsOpen = readingNow || previous.pending || status?.status == BookOrbitStatus.ON_HOLD.value
@@ -104,13 +112,16 @@ class BookOrbitJournalPull @Inject constructor(
         )
     }
 
+    private fun BookOrbitScopedHistory.needsPosition(card: BookOrbitCatalogEntry, reading: Boolean, store: ProgressSyncStore) =
+        perBook || reading || card.showsProgress() || store.getProgress(card.item) != null
+
     private suspend fun BookOrbitApi.attemptsForPull(
         item: ReadableItem, history: BookOrbitScopedHistory, needsOpen: Boolean, active: Boolean,
     ): OrbitAttempts {
         val closed = history.reads[item.bookId].orEmpty()
         return when {
             !needsOpen && item.id !in history.pending && closed.isNotEmpty() -> closed.closedAttempts()
-            active -> attemptsFor(item.bookId)
+            history.perBook || active -> attemptsFor(item.bookId)
             else -> OrbitAttempts(emptyList(), true)
         }
     }
@@ -137,7 +148,7 @@ class BookOrbitJournalPull @Inject constructor(
         val seen = listed.mapTo(mutableSetOf()) { it.id }
         val missing = previous.sessions.mapNotNull { it.remoteSessionId }.any { it.toLongOrNull() !in seen }
         val ambiguous = listed.any { it.bookFileId == null && it.fileFormat(item).isComicReaderFormat() }
-        val needsList = ambiguous || (item.libraryId in history.fallback && active)
+        val needsList = history.perBook || ambiguous || (item.libraryId in history.fallback && active)
         return if (needsList || missing) allSessions(item.bookId) else listed
     }
 

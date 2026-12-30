@@ -54,5 +54,6 @@ interface RemoteLibraryManagement {
 /** Choice and sync time belong to this particular server, even when its address changes. */
 interface LibrarySyncSession : StoredSourceSession {
     val librarySync: LibrarySyncState
+    val lastFullSyncAt: Long? get() = null
     val libraryCacheKey: String get() = username
 }

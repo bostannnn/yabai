@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppProgressBar
@@ -26,11 +27,7 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             icon = AppIcons.Refresh,
             // Sync times are kept from 0.17.0 on, so an older install's library has synced before: until the next
             // sync, say what Sync does, not that it never ran.
-            idleLine = when {
-                entry.connection.uploadWarning != null -> "Uploads paused"
-                entry.lastSyncedAtEpochMillis != null -> "Synced ${formatSettingsMoment(entry.lastSyncedAtEpochMillis)}"
-                else -> "Gets new and changed books from the server"
-            },
+            idleLine = entry.syncLine(),
             runs = { it == ServerConnectionAction.Sync || it == ServerConnectionAction.FullSync },
             onClick = actions.onSync,
         )
@@ -72,6 +69,18 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             )
         }
     }
+}
+
+internal fun SourceSettingsEntry.syncLine(): String {
+    val full = connection.lastFullSyncAt
+    val status = when {
+        connection.uploadWarning != null -> "Uploads paused"
+        full != null -> "Last full sync ${formatSettingsMoment(full)}"
+        lastSyncedAtEpochMillis != null -> "Synced ${formatSettingsMoment(lastSyncedAtEpochMillis)}"
+        else -> "Gets new and changed books from the server"
+    }
+    val explanation = sourceType.profile.syncExplanation ?: return status
+    return "$status\n$explanation"
 }
 
 @Composable

@@ -48,7 +48,8 @@ class BookOrbitListEdits @Inject constructor(
     internal val queue: BookOrbitQueue,
 ) {
     internal val settings get() = database.listPreferenceDao()
-    private fun prefix(session: BookOrbitStoredSession, list: String) = "orbit:${session.listOwner}:$list:"
+    private fun prefix(session: BookOrbitStoredSession, list: String?) =
+        "orbit:${session.listOwner}:" + if (list == null) "" else "$list:"
 
     internal fun put(
         session: BookOrbitStoredSession, list: String, change: OrbitListChange,
@@ -62,7 +63,7 @@ class BookOrbitListEdits @Inject constructor(
         return OrbitListEdit(row)
     }
 
-    internal fun pending(session: BookOrbitStoredSession, list: String) =
+    internal fun pending(session: BookOrbitStoredSession, list: String? = null) =
         settings.settingsWithPrefix(prefix(session, list)).map(::OrbitListEdit)
 
     internal fun isCurrent(edit: OrbitListEdit) = settings.settingValue(edit.row.key) == edit.row.value

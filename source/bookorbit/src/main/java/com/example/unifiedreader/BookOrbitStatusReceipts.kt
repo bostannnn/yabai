@@ -9,7 +9,11 @@ import kotlinx.coroutines.withContext
 
 private fun BookOrbitStoredSession.receiptKey(book: Long) = "orbit-status:$listOwner:$book"
 
-private fun BookOrbitStoredSession.intentKey(book: Long) = "orbit-transition:$listOwner:$book"
+private val BookOrbitStoredSession.intentPrefix get() = "orbit-transition:$listOwner:"
+private fun BookOrbitStoredSession.intentKey(book: Long) = intentPrefix + book
+
+internal fun ListPreferenceDao.pendingTransitions(session: BookOrbitStoredSession) =
+    settingsWithPrefix(session.intentPrefix).map { it.key.substringAfterLast(':').toLong().localKey() }
 
 internal fun ListPreferenceDao.beginTransition(session: BookOrbitStoredSession, book: Long, target: BookOrbitStatus) {
     upsertSetting(ListSettingEntity(session.intentKey(book), target.value))
@@ -35,12 +39,14 @@ internal fun ListPreferenceDao.isReceipt(session: BookOrbitStoredSession, book: 
 
 // A list PATCH is not a reading reset. Keep the actual status but don't use its server
 // timestamp to supersede a position, reset, start or completion from this device.
-internal suspend fun BookOrbitJournalStore.forReading(book: Long, status: BookOrbitReadStatus?): BookOrbitReadStatus? {
+internal suspend fun BookOrbitJournalStore.forReading(
+    book: Long, status: BookOrbitReadStatus?, resolve: Boolean = true,
+): BookOrbitReadStatus? {
     val session = queue?.session
     if (session == null || status?.status == null) return status
     return withContext(Dispatchers.IO) {
         val settings = database.listPreferenceDao()
-        if (settings.settingValue(session.intentKey(book)) != null) {
+        if (resolve && settings.settingValue(session.intentKey(book)) != null) {
             database.runInTransaction(Runnable { settings.resolveTransition(session, book, status) })
         }
         if (settings.isReceipt(session, book, status)) status.copy(updatedAt = null) else status

@@ -12,6 +12,7 @@ import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalRepository
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -108,29 +109,65 @@ class BookOrbitJournalStore @Inject constructor(
 
     // Stage every page before entering Room. Compare each group again inside the transaction
     // so a reader save or a journal edit made during the pull cannot be lost.
-    internal suspend fun replace(before: Map<String, OrbitJournal>, incoming: Map<String, OrbitJournal>) = write {
-        for ((id, next) in incoming) {
-            val old = before[id] ?: OrbitJournal()
-            next.archiveBindings.forEach { (row, key) -> bindArchive(row, key) }
-            if (old.events.toSet() != next.events.toSet() &&
-                getReadingEventsForItem(id).mapNotNull { it.toDomainOrNull() }.toSet() == old.events.toSet()
-            ) {
-                deleteCleanReadingEventsForSourceItems(SourceType.BOOKORBIT.name, listOf(id))
-                insertReadingEvents(next.events.map { it.toEntity() })
-            }
-            val clean = old.sessions.filter { it.syncState == SyncState.CLEAN }
-            if (clean.toSet() != next.sessions.toSet() &&
-                getReadingSessionsForItem(id).mapNotNull { it.toDomainOrNull() }.toSet() == old.sessions.toSet()
-            ) {
-                deleteCleanReadingSessionsForSourceItems(SourceType.BOOKORBIT.name, listOf(id))
-                insertReadingSessions(next.sessions.map { it.toEntity() })
-            }
-            val replaceable = old.entry == null || old.entry.syncState == SyncState.CLEAN
-            if (old.entry != next.entry && replaceable &&
-                getJournalEntry(id) == old.entry?.toEntity()
-            ) {
-                if (next.entry == null) deleteJournalEntry(id) else insertJournalEntry(next.entry.toEntity())
+    internal suspend fun replace(before: Map<String, OrbitJournal>, incoming: Map<String, OrbitJournal>) {
+        val run = currentCoroutineContext()[OrbitSyncRun]
+        write {
+            for ((id, next) in incoming) {
+                val old = before[id] ?: OrbitJournal()
+                if (!replaceRows(this, id, old, next, strict = false)) run?.skipped?.add(id)
             }
         }
+    }
+
+    internal suspend fun replaceChanged(id: String, old: OrbitJournal, next: OrbitJournal): Boolean {
+        var saved = false
+        write { saved = replaceRows(this, id, old, next, strict = true) }
+        return saved
+    }
+
+    private fun replaceRows(
+        dao: JournalDao, id: String, old: OrbitJournal, next: OrbitJournal, strict: Boolean,
+    ): Boolean = with(dao) {
+        val fields = OrbitReplacement(old, next)
+        val sameEvents = !fields.checkEvents(strict) ||
+            getReadingEventsForItem(id).mapNotNull { it.toDomainOrNull() }.toSet() == old.events.toSet()
+        val sameSessions = !fields.checkSessions(strict) ||
+            getReadingSessionsForItem(id).mapNotNull { it.toDomainOrNull() }.toSet() == old.sessions.toSet()
+        val sameEntry = !fields.checkEntry(strict) || getJournalEntry(id) == old.entry?.toEntity()
+        val current = sameEvents && sameSessions && sameEntry
+        if (strict && !current) return@with false
+
+        next.archiveBindings.forEach { (row, key) -> bindArchive(row, key) }
+        if (sameEvents) fields.writeEvents(dao, id)
+        if (sameSessions) fields.writeSessions(dao, id)
+        if (sameEntry) fields.writeEntry(dao, id)
+        current
+    }
+}
+
+private class OrbitReplacement(old: OrbitJournal, private val next: OrbitJournal) {
+    private val events = old.events.toSet() != next.events.toSet()
+    private val sessions = old.sessions.filter { it.syncState == SyncState.CLEAN }.toSet() != next.sessions.toSet()
+    private val entry = old.entry != next.entry && (old.entry == null || old.entry.syncState == SyncState.CLEAN)
+
+    fun checkEvents(strict: Boolean) = strict || events
+    fun checkSessions(strict: Boolean) = strict || sessions
+    fun checkEntry(strict: Boolean) = strict || entry
+
+    fun writeEvents(dao: JournalDao, id: String) {
+        if (!events) return
+        dao.deleteCleanReadingEventsForSourceItems(SourceType.BOOKORBIT.name, listOf(id))
+        dao.insertReadingEvents(next.events.map { it.toEntity() })
+    }
+
+    fun writeSessions(dao: JournalDao, id: String) {
+        if (!sessions) return
+        dao.deleteCleanReadingSessionsForSourceItems(SourceType.BOOKORBIT.name, listOf(id))
+        dao.insertReadingSessions(next.sessions.map { it.toEntity() })
+    }
+
+    fun writeEntry(dao: JournalDao, id: String) {
+        if (!entry) return
+        if (next.entry == null) dao.deleteJournalEntry(id) else dao.insertJournalEntry(next.entry.toEntity())
     }
 }
