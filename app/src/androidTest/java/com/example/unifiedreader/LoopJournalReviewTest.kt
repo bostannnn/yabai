@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -119,7 +118,7 @@ class LoopJournalReviewTest {
         rule.onNodeWithText("No reading in", substring = true).assertDoesNotExist()
         rule.onNodeWithText("By hour").assertIsDisplayed()
         val finished = hasContentDescription("See all Finished")
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(finished)
+        rule.onNode(journalPileContaining(finished)).performScrollToNode(finished)
         rule.onNode(finished).assertIsDisplayed()
     }
 
@@ -131,7 +130,7 @@ class LoopJournalReviewTest {
         rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         val first = rule.onNodeWithText("Reading time")
         val before = first.fetchSemanticsNode().boundsInRoot.top
-        rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 340f, 400) }
+        rule.onNode(journalFirstPile).performTouchInput { swipeUp(bottom - 40f, bottom - 340f, 400) }
         rule.waitForIdle()
         rule.onRoot().captureLoop("year-pile")
         val after = first.fetchSemanticsNode().boundsInRoot.top
@@ -162,7 +161,7 @@ class LoopJournalReviewTest {
     }
 
     private fun show(target: SemanticsMatcher, scene: String) {
-        rule.onNode(hasScrollToIndexAction()).performScrollToNode(target)
+        rule.onNode(journalPileContaining(target)).performScrollToNode(target)
         rule.onNode(target).performClick()
         rule.waitForIdle()
         rule.onNode(isDialog()).captureLoop(scene)

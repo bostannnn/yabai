@@ -3,7 +3,6 @@ package com.example.unifiedreader
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -49,10 +48,10 @@ class LoopJournalPeriodsTest {
             rule.waitForIdle()
             rule.onRoot().captureLoop("periods-%02d-%s".format(shot++, what))
         }
-        fun up(distance: Float) = rule.onNode(hasScrollToIndexAction()).performTouchInput {
+        fun up(distance: Float) = rule.onNode(journalFirstPile).performTouchInput {
             swipeUp(bottom - 40f, bottom - 40f - distance, 400)
         }
-        fun down(distance: Float) = rule.onNode(hasScrollToIndexAction()).performTouchInput {
+        fun down(distance: Float) = rule.onNode(journalFirstPile).performTouchInput {
             swipeDown(top + 40f, top + 40f + distance, 400)
         }
         fun turn(name: String) {
@@ -117,11 +116,11 @@ class LoopJournalPeriodsTest {
             period.switchTo(name)
         }
         fun up(distance: Float, wait: Long = 60) {
-            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 40f - distance, 120) }
+            rule.onNode(journalFirstPile).performTouchInput { swipeUp(bottom - 40f, bottom - 40f - distance, 120) }
             rule.mainClock.advanceTimeBy(wait)
         }
         fun down(distance: Float, wait: Long = 60) {
-            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, top + 40f + distance, 120) }
+            rule.onNode(journalFirstPile).performTouchInput { swipeDown(top + 40f, top + 40f + distance, 120) }
             rule.mainClock.advanceTimeBy(wait)
         }
         rule.mainClock.autoAdvance = false
@@ -165,12 +164,12 @@ class LoopJournalPeriodsTest {
         // Back at the top the first card stands at the top of the page again, on a tablet and on a phone.
         rule.mainClock.autoAdvance = true
         repeat(6) {
-            rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown(top + 40f, bottom - 40f, 200) }
+            rule.onNode(journalFirstPile).performTouchInput { swipeDown(top + 40f, bottom - 40f, 200) }
             rule.waitForIdle()
         }
         rule.onRoot().captureLoop("quick-top")
         val first = rule.onNodeWithText("Reading time").fetchSemanticsNode().boundsInRoot.top
-        val page = rule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot.top
+        val page = rule.onNode(journalFirstPile).fetchSemanticsNode().boundsInRoot.top
         assertTrue("The first card is not at the top of the page: $first, the page starts at $page", abs(first - page) < 200f)
     }
 

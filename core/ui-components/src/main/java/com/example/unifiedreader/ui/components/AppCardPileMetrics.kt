@@ -12,7 +12,7 @@ internal data class AppCardPose(
 }
 
 /** The card leading a column, the share of the way to the next card's stop, and the distance past the last stop. */
-internal data class AppCardLead(val row: Int, val share: Float, val beyond: Float)
+internal data class AppCardLead(val row: Int, val share: Float, val beyond: Float, val entering: Float? = null)
 
 /** With more cards than columns every column piles; a lone card on the short side waits at the top for the other. */
 internal fun appCardPileStacks(columns: Int, count: Int, motion: Boolean): Boolean = motion && count > columns
@@ -64,6 +64,12 @@ internal data class AppCardPileMetrics(
     /** Where the last card comes to the front. */
     val lastStop: Float get() = stops.lastOrNull() ?: 0f
 
+    /** A standalone list needs no extra travel when all the cards and its bottom padding already fit. */
+    fun independentHeight(after: Int): Int {
+        val available = viewport - after
+        return if (height <= available) height else maxOf(height, available + kotlin.math.ceil(lastStop).toInt())
+    }
+
     fun top(index: Int): Int = tops[index]
 
     /** How much ground to draw below a short card so an older, longer one cannot show through. */
@@ -103,11 +109,27 @@ internal data class AppCardPileMetrics(
         return AppCardLead(row, front - row, (scrolled - stops.last()).coerceAtLeast(0f))
     }
 
+    /** Include the first card at rest, and the exposed part of a tall card before its pinning stop. */
+    fun independentLead(scrolled: Float): AppCardLead? {
+        if (stops.isEmpty()) return null
+        val row = stops.indices.lastOrNull { scrolled >= stops[it] - passes[it] } ?: 0
+        val start = stops[row] - passes[row]
+        return if (scrolled <= stops[row]) {
+            AppCardLead(row, 0f, 0f, (scrolled - start).coerceAtLeast(0f))
+        } else {
+            lead(scrolled)
+        }
+    }
+
     /** The distance that puts [lead] back in front after the cards were measured anew. */
     fun scrolledTo(lead: AppCardLead): Float {
         if (stops.isEmpty()) return 0f
         val row = lead.row.coerceIn(0, stops.lastIndex)
-        return if (row == stops.lastIndex) stops[row] + lead.beyond else stops[row] + lead.share * (stops[row + 1] - stops[row])
+        return when {
+            lead.entering != null -> stops[row] - passes[row] + lead.entering.coerceAtMost(passes[row])
+            row == stops.lastIndex -> stops[row] + lead.beyond
+            else -> stops[row] + lead.share * (stops[row + 1] - stops[row])
+        }
     }
 
     private companion object {

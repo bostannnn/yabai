@@ -1,18 +1,28 @@
 package com.example.unifiedreader
 
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+// Keep the first column addressable after Reading time is covered and loses its semantics.
+internal val journalFirstPile = hasTestTag("journal-overview-0") and hasScrollToIndexAction()
+internal val journalSecondPile = hasTestTag("journal-overview-1") and hasScrollToIndexAction()
+
+internal fun journalPileContaining(target: SemanticsMatcher) =
+    (journalFirstPile or journalSecondPile) and hasAnyDescendant(target)
+
 /** The header changes before the loading panels give way to the period's lazy list. */
 internal fun ComposeTestRule.waitForJournalPeriod(title: String) {
     waitUntil(5_000) {
         if (!mainClock.autoAdvance) mainClock.advanceTimeByFrame()
         onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() &&
-            onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
+            onAllNodes(journalFirstPile).fetchSemanticsNodes().isNotEmpty()
     }
 }
 

@@ -79,6 +79,23 @@ class JournalScopedListsTest {
     }
 
     @Test
+    fun `finished list readiness is independent of the books loading indicator`() {
+        val history = JournalHistory(JournalSnapshot())
+        val overview = computePeriodOverview(history.snapshot, JournalPeriod.MONTH, finish)
+        fun page(lists: List<JournalFinishedList>?) = JournalPage(
+            overview, history, JournalCovers({ _, _ -> null }, { _, _ -> }),
+            lists, { _, _ -> }, JournalPageActions({}, {}),
+        )
+        val pending = page(null)
+        assertFalse(pending.loading)
+        assertTrue(pending.panelsLoading)
+        assertFalse(page(emptyList()).panelsLoading)
+        val ready = page(listOf(mixed))
+        assertFalse(ready.panelsLoading)
+        assertTrue(JournalSlot.Lists in ready.slots)
+    }
+
+    @Test
     fun completionOrder() {
         val midnight = journalDate("2027-01-01")
         val a = figureSession(midnight - 10 * TestMinute, 30, "a")

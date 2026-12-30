@@ -581,7 +581,7 @@ fun UnifiedReaderScaffold(
                                 besideMenuButton = openDrawer != null,
                                 onScrolledChanged = { scrolled -> journalScrolled = scrolled },
                                 modifier = Modifier.fillMaxSize(),
-                                finishedLists = listsViewModel?.let { rememberJournalFinishedLists(it, uiState) }.orEmpty(),
+                                finishedLists = rememberJournalFinishedLists(listsViewModel, uiState),
                                 listCover = rememberJournalListCover(viewModel),
                                 onOpenLibrary = { viewModel.openLibrarySource(uiState.selectedSource) },
                             )

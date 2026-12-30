@@ -63,19 +63,21 @@ internal fun ListFinishedOverFinished(
     )
 }
 
-/** The lists the journal keeps as finished, with the books still in the library for their covers. */
+/** Finished lists with their cover books, or null until the list store has answered. */
 @Composable
 internal fun rememberJournalFinishedLists(
-    listsViewModel: AppListsViewModel,
+    listsViewModel: AppListsViewModel?,
     uiState: AppUiState,
-): List<JournalFinishedList> {
+): List<JournalFinishedList>? {
+    if (listsViewModel == null) return emptyList()
     val kept by listsViewModel.finishedLists.collectAsStateWithLifecycle()
     // The lists' books by id as already worked out off the main thread; failing that, only the books
     // these lists hold, not a map of the whole catalog built as the Journal opens.
     val sharedItemsById = listsViewModel.catalogData?.itemsById
     return remember(kept, sharedItemsById ?: uiState.items) {
-        val itemsById = sharedItemsById ?: uiState.items.byIdOf(kept.orEmpty())
-        kept.orEmpty().map { finished -> finished.toJournal(itemsById) }
+        val finishedLists = kept ?: return@remember null
+        val itemsById = sharedItemsById ?: uiState.items.byIdOf(finishedLists)
+        finishedLists.map { finished -> finished.toJournal(itemsById) }
     }
 }
 

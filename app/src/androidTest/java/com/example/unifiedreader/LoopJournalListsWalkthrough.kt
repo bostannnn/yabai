@@ -6,7 +6,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -15,6 +14,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -206,8 +206,17 @@ class LoopJournalListsWalkthrough {
     private fun reveal(label: String) = reveal(hasText(label) or hasContentDescription(label))
 
     private fun reveal(target: SemanticsMatcher) {
-        find(hasScrollToIndexAction()).performScrollToNode(target)
-        find(target and hasClickAction()).performClick()
+        find(journalFirstPile)
+        val column = journalPileContaining(target)
+        // A previous reveal can have covered the next target, removing it from the semantics tree.
+        if (compose.onAllNodes(column).fetchSemanticsNodes().isEmpty()) {
+            compose.onNode(journalFirstPile).performScrollToIndex(0)
+            if (compose.onAllNodes(journalSecondPile).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNode(journalSecondPile).performScrollToIndex(0)
+            }
+        }
+        find(column).performScrollToNode(target)
+        find(target and hasClickAction() and hasAnyAncestor(column)).performClick()
     }
 
     @Test

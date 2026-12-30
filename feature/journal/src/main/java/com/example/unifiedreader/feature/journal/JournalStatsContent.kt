@@ -14,7 +14,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +29,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -36,13 +38,12 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppPlaceTab
-import com.example.unifiedreader.ui.components.AppCardPileAnchor
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.appGutter
+import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
-import com.example.unifiedreader.ui.components.rememberAppCardPileAnchor
 import com.example.unifiedreader.ui.theme.AppMotion
 
 /**
@@ -67,8 +68,8 @@ fun JournalStatsContent(
     besideMenuButton: Boolean = false,
     // Whether anything has scrolled under the bar (it then needs its glass).
     onScrolledChanged: (Boolean) -> Unit = {},
-    // Lists read to the end; the period's show under its finished books.
-    finishedLists: List<JournalFinishedList> = emptyList(),
+    // Null until the finished lists arrive. An empty list means there are none.
+    finishedLists: List<JournalFinishedList>? = emptyList(),
     listCover: JournalListCover? = null,
     onOpenLibrary: (() -> Unit)? = null,
     onSource: (JournalSourceChoice) -> Unit = {},
@@ -91,7 +92,7 @@ fun JournalStatsContent(
     CompositionLocalProvider(LocalJournalSourceLabels provides (current?.labels ?: JournalSourceLabels())) {
         JournalPageColumn(
             page, days, tabs, selection, current?.history?.firstAt, now, contentTopInset, besideMenuButton,
-            onScrolledChanged, onOpenLibrary, modifier.fillMaxSize(),
+            onScrolledChanged, onOpenLibrary, current?.choice?.key, modifier.fillMaxSize(),
         )
         if (page != null && sheetPages.isNotEmpty()) {
             JournalSheet(
@@ -124,13 +125,17 @@ private fun JournalPageColumn(
     besideMenuButton: Boolean,
     onScrolledChanged: (Boolean) -> Unit,
     onOpenLibrary: (() -> Unit)?,
+    source: String?,
     modifier: Modifier = Modifier,
 ) {
-    val overviewState = rememberLazyListState()
-    val anchor = rememberAppCardPileAnchor()
+    val overviewState = rememberJournalOverviewState(source)
     val daysState = key(selection.period, selection.start) { rememberLazyListState() }
-    val listState = if (days.isNullOrEmpty()) overviewState else daysState
-    val scrolled by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+    val showDays = !days.isNullOrEmpty()
+    val loading = page == null || days == null
+    if (loading || showDays) SideEffect { overviewState.visible = emptyList() }
+    val scrolled by remember(overviewState, daysState, showDays, loading) {
+        derivedStateOf { if (showDays) daysState.canScrollBackward else !loading && overviewState.scrolled }
+    }
     val latestOnScrolledChanged by rememberUpdatedState(onScrolledChanged)
     LaunchedEffect(scrolled) { latestOnScrolledChanged(scrolled) }
     val firstVisit = page?.firstVisit == true
@@ -163,7 +168,7 @@ private fun JournalPageColumn(
         if (page == null || days == null) {
             JournalLoadingPanels(centered)
         } else if (days.isEmpty()) {
-            JournalPanelsList(page, selection, now, overviewState, anchor, if (firstVisit) top else 0.dp, firstVisit, onOpenLibrary)
+            JournalPanelsList(page, selection, now, overviewState, if (firstVisit) top else 0.dp, firstVisit, onOpenLibrary)
         } else {
             JournalDaysList(page, days, now, daysState, centered.weight(1f).fillMaxWidth().clipToBounds())
         }
@@ -175,8 +180,7 @@ private fun ColumnScope.JournalPanelsList(
     page: JournalPage,
     selection: JournalSelection,
     now: Long,
-    listState: LazyListState,
-    anchor: AppCardPileAnchor,
+    state: JournalOverviewState,
     top: Dp,
     firstVisit: Boolean,
     onOpenLibrary: (() -> Unit)?,
@@ -187,9 +191,21 @@ private fun ColumnScope.JournalPanelsList(
         val width = (maxWidth - sidePadding * 2).coerceAtMost(JournalMaxWidth)
         val dockInset = LocalAppDockInset.current
         val viewport = journalPileViewport(maxHeight, dockInset)
+        val wide = journalWide(width, currentAppWindowHeight(), LocalDensity.current.fontScale)
+        val period = JournalPlacePeriod(overview.period, overview.periodStartEpochMillis)
+        val cards = remember(page, wide) { journalLayout(page.month, wide, page.slots) }
+        if (wide && !page.isEmpty) {
+            JournalOverviewColumns(
+                page, period, cards, now, width, viewport, state,
+                Modifier.align(Alignment.TopCenter).padding(horizontal = sidePadding).widthIn(max = JournalMaxWidth),
+            )
+            return@BoxWithConstraints
+        }
+        val listState = rememberJournalPanelList(state, period, wide, page.panelsLoading)
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            overscrollEffect = if (wide) null else rememberOverscrollEffect(),
+            modifier = Modifier.fillMaxSize().testTag("journal-overview-0"),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             contentPadding = PaddingValues(
@@ -207,7 +223,7 @@ private fun ColumnScope.JournalPanelsList(
                 return@LazyColumn
             }
             section(JournalPanelsKey) {
-                JournalPagePanels(page, now, width, viewport, listState, anchor)
+                JournalPagePanels(page, now, width, viewport, listState, state.anchor, cards)
             }
         }
     }

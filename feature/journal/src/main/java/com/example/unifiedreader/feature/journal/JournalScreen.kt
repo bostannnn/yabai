@@ -34,8 +34,8 @@ fun JournalScreen(
     // Whether anything has scrolled under the bar (it then needs its glass).
     onScrolledChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
-    // Lists read to the end, kept by the journal, and how their covers are drawn.
-    finishedLists: List<JournalFinishedList> = emptyList(),
+    // Finished lists and their covers. Pass null while the lists are loading.
+    finishedLists: List<JournalFinishedList>? = emptyList(),
     listCover: JournalListCover? = null,
     onOpenLibrary: (() -> Unit)? = null,
     onSource: (JournalSourceChoice) -> Unit = {},

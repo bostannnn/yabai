@@ -247,7 +247,9 @@ looks on the PC emulator. **Nothing here is merged into `main`, pushed, released
 |---|---|---|
 | 2 · The Journal's choice of server | `fix/2-journal-server-choice` | built, reviewed, fixed, seen on the emulator |
 | 3 · Journal figures wrong on every server | `fix/3-journal-figures` | built, reviewed, fixed, seen on the emulator |
-| 4 · Columns that scroll on their own (design system, Journal, Lists) | `fix/4-columns` | not started |
+| 4 · Columns: the design system | `fix/4-columns` | written, the prototype's tablet scenes changed |
+| 4a · Columns: the Journal Overview | `fix/4-columns` | built, reviewed, fixed, seen on the tablet emulator |
+| 4b · Columns: Lists | `fix/4-columns` | not started |
 
 ### Slice 2 · The Journal's choice of server
 
@@ -347,3 +349,38 @@ regression test named after it. `JournalStateComputer.kt` went from 730 to 554 l
   finished comic's reading log with one sitting, "Pages 1 to 24" and the starred finish.
 - **Not verified:** the harness has no sitting over midnight, no reread, no untimed day and no overlap: those rules
   are covered by unit tests only. The phone was not looked at for this slice.
+
+### Slice 4 · Columns that scroll on their own
+
+The owner: "moving all columns together with one scroll is weird (lists, journal) - we need to make each column move
+separately based on my swipes", and "yes, fix design system and everything".
+
+**The design system first** (its own commit). `layout.md` has a section "Columns on a tablet": the header stays, a
+swipe or fling moves only the column it starts in, each column piles, stops and keeps its place by itself, the screen
+counts as scrolled when any column moved, the phone is unchanged. It names the screens that keep one scroll on
+purpose (the Library's grid, book details, an opened list, search results, Journal Days). The pages `JournalScreen`,
+`AppCardPile`, `ListsScreen`, `AppListFolder` and `AppLetterStrip` follow it through the generators, their mocks show
+columns at different places, and the tablet scenes of the current prototype scroll each column by itself. The
+sentences of 28 December ("One scroll position", "a short column waits") are gone. Not looked at by the Claude
+session: the prototype in a browser (Codex reports it checked both themes, tablet and phone).
+
+**4a · The Journal Overview.** Under the fixed header (period, arrows, switches, server tabs) the two piles are two
+lists side by side, each with its own place (`JournalOverviewState.kt`, `JournalOverviewPlaces.kt`; the kit's
+`AppCardPile` got an independent one-column mode). The same panels are in the same columns as before.
+- **Choices made without the owner:** places are remembered for the last 12 periods of a visit, by the leading card
+  and its offset; a first visit to a period starts both columns at the top; changing the server tab starts both at
+  the top; when the window narrows to one column it opens at the card that led in the column touched last.
+- **Review:** 7 findings, 2 called blockers, both about restoring places: the wrong card could lead after the window
+  widened; both columns could flash to the top before returning. Fixed, six. **Left:** Open in Library from a book's
+  page and back starts the Journal anew (period, view and places): the shell disposes the screen, as before this
+  slice. The fix round was not reviewed again.
+- **Tests on the PC:** `feature:journal` 258, `core:ui-components` 174, `feature:lists` 144, `app` 645, none failed;
+  detekt clean; the app and its test APK build. New: `JournalOverviewPlacesTest`, `JournalOverviewStateTest`, more in
+  `AppCardPileMetricsTest`. App tests changed to compile, not run: `LoopJournalPeriodsTest`, `LoopJournalReviewTest`,
+  `LoopJournalListsWalkthrough`.
+- **Seen on the PC tablet emulator** (look harness, `/tmp/yabai-fix/j/seen/s4a-*`): a swipe in the right column moved
+  only that pile while the left stood (Graphite and Paper); the left taken to its last card while the right stayed;
+  after Days and back, and after November and back, December's right column was where it was left; November opened
+  with both at the top. What looks off: in Paper each column shows as a faintly paler band behind its cards.
+- **Not verified:** how it feels under a finger (flings, a swipe across the gap, the short column); TalkBack order;
+  rotation and 125% text collapsing to one column; "Remove animations"; the real app with its rail.
