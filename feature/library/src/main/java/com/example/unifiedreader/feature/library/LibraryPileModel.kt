@@ -9,6 +9,7 @@ import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.volumeNumber
+import com.example.unifiedreader.journal.JournalSnapshot
 
 /** One book of the library's pile: one you are reading, or the next issue of a series you are reading. */
 @Immutable
@@ -24,7 +25,12 @@ data class LibraryPileEntry(
 
 /** A series in reading order, seen from the issue at [index]: how far each issue is read, from 0 to 1. */
 @Immutable
-data class LibraryPileSeries(val read: List<Float>, val index: Int, private val total: Float = read.sum()) {
+data class LibraryPileSeries(
+    val read: List<Float>,
+    val index: Int,
+    private val total: Float = read.sum(),
+    val itemIds: List<String> = emptyList(),
+) {
     val count: Int get() = read.size
     val unreadAfter: Int get() = (index + 1 until count).count { read[it] < 1f }
 
@@ -42,8 +48,8 @@ data class LibraryPile(
     val keepFront: Boolean = true,
     val description: String = "In progress",
 ) {
-    /** So many of them count as in progress: the reading order can put one in front that isn't begun. */
-    val inProgress: Int get() = books.count { !it.isAdded }
+    /** The chip and position both describe the pile the reader can actually turn. */
+    val inProgress: Int get() = books.size
 }
 
 /** An entry with what is known of it now. */
@@ -57,29 +63,43 @@ data class LibraryPileBook(
     val order: LibraryReadingOrderCard? = null,
     /** Mixed piles give the whole issue number or the writer, even for long series. */
     val fullByline: Boolean = false,
-    /** The reading order put it here, and it isn't in progress itself. */
-    val isAdded: Boolean = false,
+    /** Resolving time left can walk the reading history. Wait until the book enters the window. */
+    private val detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
 ) {
     val item: ReadableItem get() = entry.item
+    internal val resolved: LibraryPileBook by lazy { detail?.invoke(entry)?.copy(order = order) ?: this }
+    internal val words by lazy { libraryPileWords(resolved) }
 }
-
-/** So many books are kept on the pile; the others are in the list, under In progress. */
-const val LibraryPileMost = 12
 
 /** The pile of [entries], the reading order's book in front of them. No book lies there twice. */
 fun libraryPileOf(
     entries: List<LibraryPileEntry>,
     order: LibraryReadingOrderCard?,
     isLoading: Boolean = false,
-    detail: (LibraryPileEntry) -> LibraryPileBook = { entry -> LibraryPileBook(entry) },
+    journal: JournalSnapshot? = null,
+    detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
 ): LibraryPile {
-    val first = order?.let { card ->
-        val known = entries.firstOrNull { it.item.id == card.item.id }
-        val entry = known ?: LibraryPileEntry(card.item, card.progress, card.progress?.lastReadAtEpochMillis ?: 0L)
-        detail(entry).run { copy(order = card, isAdded = known == null && !isStarted) }
+    val sorted = entries.inPileOrder(journal)
+    val next = order?.item?.id
+    val known = next?.let { id ->
+        sorted.firstOrNull { it.item.id == id || it.series?.itemIds?.contains(id) == true }
     }
-    val others = entries.filter { it.item.id != first?.item?.id }.take(LibraryPileMost - listOfNotNull(first).size)
-    return LibraryPile(books = listOfNotNull(first) + others.map(detail), isLoading = isLoading)
+    val books = buildList {
+        if (order != null) {
+            val entry = known?.forOrder(order) ?: LibraryPileEntry(order.item, order.progress, order.progress?.lastReadAtEpochMillis ?: 0L)
+            add(LibraryPileBook(entry, order = order, detail = detail))
+        }
+        sorted.forEach { entry ->
+            if (entry !== known) add(LibraryPileBook(entry, detail = detail))
+        }
+    }
+    return LibraryPile(books, isLoading)
+}
+
+private fun LibraryPileEntry.forOrder(card: LibraryReadingOrderCard): LibraryPileEntry {
+    if (item.id == card.item.id) return this
+    val issues = requireNotNull(series)
+    return copy(item = card.item, progress = card.progress, series = issues.copy(index = issues.itemIds.indexOf(card.item.id)))
 }
 
 /** What stands under the front cover, in the bar, and what TalkBack reads. */

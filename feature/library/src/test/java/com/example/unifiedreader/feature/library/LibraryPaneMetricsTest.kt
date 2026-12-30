@@ -17,6 +17,14 @@ class LibraryPaneMetricsTest {
     ) = libraryPaneMetrics(width, height, fontScale, content)
 
     @Test
+    fun `the position and order fit above the tablet pile`() {
+        val pane = pane(content = LibraryFoldContent.Pile)
+        assertTrue(pane.coverTop >= 110.dp)
+        assertEquals(236f, pane.cover.width.value, 0.5f)
+        assertTrue(pane.wordsEnd <= 770.dp)
+    }
+
+    @Test
     fun aTabletOnItsSideHasLoopsCover() {
         val pane = pane()
         assertEquals(236f, pane.cover.width.value, 0.5f)

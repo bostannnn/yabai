@@ -4,8 +4,8 @@ import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryPileEntry
-import com.example.unifiedreader.feature.library.LibraryPileMost
 import com.example.unifiedreader.feature.library.LibraryPileSeries
+import com.example.unifiedreader.feature.library.libraryPileOrder
 import com.example.unifiedreader.feature.library.librarySeriesNextIssue
 import com.example.unifiedreader.feature.library.readingStatus
 
@@ -19,20 +19,15 @@ internal fun libraryPileEntries(
     seriesByItemId: Map<String, List<ReadableItem>>,
 ): List<LibraryPileEntry> {
     val entries = continueReading.filterNot { it.item.id in seriesByItemId }.map { shelf ->
-        LibraryPileEntry(shelf.item, shelf.progress, shelf.progress.lastReadAtEpochMillis) to null
+        LibraryPileEntry(shelf.item, shelf.progress, shelf.progress.lastReadAtEpochMillis)
     }
     // From the series themselves, not from the shelves: a next issue left on its first page is on neither of them.
     val series = seriesByItemId.values.distinctBy { it.first().id }.mapNotNull { issues ->
         val front = librarySeriesNextIssue(issues, progressByItemId)?.item ?: return@mapNotNull null
         val lastRead = issues.maxOf { progressByItemId[it.id]?.lastReadAtEpochMillis ?: 0L }
-        LibraryPileEntry(front, progressByItemId[front.id], lastRead) to issues
+        LibraryPileEntry(front, progressByItemId[front.id], lastRead, issues.around(front, progressByItemId))
     }
-    return (entries + series)
-        .sortedByDescending { it.first.lastReadAtEpochMillis }
-        .take(LibraryPileMost)
-        .map { (entry, issues) ->
-            if (issues == null) entry else entry.copy(series = issues.around(entry.item, progressByItemId))
-        }
+    return (entries + series).sortedWith(libraryPileOrder).distinctBy { it.item.id }
 }
 
 private fun List<ReadableItem>.around(item: ReadableItem, progressByItemId: Map<String, ItemProgressSummary>) = LibraryPileSeries(
@@ -41,4 +36,5 @@ private fun List<ReadableItem>.around(item: ReadableItem, progressByItemId: Map<
         if (progress?.readingStatus() == LibraryReadingStatus.FINISHED) 1f else progress?.fraction?.coerceIn(0f, 1f) ?: 0f
     },
     index = indexOfFirst { it.id == item.id },
+    itemIds = map { it.id },
 )

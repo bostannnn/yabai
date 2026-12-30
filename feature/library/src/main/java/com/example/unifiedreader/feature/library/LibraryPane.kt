@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -71,7 +71,7 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     )
     val touch = remember { LibraryPileTouch() }
     Box(Modifier.fillMaxSize()) {
-        val tones = pileTones(content.reading.books, content.coverImageUrlProvider)
+        val tones = pileTones(content.reading, content.coverImageUrlProvider)
         val pile = content.reading.pile
         LendLibraryGround(pile, if (content.reading.isLoading) listOf(null) else tones, stays = true)
         if (LocalAppBackLayer.current == null) {
@@ -87,9 +87,9 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
             alpha = if (slide.hidesBooks) 0f else there
         }) {
             val books = Modifier.fillMaxSize().libraryPushedBooks { slide.edge.toPx() }
-            val column = rememberScrollState()
+            val column = rememberLazyListState()
             Box(Modifier.endsSoftlyAtRail().then(books).clearAndSetSemantics {}.graphicsLayer {
-                alpha = pileAsColumn(slide.toStrip, column.value > 0)
+                alpha = pileAsColumn(slide.toStrip, column.canScrollBackward)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) { PaneBooks(slide, metrics, content, touch) }
             LibraryStripColumn(slide, content, column, books)
@@ -119,6 +119,14 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
     when {
         reading.books.isNotEmpty() -> {
             PiledBooks(reading, metrics, touch, { slide.toStrip }, content.coverImageUrlProvider, content.onCoverVisible, place)
+            if (reading.inProgress > 1) {
+                LibraryPileHint(
+                    reading.pile.front, reading.inProgress, wide = true,
+                    modifier = Modifier.padding(top = PaneToolsTop).graphicsLayer {
+                        alpha = 1f - pileRamp(slide.toStrip, ToolsLeave, ToolsGone)
+                    },
+                )
+            }
             PaneWords(slide, metrics) {
                 reading.near().forEach { index ->
                     key(index) {

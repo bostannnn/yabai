@@ -11,6 +11,14 @@ import org.junit.Test
 
 class LibraryFoldMetricsTest {
     @Test
+    fun `the phone leaves room after the facts for the pile position and order`() {
+        val phone = libraryFoldMetrics(390.dp, 844.dp, 32.dp, 1f, LibraryFoldContent.Pile)
+        assertTrue(phone.height - phone.wordsTop >= 135.dp)
+        assertTrue(phone.cover.height >= 228.dp)
+        near(481.dp, phone.height + 32.dp)
+    }
+
+    @Test
     fun `the prototype's phone gets the prototype's header`() {
         val phone = libraryFoldMetrics(width = 390.dp, height = 844.dp, statusBar = 47.dp, fontScale = 1f)
 

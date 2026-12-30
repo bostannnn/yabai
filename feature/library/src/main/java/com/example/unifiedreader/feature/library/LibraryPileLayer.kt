@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -30,6 +32,7 @@ import com.example.unifiedreader.ui.components.AppCoverPile
 import com.example.unifiedreader.ui.components.AppCoverShape
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LoopCoverTones
+import com.example.unifiedreader.ui.components.appCoverPileWindow
 import com.example.unifiedreader.ui.components.coverInk
 import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -50,7 +53,7 @@ internal fun LibraryPileLayer(
     val metrics = page.metrics
     val reading = page.reading
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-        val tones = pileTones(reading.books, coverImageUrlProvider)
+        val tones = pileTones(reading, coverImageUrlProvider)
         LendLibraryGround(reading.pile, if (reading.isLoading) listOf(null) else tones, stays = true)
         LendSheetEdge { page.sheet.at(this) }
         if (LocalAppBackLayer.current == null) {
@@ -115,7 +118,12 @@ internal fun PiledBooks(
 @Composable
 internal fun SweptWords(reading: LibraryPiledBooks, place: LibraryPilePlace) {
     reading.near().forEach { index ->
-        key(index) { BookWords(reading.words[index], place, Modifier.sweptWith(reading.pile, index, WordsTravel)) }
+        key(index) {
+            Column(Modifier.sweptWith(reading.pile, index, WordsTravel), horizontalAlignment = Alignment.CenterHorizontally) {
+                BookWords(reading.words[index], place)
+                if (reading.inProgress > 1) LibraryPileHint(index, reading.inProgress, wide = false)
+            }
+        }
     }
 }
 
@@ -131,10 +139,17 @@ private fun Modifier.listShade(page: LibraryFoldPage): Modifier = drawBehind {
 /** The colours of the books' covers, null while one isn't read yet; slate where no book lies. */
 @Composable
 internal fun pileTones(
-    books: List<LibraryPileBook>,
+    reading: LibraryPiledBooks,
     provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-): List<LoopCoverTones?> =
-    books.map { book -> key(book.item.id) { pileTones(book.item, provider) } }.ifEmpty { listOf(loopCoverTones(null)) }
+): List<LoopCoverTones?> {
+    if (reading.books.isEmpty()) return listOf(loopCoverTones(null))
+    val tones = MutableList<LoopCoverTones?>(reading.books.size) { null }
+    appCoverPileWindow(reading.pile.front, reading.books.size).forEach { index ->
+        val item = reading.books[index].item
+        tones[index] = key(item.id) { pileTones(item, provider) }
+    }
+    return tones
+}
 
 @Composable
 internal fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones? =

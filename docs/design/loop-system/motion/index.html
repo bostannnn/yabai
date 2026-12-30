@@ -389,6 +389,16 @@
 
 /* ---- The pile's own button and the heading ---- */
 .pileY{display:flex!important;align-items:center;gap:7px;height:40px;padding:0 14px 0 11px;border-radius:20px!important;background:var(--glassY,var(--glass));box-shadow:var(--glassEdge);font:760 15px Manrope;letter-spacing:-.3px;transition:scale .16s;opacity:var(--name,1)}
+.pilePosition{display:flex;align-items:center;gap:12px;width:max-content;margin:8px auto 0;text-align:left;font:600 12px/16px Manrope}
+.pilePosition b{font:790 14px Manrope;letter-spacing:-.03em}
+.pilePosition span{border-left:1px solid #fff5;padding-left:12px;color:#ffffffe3}
+.library .fold:not(.wide) .say{top:352px}
+.library .fold:not(.wide) .say .line{margin-top:8px}
+.library .fold:not(.wide) .say .facts{margin-top:5px}
+.pad .library .wide .say{top:508px}
+.pad .library .wide .pilePosition{position:absolute;top:-475px;left:-4px;height:38px;margin:0}
+.pad .library .wide .pilePosition b{font-size:15px}
+.pad .library .wide .pilePosition span{position:absolute;top:50px;width:376px;border:0;padding:0;text-align:center;font:590 14px/19px Manrope}
 .pileY:active{scale:.95}
 .pileY b{font-weight:inherit}
 .pileY[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -1578,7 +1588,7 @@ class Back {
       const [F, R, W, M] = [fields, reel, words, mini].map(n => n.children[k]), ids = s.ids()
       const each = ids.length ? ids : [0]
       F.innerHTML = each.map(i => field(i || s.tone || 5)).join('')
-      W.innerHTML = each.map(i => '<div class="say">' + (i || s.tone ? s.say(i) : '<div class="bare">' + s.none + '</div>') + '</div>').join('')
+      W.innerHTML = each.map((i, index) => '<div class="say">' + (i || s.tone ? s.say(i, index, ids.length) : '<div class="bare">' + s.none + '</div>') + '</div>').join('')
       M.innerHTML = each.map(i => '<div class="tell">' + (i || s.tone ? s.tell(i) : '') + '</div>').join('')
       if (!ids.length) return null
       const r = new Reel(R, ids, this.at, this.mini)
@@ -2198,9 +2208,10 @@ function facts(i) {
   const third = LEFT[i] ? leftOf(i) + ' left' : waiting ? waiting + ' more after it' : b.parent ? 'the last one' : ''
   return '<div class="facts"><b>' + (b.percent ? percentOf(i) + '%' : b.parent ? 'Up next' : 'Not started') + '</b><span>' + (b.percent ? 'Page ' + pageOf(i) + ' of ' + b.pages : b.pages + ' pages') + '</span>' + (third ? '<span>' + third + '</span>' : '') + '</div>'
 }
-const say = i => {
+const say = (i, index, count) => {
+  const hint = count > 1 ? '<div class="pilePosition"><b>' + (index + 1) + ' of ' + count + '</b><span>Your reading order’s next book comes first.<br>Then your latest reads across all devices.</span></div>' : ''
   const b = B(i), s = B(b.parent)
-  return '<h1>' + (s || b).title + '</h1><p>' + (s ? issueName(i) + ' of ' + s.issues.length : b.author) + '</p>' + (s ? parted(i) : line(percentOf(i), 'thick')) + facts(i) + (pad() ? resume(i) : '')
+  return '<h1>' + (s || b).title + '</h1><p>' + (s ? issueName(i) + ' of ' + s.issues.length : b.author) + '</p>' + (s ? parted(i) : line(percentOf(i), 'thick')) + facts(i) + (pad() ? resume(i) : '') + hint
 }
 const tell = i => pad() ? '<b>' + (B(i).percent ? percentOf(i) + '%' : '#' + B(i).part) + '</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
 const when = i => State.today.has(i) ? 'Finished today' : FINISHED.includes(i) ? 'Finished in ' + MONTHS[FINISHED.indexOf(i)] : 'Finished'
@@ -2216,12 +2227,12 @@ const Library = {
     const spread = '<button class="pileY" data-act="seeall">' + icon('pile', 20, 1.9) + '<b></b></button>'
     if (pad()) {
       this.fold = new Split({
-        shelves: SOURCES, cover: { x: 174, y: 112, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
+        shelves: SOURCES, cover: { x: 174, y: 142, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
         head: '<h2></h2><div class="right">' + round('wide', 'Reading pane', 'pane') + pill('Last read') + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more') + '</div>'
       })
     } else {
       this.fold = new Fold({
-        w: 390, h: 844, hero: 480, shelves: SOURCES, cover: { x: 115, y: 112, w: 160, h: 240 }, small: { x: 20, y: 49, w: 34, h: 51 },
+        w: 390, h: 844, hero: 480, shelves: SOURCES, cover: { x: 115, y: 106, w: 160, h: 240 }, small: { x: 20, y: 49, w: 34, h: 51 },
         tools: '<button class="source" data-act="source"><span></span>' + icon('chevron', 16, 2.4) + '</button><span class="grow"></span>' + spread + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more'),
         front: '<header class="stick"><h2></h2>' + pill('Last read') + '</header><div class="grid"></div>'
       })
@@ -2256,7 +2267,7 @@ const Library = {
     if (name) { name.textContent = SOURCES[source].name; name.parentNode.setAttribute('aria-label', SOURCES[source].name + ', change the library') }
     $('b', p).textContent = pad() ? reading + ' in progress' : reading
     p.setAttribute('aria-label', reading + ' in progress, show all')
-    p.hidden = !reading
+    p.hidden = reading < 2
     if (pad()) p.setAttribute('aria-pressed', shown.view === 'In progress')
     // A filter or another view is the sheet alone: the books you are reading lie only at the unfiltered Library.
     this.fold.alone(!!on || shown.view !== 'All titles')
@@ -2311,7 +2322,7 @@ const Library = {
       if (ids.includes(next)) back.reels[k].show(next)
       if (k === this.source) this.deal()
     } else if (at >= 0) {
-      parts.words.children[k].children[at].innerHTML = say(i)
+      parts.words.children[k].children[at].innerHTML = say(i, at, ids.length)
       parts.mini.children[k].children[at].innerHTML = tell(i)
     }
     this.mark(i)
@@ -3069,8 +3080,8 @@ const NOTES = {
     size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.'
   },
   reel: {
-    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. Nothing else stands above the books. Finished ones have their own folder in Lists.',
-    try: 'Swipe the big cover, slowly and fast. Tap the button with the 8. Then tap All titles and choose Not started.',
+    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. The position counts every card, one per active series or book. Swipe past the last to return to the first. Finished ones have their own folder in Lists.',
+    try: 'Swipe the big cover, slowly and fast. Watch the position change, then tap the number button. Then tap All titles and choose Not started.',
     values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe. Spreading out: stiffness 78, each cover starts 3 % after the one before it. Another view or order: every cover travels to its new place in 0.48 s, and on the phone the list comes up by itself.',
     android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. Spreading out needs shared elements between the pile and a new grid page. The menu sets the same status as Filters. The steps are in <a href="LIBRARY_BUILD.md">the build plan for the Library</a>.',
     ios: 'One <code>DragGesture</code> and one position, drawn with <code>offset</code>, <code>scaleEffect</code> and <code>zIndex</code>. Spreading out uses <code>matchedGeometryEffect</code> for the covers in view. The heading is a system <code>Menu</code>.',

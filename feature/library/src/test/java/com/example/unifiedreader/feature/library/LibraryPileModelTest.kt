@@ -3,9 +3,13 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesContainerId
+import com.example.unifiedreader.journal.JournalMediaType
+import com.example.unifiedreader.journal.JournalReadingSession
+import com.example.unifiedreader.journal.JournalSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -26,25 +30,70 @@ class LibraryPileModelTest {
     }
 
     @Test
-    fun `twelve books at most, the reading order's one among them`() {
-        val many = List(20) { entry("book$it") }
-
-        assertEquals(12, libraryPileOf(many, order = null).books.size)
-        val ordered = libraryPileOf(many, order("new")).books
-        assertEquals(12, ordered.size)
-        assertEquals("new", ordered.first().item.id)
+    fun `the chip counts exactly the reachable books even after the twelfth and with duplicates`() {
+        for (size in listOf(1, 12, 13, 33)) {
+            val entries = List(size) { entry("book$it") }
+            val pile = libraryPileOf(entries + entries.first(), order = null)
+            val button = libraryInProgress(SourceType.LOCAL, LibraryFilterState(), pile.inProgress) {}
+            assertEquals(size, pile.inProgress)
+            assertEquals(size, pile.books.size)
+            assertEquals(entries.map { it.item.id }.toSet(), pile.books.map { it.item.id }.toSet())
+            if (size == 1) assertNull(button) else assertEquals(size.toString(), button?.compact)
+        }
     }
 
     @Test
-    fun `the reading order's book counts as in progress only when it is`() {
-        val twelve = List(12) { entry("book$it") }
+    fun `a reading order adds one reachable book without displacing another`() {
+        val entries = List(12) { entry("book$it") }
+        val added = libraryPileOf(entries, order("new"))
+        assertEquals("new", added.books.first().item.id)
+        assertEquals(13, added.inProgress)
+        assertEquals(12, libraryPileOf(entries, order("book3")).inProgress)
+    }
 
-        assertEquals(12, libraryPileOf(twelve, order = null).inProgress)
-        // The twelfth has made room for a book that isn't begun: one of the twelve waits in the list.
-        assertEquals(11, libraryPileOf(twelve, order("new")).inProgress)
-        assertEquals(12, libraryPileOf(twelve, order("book3")).inProgress)
-        val begun = order("begun").copy(progress = progress(0.3f, page = 9, pages = 30))
-        assertEquals(12, libraryPileOf(twelve, begun).inProgress)
+    @Test
+    fun `equal reading times keep title then id order through refreshes`() {
+        val same = entry("b").copy(item = book("b").copy(title = "Book a"))
+        val entries = listOf(entry("z"), entry("d"), same, entry("a"), entry("recent").copy(lastReadAtEpochMillis = 9))
+        for (refresh in listOf(entries, entries.reversed())) {
+            val pile = libraryPileOf(refresh, order("z"))
+            assertEquals(listOf("z", "recent", "a", "b", "d"), pile.books.map { it.item.id })
+        }
+    }
+
+    @Test
+    fun `the latest session on any device beats a saved progress time and missing history falls back`() {
+        val series = LibraryPileSeries(listOf(1f, 0f), 1, itemIds = listOf("issue1", "issue2"))
+        val entries = listOf(
+            entry("saved").copy(lastReadAtEpochMillis = 200),
+            entry("old").copy(lastReadAtEpochMillis = 900),
+            LibraryPileEntry(issue("2"), null, 50L, series),
+        )
+        val journal = JournalSnapshot(sessions = listOf(session(issue("1"), 300), session(book("old"), 100), session(issue("1"), 10)))
+        val pile = libraryPileOf(entries, order = null, journal = journal)
+        assertEquals(listOf("issue2", "saved", "old"), pile.books.map { it.item.id })
+    }
+
+    @Test
+    fun `a reading order picking a different issue still leaves one card for that series`() {
+        val series = LibraryPileSeries(listOf(0.5f, 0f), 0, itemIds = listOf("issue1", "issue2"))
+        val current = LibraryPileEntry(issue("1"), null, 1L, series)
+        val pile = libraryPileOf(listOf(current), order("next").copy(item = issue("2")))
+        assertEquals("issue2", pile.books.single().item.id)
+        assertEquals(1, pile.inProgress)
+    }
+
+    @Test
+    fun `the pile leaves card details alone until their words are needed`() {
+        val requested = mutableListOf<String>()
+        val pile = libraryPileOf(List(300) { entry("book$it") }, null) { entry ->
+            requested.add(entry.item.id)
+            LibraryPileBook(entry)
+        }
+        assertEquals(300, pile.inProgress)
+        assertTrue(requested.isEmpty())
+        assertEquals("Book book0", pile.books.first().words.title)
+        assertEquals(listOf("book0"), requested)
     }
 
     @Test
@@ -136,6 +185,14 @@ class LibraryPileModelTest {
         val series = issue("1").copy(id = seriesContainerId(SourceType.KAVITA, "ink"))
         assertEquals("Open", words(LibraryPileEntry(series, null, 0L)).action)
     }
+
+    private fun session(item: ReadableItem, end: Long) = JournalReadingSession(
+        id = "${item.id}-$end", itemId = item.id, sourceType = item.sourceType, libraryId = item.libraryId,
+        itemTitle = item.title, coverUrl = null, itemKind = item.kind, format = item.format,
+        mediaType = if (item.format == FormatType.CBZ) JournalMediaType.COMIC else JournalMediaType.BOOK,
+        startedAtEpochMillis = 0L, endedAtEpochMillis = end, durationMillis = end, fromPercent = null, toPercent = null,
+        fromPage = null, toPage = null, pageCount = null, remoteSessionId = "remote-$end",
+    )
 
     private fun words(entry: LibraryPileEntry, timeLeft: Long? = null, pages: Int? = null) =
         libraryPileWords(LibraryPileBook(entry, pageCount = pages, timeLeftMillis = timeLeft))

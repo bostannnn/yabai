@@ -9,6 +9,13 @@ import org.junit.Test
 
 class ShownPileTest {
     @Test
+    fun `a chosen cover past twelve stays in front when a refresh reorders the pile`() {
+        val original = books(*IntArray(33) { it + 1 })
+        val shown = ShownPile(original).apply { settled = { 12 } }
+        assertEquals(20, shown.replace(original.reversed(), keepFront = true))
+    }
+
+    @Test
     fun `rotation restores the book once after loading then progress advances it`() {
         val original = ShownPile(books(1, 2, 3, 4)).apply { settled = { 2 } }
         val shown = ShownPile(emptyList(), original.frontId())

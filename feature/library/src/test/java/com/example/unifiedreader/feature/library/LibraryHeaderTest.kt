@@ -3,7 +3,6 @@ package com.example.unifiedreader.feature.library
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import java.text.NumberFormat
@@ -55,7 +54,7 @@ class LibraryHeaderTest {
         val format = NumberFormat.getIntegerInstance()
         val issue = item("1", FormatType.CBZ)
         val page = LibrarySeriesPage("Series", LibrarySeriesKind.Issues, List(1474) { issue })
-        val button = libraryInProgress(SourceType.KAVITA, LibraryFilterState(), mapOf(LibraryView.InProgress to 1001), 12) {}
+        val button = libraryInProgress(SourceType.KAVITA, LibraryFilterState(), 1001) {}
         assertEquals(format.format(1474), page.heading(counted = true).count)
         assertEquals("Series, ${format.format(1474)} issues", page.titleDescription(page.heading(counted = true)))
         assertEquals(format.format(1001), button?.compact)

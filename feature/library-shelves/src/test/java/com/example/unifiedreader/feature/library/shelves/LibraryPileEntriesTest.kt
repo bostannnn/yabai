@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
+import com.example.unifiedreader.feature.library.libraryPileOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -52,11 +53,27 @@ class LibraryPileEntriesTest {
     }
 
     @Test
-    fun `the last read lies in front, twelve at most`() {
+    fun `the last read lies in front and all books reach the pile`() {
         val books = List(20) { book("book$it") }
         val pile = pile(books, *Array(20) { "book$it" to progress(0.5f, at = it.toLong() + 1) })
 
-        assertEquals(List(12) { "book${19 - it}" }, pile.map { it.item.id })
+        assertEquals(List(20) { "book${19 - it}" }, pile.map { it.item.id })
+    }
+
+    @Test
+    fun `every source delivers the full pile through both stages`() {
+        for (source in SourceType.entries) {
+            for (size in listOf(1, 12, 13, 33)) {
+                val books = List(size) { book("book$it").copy(sourceType = source) }
+                val progress = books.associate { it.id to progress(0.5f, at = 1L) }
+                val shelves = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver())
+                    .compute(LibraryShelvesInput(source, books.reversed(), progress))
+                assertEquals(books.map { it.id }.sorted(), shelves.pile.map { it.item.id })
+                val shown = libraryPileOf(shelves.pile, order = null)
+                assertEquals(size, shown.inProgress)
+                assertEquals(books.map { it.id }.sorted(), shown.books.map { it.item.id })
+            }
+        }
     }
 
     @Test
@@ -81,10 +98,12 @@ class LibraryPileEntriesTest {
     }
 
     @Test
-    fun `finishing the last issue leaves an earlier gap off the pile`() {
+    fun `finishing the last issue puts the earliest unread gap on the pile`() {
         val issues = (1..3).map { issue("ronin", it) }
         val pile = pile(issues, "ronin1" to progress(1f, 100L), "ronin3" to progress(1f, 200L))
-        assertEquals(emptyList<LibraryPileEntry>(), pile)
+        assertEquals(issues[1], pile.single().item)
+        assertEquals(1, pile.single().series?.index)
+        assertEquals(200L, pile.single().lastReadAtEpochMillis)
     }
 
     @Test

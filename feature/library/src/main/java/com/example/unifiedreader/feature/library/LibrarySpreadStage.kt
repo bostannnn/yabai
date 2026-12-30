@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.example.unifiedreader.core.model.LibraryFilterState
-import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.ui.components.AppCoverPace
@@ -71,7 +70,6 @@ internal fun librarySpreadCommand(
     spread: LibrarySpread?,
     source: SourceType,
     filters: LibraryFilterState,
-    views: Map<LibraryView, Int>,
     count: Int,
     busy: Boolean,
     pick: (LibraryFilterState) -> Unit,
@@ -79,7 +77,7 @@ internal fun librarySpreadCommand(
     if (spread == null) return null
     val back = LocalLibraryPileReturn.current ?: rememberLibraryPileReturn()
     SpreadBack(spread, back.before(source, filters), shown = filters.showsInProgress(source), busy, pick)
-    return libraryInProgress(source, filters, views, count) {
+    return libraryInProgress(source, filters, count) {
         back.opened(source, filters)
         spread.press(SpreadChange(it, out = true), pick)
     }

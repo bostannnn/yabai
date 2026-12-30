@@ -63,17 +63,26 @@ internal class LibraryPiledBooks(
     val description: String get() = shown.description
 
     val inProgress: Int get() = shown.inProgress
-    val words = books.map(::libraryPileWords)
+    val words = object : AbstractList<LibraryPileWords>() {
+        override val size: Int get() = books.size
+        override fun get(index: Int): LibraryPileWords = books[index].words
+    }
     val front: LibraryPileBook? get() = books.getOrNull(pile.settled)
     /** Nothing is in progress, and that is known. */
     val isEmpty: Boolean get() = books.isEmpty() && !isLoading
-    val content: LibraryFoldContent get() = if (isEmpty) LibraryFoldContent.Line else LibraryFoldContent.Books
+    val content: LibraryFoldContent
+        get() = when {
+            isEmpty -> LibraryFoldContent.Line
+            inProgress > 1 || isLoading -> LibraryFoldContent.Pile
+            else -> LibraryFoldContent.Books
+        }
 
     fun readFront() {
         front?.let(::read)
     }
 
-    fun read(book: LibraryPileBook) = book.order?.onRead?.invoke() ?: openLibraryBook(book.item, book.progress, open.again, open.read)
+    fun read(book: LibraryPileBook) =
+        book.order?.onRead?.invoke() ?: openLibraryBook(book.item, book.resolved.progress, open.again, open.read)
 
     fun showDetails() {
         front?.let(::showDetails)

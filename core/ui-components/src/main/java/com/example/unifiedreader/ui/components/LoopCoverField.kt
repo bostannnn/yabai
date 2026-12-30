@@ -23,7 +23,7 @@ import kotlin.math.abs
  * pile moves. It stands still by itself. [tones] holds one entry for each book of [state]; an entry that changes,
  * because its cover has only now been read, eases in. High Contrast gets the plain raised surface.
  *
- * The place of the pile is read while drawing only, so a swipe neither recomposes nor lays out anything.
+ * Only a change of front moves the colour window. The fractional position is read while drawing.
  */
 @Composable
 fun LoopCoverField(state: AppCoverPileState, tones: List<LoopCoverTones>, modifier: Modifier = Modifier) {
@@ -42,13 +42,14 @@ fun rememberLoopCoverGround(state: AppCoverPileState, tones: List<LoopCoverTones
 /** The colours of [LoopCoverField] at this moment, for a place that draws them itself. Read them while drawing. */
 @Composable
 fun rememberLoopCoverTones(state: AppCoverPileState, tones: List<LoopCoverTones>): () -> LoopCoverTones {
-    val shown = tones.mapIndexed { index, of -> key(index) { easedTones(of) } }
+    val shown = appCoverPileWindow(state.front, tones.size).associateWith { index ->
+        key(index) { easedTones(tones[index]) }
+    }
     return remember(state, shown) {
         now@{
-            if (shown.isEmpty()) return@now loopCoverTones(null)
-            val from = shown[state.front.coerceAtMost(shown.lastIndex)].now()
+            val from = shown[state.front]?.now() ?: shown.values.firstOrNull()?.now() ?: return@now loopCoverTones(null)
             val lean = state.lean
-            val next = shown[state.around(state.front + if (lean < 0f) -1 else 1).coerceAtMost(shown.lastIndex)].now()
+            val next = shown[state.around(state.front + if (lean < 0f) -1 else 1)]?.now() ?: from
             from.mixedWith(next, pileRamp(abs(lean), 0f, 1f))
         }
     }
