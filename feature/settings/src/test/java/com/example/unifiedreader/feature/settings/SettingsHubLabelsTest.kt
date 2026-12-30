@@ -98,12 +98,12 @@ class SettingsHubLabelsTest {
         val gone = listOf(
             goneItem("grimmory:item:2", "Moths of Lisbon", "Progress"),
             goneItem("grimmory:item:2", "Moths of Lisbon", "Reading session"),
-            goneItem("grimmory:item:5", "A Field Guide to Fog", "Journal entry"),
+            goneItem("grimmory:item:5", "A Field Guide to Fog", "Rating or review"),
         )
         val uploads = SyncSettingsUiState(goneItems = gone)
         assertEquals("2 books no longer in your library", uploads.summaryLabel())
-        assertEquals(2, uploads.waitingFor(SourceType.GRIMMORY))
-        assertEquals(0, uploads.waitingFor(SourceType.BOOKORBIT))
+        assertEquals("2 books need your choice", uploads.uploadLabel(SourceType.GRIMMORY))
+        assertEquals(null, uploads.uploadLabel(SourceType.BOOKORBIT))
         assertEquals("1 book no longer in your library", SyncSettingsUiState(goneItems = gone.take(2)).summaryLabel())
         val mixed = SyncSettingsUiState(pendingCount = 1, queuedCount = 1, goneItems = gone)
         assertEquals("3 changes waiting", mixed.summaryLabel())
@@ -117,14 +117,14 @@ class SettingsHubLabelsTest {
                 goneItem("grimmory:item:2", "Moths of Lisbon", "Progress"),
                 goneItem("grimmory:item:2", "Moths of Lisbon", "Reading session"),
                 goneItem("grimmory:item:2", "Moths of Lisbon", "Reading session"),
-                goneItem("grimmory:item:5", "A Field Guide to Fog", "Journal entry"),
+                goneItem("grimmory:item:5", "A Field Guide to Fog", "Rating or review"),
             ),
         ).goneRows()
 
         assertEquals(
             listOf(
                 SyncQueueRow("Moths of Lisbon", "Grimmory · Progress, 2 reading sessions", false, "grimmory:item:2"),
-                SyncQueueRow("A Field Guide to Fog", "Grimmory · Journal entry", false, "grimmory:item:5"),
+                SyncQueueRow("A Field Guide to Fog", "Grimmory · Rating or review", false, "grimmory:item:5"),
             ),
             rows,
         )
@@ -180,7 +180,7 @@ class SettingsHubLabelsTest {
     fun hubUsesFullSyncTimeAfterALightRefresh() {
         val state = RemoteSourceConnectionUiState(SourceType.BOOKORBIT, hasStoredSession = true, lastFullSyncAt = NOW - DAY)
         assertEquals(
-            remoteSourceHubStatus(state.copy(lastFullSyncAt = null), SourceConnectivityState.Online, NOW - DAY, NOW),
+            SourceHubStatus("Full sync yesterday", AppStatusTone.Good),
             remoteSourceHubStatus(state, SourceConnectivityState.Online, NOW, NOW),
         )
     }
@@ -195,10 +195,11 @@ class SettingsHubLabelsTest {
         )
         val status = remoteSourceHubStatus(connection, SourceConnectivityState.Online, NOW, NOW, uploads)
         val synced = "Synced ${formatSettingsShortMoment(NOW, NOW)}"
-        assertEquals(SourceHubStatus("$synced · 2 changes waiting", AppStatusTone.Neutral), status)
+        val waiting = "1 reading update waiting · 1 list change unconfirmed"
+        assertEquals(SourceHubStatus("$synced · $waiting", AppStatusTone.Neutral), status)
         val refreshed = connection.copy(lastFullSyncAt = NOW - DAY)
         val afterRefresh = remoteSourceHubStatus(refreshed, SourceConnectivityState.Online, NOW, NOW, uploads)
-        assertEquals("Synced " + formatSettingsShortMoment(NOW - DAY, NOW) + " · 2 changes waiting", afterRefresh.label)
+        assertEquals("Full sync yesterday · $waiting", afterRefresh.label)
         val checking = uploads.copy(readingReady = false)
         assertEquals(
             SourceHubStatus("Checking uploads…", AppStatusTone.Neutral),

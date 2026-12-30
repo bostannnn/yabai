@@ -103,33 +103,35 @@ fun remoteSourceHubStatus(
     lastSyncedAtEpochMillis: Long?,
     nowEpochMillis: Long = System.currentTimeMillis(),
     uploads: SyncSettingsUiState? = null,
+): SourceHubStatus {
+    val status = connection.hubStatus(connectivity, lastSyncedAtEpochMillis, nowEpochMillis, uploads?.checkingUploads == true)
+    val waiting = uploads?.uploadLabel(connection.source)
+    if (!connection.hasStoredSession || waiting == null) return status
+    val tone = if (status.tone == AppStatusTone.Good) AppStatusTone.Neutral else status.tone
+    return SourceHubStatus("${status.label} · $waiting", tone)
+}
+
+private fun RemoteSourceConnectionUiState.hubStatus(
+    connectivity: SourceConnectivityState,
+    last: Long?,
+    now: Long,
+    checkingUploads: Boolean,
 ): SourceHubStatus = when {
-    connection.isConnecting -> when (connection.activeAction) {
+    isConnecting -> when (activeAction) {
         ServerConnectionAction.Connect, null -> SourceHubStatus("Connecting", AppStatusTone.Neutral)
         ServerConnectionAction.Sync,
         ServerConnectionAction.FastSync,
         ServerConnectionAction.FullSync -> SourceHubStatus("Syncing", AppStatusTone.Neutral)
     }
-    !connection.hasStoredSession -> SourceHubStatus("Not connected", AppStatusTone.Neutral)
+    !hasStoredSession -> SourceHubStatus("Not connected", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Offline -> SourceHubStatus("Offline", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Checking -> SourceHubStatus("Checking", AppStatusTone.Neutral)
-    connection.uploadWarning != null -> SourceHubStatus("Uploads paused", AppStatusTone.Problem)
-    connection.downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
-    else -> libraryStatus(connection.source, uploads, connection.lastFullSyncAt ?: lastSyncedAtEpochMillis, nowEpochMillis)
-}
-
-private fun libraryStatus(
-    source: SourceType, uploads: SyncSettingsUiState?, last: Long?, now: Long,
-): SourceHubStatus {
-    val synced = if (last == null) "Connected" else "Synced ${formatSettingsShortMoment(last, now)}"
-    val count = uploads?.waitingFor(source) ?: 0
-    return when {
-        uploads?.checkingUploads == true -> SourceHubStatus("Checking uploads…", AppStatusTone.Neutral)
-        count > 0 -> SourceHubStatus(
-            "$synced · $count ${if (count == 1) "change" else "changes"} waiting", AppStatusTone.Neutral,
-        )
-        else -> SourceHubStatus(synced, AppStatusTone.Good)
-    }
+    uploadWarning != null -> SourceHubStatus("Uploads paused", AppStatusTone.Problem)
+    downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
+    checkingUploads -> SourceHubStatus("Checking uploads…", AppStatusTone.Neutral)
+    lastFullSyncAt != null -> SourceHubStatus("Full sync ${formatSettingsShortMoment(lastFullSyncAt, now)}", AppStatusTone.Good)
+    last != null -> SourceHubStatus("Synced ${formatSettingsShortMoment(last, now)}", AppStatusTone.Good)
+    else -> SourceHubStatus("Connected", AppStatusTone.Good)
 }
 
 internal fun RemoteSourceConnectionUiState.toFormState(): ServerConnectionFormState = ServerConnectionFormState(

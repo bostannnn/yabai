@@ -94,6 +94,7 @@ sealed interface SettingsPage {
 
 enum class SourceTopic(internal val key: String, internal val title: String) {
     Account("source_account", "Edit account"),
+    SyncStatus("source_sync", SettingsPage.SyncStatus.title),
     Covers("source_covers", "Cached covers"),
     ReadingDefaults("source_defaults", "Reading defaults"),
 }

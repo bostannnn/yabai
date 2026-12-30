@@ -19,10 +19,10 @@ class RemovedReadingTest {
     @Test
     fun `two removed sessions need one choice and never earn a green tick`() {
         val state = SyncSettingsUiState(goneItems = gone)
-        assertEquals(1, state.waitingFor(SourceType.GRIMMORY))
+        assertEquals("1 book needs your choice", state.uploadLabel(SourceType.GRIMMORY))
         val source = RemoteSourceConnectionUiState(SourceType.GRIMMORY, hasStoredSession = true)
         val row = remoteSourceHubStatus(source, SourceConnectivityState.Online, null, uploads = state)
-        assertEquals("Connected · 1 change waiting", row.label)
+        assertEquals("Connected · 1 book needs your choice", row.label)
         assertEquals("1 book needs your choice", state.headerLabel())
         assertEquals("1 book needs your choice", state.detailLabel())
         assertEquals("Up to date", SyncSettingsUiState().headerLabel())

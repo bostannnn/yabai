@@ -3,8 +3,6 @@ package com.example.unifiedreader.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
@@ -20,12 +18,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.feature.navigation.SourceMark
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -33,6 +30,7 @@ import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppStatusTone
 import com.example.unifiedreader.ui.components.LoopSettingsLayout
+import com.example.unifiedreader.ui.components.appCount
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
@@ -43,7 +41,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 internal fun SourceSettingsPage(
     entry: SourceSettingsEntry,
     catalog: List<ReadableItem>,
-    cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
+    uploadLabel: String?,
     onOpen: (SourceTopic) -> Unit,
     contentTopInset: Dp,
     horizontalPadding: Dp,
@@ -66,8 +64,9 @@ internal fun SourceSettingsPage(
         }
         ServerRow(entry, onEdit = { onOpen(SourceTopic.Account) })
         ServerNotices(connection)
-        SourceLibraryPreview(entry, catalog, cover)
-        SourceActionRows(entry, onOpen)
+        val count = remember(entry.sourceType, catalog) { catalogItemLabel(entry.sourceType, catalog) }
+        AppSectionHeading("Library", count = count)
+        SourceActionRows(entry, uploadLabel, onOpen)
     }
 }
 
@@ -186,27 +185,7 @@ internal fun SettingsPageLine(text: String) {
     )
 }
 
-@Composable
-private fun SourceLibraryPreview(
-    entry: SourceSettingsEntry,
-    catalog: List<ReadableItem>,
-    cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
-) {
-    val preview = remember(entry.sourceType, catalog) { SourceBookPreview(entry.sourceType, catalog) }
-    Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
-        AppSectionHeading("Library", count = preview.label)
-        if (cover != null && preview.sample.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().clearAndSetSemantics {},
-                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-            ) {
-                preview.sample.forEach { item ->
-                    cover(
-                        item,
-                        Modifier.weight(1f, fill = false).widthIn(max = LoopSettingsLayout.previewCoverWidth).aspectRatio(2f / 3f),
-                    )
-                }
-            }
-        }
-    }
+internal fun catalogItemLabel(source: SourceType, catalog: List<ReadableItem>): String {
+    val count = catalog.count { it.sourceType == source }
+    return if (count == 1) "1 item" else "${appCount(count)} items"
 }
