@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import androidx.compose.runtime.Immutable
 import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.comicVolumeLabel
@@ -48,9 +49,12 @@ data class LibraryPile(
     /** When the order changes, keep a cover the reader looked for or follow the new first book. */
     val keepFront: Boolean = true,
     val description: String = "In progress",
-    /** While the grid's counts load, each active book or series counts once, including a started order card. */
+    /** All titles can have an extra unopened reading-order card. A named library counts its entire pile. */
     val inProgress: Int = books.size,
-)
+    val scope: LibraryView.Library? = null,
+) {
+    internal fun chipCount(sourceCount: Int?): Int = if (scope == null) sourceCount ?: inProgress else inProgress
+}
 
 /** An entry with what is known of it now. */
 @Immutable
@@ -84,15 +88,17 @@ fun libraryPileOf(
         entries.size <= 1 -> entries
         else -> entries.inPileOrder(emptyMap())
     }
-    return orderedLibraryPileOf(sorted, order, isLoading, detail)
+    return orderedLibraryPileOf(sorted, order, isLoading, detail = detail)
 }
 
 internal fun orderedLibraryPileOf(
     sorted: List<LibraryPileEntry>,
-    order: LibraryReadingOrderCard?,
+    readingOrder: LibraryReadingOrderCard?,
     isLoading: Boolean = false,
+    scope: LibraryView.Library? = null,
     detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
 ): LibraryPile {
+    val order = readingOrder?.takeIf { scope.includes(it.item) }
     val next = order?.item?.id
     val known = next?.let { id ->
         sorted.firstOrNull { it.item.id == id || it.series?.itemIds?.contains(id) == true }
@@ -103,9 +109,10 @@ internal fun orderedLibraryPileOf(
             add(LibraryPileBook(entry, order = order, detail = detail))
         }
         sorted.forEach { entry ->
-            if (entry !== known) add(LibraryPileBook(entry, detail = detail))
+            if (entry !== known && scope.includes(entry.item)) add(LibraryPileBook(entry, detail = detail))
         }
     }
+    if (scope != null) return LibraryPile(books, isLoading, scope = scope)
     val extra = known == null && order?.progress.readingStatus() == LibraryReadingStatus.IN_PROGRESS
     return LibraryPile(books, isLoading, inProgress = sorted.size + if (extra) 1 else 0)
 }
@@ -147,6 +154,7 @@ internal fun libraryPileWords(book: LibraryPileBook): LibraryPileWords {
             book.item.isSeriesContainer() -> "Open"
             book.progress?.isComplete == true -> "Read again"
             book.isStarted -> "Continue"
+            series != null -> book.item.issueLabel()?.label?.let { "Read ${it.replaceFirstChar(Char::lowercase)}" } ?: "Read"
             else -> "Read"
         },
         spoken = (listOfNotNull(title, line) + facts).joinToString(", "),
@@ -167,9 +175,12 @@ private fun LibraryPileBook.facts(series: LibraryPileSeries?): List<String> {
         progress?.isComplete == true -> listOfNotNull("Read", pageCount?.pagesLabel(), left)
         progress != null && isStarted -> listOfNotNull(progress.percentLabel, progress.shortPlace(), left)
         order?.thenLine != null -> listOf(order.thenLine)
-        else -> listOfNotNull(if (series != null) "Up next" else "Not started", pageCount?.pagesLabel(), left)
+        else -> listOfNotNull(if (series == null) "Not started" else unopenedSeriesLabel, pageCount?.pagesLabel(), left)
     }
 }
+
+private val LibraryPileBook.unopenedSeriesLabel: String
+    get() = if (order == null) "Next in series" else "Up next"
 
 /** The author; for an issue, which one of how many. */
 private fun ReadableItem.placeLine(series: LibraryPileSeries?, fullByline: Boolean): String? {

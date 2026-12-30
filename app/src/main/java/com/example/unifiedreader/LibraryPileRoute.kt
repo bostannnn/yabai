@@ -15,11 +15,13 @@ import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryPile
 import com.example.unifiedreader.feature.library.LibraryPileComputer
+import com.example.unifiedreader.feature.library.LibraryPileInput
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.library.libraryListSlidesUp
 import com.example.unifiedreader.feature.library.libraryPickingBar
 import com.example.unifiedreader.feature.library.libraryPileOf
+import com.example.unifiedreader.feature.library.pileScope
 
 /**
  * One of the library's screens, below the status bar and beside a cutout; its colour may go on under both.
@@ -64,8 +66,8 @@ internal fun rememberLibraryPile(
  */
 internal fun pileToShow(now: LibraryPile, firstSync: Boolean, kept: LibraryPile?): LibraryPile = when {
     now.books.isNotEmpty() || !now.isLoading -> now
-    firstSync -> LibraryPile()
-    else -> kept ?: now
+    firstSync -> LibraryPile(scope = now.scope)
+    else -> kept?.takeIf { it.scope == now.scope } ?: now
 }
 
 @Composable
@@ -81,19 +83,21 @@ private fun rememberPileOf(
     val progress = state.displayProgressByItemId
     val pages = state.displayPageCountByItemId
     val busy = loading || shelves.isLoading
-    if (entries.isEmpty() && order == null) return LibraryPile(isLoading = busy)
-    return key(state.selectedSource) {
+    val scope = state.selectedLibraryFilters.pileScope(state.selectedSource)
+    if (entries.isEmpty() && order == null) return LibraryPile(isLoading = busy, scope = scope)
+    return key(state.selectedSource, scope) {
         // Keep the last complete pile during refresh. Reserve the right header on a first visit.
         val initial = remember {
-            if (entries.size <= 1) libraryPileOf(entries, order, isLoading = busy) else LibraryPile(isLoading = true)
+            if (scope == null && entries.size <= 1) libraryPileOf(entries, order, isLoading = busy)
+            else LibraryPile(isLoading = true, scope = scope)
         }
         val pile by produceState(
             initial, IdentityBox(entries), order, IdentityBox(journal.sessions), IdentityBox(journal.events),
             IdentityBox(progress), IdentityBox(pages),
         ) {
-            value = computer.compute(entries, order, journal, progress, pages)
+            value = computer.compute(LibraryPileInput(entries, order, scope), journal, progress, pages)
         }
-        pile.copy(isLoading = busy || pile.books.isEmpty())
+        if (busy) pile.copy(isLoading = true) else pile
     }
 }
 

@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesContainerId
@@ -38,18 +39,22 @@ class LibraryPileModelTest {
         val journal = JournalSnapshot(sessions = tracked)
         val entries = rows.map { entry(it.itemId, progress(0.5f, 5, 10)) }
         val computer = LibraryPileComputer()
-        val first = computer.compute(entries, null, journal)
+        val input = LibraryPileInput(entries, null)
+        val first = computer.compute(input, journal)
         assertEquals(rows.size, reads)
         first.books.forEach { assertEquals(15 * Minute, it.resolved.timeLeftMillis) }
+        val scoped = computer.compute(LibraryPileInput(entries, null, LibraryView.Library("other")), journal)
+        assertTrue(scoped.books.isEmpty())
+        assertEquals(rows.size, reads)
         val rating = JournalStats(ratingCountsByMediaType = mapOf(JournalMediaType.BOOK to mapOf(4 to 1)))
-        val changed = computer.compute(entries, null, journal.copy(monthStats = rating), mapOf("0" to progress(0.75f, 75, 100)))
+        val changed = computer.compute(input, journal.copy(monthStats = rating), mapOf("0" to progress(0.75f, 75, 100)))
         assertEquals(450_000L, changed.books.first().resolved.timeLeftMillis)
         val event = JournalReadingEvent(
             id = "read", itemId = "9", sourceType = SourceType.LOCAL, libraryId = "local", itemTitle = "9", coverUrl = null,
             itemKind = book("9").kind, format = FormatType.EPUB, eventType = JournalReadingEventType.CONTINUED,
             fromPercent = null, toPercent = null, fromPage = null, toPage = null, pageCount = null, occurredAtEpochMillis = 10 * Minute,
         )
-        val moved = computer.compute(entries, null, journal.copy(events = listOf(event)))
+        val moved = computer.compute(input, journal.copy(events = listOf(event)))
         assertEquals("9", moved.books.first().item.id)
         assertEquals(rows.size, reads)
     }
@@ -63,7 +68,7 @@ class LibraryPileModelTest {
         val back = forward.copy(fromPercent = 0.4, toPercent = 0.1)
         for (row in listOf(forward, forward.copy(durationMillis = 299_999L), forward.copy(toPercent = 0.01), forward)) {
             val journal = JournalSnapshot(sessions = listOf(row, back))
-            val pile = computer.compute(entries, null, journal)
+            val pile = computer.compute(LibraryPileInput(entries, null), journal)
             assertEquals(journal.readingTimeLeftMillis(item.id, 0.37f), pile.books.single().resolved.timeLeftMillis)
         }
     }
@@ -193,13 +198,39 @@ class LibraryPileModelTest {
     }
 
     @Test
-    fun `an issue nobody has opened is up next, and the last one says so`() {
+    fun `an unopened issue names the series and the numbered action`() {
         val last = LibraryPileSeries(read = listOf(1f, 1f, 0f), index = 2)
         val words = words(LibraryPileEntry(issue("3"), progress = null, 0L, last), pages = 28)
 
-        assertEquals(listOf("Up next", "28 pages", "The last one"), words.facts)
-        assertEquals("Read", words.action)
+        assertEquals(listOf("Next in series", "28 pages", "The last one"), words.facts)
+        assertEquals("Read issue 3", words.action)
         assertEquals(0f, words.share, 0f)
+    }
+
+    @Test
+    fun `the action uses the volume number on the card and never invents a number from its index`() {
+        val series = LibraryPileSeries(listOf(1f, 0f, 0f, 0f, 0f), index = 1)
+        val entry = LibraryPileEntry(issue("v4"), null, 0L, series)
+        val volume = words(entry)
+        assertEquals("Volume 4 of 5", volume.line)
+        assertEquals("Next in series", volume.facts.first())
+        assertEquals("Read volume 4", volume.action)
+        assertEquals("Read", words(entry.copy(item = issue("Special"))).action)
+        assertEquals("Read", words(entry.copy(series = null)).action)
+        assertEquals("Continue", words(entry.copy(progress = progress(0.5f, 5, 10))).action)
+    }
+
+    @Test
+    fun `a reading order keeps its own words even when it picks the next volume`() {
+        val entry = LibraryPileEntry(issue("v4"), null, 0L, LibraryPileSeries(listOf(1f, 0f), 1))
+        val card = order("next").copy(item = entry.item)
+        val words = libraryPileOf(listOf(entry), card).books.single().words
+        assertEquals(card.overline, words.line)
+        assertEquals(listOf(card.thenLine), words.facts)
+        assertEquals(card.readLabel, words.action)
+        val last = libraryPileOf(listOf(entry), card.copy(thenLine = null)).books.single().words
+        assertEquals("Up next", last.facts.first())
+        assertEquals(card.readLabel, last.action)
     }
 
     @Test
@@ -208,7 +239,7 @@ class LibraryPileModelTest {
         val words = words(LibraryPileEntry(issue("1"), progress = null, 0L, alone), pages = 28)
 
         assertEquals("Issue 1", words.line)
-        assertEquals(listOf("Up next", "28 pages", "The only issue"), words.facts)
+        assertEquals(listOf("Next in series", "28 pages", "The only issue"), words.facts)
         assertEquals("The only volume", words(LibraryPileEntry(issue("v1"), progress = null, 0L, alone), pages = 28).facts.last())
     }
 

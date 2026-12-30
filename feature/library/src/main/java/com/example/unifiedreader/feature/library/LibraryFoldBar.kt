@@ -38,10 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryView
-import com.example.unifiedreader.core.model.withView
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.coverInk
@@ -163,7 +163,9 @@ internal fun libraryInProgress(
     if (count < 2) return null
     val number = formatCount(count)
     return LibraryPileCommand(LoopIcons.PileN, "$number in progress", number) {
-        if (filters.libraryView(source) != LibraryView.InProgress) pick(filters.withView(LibraryView.InProgress, source))
+        if (filters.libraryView(source) != LibraryView.InProgress) {
+            pick(filters.copy(readingStatuses = setOf(LibraryReadingStatus.IN_PROGRESS)))
+        }
     }
 }
 

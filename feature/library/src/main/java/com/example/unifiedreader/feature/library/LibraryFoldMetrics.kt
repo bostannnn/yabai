@@ -77,12 +77,12 @@ internal data class LibraryFoldMetrics(
     val startsUp: Boolean,
     override val titleLine: Dp,
     override val compactWords: Boolean = false,
-    val hasHint: Boolean = false,
+    val hasPosition: Boolean = false,
 ) : LibraryPilePlace {
     override val coverTop: Dp get() = CoverTop
     override val wordsEnd: Dp get() = height
     override val titleSize: Float get() = TitleSize
-    override val progressGap: Dp get() = if (hasHint) AppLayout.headingGap else ProgressGap
+    override val progressGap: Dp get() = if (hasPosition) AppLayout.headingGap else ProgressGap
     override val factsWidth: Dp get() = FactsWidth
 
     /** How far the list travels. */
@@ -92,7 +92,7 @@ internal data class LibraryFoldMetrics(
     override val wordsTop: Dp
         get() {
             val words = LineHeight * (titleLine / TitleLine)
-            val gap = if (hasHint) LoopLayout.readingLabelGap else WordsGap
+            val gap = if (hasPosition) LoopLayout.readingLabelGap else WordsGap
             return if (cover == DpSize.Zero) LibraryFoldBar + (range - words) / 2 else CoverTop + cover.height + gap
         }
 
@@ -139,19 +139,18 @@ internal fun libraryFoldMetrics(
         return LibraryFoldMetrics(width, LineHeaderInset + lines, DpSize.Zero, stacked, startsUp, titleLine)
     }
     val available = height - statusBar - LibraryFoldMetrics.CoverTop
-    val hasHint = content == LibraryFoldContent.Pile
-    val hint = if (hasHint) hintExtraHeight(fontScale) else 0.dp
-    val phonePile = hasHint && min(width, height) < WideWindow
-    val fullWords = wordsHeight(fontScale, stacked, phonePile) + hint
+    val hasPosition = content == LibraryFoldContent.Pile
+    val position = if (hasPosition) positionExtraHeight(fontScale) else 0.dp
+    val fullWords = wordsHeight(fontScale, stacked, hasPosition) + position
     val compact = available < LeastCover + fullWords
     val limit = available - SmallCover.height
     val stackFacts = when {
         !compact -> stacked
         FactsWidth * fontScale <= min(width - WordsInset * 2, WidestWords) -> false
-        // In a short split window use the existing single row if three rows would crowd out the hint.
-        else -> !phonePile || wordsHeight(fontScale, stacked = true, phonePile = true, compact = true) + hint <= limit
+        // In a short split window use the existing single row if three rows would crowd out the position.
+        else -> !hasPosition || wordsHeight(fontScale, stacked = true, hasPosition = true, compact = true) + position <= limit
     }
-    val needed = if (compact) wordsHeight(fontScale, stackFacts, phonePile, compact = true) + hint else fullWords
+    val needed = if (compact) wordsHeight(fontScale, stackFacts, hasPosition, compact = true) + position else fullWords
     val words = needed.coerceAtMost(limit)
     val share = height * if (largeText) LargeShare else HeaderShare
     val most = share.coerceIn(LeastHeader, if (largeText) MostLargeHeader else MostHeader)
@@ -162,7 +161,7 @@ internal fun libraryFoldMetrics(
     val coverHeight = room.coerceAtMost(widest * LibraryFoldCoverRatio).coerceAtLeast(minimum)
     val cover = DpSize(coverHeight / LibraryFoldCoverRatio, coverHeight)
     return LibraryFoldMetrics(
-        width, LibraryFoldMetrics.CoverTop + coverHeight + words, cover, stackFacts, startsUp, titleLine, compact, hasHint,
+        width, LibraryFoldMetrics.CoverTop + coverHeight + words, cover, stackFacts, startsUp, titleLine, compact, hasPosition,
     )
 }
 
@@ -173,20 +172,20 @@ fun libraryListSlidesUp(width: Dp, height: Dp, fontScale: Float): Boolean =
 /** Whether a window so high is too low for both: it opens with the list up. */
 internal fun libraryStartsUp(height: Dp): Boolean = height < LowWindow
 
-/** The two lines below the facts share the space saved by closing the gaps above the title and the progress line. */
-private fun hintExtraHeight(fontScale: Float): Dp {
-    val height = AppLayout.headingGap + AppLayout.gridGap * 2 * fontScale.coerceAtLeast(1f)
+/** One position line below the facts, less the space saved above the title and progress line. */
+private fun positionExtraHeight(fontScale: Float): Dp {
+    val height = AppLayout.headingGap + PilePositionLine.value.dp * fontScale.coerceAtLeast(1f)
     return height + (LoopLayout.readingLabelGap - LibraryFoldMetrics.WordsGap) + (AppLayout.headingGap - ProgressGap)
 }
 
 /** From the cover's foot to the list: the title, a line, the bar, and where you are in the book. */
-private fun wordsHeight(fontScale: Float, stacked: Boolean, phonePile: Boolean, compact: Boolean = false): Dp {
+private fun wordsHeight(fontScale: Float, stacked: Boolean, hasPosition: Boolean, compact: Boolean = false): Dp {
     val text = fontScale.coerceAtLeast(1f)
     val title = when {
         // A compact title stays on one line but can still use the full-size font's ascent and descent.
-        compact -> if (phonePile) TitleLine + AppLayout.headingGap else TitleLine
+        compact -> if (hasPosition) TitleLine + AppLayout.headingGap else TitleLine
         // PileTitle can wrap even at normal size. Keep the same room as the front book changes.
-        phonePile || fontScale >= LargeFoldText -> TitleLine * TwoTitleLines
+        hasPosition || fontScale >= LargeFoldText -> TitleLine * TwoTitleLines
         else -> TitleLine
     }
     val byline = if (compact) 0.dp else ByLine
