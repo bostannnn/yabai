@@ -1,6 +1,6 @@
 # Roadmap
 
-30 December 2026. Android **0.65.0** (versionCode 74) is tagged, with BookOrbit and the new Journal screens; the owner tests it on the tablet. The owner's iPhone has **build 41**, whose checks for the version passed.
+30 December 2026. Android **0.65.1** (versionCode 75, Room 39) is tagged, with the fixes after 0.65.0: an administrator key, unsent work kept, the Journal's choice of server and corrected figures, columns that scroll on their own, highlights and notes sync with BookOrbit and its automatic refresh; the owner tests it on the tablet. The owner's iPhone has **build 41**, whose checks for the version passed.
 
 ## Live plans
 
@@ -26,13 +26,13 @@ again (R7). The owner confirmed R7 for Android on 28 December and it is built on
 
 - [BookOrbit](docs/plans/BOOKORBIT_PLAN.md) — On Android since 0.65.0 (30 December): BookOrbit as a third server beside
   Grimmory and Kavita (sign-in with an API key, books and comics, reading state both ways, collections as shelves),
-  checked on the emulator against the owner's server (3.14.0). On local `main`, not released (30 December): the fixes
+  checked on the emulator against the owner's server (3.14.0). In 0.65.1 (30 December): the fixes
   after 0.65.0 (an administrator key, unsent work kept, the Journal's choice of server and corrected figures, columns
-  that scroll on their own, highlights and notes sync, an automatic refresh). Next: the checks before a version, then
+  that scroll on their own, highlights and notes sync, an automatic refresh). The checks before a version ran. Next:
   the owner tries it on the tablet; then the iPhone port. Open: what the plan lists under "Not verified", and the choices parked for the owner.
 - [Screens taken from BookOrbit](docs/plans/SCREENS_FROM_BOOKORBIT_PLAN.md) — In 0.65.0 on Android: the Journal's
   rhythm, sittings and Days view, a book's read-only reading log, highlights and notes in the EPUB reader (on the
-  device only for now). Next: the owner judges them. Highlights and notes sync with BookOrbit is built (on local `main`, not released). Then the parked ideas
+  device only for now). Next: the owner judges them. Highlights and notes sync with BookOrbit is in 0.65.1. Then the parked ideas
   ([research](docs/plans/BOOKORBIT_IDEAS.md): J5 pace over time and J6 time to finish first).
 
 ## Ideas without a date
