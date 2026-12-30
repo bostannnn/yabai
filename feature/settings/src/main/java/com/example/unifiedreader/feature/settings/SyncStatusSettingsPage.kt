@@ -57,7 +57,6 @@ data class SyncSettingsUiState(
     val additional: AdditionalUploads? = null,
     val readingReady: Boolean = true,
     val journal: JournalSnapshot? = null,
-    val discardReading: ((Map<String, List<Any>>) -> Unit)? = null,
 ) {
     val hasPending: Boolean
         get() = pendingCount > 0
@@ -100,7 +99,7 @@ data class SyncSettingsItemRow(
  * What waits to upload to the servers, and why. With nothing waiting it says so. With a queue: how many and
  * since when, when it last tried, Retry now, then each source with its books (a book's reading sessions on
  * one row, beside its cover) and the server's last answer in plain words. Last, the books no longer in the
- * library, with Keep on this device and confirmed Discard.
+ * library, with Keep on this device. Only BookOrbit offers Discard.
  */
 @Composable
 internal fun SyncStatusSettingsPage(
@@ -144,6 +143,7 @@ internal fun SyncStatusSettingsPage(
         if (unavailable.isNotEmpty()) {
             val orbit = state.copy(goneItems = unavailable)
             SyncGoneGroup(orbit, books, cover) { orbit.resolution()?.invoke(true) }
+            DiscardGoneUploads(orbit)
         }
     }
 }
@@ -162,7 +162,7 @@ private fun SyncCurrentHeader(state: SyncSettingsUiState) {
             if (!hasGoneBooks) Icon(AppIcons.Check, contentDescription = null, tint = colors.positive)
         }
         Text(
-            text = if (hasGoneBooks) "Keep or discard the unsent reading below." else "Everything is uploaded",
+            text = if (hasGoneBooks) "Some uploads are unavailable" else "Everything is uploaded",
             style = MaterialTheme.typography.bodyMedium, color = colors.muted,
         )
     }
@@ -198,14 +198,11 @@ private fun SyncGoneGroup(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-            AppTonalButton(
-                onClick = onKeepUploadsOnDevice,
-                modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
-            ) {
-                Text(text = "Keep on this device")
-            }
-            DiscardGoneUploads(state)
+        AppTonalButton(
+            onClick = onKeepUploadsOnDevice,
+            modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
+        ) {
+            Text(text = "Keep on this device")
         }
     }
 }

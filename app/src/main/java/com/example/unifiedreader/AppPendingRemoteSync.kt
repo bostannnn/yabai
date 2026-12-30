@@ -111,10 +111,7 @@ internal fun buildPendingRemoteSyncSummary(
         progressByItemId.values.forEach { progress ->
             val state = progress.syncState.toPendingRemoteSyncItemState() ?: return@forEach
             val catalogItem = catalogItemsById[progress.itemId]
-            // Progress names no book of its own: without the book it shows only once it is gone.
-            val sourceType = catalogItem?.sourceType
-                ?: remoteItemSourceType(progress.itemId)?.takeIf { it in sourcesWithBooks || it.profile.uploadsHiddenItems }
-                ?: return@forEach
+            val sourceType = catalogItem?.sourceType ?: remoteItemSourceType(progress.itemId) ?: return@forEach
             if (sourceType == SourceType.LOCAL) return@forEach
             add(
                 AppPendingRemoteSyncItem(
@@ -158,7 +155,7 @@ internal fun buildPendingRemoteSyncSummary(
                 lastAttempt = attemptsBySource[sourceType],
             )
         }
-    return AppPendingRemoteSyncSummary(groups = groups, goneItems = goneItems, readingReady = true)
+    return AppPendingRemoteSyncSummary(groups = groups, goneItems = goneItems, readingReady = isCatalogComplete)
 }
 
 /** The title the journal saved for a book, for one the library no longer has. */

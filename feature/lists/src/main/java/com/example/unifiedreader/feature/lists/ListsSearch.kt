@@ -12,7 +12,7 @@ fun ListsCatalog.search(
 ): ListsSearchResult {
     if (query.isBlank()) return ListsSearchResult(emptyList(), emptyList())
     val words = AppSearchWords(query)
-    val scope = visibleOf(ListsFilter.All).filterNot { showing.finished == ListsFinished.Hide && isFinished(it) }
+    val scope = visibleOf(ListsFilter.All)
     val matches = mutableMapOf<String, UserListEntry>()
     for (list in scope) {
         for (entry in list.entries) {

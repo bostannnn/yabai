@@ -87,7 +87,7 @@ fun WhatListsShowsSheet(
                         checked = !showing.hideCollections,
                     ) { shown -> onShowingChange(showing.copy(hideCollections = !shown)) }
                 }
-                val empty = lists.count { it.entries.isEmpty() }
+                val empty = lists.count { it.isEmptyFolder }
                 if (empty > 0) {
                     SwitchRow(
                         title = source.profile.emptyListsTitle,

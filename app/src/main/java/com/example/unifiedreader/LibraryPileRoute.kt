@@ -5,25 +5,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryPile
-import com.example.unifiedreader.feature.library.LibraryPileBook
+import com.example.unifiedreader.feature.library.LibraryPileComputer
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.library.libraryListSlidesUp
 import com.example.unifiedreader.feature.library.libraryPickingBar
 import com.example.unifiedreader.feature.library.libraryPileOf
-import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * One of the library's screens, below the status bar and beside a cutout; its colour may go on under both.
@@ -45,7 +41,7 @@ internal fun LibraryPage(content: @Composable (listSlidesUp: Boolean) -> Unit) {
 internal fun rememberLibraryPile(
     state: AppUiState,
     order: LibraryReadingOrderCard?,
-    readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long?,
+    computer: LibraryPileComputer,
 ): LibraryPile? {
     if (state.isSeriesBrowseActive) return null
     // The library's shelves are put away while it is searched. Its colour stays, so the books do too.
@@ -56,7 +52,7 @@ internal fun rememberLibraryPile(
     val pile = when {
         searching -> kept ?: LibraryPile(isLoading = true)
         nothingThere -> null
-        else -> pileToShow(rememberPileOf(state, order, loading, readingTimeLeftMillis), state.isEmptyCatalogSyncing(), kept)
+        else -> pileToShow(rememberPileOf(state, order, loading, computer), state.isEmptyCatalogSyncing(), kept)
     }
     if (pile != null && !searching && !pile.isLoading) kept = pile
     return pile
@@ -77,21 +73,27 @@ private fun rememberPileOf(
     state: AppUiState,
     order: LibraryReadingOrderCard?,
     loading: Boolean,
-    readingTimeLeftMillis: (ReadableItem, ItemProgressSummary) -> Long?,
+    computer: LibraryPileComputer,
 ): LibraryPile {
     val shelves = state.libraryShelvesState
     val journal = state.journalSnapshot
-    val shown = state.displayProgressByItemId
-    return remember(shelves, order, loading, journal, shown, state.displayPageCountByItemId, readingTimeLeftMillis) {
-        libraryPileOf(shelves.pile, order, isLoading = loading || shelves.isLoading, journal = journal) { entry ->
-            val progress = state.displayProgressByItemId[entry.item.id] ?: entry.progress
-            LibraryPileBook(
-                entry = entry,
-                progress = progress,
-                pageCount = state.displayPageCountByItemId[entry.item.id],
-                timeLeftMillis = progress?.let { readingTimeLeftMillis(entry.item, it) },
-            )
+    val entries = shelves.pile
+    val progress = state.displayProgressByItemId
+    val pages = state.displayPageCountByItemId
+    val busy = loading || shelves.isLoading
+    if (entries.isEmpty() && order == null) return LibraryPile(isLoading = busy)
+    return key(state.selectedSource) {
+        // Keep the last complete pile during refresh. Reserve the right header on a first visit.
+        val initial = remember {
+            if (entries.size <= 1) libraryPileOf(entries, order, isLoading = busy) else LibraryPile(isLoading = true)
         }
+        val pile by produceState(
+            initial, IdentityBox(entries), order, IdentityBox(journal.sessions), IdentityBox(journal.events),
+            IdentityBox(progress), IdentityBox(pages),
+        ) {
+            value = computer.compute(entries, order, journal, progress, pages)
+        }
+        pile.copy(isLoading = busy || pile.books.isEmpty())
     }
 }
 

@@ -62,7 +62,7 @@ internal class LibraryPiledBooks(
     val isLoading: Boolean get() = shown.isLoading
     val description: String get() = shown.description
 
-    val inProgress: Int get() = shown.inProgress
+    val bookCount: Int get() = books.size
     val words = object : AbstractList<LibraryPileWords>() {
         override val size: Int get() = books.size
         override fun get(index: Int): LibraryPileWords = books[index].words
@@ -73,7 +73,7 @@ internal class LibraryPiledBooks(
     val content: LibraryFoldContent
         get() = when {
             isEmpty -> LibraryFoldContent.Line
-            inProgress > 1 || isLoading -> LibraryFoldContent.Pile
+            bookCount > 1 || isLoading -> LibraryFoldContent.Pile
             else -> LibraryFoldContent.Books
         }
 
@@ -184,24 +184,29 @@ internal class ShownPile(books: List<LibraryPileBook>, private var restored: Str
         private set
     var settled: () -> Int = { 0 }
 
-    /** The book that was looked for. The first one was not: it makes room for whatever is read meanwhile. */
-    fun frontId(): String? = restored ?: books.getOrNull(settled())?.item?.id?.takeIf { settled() > 0 }
+    private var selectedId: String? = null
+    private var placedAt = 0
+
+    /** A turn selects a book. Restocking can put that same book at zero without clearing the selection. */
+    fun frontId(): String? {
+        val index = settled()
+        return restored ?: if (index == placedAt) selectedId else books.getOrNull(index)?.item?.id
+    }
 
     /** A rotation can show an empty loading pile first. Only the first populated pile takes the saved issue. */
     fun replace(next: List<LibraryPileBook>, keepFront: Boolean): Int? {
-        val ids = next.map { it.item.id }
         val index = settled()
-        val frontBook = books.getOrNull(index)
-        val finished = !keepFront && frontBook?.progress?.isComplete != true && next.getOrNull(index)?.progress?.isComplete == true
+        val finished = !keepFront && books.getOrNull(index)?.progress?.isComplete != true &&
+            next.getOrNull(index)?.progress?.isComplete == true
         val saved = restored?.takeIf { next.isNotEmpty() }
-        val target = when {
-            saved != null -> ids.indexOf(saved).coerceAtLeast(0)
-            finished || ids != books.map { it.item.id } -> {
-                val front = frontBook?.item?.id?.takeIf { keepFront && index > 0 }
-                ids.indexOf(front).coerceAtLeast(0)
-            }
-            else -> null
-        }
+        val changed = books.size != next.size || books.indices.any { books[it].item.id != next[it].item.id }
+        val target = if (saved != null || finished || changed) {
+            val wanted = saved ?: frontId()?.takeIf { keepFront }
+            val found = next.indexOfFirst { it.item.id == wanted }
+            selectedId = wanted?.takeIf { found >= 0 }
+            placedAt = found.coerceAtLeast(0)
+            placedAt
+        } else null
         if (saved != null) restored = null
         books = next
         return target

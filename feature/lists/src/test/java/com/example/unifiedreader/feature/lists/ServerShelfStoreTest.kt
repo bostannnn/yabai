@@ -167,7 +167,7 @@ class ServerShelfStoreTest {
         assertEquals(listOf(UserListOrder.DateAdded, UserListOrder.Title), list.orders)
         assertFalse(list.isReadingOrder)
         assertTrue(list.isEditable)
-        assertEquals("Shelf · 1 book", list.tileCaption(emptyMap()))
+        assertEquals("Shelf · 2 books", list.tileCaption(emptyMap()))
         val theirs = shelf.copy(remote = shelf.remote.copy(isOwned = false, isPublic = true)).toUserList(emptyMap())
         assertFalse(theirs.isEditable)
     }

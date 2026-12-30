@@ -23,12 +23,12 @@ import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
-import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryFilterListMode
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
+import com.example.unifiedreader.feature.library.LibraryPileComputer
 import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
@@ -40,7 +40,6 @@ import com.example.unifiedreader.feature.library.libraryCatalogKind
 import com.example.unifiedreader.feature.library.rememberPreviousLibrary
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
-import com.example.unifiedreader.journal.readingTimeLeftMillis
 import com.example.unifiedreader.ui.components.AppScreenHost
 import com.example.unifiedreader.ui.components.AppScreenTransition
 import kotlinx.coroutines.flow.Flow
@@ -164,6 +163,7 @@ internal fun LibraryRoute(
             }
         },
     )
+    val pileComputer = remember { LibraryPileComputer() }
     val screen = libraryScreenKey(uiState)
     val previous = rememberPreviousLibrary(screen)
     val currentFrame = LibraryRouteFrame(
@@ -184,18 +184,12 @@ internal fun LibraryRoute(
         modifier = modifier.fillMaxSize(),
     ) { shownScreen, frame -> LibraryPage { listSlidesUp ->
         LibrarySourcePush(previous.source, screen.source, uiState.sourceOrder, listSlidesUp) {
-            val journalSnapshot = frame.uiState.journalSnapshot
-            val readingTimeLeftMillis = remember(journalSnapshot) {
-                { item: ReadableItem, progress: ItemProgressSummary ->
-                    journalSnapshot.readingTimeLeftMillis(item.id, progress.fraction)
-                }
-            }
             val catalogKind = remember(
                 frame.uiState.isSeriesBrowseActive,
                 frame.uiState.sourceItems,
             ) { frame.uiState.libraryCatalogKind() }
             val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads, onItemSelected)
-            val pile = rememberLibraryPile(frame.uiState, readingOrderCard, readingTimeLeftMillis)
+            val pile = rememberLibraryPile(frame.uiState, readingOrderCard, pileComputer)
             DisposableEffect(frame.browseContextKey) {
                 onDispose { onScrolledChanged(frame.browseContextKey, null) }
             }

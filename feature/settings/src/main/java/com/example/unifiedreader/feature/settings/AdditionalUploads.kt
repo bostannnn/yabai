@@ -105,11 +105,3 @@ internal fun SyncSettingsGoneItem.isRemovedReading(): Boolean = when (remoteItem
     SourceType.GRIMMORY, SourceType.KAVITA -> true
     else -> false
 }
-
-/** Capture the rows before opening the dialog, even if the queue changes while it is open. */
-internal fun SyncSettingsUiState.removedDiscard(): (() -> Unit)? {
-    val discard = discardReading ?: return null
-    val shown = goneItems.filter { it.isRemovedReading() && it.revision != null }
-        .groupBy({ it.bookKey }, { checkNotNull(it.revision) })
-    return shown.takeIf { it.isNotEmpty() }?.let { records -> { discard(records) } }
-}

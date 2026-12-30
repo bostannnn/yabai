@@ -50,6 +50,7 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.besides
@@ -486,7 +487,7 @@ fun LibraryScreen(
     val libraryPage = catalogKind != null || series != null
     val phoneSeries = series != null && LocalAppBackLayer.current == null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
-        spread, selectedSource, filterState, reading?.inProgress ?: 0,
+        spread, selectedSource, filterState, filterFacets.counts.views[LibraryView.InProgress] ?: pile?.inProgress ?: 0,
         held || search != null || isFilterSheetOpen, onFilterStateChanged,
     )
     LibrarySpreadStage(

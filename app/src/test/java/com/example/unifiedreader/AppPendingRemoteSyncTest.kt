@@ -15,6 +15,8 @@ import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -80,7 +82,49 @@ class AppPendingRemoteSyncTest {
     }
 
     @Test
-    fun `nothing is gone while the library is still loading`() {
+    fun `a session without a verified account has no discard revision in Settings`() {
+        val snapshot = JournalSnapshot(sessions = listOf(session("local:previous", GoneId)))
+        val summary = buildPendingRemoteSyncSummary(
+            emptyMap(), snapshot, listOf(inLibrary), emptyMap(), emptyMap(), isCatalogComplete = true,
+        )
+        assertNull(summary.toSyncSettingsUiState(emptyList()).goneItems.single().revision)
+    }
+
+    @Test
+    fun `a partial Kavita catalogue cannot supply a discard revision`() {
+        val other = inLibrary.copy(id = "kavita:item:1", sourceType = SourceType.KAVITA)
+        val id = "kavita:item:2"
+        val summary = buildPendingRemoteSyncSummary(
+            mapOf(id to progress(id)), JournalSnapshot(), listOf(other), emptyMap(), emptyMap(), isCatalogComplete = true,
+        )
+        assertNull(summary.toSyncSettingsUiState(emptyList()).goneItems.single().revision)
+    }
+
+    @Test
+    fun `stale Settings rows cannot carry a progress deletion across a refresh`() {
+        val pending = mapOf(GoneId to progress(GoneId))
+        fun settings(catalog: List<ReadableItem>) = buildPendingRemoteSyncSummary(
+            pending, JournalSnapshot(), catalog, emptyMap(), emptyMap(), isCatalogComplete = true,
+        ).toSyncSettingsUiState(emptyList())
+
+        val before = settings(listOf(inLibrary))
+        val after = settings(listOf(inLibrary, inLibrary.copy(id = GoneId)))
+        assertEquals(GoneId, after.sourceGroups.single().items.single().itemId)
+        assertNull(before.goneItems.single().revision)
+    }
+
+    @Test
+    fun `an unsent rating cannot expose a synced review for deletion`() {
+        val synced = entry(GoneId, SyncState.CLEAN).copy(reviewText = "Saved review", remoteReviewNoteId = "note")
+        val snapshot = JournalSnapshot(entries = listOf(synced.copy(rating = 5, syncState = SyncState.DIRTY)))
+        val summary = buildPendingRemoteSyncSummary(
+            emptyMap(), snapshot, listOf(inLibrary), emptyMap(), emptyMap(), isCatalogComplete = true,
+        )
+        assertNull(summary.toSyncSettingsUiState(emptyList()).goneItems.single().revision)
+    }
+
+    @Test
+    fun `missing progress stays alongside its session while the library is still loading`() {
         val summary = buildPendingRemoteSyncSummary(
             progressByItemId = mapOf(GoneId to progress(GoneId)),
             journalSnapshot = JournalSnapshot(sessions = listOf(session(id = "local:gone:1", itemId = GoneId))),
@@ -91,12 +135,14 @@ class AppPendingRemoteSyncTest {
         )
 
         assertTrue(summary.goneItems.isEmpty())
-        // As before: the session waits under its journal title, the bookless progress stays out.
-        assertEquals(listOf(RemoteSyncArtifact.READING_SESSION), summary.groups.single().items.map(AppPendingRemoteSyncItem::artifact))
+        val items = summary.groups.single().items
+        assertEquals(setOf(RemoteSyncArtifact.PROGRESS, RemoteSyncArtifact.READING_SESSION), items.map { it.artifact }.toSet())
+        assertTrue(items.all { it.itemTitle == "Moths of Lisbon" })
+        assertFalse(summary.readingReady)
     }
 
     @Test
-    fun `a server the app holds no books from proves nothing gone`() {
+    fun `missing Grimmory progress still counts when only Kavita has books`() {
         val summary = buildPendingRemoteSyncSummary(
             progressByItemId = mapOf(GoneId to progress(GoneId)),
             journalSnapshot = JournalSnapshot(sessions = listOf(session(id = "local:gone:1", itemId = GoneId))),
@@ -107,7 +153,30 @@ class AppPendingRemoteSyncTest {
         )
 
         assertTrue(summary.goneItems.isEmpty())
-        assertEquals(1, summary.totalCount)
+        assertEquals(2, summary.totalCount)
+    }
+
+    @Test
+    fun `failed Kavita progress alone stays waiting in an empty catalogue`() {
+        val id = "kavita:item:2"
+        val summary = buildPendingRemoteSyncSummary(
+            mapOf(id to progress(id, SyncState.FAILED)), JournalSnapshot(), emptyList(),
+            emptyMap(), emptyMap(), isCatalogComplete = true,
+        )
+        assertTrue(summary.goneItems.isEmpty())
+        assertEquals(1, summary.failedCount)
+        assertEquals(SourceType.KAVITA, summary.groups.single().sourceType)
+        assertEquals(id, summary.groups.single().items.single().itemId)
+    }
+
+    @Test
+    fun `an empty queue cannot show up to date before the catalogue check finishes`() {
+        fun settings(complete: Boolean) = buildPendingRemoteSyncSummary(
+            emptyMap(), JournalSnapshot(), emptyList(), emptyMap(), emptyMap(), isCatalogComplete = complete,
+        ).toSyncSettingsUiState(emptyList())
+
+        assertFalse(settings(false).readingReady)
+        assertTrue(settings(true).readingReady)
     }
 
     @Test

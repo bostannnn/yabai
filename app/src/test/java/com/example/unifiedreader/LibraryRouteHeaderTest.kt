@@ -8,12 +8,21 @@ import com.example.unifiedreader.feature.library.LibraryBrowsePreferences
 import com.example.unifiedreader.feature.library.LibraryBrowseStateCoordinator
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibrarySeriesOrder
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LibraryRouteHeaderTest {
+    @Test
+    fun longTitleWalkthroughCannotScrollTheReadingStripInsteadOfTheGrid() {
+        // androidTest is a separate source set. Keep this walk on the shared grid-only scroll helper.
+        val walk = File("src/androidTest/java/com/example/unifiedreader/LoopInstalledCatalogWalkthrough.kt").readText()
+        val showBook = walk.substringAfter("private fun showBook(").substringBefore("@Test")
+        assertEquals(true, "compose.scrollToCard(card)" in showBook)
+    }
+
     @Test
     fun aCrossLibraryDownloadWaitsForEveryLibrary() {
         val source = SourceType.BOOKORBIT

@@ -32,18 +32,18 @@ fun LoopCoverField(state: AppCoverPileState, tones: List<LoopCoverTones>, modifi
 
 /** The drawing of [LoopCoverField], for a second place that shows another part of the same colour. */
 @Composable
-fun rememberLoopCoverGround(state: AppCoverPileState, tones: List<LoopCoverTones>): DrawScope.() -> Unit {
+fun rememberLoopCoverGround(state: AppCoverPileState, tones: Map<Int, LoopCoverTones>): DrawScope.() -> Unit {
     val colors = LocalLoopColors.current
     val now = rememberLoopCoverTones(state, tones)
     if (colors.highContrast) return remember(colors) { { drawRect(colors.raised) } }
     return remember(now) { { drawCoverTones(now()) } }
 }
 
-/** The colours of [LoopCoverField] at this moment, for a place that draws them itself. Read them while drawing. */
+/** A bounded window keyed by absolute pile index, including neighbours across the wrap. */
 @Composable
-fun rememberLoopCoverTones(state: AppCoverPileState, tones: List<LoopCoverTones>): () -> LoopCoverTones {
-    val shown = appCoverPileWindow(state.front, tones.size).associateWith { index ->
-        key(index) { easedTones(tones[index]) }
+fun rememberLoopCoverTones(state: AppCoverPileState, tones: Map<Int, LoopCoverTones>): () -> LoopCoverTones {
+    val shown = tones.mapValues { (index, tone) ->
+        key(index) { easedTones(tone) }
     }
     return remember(state, shown) {
         now@{

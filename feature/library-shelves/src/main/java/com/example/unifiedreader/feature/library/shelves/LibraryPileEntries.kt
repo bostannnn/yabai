@@ -24,8 +24,8 @@ internal fun libraryPileEntries(
     // From the series themselves, not from the shelves: a next issue left on its first page is on neither of them.
     val series = seriesByItemId.values.distinctBy { it.first().id }.mapNotNull { issues ->
         val front = librarySeriesNextIssue(issues, progressByItemId)?.item ?: return@mapNotNull null
-        val lastRead = issues.maxOf { progressByItemId[it.id]?.lastReadAtEpochMillis ?: 0L }
-        LibraryPileEntry(front, progressByItemId[front.id], lastRead, issues.around(front, progressByItemId))
+        val group = issues.around(front, progressByItemId)
+        LibraryPileEntry(front, progressByItemId[front.id], group.savedAtEpochMillis.max(), group)
     }
     return (entries + series).sortedWith(libraryPileOrder).distinctBy { it.item.id }
 }
@@ -37,4 +37,5 @@ private fun List<ReadableItem>.around(item: ReadableItem, progressByItemId: Map<
     },
     index = indexOfFirst { it.id == item.id },
     itemIds = map { it.id },
+    savedAtEpochMillis = map { progressByItemId[it.id]?.lastReadAtEpochMillis ?: 0L },
 )

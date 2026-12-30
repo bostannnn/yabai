@@ -158,6 +158,33 @@ class ListsBrowseTest {
     }
 
     @Test
+    fun `hidden finished kinds disappear from tabs while pinned finished lists remain in groups and search`() {
+        val filter = ListsFilter.Server(SourceType.GRIMMORY)
+        val choice = ListsPlaceChoice(ListsKind.Shelves, ListsSort.Name, ListsView.Covers)
+        val read = ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true)
+        val progress = shelf.entries.associate { it.itemId to read }
+        val showing = ListsShowing(finished = ListsFinished.Hide)
+        val hidden = catalog(progress = progress, showing = showing)
+        val page = hidden.placePage(filter, choice)
+        assertTrue(page.kinds.isEmpty())
+        assertEquals(ListsKind.All, page.choice.kind)
+        assertEquals(listOf(magic), page.groups.flatMap(ListsGroup::lists))
+        assertEquals(listOf(magic), hidden.visibleOf(filter))
+        assertEquals(1, hidden.drawer(3).single { it.id == filter.key }.count)
+        assertTrue(hidden.search(shelf.name).lists.isEmpty())
+
+        val pin = mapOf(shelf.id to ListPreference(pinnedAtEpochMillis = 1, openedAtEpochMillis = 2))
+        val pinned = catalog(progress = progress, showing = showing, preferences = pin)
+        val selected = pinned.placePage(filter, choice)
+        assertEquals(listOf(ListsKind.All to 2, ListsKind.MagicShelves to 1, ListsKind.Shelves to 1), selected.kinds)
+        assertEquals(2, pinned.drawer(3).single { it.id == filter.key }.count)
+        assertEquals(2, pinned.places.single { it.first == filter }.second)
+        assertEquals(listOf(shelf), selected.groups.flatMap(ListsGroup::lists))
+        assertEquals(listOf(shelf), selected.recent)
+        assertEquals(listOf(shelf), pinned.search(shelf.name).lists)
+    }
+
+    @Test
     fun `What Lists shows leaves out other people's lists, empty ones and collections, per server`() {
         val theirs = server("kavita:shelf:7", "Promoted", UserListKind.ServerReadingList, SourceType.KAVITA, entries = 1)
             .let { it.copy(server = it.server!!.copy(isOwned = false)) }
@@ -251,7 +278,7 @@ class ListsBrowseTest {
 
     private fun server(id: String, name: String, kind: UserListKind, source: SourceType, entries: Int = 0) =
         list(id, name, kind, entries).copy(
-            server = ServerListRef(source, remoteId = id.substringAfterLast(':'), isOwned = true),
+            server = ServerListRef(source, remoteId = id.substringAfterLast(':'), isOwned = true, memberCount = entries),
             order = if (kind == UserListKind.ServerReadingList) UserListOrder.Custom else UserListOrder.Title,
         )
 }

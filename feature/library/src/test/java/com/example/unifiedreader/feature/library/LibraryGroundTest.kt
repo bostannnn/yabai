@@ -7,6 +7,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LibraryGroundTest {
+    @Test
+    fun aLargePileOnlyResolvesAndMapsSevenColoursAcrossTheWrap() {
+        val requested = mutableListOf<Int>()
+        val tones = pileToneWindow(front = 99_999, count = 100_000) { index ->
+            requested.add(index)
+            null
+        }
+        val expected = listOf(0, 1, 2, 99_996, 99_997, 99_998, 99_999)
+        assertEquals(expected, requested)
+        assertEquals(expected.toSet(), tones.known().keys)
+    }
+
     private val window = Size(1280f, 800f)
 
     @Test

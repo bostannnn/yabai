@@ -9,6 +9,25 @@ import org.junit.Test
 
 class ShownPileTest {
     @Test
+    fun aSelectedBookMovingToZeroSurvivesTheNextRefresh() {
+        val original = books(*IntArray(33) { it + 1 })
+        var index = 12
+        val shown = ShownPile(original).apply { settled = { index } }
+        val promoted = listOf(original[index]) + original.filterIndexed { i, _ -> i != index }
+        index = requireNotNull(shown.replace(promoted, keepFront = true))
+        assertEquals(0, index)
+        assertEquals("13", shown.frontId())
+        assertEquals(1, shown.replace(listOf(promoted[1], promoted[0]) + promoted.drop(2), keepFront = true))
+    }
+
+    @Test
+    fun anUntouchedPileFollowsTheNewFirstBook() {
+        val shown = ShownPile(books(1, 2, 3))
+        assertEquals(0, shown.replace(books(2, 1, 3), keepFront = true))
+        assertNull(shown.frontId())
+    }
+
+    @Test
     fun `a chosen cover past twelve stays in front when a refresh reorders the pile`() {
         val original = books(*IntArray(33) { it + 1 })
         val shown = ShownPile(original).apply { settled = { 12 } }

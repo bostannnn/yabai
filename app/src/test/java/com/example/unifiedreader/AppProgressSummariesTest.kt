@@ -20,6 +20,19 @@ import org.junit.Test
 
 class AppProgressSummariesTest {
     @Test
+    fun kavitaSpinePositionUsesServerPercentWithoutInventingAReaderPage() {
+        val spine = ReaderProgressSnapshot(book.id, LocatorType.PAGE, page = 4, percent = 0.4)
+        val moved = serverSummary(SourceType.KAVITA, spine)
+        assertEquals(0.4f, moved.fraction, 0f)
+        assertEquals("40%", moved.detailLabel)
+        assertNull(moved.currentPage)
+        assertNull(moved.pageCount)
+
+        val saved = spine.copy(locatorType = LocatorType.CFI, cfi = "{}", page = 29)
+        assertEquals("29/73", serverSummary(SourceType.KAVITA, saved).pageProgressLabel)
+    }
+
+    @Test
     fun lastPositionDoesNotFinishAnUnfinishedBookOrbitReread() {
         val cases = listOf(
             FormatType.PDF to LocatorType.PAGE,

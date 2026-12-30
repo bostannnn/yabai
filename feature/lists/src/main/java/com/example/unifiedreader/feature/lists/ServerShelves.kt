@@ -99,6 +99,7 @@ data class ServerShelf(
     /** A reading list in the server's order (Kavita's), not a shelf. */
     val isOrdered: Boolean = false,
     val kind: UserListKind = if (isOrdered) UserListKind.ServerReadingList else UserListKind.ServerShelf,
+    val confirmedEmpty: Boolean = false,
 ) {
     val canDelete get() = sourceType.profile.canDeleteShelves
 }
@@ -185,18 +186,19 @@ class RoomServerShelfStore(
         val fetched = mutableListOf<String>()
         val itemsByList = contents.associate { (shelf, itemIds) ->
             val id = serverListId(sourceType, kind, shelf.remoteId)
-            id to (itemIds ?: io { dao.getItems(id) }.map(ServerListItemEntity::itemId).takeIf { held ->
+            val ids = itemIds ?: io { dao.getItems(id) }.map(ServerListItemEntity::itemId).takeIf { held ->
                 // An omitted count also arrives as zero. It cannot confirm an empty cache.
                 kept[id] != null && held.isNotEmpty() && held.size == shelf.itemCount
-            } ?: client.fetchItems(shelf.remoteId).also { fetched += id })
+            } ?: client.fetchItems(shelf.remoteId).also { fetched += id }
+            id to ids
         }
         io {
+            val items = mutableListOf<ServerListItemEntity>()
             val lists = contents.map { (shelf, _) ->
                 val id = serverListId(sourceType, kind, shelf.remoteId)
-                shelf.toEntity(id, sourceType, kind, kept[id], at)
-            }
-            val items = itemsByList.flatMap { (id, itemIds) ->
-                itemIds.distinct().mapIndexed { index, itemId -> ServerListItemEntity(id, itemId, index) }
+                val ids = itemsByList.getValue(id).distinct()
+                ids.mapIndexedTo(items) { index, itemId -> ServerListItemEntity(id, itemId, index) }
+                shelf.toEntity(id, sourceType, kind, kept[id], at).withMembershipSize(ids.size)
             }
             dao.replaceKind(sourceType.name, kind.name, lists, items)
         }
@@ -216,7 +218,8 @@ class RoomServerShelfStore(
         io {
             val ids = itemIds.distinct()
             dao.replaceItems(listId, ids)
-            if (list.remoteItemCount != ids.size) dao.upsertList(list.copy(remoteItemCount = ids.size))
+            val updated = list.withMembershipSize(ids.size)
+            if (updated != list) dao.upsertList(updated)
         }
         listRefreshedAt[listId] = at
     }
@@ -240,7 +243,8 @@ class RoomServerShelfStore(
     override suspend fun createShelf(name: String, items: List<ReadableItem>): String = refreshLock.withLock {
         val shelf = client.createShelf(name.trim())
         val id = serverListId(sourceType, kind, shelf.remoteId)
-        io { dao.upsertList(shelf.toEntity(id, sourceType, kind, kept = null, atEpochMillis = now())) }
+        val created = shelf.toEntity(id, sourceType, kind, kept = null, atEpochMillis = now())
+        io { dao.upsertList(created.withConfirmedTotal(shelf.itemCount)) }
         // The shelf is kept before its books go on it, so a failure there still leaves it listed.
         changeShelf(id, items.ownIds(), onShelf = true)
         id
@@ -307,10 +311,7 @@ class RoomServerShelfStore(
             }
         } finally {
             if (accepted.isNotEmpty()) withContext(NonCancellable) {
-                io {
-                    if (onShelf) dao.addItems(listId, accepted) else dao.deleteItems(listId, accepted)
-                    dao.upsertList(list.copy(remoteItemCount = dao.getItems(listId).size))
-                }
+                io { dao.applyMembershipChange(list, accepted, onShelf) }
             }
         }
         currentCoroutineContext().ensureActive()
@@ -366,11 +367,7 @@ fun ServerShelf.toUserList(itemsById: Map<String, ReadableItem>): UserList = Use
     server = ServerListRef(sourceType, remote.remoteId, remote.isOwned,
         hasHiddenBooks = sourceType == SourceType.BOOKORBIT &&
             (remote.itemCount > itemIds.size || itemIds.any { it !in itemsById }),
-        memberCount = when {
-            sourceType == SourceType.BOOKORBIT -> null
-            itemIds.isNotEmpty() -> itemIds.size
-            else -> remote.itemCount
-        },
+        memberCount = maxOf(remote.itemCount, itemIds.size).takeIf { it > 0 || confirmedEmpty },
     ),
     smart = remote.rules?.let(::decodeListRules)?.let { rules -> SmartListSpec(rules) },
     startYear = remote.startYear,
@@ -418,7 +415,7 @@ private fun ServerListEntity.toRemote(): RemoteShelf = RemoteShelf(
     isPublic = isPublic,
     isOwned = isOwned,
     sortField = remoteSortField,
-    itemCount = remoteItemCount,
+    itemCount = remoteItemCount.coerceAtLeast(0),
     rules = rules,
     startYear = startYear,
     endYear = endYear,
@@ -440,6 +437,7 @@ internal fun ServerListEntity.toModelOrNull(items: List<ServerListItemEntity>): 
         itemIds = items.sortedBy(ServerListItemEntity::position).map(ServerListItemEntity::itemId),
         isOrdered = ordered,
         kind = listKind,
+        confirmedEmpty = isConfirmedEmpty,
     )
 }
 

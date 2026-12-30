@@ -54,7 +54,7 @@ internal fun LibraryPileLayer(
     val reading = page.reading
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         val tones = pileTones(reading, coverImageUrlProvider)
-        LendLibraryGround(reading.pile, if (reading.isLoading) listOf(null) else tones, stays = true)
+        LendLibraryGround(reading.pile, if (reading.isLoading) mapOf(0 to null) else tones, stays = true)
         LendSheetEdge { page.sheet.at(this) }
         if (LocalAppBackLayer.current == null) {
             val ground = Modifier.libraryPushedGround(page.sheet::at)
@@ -121,7 +121,7 @@ internal fun SweptWords(reading: LibraryPiledBooks, place: LibraryPilePlace) {
         key(index) {
             Column(Modifier.sweptWith(reading.pile, index, WordsTravel), horizontalAlignment = Alignment.CenterHorizontally) {
                 BookWords(reading.words[index], place)
-                if (reading.inProgress > 1) LibraryPileHint(index, reading.inProgress, wide = false)
+                if (reading.bookCount > 1) LibraryPileHint(index, reading.bookCount, wide = false)
             }
         }
     }
@@ -141,15 +141,17 @@ private fun Modifier.listShade(page: LibraryFoldPage): Modifier = drawBehind {
 internal fun pileTones(
     reading: LibraryPiledBooks,
     provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-): List<LoopCoverTones?> {
-    if (reading.books.isEmpty()) return listOf(loopCoverTones(null))
-    val tones = MutableList<LoopCoverTones?>(reading.books.size) { null }
-    appCoverPileWindow(reading.pile.front, reading.books.size).forEach { index ->
+): Map<Int, LoopCoverTones?> {
+    if (reading.books.isEmpty()) return mapOf(0 to loopCoverTones(null))
+    return pileToneWindow(reading.pile.front, reading.books.size) { index ->
         val item = reading.books[index].item
-        tones[index] = key(item.id) { pileTones(item, provider) }
+        key(item.id) { pileTones(item, provider) }
     }
-    return tones
 }
+
+internal inline fun pileToneWindow(
+    front: Int, count: Int, toneAt: (Int) -> LoopCoverTones?,
+): Map<Int, LoopCoverTones?> = appCoverPileWindow(front, count).associateWith(toneAt)
 
 @Composable
 internal fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones? =
@@ -160,7 +162,7 @@ internal fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCover
     }
 
 /** Slate until the cover is read. */
-internal fun List<LoopCoverTones?>.known(): List<LoopCoverTones> = map { it ?: loopCoverTones(null) }
+internal fun Map<Int, LoopCoverTones?>.known(): Map<Int, LoopCoverTones> = mapValues { it.value ?: loopCoverTones(null) }
 
 @Composable
 private fun BoxScope.PiledBook(

@@ -73,7 +73,7 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
     Box(Modifier.fillMaxSize()) {
         val tones = pileTones(content.reading, content.coverImageUrlProvider)
         val pile = content.reading.pile
-        LendLibraryGround(pile, if (content.reading.isLoading) listOf(null) else tones, stays = true)
+        LendLibraryGround(pile, if (content.reading.isLoading) mapOf(0 to null) else tones, stays = true)
         if (LocalAppBackLayer.current == null) {
             val ground = Modifier.fillMaxSize().libraryPushedGround { Offset(slide.edge.toPx(), 0f) }
             LibraryGround(pile, tones.known(), ground) {
@@ -119,9 +119,9 @@ private fun BoxScope.PaneBooks(slide: LibrarySlide, metrics: LibraryPaneMetrics,
     when {
         reading.books.isNotEmpty() -> {
             PiledBooks(reading, metrics, touch, { slide.toStrip }, content.coverImageUrlProvider, content.onCoverVisible, place)
-            if (reading.inProgress > 1) {
+            if (reading.bookCount > 1) {
                 LibraryPileHint(
-                    reading.pile.front, reading.inProgress, wide = true,
+                    reading.pile.front, reading.bookCount, wide = true,
                     modifier = Modifier.padding(top = PaneToolsTop).graphicsLayer {
                         alpha = 1f - pileRamp(slide.toStrip, ToolsLeave, ToolsGone)
                     },

@@ -96,16 +96,17 @@ class ListsCatalog(
         is ListsFilter.Server -> server.filter { list -> list.server?.sourceType == filter.sourceType }
     }
 
-    fun visibleOf(filter: ListsFilter): List<UserList> = listsOf(filter).filterNot(::isLeftOut)
+    internal fun isVisible(list: UserList): Boolean {
+        if (isLeftOut(list)) return false
+        return showing.finished != ListsFinished.Hide || preference(list).isPinned || !isFinished(list)
+    }
+
+    fun visibleOf(filter: ListsFilter): List<UserList> = listsOf(filter).filter(::isVisible)
 
     /** Count a folded list once in its place, even when All leaves it out of the pile. */
     internal val placeCounts by lazy {
         val filters: List<ListsFilter> = listOf(ListsFilter.Yours) + servers.map { ListsFilter.Server(it) }
-        filters.associateWith { place ->
-            visibleOf(place).count { list ->
-                showing.finished != ListsFinished.Hide || preference(list).isPinned || !isFinished(list)
-            }
-        }
+        filters.associateWith { place -> visibleOf(place).size }
     }
 
     val places: List<Pair<ListsFilter, Int?>>
@@ -116,7 +117,7 @@ class ListsCatalog(
 fun UserList.isLeftOutBy(showing: ListsShowing): Boolean {
     val source = server?.sourceType ?: return false
     return (server.isOwned.not() && source in showing.hideOthers) ||
-        (folderCount == 0 && source in showing.hideEmpty) ||
+        (isEmptyFolder && source in showing.hideEmpty) ||
         (kind == UserListKind.ServerCollection && showing.hideCollections)
 }
 
@@ -144,8 +145,7 @@ fun ListsCatalog.overview(): ListsOverview {
     val visible = visibleOf(ListsFilter.All)
     val pinned = visible.filter { preference(it).isPinned }.sortedBy { preference(it).pinnedAtEpochMillis }
     val pinnedIds = pinned.mapTo(HashSet(), UserList::id)
-    val keepsFinished = showing.finished == ListsFinished.WithTheRest
-    fun inRow(list: UserList) = list.id !in pinnedIds && (keepsFinished || !isFinished(list))
+    fun inRow(list: UserList) = list.id !in pinnedIds && (showing.finished != ListsFinished.Fold || !isFinished(list))
     val rows = servers.mapNotNull { source ->
         val filter = ListsFilter.Server(source)
         val shown = visibleOf(filter)
@@ -191,7 +191,7 @@ data class ListsPlacePage(
 
 fun ListsCatalog.placePage(filter: ListsFilter, choice: ListsPlaceChoice): ListsPlacePage {
     val all = listsOf(filter)
-    val visible = all.filterNot(::isLeftOut)
+    val visible = all.filter(::isVisible)
     val offered = if (filter == ListsFilter.Yours) listOf(ListsKind.Smart) else ServerKinds
     val present = offered.filter { kind -> visible.any(kind::matches) }
     // Tabs while there is a choice: two kinds or more, or Your lists with smart lists among them.
@@ -209,10 +209,8 @@ fun ListsCatalog.placePage(filter: ListsFilter, choice: ListsPlaceChoice): Lists
     }
     val sort = choice.sort.takeIf { it in sorts } ?: ListsSort.Name
     val inKind = visible.filter(kind::matches)
-    val (finished, open) = if (showing.finished == ListsFinished.WithTheRest) {
-        emptyList<UserList>() to inKind
-    } else {
-        inKind.partition(::isFinished)
+    val (finished, open) = inKind.partition { list ->
+        showing.finished == ListsFinished.Fold && !preference(list).isPinned && isFinished(list)
     }
     val sorted = sortLists(open, sort, filter)
     val groups = if (sort == ListsSort.Name) {
@@ -232,7 +230,7 @@ fun ListsCatalog.placePage(filter: ListsFilter, choice: ListsPlaceChoice): Lists
         heading = sort.heading,
         count = sorted.size,
         groups = groups,
-        finished = if (showing.finished == ListsFinished.Fold) finished else emptyList(),
+        finished = finished,
         hidden = all.filter(kind::matches).filter(::isLeftOut),
         letters = if (sort == ListsSort.Name && sorted.size > AppLetterStripDefaults.minimumCount) groups.mapNotNull(ListsGroup::letter).toSet() else null,
     )
@@ -277,9 +275,10 @@ data class ListsSearchResult(
 
 /** Where a found book is: "In Blood Moon Rising, 2 of 18 · Night Run", a reading order saying its place. */
 fun ListsFoundBook.whereLine(): String = "In " + lists.joinToString(" · ") { list ->
-    if (list.isReadingOrder) {
+    val count = list.folderCount
+    if (list.isReadingOrder && count != null) {
         val number = list.sortedEntries().indexOfFirst { it.itemId == entry.itemId } + 1
-        "${list.name}, $number of ${list.entries.size}"
+        "${list.name}, $number of $count"
     } else {
         list.name
     }
@@ -291,7 +290,8 @@ fun ListsFoundBook.whereLine(): String = "In " + lists.joinToString(" · ") { li
  * "Collection · 9 series", "Shelf · 55 books · 21 read"; your own lists as their tiles say.
  */
 fun UserList.rowLine(progressByItemId: Map<String, ItemProgressSummary>, withKind: Boolean = true): String {
-    val count = entries.size
+    val count = folderCount
+    if (count == null || (server != null && count == 0)) return serverLineWithoutBooks(withKind)
     val read = entries.count { entry -> progressByItemId[entry.itemId]?.isFinished == true }
     val books = bookCountLabel(count).lowercase()
     val parts = when (kind) {
@@ -317,7 +317,8 @@ fun UserList.yearsLabel(): String? {
 
 /** How far through a reading order you are, for its row's bar: null until something is read, and once all is. */
 fun UserList.readFraction(progressByItemId: Map<String, ItemProgressSummary>): Float? {
-    if (!isReadingOrder || entries.isEmpty()) return null
+    val count = folderCount
+    if (!isReadingOrder || count == null) return null
     val read = entries.count { entry -> progressByItemId[entry.itemId]?.isFinished == true }
-    return if (read in 1 until entries.size) read.toFloat() / entries.size else null
+    return if (read in 1 until count) read.toFloat() / count else null
 }

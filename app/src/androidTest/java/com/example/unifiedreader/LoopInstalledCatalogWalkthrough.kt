@@ -95,7 +95,7 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
         hideReadingPane()
         val card = hasTestTag("library-grid-card-grimmory:item:$id")
         if (id == "3") {
-            find(hasScrollToIndexAction(), unmerged = true).performScrollToNode(card)
+            compose.scrollToCard(card)
         }
         find(hasContentDescription("More actions") and hasAnyAncestor(card), unmerged = true)
             .performScrollTo().performTouchInput { longClick() }

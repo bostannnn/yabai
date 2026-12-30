@@ -30,6 +30,7 @@ data class LibraryPileSeries(
     val index: Int,
     private val total: Float = read.sum(),
     val itemIds: List<String> = emptyList(),
+    val savedAtEpochMillis: List<Long> = emptyList(),
 ) {
     val count: Int get() = read.size
     val unreadAfter: Int get() = (index + 1 until count).count { read[it] < 1f }
@@ -47,10 +48,9 @@ data class LibraryPile(
     /** When the order changes, keep a cover the reader looked for or follow the new first book. */
     val keepFront: Boolean = true,
     val description: String = "In progress",
-) {
-    /** The chip and position both describe the pile the reader can actually turn. */
-    val inProgress: Int get() = books.size
-}
+    /** While the grid's counts load, each active book or series counts once, including a started order card. */
+    val inProgress: Int = books.size,
+)
 
 /** An entry with what is known of it now. */
 @Immutable
@@ -63,7 +63,7 @@ data class LibraryPileBook(
     val order: LibraryReadingOrderCard? = null,
     /** Mixed piles give the whole issue number or the writer, even for long series. */
     val fullByline: Boolean = false,
-    /** Resolving time left can walk the reading history. Wait until the book enters the window. */
+    /** Look up the latest details only when a book enters the window. */
     private val detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
 ) {
     val item: ReadableItem get() = entry.item
@@ -79,7 +79,20 @@ fun libraryPileOf(
     journal: JournalSnapshot? = null,
     detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
 ): LibraryPile {
-    val sorted = entries.inPileOrder(journal)
+    val sorted = when {
+        journal != null -> LibraryPileComputer().ordered(entries, journal)
+        entries.size <= 1 -> entries
+        else -> entries.inPileOrder(emptyMap())
+    }
+    return orderedLibraryPileOf(sorted, order, isLoading, detail)
+}
+
+internal fun orderedLibraryPileOf(
+    sorted: List<LibraryPileEntry>,
+    order: LibraryReadingOrderCard?,
+    isLoading: Boolean = false,
+    detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
+): LibraryPile {
     val next = order?.item?.id
     val known = next?.let { id ->
         sorted.firstOrNull { it.item.id == id || it.series?.itemIds?.contains(id) == true }
@@ -93,7 +106,8 @@ fun libraryPileOf(
             if (entry !== known) add(LibraryPileBook(entry, detail = detail))
         }
     }
-    return LibraryPile(books, isLoading)
+    val extra = known == null && order?.progress.readingStatus() == LibraryReadingStatus.IN_PROGRESS
+    return LibraryPile(books, isLoading, inProgress = sorted.size + if (extra) 1 else 0)
 }
 
 private fun LibraryPileEntry.forOrder(card: LibraryReadingOrderCard): LibraryPileEntry {

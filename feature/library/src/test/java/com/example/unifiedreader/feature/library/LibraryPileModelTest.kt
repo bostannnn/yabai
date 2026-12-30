@@ -4,18 +4,89 @@ import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.journal.JournalMediaType
+import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
+import com.example.unifiedreader.journal.JournalStats
+import com.example.unifiedreader.journal.readingTimeLeftMillis
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryPileModelTest {
+    @Test
+    fun ratingAndProgressUpdatesAndResolvingCardsDoNotRescanSessionsOnMain() = runTest {
+        val caller = Thread.currentThread()
+        val rows = List(20) { session(book("$it"), 6 * Minute).copy(fromPercent = 0.1, toPercent = 0.3) }
+        var reads = 0
+        val tracked = object : AbstractList<JournalReadingSession>() {
+            override val size get() = rows.size
+            override fun get(index: Int): JournalReadingSession {
+                check(Thread.currentThread() !== caller)
+                reads++
+                return rows[index]
+            }
+        }
+        val journal = JournalSnapshot(sessions = tracked)
+        val entries = rows.map { entry(it.itemId, progress(0.5f, 5, 10)) }
+        val computer = LibraryPileComputer()
+        val first = computer.compute(entries, null, journal)
+        assertEquals(rows.size, reads)
+        first.books.forEach { assertEquals(15 * Minute, it.resolved.timeLeftMillis) }
+        val rating = JournalStats(ratingCountsByMediaType = mapOf(JournalMediaType.BOOK to mapOf(4 to 1)))
+        val changed = computer.compute(entries, null, journal.copy(monthStats = rating), mapOf("0" to progress(0.75f, 75, 100)))
+        assertEquals(450_000L, changed.books.first().resolved.timeLeftMillis)
+        val event = JournalReadingEvent(
+            id = "read", itemId = "9", sourceType = SourceType.LOCAL, libraryId = "local", itemTitle = "9", coverUrl = null,
+            itemKind = book("9").kind, format = FormatType.EPUB, eventType = JournalReadingEventType.CONTINUED,
+            fromPercent = null, toPercent = null, fromPage = null, toPage = null, pageCount = null, occurredAtEpochMillis = 10 * Minute,
+        )
+        val moved = computer.compute(entries, null, journal.copy(events = listOf(event)))
+        assertEquals("9", moved.books.first().item.id)
+        assertEquals(rows.size, reads)
+    }
+
+    @Test
+    fun aChangedSessionRefreshesPaceWithoutChangingJournalThresholdsOrRounding() = runTest {
+        val computer = LibraryPileComputer()
+        val item = book("a")
+        val entries = listOf(entry("a", progress(0.37f, 37, 100)))
+        val forward = session(item, 5 * Minute).copy(fromPercent = 0.0, toPercent = 0.17)
+        val back = forward.copy(fromPercent = 0.4, toPercent = 0.1)
+        for (row in listOf(forward, forward.copy(durationMillis = 299_999L), forward.copy(toPercent = 0.01), forward)) {
+            val journal = JournalSnapshot(sessions = listOf(row, back))
+            val pile = computer.compute(entries, null, journal)
+            assertEquals(journal.readingTimeLeftMillis(item.id, 0.37f), pile.books.single().resolved.timeLeftMillis)
+        }
+    }
+
+    @Test
+    fun unopenedReadingOrderSuccessorCannotInflateTheInProgressFilter() {
+        val active = entry("a", progress(0.4f, 4, 10))
+        val next = order("next")
+        val one = libraryPileOf(listOf(active), next)
+        assertEquals(2, one.books.size)
+        assertEquals(1, one.inProgress)
+        assertNull(libraryInProgress(SourceType.LOCAL, LibraryFilterState(), one.inProgress) {})
+
+        val second = entry("b", progress(0.5f, 5, 10))
+        val two = libraryPileOf(listOf(active, active, second), next)
+        var picked = LibraryFilterState()
+        val chip = libraryInProgress(SourceType.LOCAL, picked, two.inProgress) { picked = it }
+        assertEquals("2", chip?.compact)
+        chip?.press?.invoke()
+        assertEquals(setOf(LibraryReadingStatus.IN_PROGRESS), picked.readingStatuses)
+        assertEquals(2, libraryPileOf(listOf(active), next.copy(progress = second.progress)).inProgress)
+    }
+
     @Test
     fun `the reading order's book lies in front, and no book lies there twice`() {
         val entries = listOf(entry("a"), entry("b"), entry("c"))
@@ -47,7 +118,8 @@ class LibraryPileModelTest {
         val entries = List(12) { entry("book$it") }
         val added = libraryPileOf(entries, order("new"))
         assertEquals("new", added.books.first().item.id)
-        assertEquals(13, added.inProgress)
+        assertEquals(13, added.books.size)
+        assertEquals(12, added.inProgress)
         assertEquals(12, libraryPileOf(entries, order("book3")).inProgress)
     }
 

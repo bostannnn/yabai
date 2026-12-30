@@ -80,7 +80,10 @@ internal fun UserList.countLabel(count: Int = entries.size): String {
     return "${appCount(count)} $noun" + if (count == 1) "" else "s"
 }
 
-internal val UserList.folderCount: Int get() = server?.memberCount ?: entries.size
+internal val UserList.folderCount: Int?
+    get() = server?.memberCount ?: entries.size.takeIf { server == null || it > 0 }
+
+internal val UserList.isEmptyFolder: Boolean get() = folderCount == 0
 
 /**
  * A folder's line: how much is in it, or how far you are, then where it lives ([withPlace], where lists of every
@@ -90,8 +93,7 @@ internal fun UserList.folderLine(progressByItemId: Map<String, ItemProgressSumma
     val count = folderCount
     val read = if (isReadingOrder) entries.count { entry -> progressByItemId[entry.itemId]?.isFinished == true } else 0
     val holds = when {
-        // Without any member IDs a zero in the server cache can also mean no count was supplied.
-        server?.memberCount == 0 -> null
+        count == null -> null
         count == 0 -> "Empty"
         read > 0 -> "${appCount(read)} of ${appCount(count)} read"
         kind == UserListKind.ServerCollection -> "${appCount(count)} series"
@@ -105,6 +107,9 @@ internal fun UserList.folderLine(progressByItemId: Map<String, ItemProgressSumma
     }
     return listOfNotNull(holds, about).joinToString(" · ")
 }
+
+internal fun UserList.serverLineWithoutBooks(withKind: Boolean): String =
+    listOfNotNull(kindLabel().takeIf { withKind }, "Empty".takeIf { isEmptyFolder }, yearsLabel()).joinToString(" · ")
 
 private fun UserList.kindLabel(): String? = when (kind) {
     UserListKind.Smart -> "Smart list"

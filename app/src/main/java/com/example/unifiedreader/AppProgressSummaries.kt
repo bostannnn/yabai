@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import androidx.annotation.VisibleForTesting
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -174,7 +175,16 @@ private fun pageSummary(
         return null
     }
     val withoutCount = comic && pageCount <= 0 && item.sourceType.profile.comicPageCountOnOpen
-    return if (withoutCount && !finished) {
+    // Kavita's EPUB page is a spine index. Even a cached reader length cannot place it on a page.
+    // Without a percentage the page figure is all there is: keep it, the book must stay in progress.
+    val spinePlace = item.format == FormatType.EPUB && item.sourceType == SourceType.KAVITA && progress.percent != null
+    return if (spinePlace) {
+        buildPercentProgressSummary(
+            percent = progress.percent,
+            isFinished = finished,
+            lastReadAtEpochMillis = progress.updatedAtEpochMillis,
+        )
+    } else if (withoutCount && !finished) {
         val page = pageIndex.coerceAtLeast(0) + 1
         ItemProgressSummary(
             label = "Resume on page $page",

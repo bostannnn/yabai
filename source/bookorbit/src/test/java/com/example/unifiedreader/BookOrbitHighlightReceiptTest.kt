@@ -39,6 +39,40 @@ class BookOrbitHighlightReceiptTest {
     }
 
     @Test
+    fun duplicateCreateReceiptCannotLinkTwoIdenticalHighlights() = runTest {
+        active = ""
+        lose = false
+        OrbitReadingDevice(::answer).use { device ->
+            val store = device.store()
+            repeat(2) {
+                val id = store.add(store.bind(key), passage, AnnotationColor.Pink).id
+                store.changeNote(id, "Sample note")
+            }
+            assertTrue(runSuspendCatching { device.service().flush(listOf(item)) }.isFailure)
+            assertEquals(listOf("POST", "POST"), writes)
+            val rows = device.marks()
+            assertEquals(listOf("5"), rows.mapNotNull { it.remoteId })
+            assertTrue(rows.single { it.remoteId == null }.waitingHighlight)
+        }
+    }
+
+    @Test
+    fun nonPositiveCreateReceiptCannotAcknowledgeAHighlight() = runTest {
+        for (invalid in listOf(0, -1)) {
+            OrbitReadingDevice { call ->
+                if (call.route.startsWith("GET")) "[]" else created.replace("\"id\": 5", "\"id\": $invalid")
+            }.use { device ->
+                val store = device.store()
+                val id = store.add(store.bind(key), passage, AnnotationColor.Pink).id
+                store.changeNote(id, "Sample note")
+                assertTrue(runSuspendCatching { device.service().flush(listOf(item)) }.isFailure)
+                val row = device.marks().single()
+                assertTrue(row.remoteId == null && row.waitingHighlight)
+            }
+        }
+    }
+
+    @Test
     fun staleDraftPreservesTheNewServerNote() = runTest {
         OrbitReadingDevice(::answer).use { device ->
             val service = device.service()

@@ -135,7 +135,7 @@ internal class OrbitHighlightWrites(
     }
 
     private suspend fun accept(row: AnnotationEntity, remote: BookOrbitAnnotation, written: Boolean) {
-        requireOrbit(remote.bookId == item.bookId && remote.id != null && remote.epubMark())
+        requireOrbit(remote.bookId == item.bookId && (remote.id ?: 0L) > 0L && remote.epubMark())
         requireOrbit(row.remoteId == null || row.remoteId == remote.id.toString())
         if (written) {
             requireOrbit(remote.sameRange(row) && remote.note == row.note && remote.color?.normalizedColor() == row.uploadColor)
@@ -143,6 +143,7 @@ internal class OrbitHighlightWrites(
         edits.write(session) {
             val current = dao.findById(row.id, session.listOwner) ?: return@write
             val next = remote.asHighlight(item, session.listOwner, current)
+            if (row.remoteId == null) requireUnclaimed(next)
             if (row.withPlacementOf(current) == current) {
                 dao.upsert(next)
             } else if (written && current.owner == row.owner && current.waitingHighlight) {
@@ -153,6 +154,13 @@ internal class OrbitHighlightWrites(
                 ))
             }
         }
+    }
+
+    // Another create can claim this ID after the book was read. Check inside the receipt transaction.
+    private fun requireUnclaimed(next: AnnotationEntity) {
+        requireOrbit(dao.forOwner(orbitSource.name, session.listOwner).none {
+            it.id != next.id && it.remoteId == next.remoteId
+        })
     }
 }
 

@@ -14,8 +14,7 @@ import org.junit.Test
 
 class RemovedReadingTest {
     private val id = "grimmory:item:4"
-    private val session = SyncSettingsGoneItem(id, "Book", "Grimmory", "Reading session", "first")
-    private val gone = listOf(session, session.copy(revision = "second"))
+    private val gone = List(2) { SyncSettingsGoneItem(id, "Book", "Grimmory", "Reading session") }
 
     @Test
     fun `two removed sessions need one choice and never earn a green tick`() {
@@ -27,18 +26,6 @@ class RemovedReadingTest {
         assertEquals("1 book needs your choice", state.headerLabel())
         assertEquals("1 book needs your choice", state.detailLabel())
         assertEquals("Up to date", SyncSettingsUiState().headerLabel())
-    }
-
-    @Test
-    fun `confirmation keeps the displayed revisions separate from returning or newly edited books and Orbit`() {
-        var received = emptyMap<String, List<Any>>()
-        val orbit = session.copy(bookKey = "bookorbit:item:3", sourceLabel = "BookOrbit")
-        val kavita = session.copy(bookKey = "kavita:item:5", sourceLabel = "Kavita")
-        val state = SyncSettingsUiState(goneItems = gone + orbit + kavita, discardReading = { received = it })
-        val confirmed = checkNotNull(state.removedDiscard())
-        state.copy(goneItems = listOf(session.copy(revision = "new"))).removedDiscard()
-        confirmed()
-        assertEquals(mapOf(id to listOf("first", "second"), kavita.bookKey to listOf("first")), received)
     }
 
     @Test

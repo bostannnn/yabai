@@ -181,4 +181,4 @@ internal fun Modifier.libraryPushedPage(alone: Boolean): Modifier {
 @Composable
 internal fun LendNothingInFront() = LendLibraryGround(rememberAppCoverPileState(count = 1), NothingInFront, stays = true)
 
-private val NothingInFront = listOf(loopCoverTones(null))
+private val NothingInFront = mapOf(0 to loopCoverTones(null))

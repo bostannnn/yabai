@@ -46,7 +46,7 @@ class CollectionSeriesTest {
         val list = collection.toUserList(listItemsById(items, listOf(collection)))
 
         assertEquals(listOf(series("100"), series("200")), list.entries.map(UserListEntry::itemId))
-        assertEquals("Collection · 2 series", list.tileCaption(emptyMap()))
+        assertEquals("Collection · 3 series", list.tileCaption(emptyMap()))
         val progress = mapOf(novel.id to ItemProgressSummary(label = "Finished", fraction = 1f, isFinished = true))
         val books = list.books(listItemsById(items, listOf(collection)), progress)
         assertEquals(listOf("Dune", "Saga"), books.map { it.item?.title })

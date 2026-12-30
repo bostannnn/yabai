@@ -28,7 +28,6 @@ import com.example.unifiedreader.ui.components.LocalAppBackLayerKeeper
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.LocalAppSheetPlace
 import com.example.unifiedreader.ui.components.LoopCoverTones
-import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.components.rememberLoopCoverGround
 import com.example.unifiedreader.ui.components.rememberLoopCoverTones
 
@@ -42,7 +41,7 @@ import com.example.unifiedreader.ui.components.rememberLoopCoverTones
 @Composable
 internal fun LibraryGround(
     pile: AppCoverPileState,
-    tones: List<LoopCoverTones>,
+    tones: Map<Int, LoopCoverTones>,
     modifier: Modifier = Modifier,
     shown: DrawScope.() -> Size,
 ) {
@@ -96,12 +95,12 @@ internal fun libraryGroundPane(size: Size, bar: Float, rail: Float, part: Size, 
 @Composable
 internal fun LendLibraryGround(
     pile: AppCoverPileState,
-    tones: List<LoopCoverTones?>,
+    tones: Map<Int, LoopCoverTones?>,
     stays: Boolean,
     coversWindow: () -> Boolean = { true },
 ) {
     val keeper = LocalAppBackLayerKeeper.current ?: LocalAppBackLayer.current ?: return
-    val front = tones.getOrNull(pile.settled)
+    val front = tones[pile.settled]
     val known = remember(pile) { mutableStateOf(false) }
     val leaving = LocalAppScreenLeaving.current
     SideEffect {
@@ -109,7 +108,7 @@ internal fun LendLibraryGround(
         known.value = true
         if (stays) keeper.kept = front
     }
-    val now = rememberLoopCoverTones(pile, tones.map { it ?: loopCoverTones(null) })
+    val now = rememberLoopCoverTones(pile, tones.known())
     if (front != null || known.value) LendLibraryGround(now, coversWindow)
 }
 

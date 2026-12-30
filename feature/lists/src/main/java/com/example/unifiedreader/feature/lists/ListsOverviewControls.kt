@@ -80,7 +80,7 @@ internal fun ListsPicker(
 ) {
     val lists = remember(catalog, shown) { catalog.listsOf(shown) }
     LazyColumn(modifier) {
-        items(lists.filter { !catalog.isLeftOut(it) || it.id in selection }, key = UserList::id) { list ->
+        items(lists.filter { catalog.isVisible(it) || it.id in selection }, key = UserList::id) { list ->
             val selected = list.id in selection
             LoopMembershipRow(list.name, list.rowLine(catalog.progressByItemId), selected, onChange = { checked ->
                 onSelection(if (checked) selection + list.id else selection - list.id)

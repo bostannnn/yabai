@@ -8,12 +8,35 @@ import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
 import com.example.unifiedreader.feature.library.libraryPileOf
+import com.example.unifiedreader.journal.JournalMediaType
+import com.example.unifiedreader.journal.JournalReadingSession
+import com.example.unifiedreader.journal.JournalSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** What lies on the pile, from the books and the progress of a whole library. */
 class LibraryPileEntriesTest {
+    @Test
+    fun anOldSessionCannotMaskNewerSavedProgressOnAnotherIssue() {
+        val first = issue("ronin", 1)
+        val entries = pile(
+            listOf(first, issue("ronin", 2), book("novel")),
+            "ronin1" to progress(1f, at = 900L),
+            "ronin2" to progress(0.4f, at = 300L),
+            "novel" to progress(0.5f, at = 200L),
+        )
+        val session = JournalReadingSession(
+            id = "session", itemId = first.id, sourceType = first.sourceType, libraryId = first.libraryId,
+            itemTitle = first.title, coverUrl = null, itemKind = first.kind, format = first.format,
+            mediaType = JournalMediaType.COMIC, startedAtEpochMillis = 0L, endedAtEpochMillis = 100L,
+            durationMillis = 100L, fromPercent = null, toPercent = null, fromPage = null, toPage = null, pageCount = null,
+        )
+        val shown = libraryPileOf(entries, order = null, journal = JournalSnapshot(sessions = listOf(session)))
+        assertEquals(listOf("ronin2", "novel"), shown.books.map { it.item.id })
+        assertEquals(300L, shown.books.first().entry.lastReadAtEpochMillis)
+    }
+
     @Test
     fun `one issue lies there for each series, the one being read`() {
         val pile = pile(

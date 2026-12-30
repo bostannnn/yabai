@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -62,7 +61,6 @@ internal fun LibraryStripColumn(slide: LibrarySlide, content: LibraryPaneContent
     val seen by remember(slide) { derivedStateOf { !slide.hidesBooks && slide.toStrip > ColumnComes } }
     if (reading.books.isEmpty() || !seen) return
     val front = reading.pile.settled
-    val order = remember(front, reading.books.size) { stripOrder(front, reading.books.size) }
     val used = rests && !slide.cover.covers && !content.setAside
     val foot = LocalLibraryEdges.current.calculateBottomPadding()
     Box(modifier.then(if (used) Modifier else Modifier.clearAndSetSemantics {})) {
@@ -80,7 +78,8 @@ internal fun LibraryStripColumn(slide: LibrarySlide, content: LibraryPaneContent
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Keep the scroll offset when a newly chosen cover takes the first slot.
-            items(order) { index ->
+            items(reading.books.size) { row ->
+                val index = stripIndex(row, front, reading.books.size)
                 key(reading.books[index].item.id) {
                     val comes = { from: Float ->
                         if (index != front || scroll.canScrollBackward) 1f else pileRamp(slide.toStrip, from, 1f)
@@ -138,7 +137,11 @@ private fun StripBook(
 }
 
 /** Every book once, the one in [front] first and the others in the pile's order. */
-internal fun stripOrder(front: Int, count: Int): List<Int> = (0 until count).sortedByDescending { it == front }
+internal fun stripIndex(row: Int, front: Int, count: Int): Int = when {
+    front !in 0 until count || row > front -> row
+    row == 0 -> front
+    else -> row - 1
+}
 
 /** How much of the pile is seen on its way to the column. With the column [scrolled] its front book lies elsewhere, so they change over. */
 internal fun pileAsColumn(toStrip: Float, scrolled: Boolean): Float = when {

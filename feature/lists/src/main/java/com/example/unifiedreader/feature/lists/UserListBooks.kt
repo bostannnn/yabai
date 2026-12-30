@@ -149,7 +149,8 @@ fun bookCountLabel(count: Int): String = when (count) {
 
 /** A list tile's line: "6 of 14 read", "9 books", "Updates itself · 4", "Shelf · 5 books", "Reading list · 32 issues". */
 fun UserList.tileCaption(progressByItemId: Map<String, ItemProgressSummary>): String {
-    val count = entries.size
+    val count = folderCount
+    if (count == null || (server != null && count == 0)) return serverLineWithoutBooks(withKind = true)
     return when {
         kind == UserListKind.Stalled -> if (count == 0) "Nothing stalled" else "Updates itself · ${appCount(count)}"
         kind == UserListKind.Finished -> if (count == 0) "Nothing finished yet" else "Updates itself · ${appCount(count)}"
@@ -179,7 +180,7 @@ fun bookListMemberships(itemId: String, lists: List<UserList>): List<LibraryItem
     .filter { list -> !list.kind.worksItselfOut && list.contains(itemId) }
     .sortedBy { list -> if (list.kind == UserListKind.WantToRead) 0 else if (list.server == null) 1 else 2 }
     .map { list ->
-        val count = list.entries.size
+        val count = list.folderCount ?: list.entries.size
         val source = list.server?.sourceType?.displayName().orEmpty()
         val size = bookCountLabel(count).lowercase()
         val line = when {

@@ -82,8 +82,6 @@ import com.example.unifiedreader.feature.settings.SettingsScreen
 import com.example.unifiedreader.feature.settings.SettingsTagsPage
 import com.example.unifiedreader.feature.settings.SourceSettingsEntry
 import com.example.unifiedreader.feature.settings.SourceStartMode
-import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
-import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.settings.withAdditionalUploads
 import com.example.unifiedreader.feature.settings.SyncSettingsGoneItem
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
@@ -604,7 +602,7 @@ fun UnifiedReaderScaffold(
                             onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
                             syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder)
                                 .withAdditionalUploads(viewModel.additionalUploads?.collectAsState()?.value)
-                                .copy(journal = uiState.journalSnapshot, discardReading = viewModel.discardGoneUploads),
+                                .copy(journal = uiState.journalSnapshot),
                             onRetrySync = viewModel::retryPendingRemoteSync,
                             onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
                             onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
@@ -875,11 +873,10 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
             .sortedWith(compareBy({ item -> item.itemTitle.lowercase() }, { item -> item.artifact.ordinal }))
             .map { item ->
                 SyncSettingsGoneItem(
-                    item.itemId, item.itemTitle, item.sourceType.displayName(), item.artifact.settingsLabel(),
-                    revision = (item.revision as? ReaderProgressSnapshot)?.run {
-                        ProgressSyncSnapshot(itemId, locatorType, page, cfi, percent, isFinished,
-                            isExplicitUnreadReset, syncState, updatedAtEpochMillis)
-                    } ?: item.revision,
+                    bookKey = item.itemId,
+                    title = item.itemTitle,
+                    sourceLabel = item.sourceType.displayName(),
+                    artifactLabel = item.artifact.settingsLabel(),
                 )
             },
     )
