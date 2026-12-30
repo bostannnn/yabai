@@ -45,7 +45,6 @@ class LoopBookRenderTest {
                 LibraryReadingCard(
                     item = book, progress = ItemProgressSummary("1%", .01f, chapter = 1, chapterCount = 13, chapterTitle = "Упырь"),
                     overline = "Continue reading", modifier = Modifier.width(358.dp),
-                    coverImageUrlProvider = { _, _ -> null }, onCoverVisible = { _, _ -> },
                     imageVariant = LibraryCoverImageVariant.Grid, onContinue = {},
                     actionContext = LibraryItemActionContext(), timeLeftMillis = null,
                 )
@@ -84,7 +83,6 @@ class LoopBookRenderTest {
                             progressByItemId = progress,
                             downloadableItemIds = setOf(book.id), onAddToList = {},
                         ),
-                        coverImageUrlProvider = { _, _ -> null },
                         onOpen = { opened = it }, onShowBook = {}, onDeleteImported = {}, onDismiss = {},
                     )
                 }

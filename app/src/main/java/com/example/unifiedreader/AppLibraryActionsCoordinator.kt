@@ -34,6 +34,8 @@ class AppLibraryActionsCoordinator @Inject constructor(
 
     fun onCoverConnectivityChanged() = remoteCoverController.onConnectivityChanged()
 
+    fun cachedCoverFileCount(sourceType: SourceType) = remoteCoverController.cachedCoverFileCount(sourceType)
+
     fun prepareCoverSource(sourceType: SourceType) = remoteCoverController.prepareSource(sourceType)
 
     fun coverPrefetchKeyFor(

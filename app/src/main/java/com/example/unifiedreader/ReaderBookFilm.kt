@@ -19,7 +19,7 @@ import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.LibraryFilmCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.rememberLibraryCoverTones
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderStage
@@ -59,8 +59,6 @@ internal fun rememberReaderBookFilm(viewModel: AppViewModel): ReaderBookFilm {
                     )
                 }
             },
-            coverUrl = viewModel::coverImageUrlFor,
-            load = viewModel::ensureCoverCached,
             navigate = { item ->
                 if (item == null) viewModel.onBackPressed() else viewModel.onListItemSelected(item, viewModel.uiState.readerListContext)
             },
@@ -79,8 +77,6 @@ internal class ReaderBookFilm(
     private val graphics: GraphicsContext,
     private val enabled: () -> Boolean,
     private val describe: () -> AppBookFilmBook?,
-    private val coverUrl: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    private val load: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     private val navigate: (ReadableItem?) -> Unit,
 ) : AppScreenFilm<AppRootScreen> {
     val places = AppBookPlaces()
@@ -131,7 +127,7 @@ internal class ReaderBookFilm(
         val opening = stage.opening
         val book = if (current != null && current.isRunning) {
             current.book.copy(
-                tones = rememberLibraryCoverTones(item, coverUrl),
+                tones = rememberLibraryCoverTones(item),
                 paper = opening?.colors ?: current.book.paper,
             )
         } else null
@@ -143,7 +139,7 @@ internal class ReaderBookFilm(
             onFirstPage = opening?.isFirstPage == true,
             title = item.libraryPrimaryText(),
             author = item.librarySecondaryText(),
-            cover = { jacket -> LibraryFilmCover(item, coverUrl, load, jacket) },
+            cover = { jacket -> BookCover(item, jacket, imageVariant = LibraryCoverImageVariant.GridLarge, film = true) },
             onReopen = {
                 // A server may sync before selecting the same book again. Keep its reader mounted.
                 reopening = item

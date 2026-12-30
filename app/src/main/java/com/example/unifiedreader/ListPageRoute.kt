@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.rememberLibraryCoverTones
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.ListFolderArt
@@ -95,17 +95,15 @@ internal class ListPageInsets(val top: Dp, val bottom: Dp)
 
 /** Small covers and a cover's colour for the folders, read only for the ones near the screen. */
 @Composable
-internal fun rememberListFolderArt(viewModel: AppViewModel): ListFolderArt = remember(viewModel) {
+internal fun rememberListFolderArt(): ListFolderArt = remember {
     ListFolderArt(
         cover = { item, modifier ->
-            VisibleResolvedLibraryCover(
+            BookCover(
                 item = item,
-                coverImageUrlProvider = viewModel::coverImageUrlFor,
-                onCoverVisible = viewModel::ensureCoverCached,
                 imageVariant = LibraryCoverImageVariant.ShelfRow,
                 modifier = modifier,
             )
         },
-        tones = { item -> rememberLibraryCoverTones(item, viewModel::coverImageUrlFor) },
+        tones = { item -> rememberLibraryCoverTones(item) },
     )
 }

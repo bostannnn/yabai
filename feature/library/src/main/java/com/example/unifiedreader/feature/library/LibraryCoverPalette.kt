@@ -44,9 +44,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun rememberLibraryCoverColors(
     item: ReadableItem?,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
 ): AppCoverColors? {
-    val swatches = rememberLibraryCoverSwatches(item, coverImageUrlProvider).swatches
+    val swatches = rememberLibraryCoverSwatches(item).swatches
     val dark = isAppThemeDark
     val primary = MaterialTheme.colorScheme.primary
     val onPrimary = MaterialTheme.colorScheme.onPrimary
@@ -62,9 +61,8 @@ internal data class LibraryCoverSwatches(val swatches: AppCoverSwatches?, val lo
 @Composable
 internal fun rememberLibraryCoverSwatches(
     item: ReadableItem?,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
 ): LibraryCoverSwatches {
-    val imageUrl = item?.let { coverImageUrlProvider(it, LibraryCoverImageVariant.Grid) }?.takeIf(String::isNotBlank)
+    val imageUrl = item?.let { LocalBookCoverPolicy.current.paletteSource(it) }?.takeIf(String::isNotBlank)
     val context = LocalContext.current.applicationContext
     // A palette already in memory is there on the first frame, so a known book never flashes.
     val known = LibraryCoverPalettes.inMemory(imageUrl)

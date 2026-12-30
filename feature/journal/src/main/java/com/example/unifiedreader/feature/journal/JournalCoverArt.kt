@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 
 @Composable
 internal fun JournalCoverArt(
@@ -14,14 +14,10 @@ internal fun JournalCoverArt(
     // The library's own item when the journal found it there: its cover resolves as in the library.
     catalogItem: ReadableItem? = null,
     imageVariant: LibraryCoverImageVariant = LibraryCoverImageVariant.ShelfRow,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { readableItem, _ -> readableItem.coverUrl },
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
 ) {
     val readableItem = catalogItem ?: item.toReadableItem()
-    VisibleResolvedLibraryCover(
+    BookCover(
         item = readableItem,
-        coverImageUrlProvider = coverImageUrlProvider,
-        onCoverVisible = onCoverVisible,
         imageVariant = imageVariant,
         modifier = modifier,
     )

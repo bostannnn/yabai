@@ -35,7 +35,6 @@ import com.example.unifiedreader.ui.theme.LoopType
 @Composable
 internal fun EmptyDownloads(
     books: List<ReadableItem>,
-    context: DownloadRowContext,
     onOpen: (String, SourceType) -> Unit,
     onDismiss: () -> Unit,
     onBrowse: (() -> Unit)? = null,
@@ -56,7 +55,7 @@ internal fun EmptyDownloads(
                     if (books.isEmpty()) {
                         Icon(AppIcons.MenuBook, null, Modifier.size(72.dp), tint = colors.action)
                     }
-                    books.take(3).forEach { DownloadCover(it, entry = null, context = context, width = 56.dp) }
+                    books.take(3).forEach { DownloadCover(it, entry = null, width = 56.dp) }
                 }
                 Text("Nothing in the queue", style = LoopType.title.copy(fontSize = 30.sp, lineHeight = 34.sp),
                     color = colors.onBackground, textAlign = TextAlign.Center)
@@ -75,7 +74,7 @@ internal fun EmptyDownloads(
         if (expanded) {
             items(books, key = ReadableItem::id) { book ->
                 DownloadRow(
-                    entry = null, item = book, line = "Available offline", context = context,
+                    entry = null, item = book, line = "Available offline",
                     onClick = { onOpen(book.id, book.sourceType) },
                 ) { Icon(AppIcons.NavigateNext, null) }
             }

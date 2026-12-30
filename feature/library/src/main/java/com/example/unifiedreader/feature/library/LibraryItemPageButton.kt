@@ -37,7 +37,6 @@ fun LibraryItemPageButton(
     item: ReadableItem,
     actionContext: LibraryItemActionContext,
     modifier: Modifier = Modifier,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { book, _ -> book.coverUrl },
     onRead: (() -> Unit)? = null,
     onSelect: (() -> Unit)? = null,
 ) {
@@ -63,8 +62,8 @@ fun LibraryItemPageButton(
                         top = LoopLayout.bookActionTopInset, bottom = AppLayout.inset,
                     ),
                     cover = {
-                        ResolvedLibraryCover(
-                            item, coverImageUrlProvider, showReadBadge = false,
+                        BookCover(
+                            item, showReadBadge = false,
                             modifier = Modifier.width(64.dp).aspectRatio(2f / 3f),
                         )
                     },

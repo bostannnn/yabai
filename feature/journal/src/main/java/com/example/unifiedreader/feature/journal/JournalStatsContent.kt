@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppPlaceTab
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
@@ -60,8 +59,6 @@ fun JournalStatsContent(
     onDeleteItemJournal: (String) -> Unit,
     onSaveJournalEntry: (JournalItemRef, Int?, String) -> Unit,
     modifier: Modifier = Modifier,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ -> item.coverUrl },
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     onOpenInLibrary: ((ReadableItem) -> Unit)? = null,
     contentTopInset: Dp = 0.dp,
     // The app's menu button floats where the header starts (a phone on its side), so the header makes room.
@@ -78,7 +75,7 @@ fun JournalStatsContent(
     val selection = rememberJournalSelection(display?.firstAt, now)
     val choice = display?.choice
     var sheetPages by remember(choice) { mutableStateOf<List<JournalSheetPage>>(emptyList()) }
-    val covers = remember(coverImageUrlProvider, onCoverVisible) { JournalCovers(coverImageUrlProvider, onCoverVisible) }
+    val covers = JournalCovers
     val actions = remember(selection, choice) {
         JournalPageActions(open = { sheetPages = listOf(it) }, openMonth = selection::openMonth)
     }
@@ -98,8 +95,6 @@ fun JournalStatsContent(
             JournalSheet(
                 pages = sheetPages,
                 model = page,
-                coverImageUrlProvider = coverImageUrlProvider,
-                onCoverVisible = onCoverVisible,
                 onOpenPage = { next -> sheetPages = if (next is JournalSheetPage.AllNames) listOf(next) else sheetPages + next },
                 onFinishedTab = { waiting -> sheetPages = listOf(JournalSheetPage.Finished(waiting)) },
                 onBack = { sheetPages = sheetPages.dropLast(1) },

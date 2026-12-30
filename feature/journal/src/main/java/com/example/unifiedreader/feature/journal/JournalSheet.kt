@@ -66,8 +66,6 @@ import com.example.unifiedreader.ui.components.AppTonalButton
 internal fun JournalSheet(
     pages: List<JournalSheetPage>,
     model: JournalPage,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenPage: (JournalSheetPage) -> Unit,
     onFinishedTab: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -91,15 +89,15 @@ internal fun JournalSheet(
             contentPadding = PaddingValues(start = AppLayout.inset, end = AppLayout.inset, bottom = 28.dp),
         ) {
             when (page) {
-                is JournalSheetPage.Day -> dayPage(day, coverImageUrlProvider, onCoverVisible, openItem)
+                is JournalSheetPage.Day -> dayPage(day, openItem)
                 is JournalSheetPage.Name -> namePage(
-                    page, overview.facetSummaries(page.row), coverImageUrlProvider, onCoverVisible, openItem,
+                    page, overview.facetSummaries(page.row), openItem,
                 )
                 is JournalSheetPage.AllNames -> allNamesPage(overview, page.group, onOpenPage)
-                JournalSheetPage.ReadingTime -> readingTimeRows(model.reading, coverImageUrlProvider, onCoverVisible, openItem)
-                JournalSheetPage.Stacks -> ratingStacks(model, coverImageUrlProvider, onCoverVisible, openItem)
+                JournalSheetPage.ReadingTime -> readingTimeRows(model.reading, openItem)
+                JournalSheetPage.Stacks -> ratingStacks(model, openItem)
                 is JournalSheetPage.Finished, JournalSheetPage.Ratings -> journalTitleBrowser(
-                    browser, onFinishedTab, coverImageUrlProvider, onCoverVisible, openItem,
+                    browser, onFinishedTab, openItem,
                 )
                 is JournalSheetPage.ReadingLog -> log?.invoke(this)
                 is JournalSheetPage.Item -> item(key = "item:${page.itemId}") {
@@ -109,7 +107,7 @@ internal fun JournalSheet(
                         LaunchedEffect(page.itemId) { closeMissing() }
                     } else {
                         JournalItemPage(
-                            summary, model.reads[page.itemId].orEmpty(), coverImageUrlProvider, onCoverVisible, onSaveJournalEntry,
+                            summary, model.reads[page.itemId].orEmpty(), onSaveJournalEntry,
                             onOpenInLibrary = onOpenInLibrary?.let { open ->
                                 summary.catalogItem?.let { catalogItem -> { open(catalogItem); sheet.dismiss() } }
                             },
@@ -203,8 +201,6 @@ private fun LazyListScope.pageTitle(title: String, summary: String?) {
 private fun LazyListScope.namePage(
     page: JournalSheetPage.Name,
     summaries: List<JournalItemSummary>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenItem: (String) -> Unit,
 ) {
     val count = page.group.rows.firstOrNull { it.row.label == page.row.label }?.countLabel
@@ -214,8 +210,6 @@ private fun LazyListScope.namePage(
             summary = summary,
             line = summary.finishedAtEpochMillis?.let { "Finished ${formatShortDate(it)}" }.orEmpty(),
             showRate = true,
-            coverImageUrlProvider = coverImageUrlProvider,
-            onCoverVisible = onCoverVisible,
             onClick = { onOpenItem(summary.item.itemId) },
         )
     }
@@ -242,8 +236,6 @@ internal fun JournalSheetBookRow(
     summary: JournalItemSummary,
     line: String,
     showRate: Boolean,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     duration: String? = null,
     coverWidth: Dp = AppBookRowDefaults.coverWidth,
     onClick: () -> Unit,
@@ -256,8 +248,6 @@ internal fun JournalSheetBookRow(
             JournalCoverArt(
                 item = summary.item,
                 catalogItem = summary.catalogItem,
-                coverImageUrlProvider = coverImageUrlProvider,
-                onCoverVisible = onCoverVisible,
                 modifier = Modifier
                     .width(coverWidth)
                     .aspectRatio(2f / 3f)
@@ -319,8 +309,6 @@ internal fun JournalStars(
 private fun JournalItemPage(
     summary: JournalItemSummary,
     reads: List<JournalRead>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onSaveJournalEntry: (JournalItemRef, Int?, String) -> Unit,
     onOpenInLibrary: (() -> Unit)?,
     onReadingLog: () -> Unit,
@@ -341,7 +329,7 @@ private fun JournalItemPage(
     // A review still being typed is kept when the page or the sheet goes away.
     DisposableEffect(item.itemId) { onDispose { latestSave() } }
     Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        JournalItemHeader(summary, reads, coverImageUrlProvider, onCoverVisible, onOpenInLibrary)
+        JournalItemHeader(summary, reads, onOpenInLibrary)
         JournalItemRating(reviewState.selectedRating) { rating ->
             reviewState.selectedRating = rating
             onSaveJournalEntry(item.copy(editReview = false), rating, reviewState.reviewText.trim())
@@ -371,8 +359,6 @@ private fun JournalItemPage(
 private fun JournalItemHeader(
     summary: JournalItemSummary,
     reads: List<JournalRead>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenInLibrary: (() -> Unit)?,
 ) {
     val item = summary.item
@@ -380,8 +366,6 @@ private fun JournalItemHeader(
         JournalCoverArt(
             item = item,
             catalogItem = summary.catalogItem,
-            coverImageUrlProvider = coverImageUrlProvider,
-            onCoverVisible = onCoverVisible,
             imageVariant = LibraryCoverImageVariant.Grid,
             modifier = Modifier
                 .width(96.dp)

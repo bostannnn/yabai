@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppIcons
@@ -55,7 +55,7 @@ fun AddToListSheet(
     // Said under Want to read when ticking it also changes a server's Want to read.
     wantToReadNote: String? = null,
     itemsById: Map<String, ReadableItem> = emptyMap(),
-    cover: ListCover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+    cover: ListCover = { item, modifier -> BookCover(item, modifier = modifier) },
 ) {
     // Smart lists and magic shelves pick their own books, so they are not offered here.
     val own = lists

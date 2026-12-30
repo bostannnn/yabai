@@ -18,10 +18,12 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
@@ -62,8 +64,8 @@ class LibraryGridVisualTest {
                     LibraryGridPlaceholderCard(size, Modifier.onSizeChanged { paged = it.height })
                     GridCoverCard(
                         item = book, progress = null, rating = null, isDownloaded = false, fadeRead = false,
-                        imageVariant = libraryGridCoverImageVariant(size.cellSizeDp), coverImageUrlProvider = { _, _ -> null },
-                        stack = null, seriesReadingDirectionFor = { null }, onCoverVisible = { _, _ -> },
+                        imageVariant = libraryGridCoverImageVariant(size.cellSizeDp),
+                        stack = null, seriesReadingDirectionFor = { null },
                         coverSize = size, onClick = {}, menuContent = { LibraryItemMenuButton(onClick = {}) },
                         modifier = Modifier.onSizeChanged { card = it.height },
                     )
@@ -154,19 +156,50 @@ class LibraryGridVisualTest {
     }
 
     @Test
+    fun emptyQuerySeriesSearchRequestsIssuesScrolledBeyondTheMainGrid() {
+        val issues = List(80) {
+            ReadableItem("issue-$it", SourceType.KAVITA, "library", title = "Issue $it", format = FormatType.CBZ)
+        }
+        val page = LibrarySeriesPage("Stories", LibrarySeriesKind.Issues, issues)
+        val requests = mutableSetOf<String>()
+        val policy = BookCoverPolicy(lookup = { _, _ -> null }, request = { item, _ -> requests += item.id })
+        val emptyQuery: LibrarySearchPage = { showIssues -> showIssues() }
+        var searching by mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalBookCoverPolicy provides policy,
+                LocalLibrarySearchPage provides if (searching) emptyQuery else null,
+            ) {
+                LibraryScreen(
+                    selectedSource = SourceType.KAVITA, browseContextKey = "series", searchQuery = "",
+                    items = issues, viewMode = LibraryViewMode.Grid, series = page, onItemSelected = {},
+                )
+            }
+        }
+        rule.runOnIdle { searching = true }
+        rule.runOnIdle { assertTrue(issues.last().id !in requests) }
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(issues.lastIndex)
+        rule.onNodeWithTag("library-grid-card-${issues.last().id}").assertExists()
+        rule.runOnIdle { assertTrue(issues.last().id in requests) }
+    }
+
+    @Test
     fun `the series read pill requests the next cover once per generation`() {
         val requests = mutableListOf<String>()
         val page = LibrarySeriesPage(
             "Series", LibrarySeriesKind.Books, listOf(book),
             offers = LibrarySeriesOffers(read = librarySeriesRead(listOf(book), emptyMap())),
         )
+        val policy = BookCoverPolicy(
+            lookup = { _, _ -> null },
+            request = { item, variant -> if (variant == LibraryCoverImageVariant.ShelfRow) requests += item.id },
+        )
         var generation by mutableLongStateOf(0L)
         rule.setContent {
-            CompositionLocalProvider(LocalLibraryCoverGeneration provides generation) {
+            CompositionLocalProvider(LocalBookCoverPolicy provides policy, LocalLibraryCoverGeneration provides generation) {
                 LibraryScreen(
                     selectedSource = SourceType.KAVITA, browseContextKey = "series",
                     items = page.grid, viewMode = LibraryViewMode.Grid, series = page, onItemSelected = {},
-                    onCoverVisible = { item, variant -> if (variant == LibraryCoverImageVariant.ShelfRow) requests += item.id },
                 )
             }
         }

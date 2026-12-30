@@ -3,6 +3,9 @@ package com.example.unifiedreader.feature.library.covers
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 data class CachedCoverAsset(
     val file: File,
@@ -15,6 +18,11 @@ class RemoteCoverCacheResolver @Inject constructor(
     private val coverStore: PersistentRemoteCoverStore,
     private val thumbnailGenerator: LibraryCoverThumbnailGenerator,
 ) {
+    // Downstream of the per-file lock: waiting for another size of one original costs no transfer slot.
+    private val transfers = Semaphore(MaxOriginalTransfers)
+
+    fun cachedFileCount(storage: RemoteCoverStorageDirectory): Flow<Int> = coverStore.cachedFileCount(storage)
+
     fun cachedCover(
         storage: RemoteCoverStorageDirectory,
         baseFileName: String,
@@ -105,7 +113,7 @@ class RemoteCoverCacheResolver @Inject constructor(
                 ?: cachedFile.takeIf { it.isFile && it.length() > 0L }
                 ?: findLegacyCachedCover(storage, baseFileName, legacyBaseFileNames)?.file
                 ?: cachedFile.also {
-                    downloadOriginal(it)
+                    transfers.withPermit { downloadOriginal(it) }
                     coverStore.recordPersistentCoverFile(storage.storageDirectoryName, baseFileName, it)
                 }
             ensureThumbnailOrOriginal(
@@ -203,3 +211,5 @@ class RemoteCoverCacheResolver @Inject constructor(
         }
         .firstOrNull()
 }
+
+private const val MaxOriginalTransfers = 4

@@ -58,22 +58,18 @@ class LibraryFilterCovers(
 internal fun rememberLibraryFilterCovers(
     pool: List<ReadableItem>,
     progressByItemId: Map<String, ItemProgressSummary>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    // Fetches a cover the grid has not shown yet; here the covers tell the values apart.
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     showing: () -> List<ReadableItem> = { emptyList() },
 ): LibraryFilterCovers? {
     val progress by rememberUpdatedState(progressByItemId)
     val shown by rememberUpdatedState(showing)
-    val fetch by rememberUpdatedState(onCoverVisible)
-    return remember(pool, coverImageUrlProvider) {
+    return remember(pool) {
         if (pool.isEmpty()) return@remember null
         LibraryFilterCovers(
             pool = pool,
             isRead = { book -> progress[book.id]?.isComplete == true },
             showing = { shown() },
         ) { item, modifier ->
-            VisibleResolvedLibraryCover(item, coverImageUrlProvider, fetch, showReadBadge = false, modifier = modifier)
+            BookCover(item, showReadBadge = false, modifier = modifier)
         }
     }
 }

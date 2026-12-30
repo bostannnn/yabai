@@ -93,7 +93,7 @@ class JournalDaysComposeTest {
         val overview = computePeriodOverview(snapshot, JournalPeriod.MONTH, now)
         val rows = journalDays(overview, snapshot, now).filterIsInstance<JournalDaysRow.Sitting>()
         val page = JournalPage(
-            overview, JournalHistory(snapshot), JournalCovers({ _, _ -> null }, { _, _ -> }),
+            overview, JournalHistory(snapshot), JournalCovers,
             emptyList(), null, JournalPageActions({}, {}),
         )
         rule.setContent {

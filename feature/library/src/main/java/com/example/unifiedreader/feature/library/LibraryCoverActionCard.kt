@@ -46,7 +46,6 @@ import com.example.unifiedreader.ui.theme.AppMotion
 fun LibraryCoverActionCard(
     item: ReadableItem,
     title: String,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     imageVariant: LibraryCoverImageVariant,
     isDownloaded: Boolean,
     isRead: Boolean,
@@ -57,6 +56,7 @@ fun LibraryCoverActionCard(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    viewport: BookCoverViewport? = null,
     coverModifier: Modifier = Modifier.fillMaxWidth(),
     titleStyle: TextStyle = MaterialTheme.typography.labelMedium,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -76,13 +76,13 @@ fun LibraryCoverActionCard(
     menuContent: (@Composable () -> Unit)? = null,
     captionStyle: LibraryCaptionStyle = LibraryCaptionStyle.Standard,
     progressFraction: Float? = null,
-    // A comic series: its issues lie under the cover (LibraryCover's pile).
+    // A comic series: its issues lie under the cover (BookCover's pile).
     coverPile: Boolean = false,
     pileToStart: Boolean = false,
     stack: LibrarySeriesStack? = null,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     coverOverlay: (@Composable BoxScope.() -> Unit)? = null,
-    emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
+    reserveTopBadge: Boolean = isRead || isDownloaded,
+    reserveBottomBadge: Boolean = false,
 ) {
     // Pressing the cover shrinks it a little.
     val coverInteractionSource = remember { MutableInteractionSource() }
@@ -102,9 +102,9 @@ fun LibraryCoverActionCard(
                     else Modifier.semantics { contentDescription = title },
                 ),
         ) {
-            ResolvedLibraryCover(
+            BookCover(
                 item = item,
-                coverImageUrlProvider = coverImageUrlProvider,
+                viewport = viewport,
                 isDownloaded = isDownloaded,
                 isRead = isRead,
                 fadeRead = fadeRead,
@@ -114,9 +114,9 @@ fun LibraryCoverActionCard(
                 pile = coverPile,
                 pileToStart = pileToStart,
                 stack = stack,
-                onCoverVisible = onCoverVisible,
                 jacketOverlay = coverOverlay.takeIf { catalog },
-                emptyCoverContent = emptyCoverContent ?: catalogPlaceholder(item, catalog, isRead || isDownloaded),
+                reserveTopBadge = reserveTopBadge,
+                reserveBottomBadge = reserveBottomBadge,
             )
             if (!catalog) coverOverlay?.invoke(this)
         }
@@ -156,14 +156,6 @@ internal fun coverStateDescription(outOfReach: Boolean, front: ReadableItem?): S
     val issue = itemSeriesBrowsePrimaryText(front).substringBefore(" - ")
     return listOfNotNull(reach, "next: $issue").joinToString(", ")
 }
-
-private fun catalogPlaceholder(
-    item: ReadableItem,
-    catalog: Boolean,
-    reserveBadge: Boolean,
-): (@Composable BoxScope.() -> Unit)? = if (catalog) {
-    { LibraryCoverPlaceholder(item, reserveTopBadge = reserveBadge) }
-} else null
 
 @Composable
 private fun StandardCaption(

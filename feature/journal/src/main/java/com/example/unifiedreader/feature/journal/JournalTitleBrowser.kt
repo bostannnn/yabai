@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopViewTab
 
@@ -50,8 +48,6 @@ internal fun JournalPage.titleBrowser(page: JournalSheetPage): JournalTitleBrows
 internal fun LazyListScope.journalTitleBrowser(
     browser: JournalTitleBrowser,
     onTab: (Boolean) -> Unit,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenItem: (String) -> Unit,
 ) {
     val (waitingOnly, titles) = browser
@@ -74,7 +70,6 @@ internal fun LazyListScope.journalTitleBrowser(
     items(titles, key = { it.summary.item.itemId }) { item ->
         JournalSheetBookRow(
             summary = item.summary, line = item.browserLine(), showRate = true,
-            coverImageUrlProvider = coverImageUrlProvider, onCoverVisible = onCoverVisible,
             onClick = { onOpenItem(item.summary.item.itemId) },
         )
     }

@@ -26,6 +26,7 @@ import com.example.unifiedreader.feature.downloads.DownloadQueueActionResult
 import com.example.unifiedreader.feature.journal.JournalDisplayStore
 import com.example.unifiedreader.journal.JournalItemRef
 import com.example.unifiedreader.journal.JournalRepository
+import com.example.unifiedreader.feature.library.BookCoverPolicy
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.navigation.SourceOrderMoveDirection
@@ -404,9 +405,15 @@ class AppViewModel @Inject constructor(
     fun coverImageUrlFor(
         item: ReadableItem,
         variant: LibraryCoverImageVariant,
-    ): String? {
-        return libraryActionsCoordinator.coverImageUrlFor(item, variant)
-    }
+    ): String? = libraryActionsCoordinator.coverImageUrlFor(item, variant)
+
+    internal val bookCoverPolicy = BookCoverPolicy(
+        lookup = ::coverImageUrlFor,
+        request = ::ensureCoverCached,
+        prefetchKey = libraryActionsCoordinator::coverPrefetchKeyFor,
+        scrolling = libraryActionsCoordinator::onLibraryViewportScrollingChanged,
+        cachedFileCount = libraryActionsCoordinator::cachedCoverFileCount,
+    )
 
     fun prepareCoverSource(
         sourceType: SourceType,
@@ -414,14 +421,7 @@ class AppViewModel @Inject constructor(
         libraryActionsCoordinator.prepareCoverSource(sourceType)
     }
 
-    fun coverPrefetchKeyFor(
-        item: ReadableItem,
-        variant: LibraryCoverImageVariant,
-    ): String? {
-        return libraryActionsCoordinator.coverPrefetchKeyFor(item, variant)
-    }
-
-    /** Ticks when covers are reset or refreshed; the library asks again for the covers on screen. */
+    /** Visible jackets retry after a reset, refresh or connectivity change. */
     val coverResetGeneration: StateFlow<Long>
         get() = libraryActionsCoordinator.coverResetGeneration
 
@@ -435,12 +435,6 @@ class AppViewModel @Inject constructor(
             scope = viewModelScope,
             onError = {},
         )
-    }
-
-    fun onLibraryViewportScrollingChanged(
-        isScrolling: Boolean,
-    ) {
-        libraryActionsCoordinator.onLibraryViewportScrollingChanged(isScrolling)
     }
 
     fun retryReaderOpen() = readerCoordinator.retryOpen(

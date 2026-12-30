@@ -75,7 +75,7 @@ internal fun SourceStartHost(
         mode = request.mode,
         initialServer = request.server,
         catalog = uiState.items,
-        cover = rememberListCover(viewModel),
+        cover = rememberListCover(),
         servers = rememberSourceSettingsEntries(uiState = uiState, viewModel = viewModel).map { it.forRequest(request) },
         onImportFile = {
             finish()

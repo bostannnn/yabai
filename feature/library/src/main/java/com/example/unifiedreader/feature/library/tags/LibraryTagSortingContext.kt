@@ -6,7 +6,6 @@ import com.example.unifiedreader.core.model.LibraryTagSortChange
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 
 /**
  * Where you put each source's tags and how to change it, for Filters, the book page, search and
@@ -19,7 +18,6 @@ class LibraryTagSortingContext(
     /** Every source's books, for counting a tag's books and listing them in its sheet. */
     val items: List<ReadableItem>,
     val onSort: (SourceType, List<LibraryTagSortChange>) -> Unit,
-    val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     /** Opens Settings › Tags on a source; null where Settings can't be reached from. */
     val onOpenTagSettings: ((SourceType) -> Unit)?,
 ) {
@@ -31,13 +29,9 @@ class LibraryTagSortingContext(
             sortingBySource = emptyMap(),
             items = emptyList(),
             onSort = { _, _ -> },
-            coverImageUrlProvider = { _, _ -> null },
             onOpenTagSettings = null,
         )
     }
 }
 
 val LocalLibraryTagSorting = compositionLocalOf { LibraryTagSortingContext.Empty }
-
-/** The same visible-cover request as the grid, for the books in a tag's sheet. */
-val LocalLibraryTagCoverVisible = compositionLocalOf<(ReadableItem, LibraryCoverImageVariant) -> Unit> { { _, _ -> } }

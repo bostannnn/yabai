@@ -9,6 +9,11 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,6 +35,18 @@ class PersistentRemoteCoverStore @Inject constructor(
         ConcurrentHashMap<String, ConcurrentHashMap<String, File>>()
     private val warmedStorageDirectories = ConcurrentHashMap.newKeySet<String>()
     private val warmedLegacyDirectories = ConcurrentHashMap.newKeySet<String>()
+
+    private val indexChanges = MutableStateFlow(0L)
+
+    /** Same indexes as display and removal. Only Settings observes sizes, never a scan per file written. */
+    internal fun cachedFileCount(storage: RemoteCoverStorageDirectory): Flow<Int> {
+        val directory = storage.storageDirectoryName
+        val folders = LibraryCoverVariant.entries.map { thumbnailDirectoryName(directory, it) } + directory
+        return indexChanges.map {
+            val legacy = storage.legacyDirectoryName?.let { indexedLegacyFilesByDirectory[it]?.size } ?: 0
+            legacy + folders.sumOf { indexedPersistentFilesByDirectory[it]?.size ?: 0 }
+        }.distinctUntilChanged()
+    }
 
     // Display reads only entries validated by the scan or a writer. Disk-backed requests
     // still use cachedCoverFile/cachedThumbnailFile, including while a scan is in flight.
@@ -133,6 +150,7 @@ class PersistentRemoteCoverStore @Inject constructor(
                         indexFiles(legacyStorageDirectory(directoryName))
                     warmedLegacyDirectories += directoryName
                 }
+                indexChanges.update { it + 1 }
             }
         }
     }
@@ -190,6 +208,7 @@ class PersistentRemoteCoverStore @Inject constructor(
                 file = destination,
             )
             indexedLegacyFilesByDirectory[legacyDirectoryName]?.remove(fileName)
+            indexChanges.update { it + 1 }
             destination
         } else {
             legacyFile.takeIf { file -> file.isFile && file.length() > 0L }?.also { existingLegacyFile ->
@@ -207,6 +226,7 @@ class PersistentRemoteCoverStore @Inject constructor(
         if (!file.isFile || file.length() <= 0L) return
         indexedPersistentFilesByDirectory
             .getOrPut(storageDirectoryName) { ConcurrentHashMap() }[fileName] = file
+        indexChanges.update { it + 1 }
     }
 
     fun recordThumbnailFile(
@@ -241,6 +261,7 @@ class PersistentRemoteCoverStore @Inject constructor(
                     indexedLegacyFilesByDirectory[directoryName] = ConcurrentHashMap()
                     warmedLegacyDirectories += directoryName
                 }
+                indexChanges.update { it + 1 }
             }
         }
     }

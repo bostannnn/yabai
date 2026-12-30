@@ -46,14 +46,12 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 @Composable
 internal fun LibraryPileLayer(
     page: LibraryFoldPage,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     touch: LibraryPileTouch,
 ) {
     val metrics = page.metrics
     val reading = page.reading
     Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
-        val tones = pileTones(reading, coverImageUrlProvider)
+        val tones = pileTones(reading)
         LendLibraryGround(reading.pile, if (reading.isLoading) mapOf(0 to null) else tones, stays = true)
         LendSheetEdge { page.sheet.at(this) }
         if (LocalAppBackLayer.current == null) {
@@ -71,7 +69,7 @@ internal fun LibraryPileLayer(
                 .libraryFoldedCover(metrics, { page.fold.pose }, metrics::coverAt)
             when {
                 reading.books.isNotEmpty() -> {
-                    PiledBooks(reading, metrics, touch, { page.fold.pose }, coverImageUrlProvider, onCoverVisible, place)
+                    PiledBooks(reading, metrics, touch, { page.fold.pose }, place)
                     PileWordsLayer(page) { SweptWords(reading, metrics) }
                 }
                 reading.isLoading -> {
@@ -93,8 +91,6 @@ internal fun PiledBooks(
     place: LibraryPilePlace,
     touch: LibraryPileTouch,
     folded: () -> Float,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val size = if (touch.pressed) AppMotion.pressedScale else 1f
@@ -111,7 +107,7 @@ internal fun PiledBooks(
         isAway = { index -> index == reading.pile.settled && touch.jacket?.place?.isLifted == true },
         // A book that just left still has its place until the pile is laid out again.
         coverAlpha = { index -> reading.books.getOrNull(index)?.let { spread?.pileAlpha(it.item.id) } ?: 1f },
-    ) { index -> PiledBook(reading, index, touch, coverImageUrlProvider, onCoverVisible) }
+    ) { index -> PiledBook(reading, index, touch) }
 }
 
 /** The words of the book in front and of its neighbours, each beside its cover. */
@@ -140,12 +136,11 @@ private fun Modifier.listShade(page: LibraryFoldPage): Modifier = drawBehind {
 @Composable
 internal fun pileTones(
     reading: LibraryPiledBooks,
-    provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
 ): Map<Int, LoopCoverTones?> {
     if (reading.books.isEmpty()) return mapOf(0 to loopCoverTones(null))
     return pileToneWindow(reading.pile.front, reading.books.size) { index ->
         val item = reading.books[index].item
-        key(item.id) { pileTones(item, provider) }
+        key(item.id) { pileTones(item) }
     }
 }
 
@@ -154,9 +149,9 @@ internal inline fun pileToneWindow(
 ): Map<Int, LoopCoverTones?> = appCoverPileWindow(front, count).associateWith(toneAt)
 
 @Composable
-internal fun pileTones(item: ReadableItem, provider: (ReadableItem, LibraryCoverImageVariant) -> String?): LoopCoverTones? =
+internal fun pileTones(item: ReadableItem): LoopCoverTones? =
     key(LocalLibraryCoverGeneration.current) {
-        val cover = rememberLibraryCoverSwatches(item, provider)
+        val cover = rememberLibraryCoverSwatches(item)
         // The drawn jacket's own ink would be another book's colour while the cover is still being read.
         remember(cover, item) { if (cover.loading) null else loopCoverTones(cover.swatches ?: generatedJacketSwatches(item)) }
     }
@@ -169,17 +164,13 @@ private fun BoxScope.PiledBook(
     reading: LibraryPiledBooks,
     index: Int,
     touch: LibraryPileTouch,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
 ) {
     val item = reading.books.getOrNull(index)?.item ?: return
     val jacket = rememberBookJacket(item.id, "pile")
     val front = reading.pile.settled == index
     if (front) SideEffect { touch.jacket = jacket }
-    VisibleResolvedLibraryCover(
+    BookCover(
         item = item,
-        coverImageUrlProvider = coverImageUrlProvider,
-        onCoverVisible = onCoverVisible,
         imageVariant = LibraryCoverImageVariant.GridLarge,
         modifier = Modifier.fillMaxSize().pileLanding(reading, index).then(if (front) jacket.modifier else Modifier),
         showReadBadge = false,

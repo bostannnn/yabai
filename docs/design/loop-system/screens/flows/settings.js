@@ -155,9 +155,10 @@ sections.cache=o=>{
  const remove=()=>ask('Clear cover cache?','Downloaded books won’t change.','Clear',()=>{o.cleared=true;o.cached=0;o.preload=o.cacheError=false;paint()})
  const show=o.preload?Math.floor(n/2):stored
  const tiles=ids.map((i,k)=>'<i class="'+(k<show?'stored':'')+'"></i>').join('')
- return '<div class="coverStats">'+jacketGroup(ids)+heading(show+' <small>of '+n+'</small>')+hint(o.preload?'Saving covers…':stored?'Covers on this device · '+(stored*6.4/34).toFixed(1)+' MB':'No covers saved')+'</div><div class="cacheTrack">'+tiles+'</div>'+
+ return '<div class="coverStats">'+jacketGroup(ids)+heading(show+' <small>of '+n+'</small>')+hint(o.preload?'Saving covers…':stored?'Cover images loaded in the last run':'No covers saved')+'</div><div class="cacheTrack">'+tiles+'</div>'+
  (o.cacheError?band('2 failed',act('Retry failed',retry,'linkY'))+item(3,()=>detail(3),'Server timeout')+item(9,()=>detail(9),'Image unavailable'):'')+
- '<div class="cacheActions">'+primary(o.preload?'Cancel preload':'Preload covers',load)+(stored?act('Remove cached covers',remove,'linkY danger'):'')+'</div>'
+ '<div class="cacheActions">'+primary(o.preload?'Cancel preload':'Preload covers',load)+(stored?act('Remove cached covers',remove,'linkY danger'):'')+'</div>'+
+ hint((stored*2)+' files on device, including originals and thumbnails.')
 }
 sections.defaults=o=>band(o.server+' · Comics')+hint('A choice for a series or a book takes priority.')+chooseSetting(defaults,'direction','Direction',directions)+chooseSetting(defaults,'mode','Open as',modes)+chooseSetting(V,'otherDirection','Collected works · Direction',directions)+chooseSetting(V,'otherMode','Open as',modes)
 sections.sync=()=>{

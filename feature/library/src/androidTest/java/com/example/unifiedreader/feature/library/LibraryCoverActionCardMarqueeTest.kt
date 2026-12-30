@@ -41,7 +41,6 @@ class LibraryCoverActionCardMarqueeTest {
                         format = FormatType.CBZ,
                     ),
                     title = title,
-                    coverImageUrlProvider = { _, _ -> null },
                     imageVariant = LibraryCoverImageVariant.Grid,
                     isDownloaded = false,
                     isRead = false,

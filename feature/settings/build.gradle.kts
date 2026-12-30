@@ -7,6 +7,9 @@ val thirdPartyNoticesDir = layout.buildDirectory.dir("generated/thirdPartyNotice
 
 android {
     namespace = "com.example.unifiedreader.feature.settings"
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 
     // Through the new DSL type: with android.newDsl=false, AGP 9.2's typed accessor casts the
     // main source set to a class it does not implement and fails the configuration.
@@ -31,6 +34,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":feature:reader-preferences"))
     implementation(project(":feature:navigation"))
+    implementation(project(":feature:library-covers"))
     implementation(project(":feature:updates"))
     implementation(project(":feature:translation"))
     implementation(libs.androidx.activity.compose)
@@ -40,6 +44,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.core)
 
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation(libs.junit4)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)

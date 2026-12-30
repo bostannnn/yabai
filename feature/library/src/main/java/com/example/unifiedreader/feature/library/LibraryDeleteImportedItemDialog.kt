@@ -21,21 +21,14 @@ fun LibraryDeleteImportedItemDialog(
     item: ReadableItem,
     onDismiss: () -> Unit,
     onConfirmDelete: (ReadableItem) -> Unit,
-    // The book's cover at the dialog's 52 dp leading slot, when the caller can load it.
-    coverImageUrlProvider: ((ReadableItem, LibraryCoverImageVariant) -> String?)? = null,
 ) {
     AppDialog(
         onDismissRequest = onDismiss,
-        icon = coverImageUrlProvider?.let { coverUrlFor ->
-            {
-                LibraryCover(
-                    item = item,
-                    coverUrl = coverUrlFor(item, LibraryCoverImageVariant.Grid),
-                    modifier = Modifier
-                        .width(52.dp)
-                        .aspectRatio(LibraryCoverAspectRatio),
-                )
-            }
+        icon = {
+            BookCover(
+                item = item,
+                modifier = Modifier.width(52.dp).aspectRatio(LibraryCoverAspectRatio),
+            )
         },
         title = { Text(text = "Remove from library?") },
         text = {

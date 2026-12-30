@@ -28,7 +28,7 @@ import com.example.unifiedreader.feature.journal.JournalFinishedList
 import com.example.unifiedreader.feature.journal.JournalListFinishedDialog
 import com.example.unifiedreader.feature.journal.JournalDisplay
 import com.example.unifiedreader.feature.journal.JournalScreen
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalItemRef
@@ -150,7 +150,7 @@ class LoopJournalReviewTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 JournalListFinishedDialog(
                     list, cover = { book, modifier ->
-                        VisibleResolvedLibraryCover(book, { _, _ -> null }, { _, _ -> }, modifier = modifier)
+                        BookCover(book, modifier = modifier)
                     }, onDeleteList = { error("Unexpected deletion") }, onDone = { done = true },
                 )
             }

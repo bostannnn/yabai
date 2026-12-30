@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
@@ -32,18 +33,22 @@ class LibraryBookPageCoverTest {
     fun `a related row requests its missing cover only when scrolled into view`() {
         val book = ReadableItem("related", SourceType.KAVITA, "books", title = "The Orchard", format = FormatType.EPUB)
         val requests = mutableListOf<Pair<String, LibraryCoverImageVariant>>()
+        val policy = BookCoverPolicy(
+            lookup = { _, _ -> null },
+            request = { item, variant -> requests.add(item.id to variant) },
+        )
         rule.setContent {
-            MaterialTheme {
-                LazyColumn(Modifier.height(300.dp).testTag("page")) {
-                    items(5) { Spacer(Modifier.height(300.dp)) }
-                    item {
-                        LibraryBookPageRow(
-                            title = "Similar titles",
-                            books = listOf(book),
-                            coverImageUrlProvider = { _, _ -> null },
-                            onCoverVisible = { item, variant -> requests.add(item.id to variant) },
-                            onShowBook = {},
-                        )
+            CompositionLocalProvider(LocalBookCoverPolicy provides policy) {
+                MaterialTheme {
+                    LazyColumn(Modifier.height(300.dp).testTag("page")) {
+                        items(5) { Spacer(Modifier.height(300.dp)) }
+                        item {
+                            LibraryBookPageRow(
+                                title = "Similar titles",
+                                books = listOf(book),
+                                onShowBook = {},
+                            )
+                        }
                     }
                 }
             }

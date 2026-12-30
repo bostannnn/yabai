@@ -27,8 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
@@ -37,17 +35,12 @@ import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 /** Draws a title's cover as the library resolves it, at the width it is given. */
 @Stable
-internal class JournalCovers(
-    private val imageUrl: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    private val onVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-) {
+internal object JournalCovers {
     @Composable
     fun Cover(summary: JournalItemSummary, modifier: Modifier = Modifier) {
         JournalCoverArt(
             item = summary.item,
             catalogItem = summary.catalogItem,
-            coverImageUrlProvider = imageUrl,
-            onCoverVisible = onVisible,
             modifier = modifier
                 .aspectRatio(CoverAspect)
                 .clip(RoundedCornerShape(UnifiedReaderThemeTokens.presentation.coverCornerRadius)),

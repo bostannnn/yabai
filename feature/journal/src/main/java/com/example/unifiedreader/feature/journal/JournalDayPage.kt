@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppLayout
@@ -43,8 +41,6 @@ internal fun rememberDaySheet(
 
 internal fun LazyListScope.dayPage(
     sheet: JournalDaySheet?,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpenItem: (String) -> Unit,
 ) {
     val entries = sheet?.entries ?: return
@@ -58,8 +54,6 @@ internal fun LazyListScope.dayPage(
             line = if (single == null) entry.line() else if (entry.finishedAtEpochMillis != null) "Finished" else "Read",
             showRate = entry.finishedAtEpochMillis != null,
             coverWidth = if (single == null) AppBookRowDefaults.coverWidth else 80.dp,
-            coverImageUrlProvider = coverImageUrlProvider,
-            onCoverVisible = onCoverVisible,
             onClick = { onOpenItem(entry.summary.item.itemId) },
         )
     }

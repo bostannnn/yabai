@@ -34,8 +34,6 @@ internal fun RecentSearchCovers(
     books: List<ReadableItem>,
     progress: Map<String, ItemProgressSummary>,
     localIds: Set<String>,
-    coverUrl: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpen: (ReadableItem) -> Unit,
 ) {
     // One row on a tablet: six upright, seven on its side, so the line under a cover ends above the keyboard.
@@ -53,7 +51,7 @@ internal fun RecentSearchCovers(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { book ->
                     RecentSearchCover(
-                        book, progress[book.id], book.id in localIds, coverUrl, onCoverVisible,
+                        book, progress[book.id], book.id in localIds,
                         onOpen = { onOpen(book) }, modifier = Modifier.weight(1f),
                     )
                 }
@@ -68,15 +66,13 @@ private fun RecentSearchCover(
     book: ReadableItem,
     progress: ItemProgressSummary?,
     isDownloaded: Boolean,
-    coverUrl: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLoopColors.current
     Column(modifier.clickable(role = Role.Button, onClick = onOpen)) {
-        VisibleResolvedLibraryCover(
-            book, coverUrl, onCoverVisible, isDownloaded = isDownloaded, isRead = progress?.isComplete == true,
+        BookCover(
+            book, isDownloaded = isDownloaded, isRead = progress?.isComplete == true,
             modifier = Modifier.fillMaxWidth().aspectRatio(LibraryCoverAspectRatio),
         )
         Text(

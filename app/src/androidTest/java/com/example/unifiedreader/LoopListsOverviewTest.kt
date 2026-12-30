@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.lists.ListsCatalog
 import com.example.unifiedreader.feature.lists.ListsChoices
 import com.example.unifiedreader.feature.lists.ListsFilter
@@ -80,7 +80,7 @@ class LoopListsOverviewTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 ListsScreen(
                     catalog, null, mapOf(book.id to book), state, ListsChoices(),
-                    cover = { item, modifier -> LibraryCover(item, modifier = modifier) }, actions = actions,
+                    cover = { item, modifier -> BookCover(item, modifier = modifier) }, actions = actions,
                     contentTopInset = 0.dp, libraryName = "Kavita", onSearchLibrary = { searched += it },
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),
                 )

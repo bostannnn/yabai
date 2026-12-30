@@ -106,8 +106,6 @@ private fun SpreadBack(
 @Composable
 internal fun LibrarySpreadStage(
     spread: LibrarySpread?,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     pane: LibraryPaneContent?,
     cover: LibrarySheetCover?,
     beside: Boolean,
@@ -127,7 +125,7 @@ internal fun LibrarySpreadStage(
         ) {
             ParallelLibraryBody(pane, cover, beside, picking, joinTools, ofSeries, content)
         }
-        if (spread != null) LibrarySpreadCovers(spread, coverImageUrlProvider, onCoverVisible)
+        if (spread != null) LibrarySpreadCovers(spread)
     }
 }
 
@@ -149,8 +147,6 @@ private fun Modifier.spreadStage(spread: LibrarySpread?): Modifier {
 @Composable
 private fun LibrarySpreadCovers(
     spread: LibrarySpread,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (spread.copies.isEmpty()) return
@@ -158,10 +154,8 @@ private fun LibrarySpreadCovers(
     Box(overlay, contentAlignment = AbsoluteAlignment.TopLeft) {
         spread.copies.asReversed().forEach { copy ->
             FlyingCover(copy.path, AppCoverPace.Pile, { spread.progress }, from = { spread.origin(copy) }) { bounds ->
-                VisibleResolvedLibraryCover(
+                BookCover(
                     item = copy.book.item,
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    onCoverVisible = onCoverVisible,
                     imageVariant = LibraryCoverImageVariant.GridLarge,
                     modifier = bounds,
                     showReadBadge = false,

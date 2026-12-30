@@ -38,7 +38,7 @@ import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.libraryTagGuess
 import com.example.unifiedreader.core.model.libraryTagKey
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
@@ -168,10 +168,8 @@ fun LibraryTagSortSheet(
                         title = book.libraryPrimaryText(),
                         modifier = Modifier.padding(horizontal = AppLayout.inset),
                         cover = {
-                            VisibleResolvedLibraryCover(
+                            BookCover(
                                 item = book,
-                                coverImageUrlProvider = context.coverImageUrlProvider,
-                                onCoverVisible = LocalLibraryTagCoverVisible.current,
                                 showReadBadge = false,
                                 modifier = Modifier
                                     .width(AppBookRowDefaults.coverWidth)

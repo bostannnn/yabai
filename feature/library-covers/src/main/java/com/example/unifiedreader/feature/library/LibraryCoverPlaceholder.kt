@@ -9,8 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -25,79 +23,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.isComicReaderFormat
-import com.example.unifiedreader.core.model.primaryAuthor
-import com.example.unifiedreader.ui.theme.AppCoverSwatches
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
-
-/**
- * What a book without a cover image shows instead: EPUB and PDF get a title cover (colored from
- * the title, title and author set like a book jacket); CBZ and CBR get a series cover (one color
- * per series, issue or volume number large). A comic without a series and number falls back to the
- * title cover.
- */
-internal enum class LibraryCoverPlaceholderStyle {
-    TitleCover,
-    SeriesNumber,
-}
-
-internal data class LibraryCoverPlaceholderPalette(
-    val container: Color,
-    val content: Color,
-)
-
-internal data class LibraryCoverPlaceholderSpec(
-    val style: LibraryCoverPlaceholderStyle,
-    /** The title on a title cover, the series name on a series cover. */
-    val heading: String,
-    /** The author on a title cover, the issue title on a series cover. */
-    val byline: String?,
-    /** The issue or volume number on a series cover, e.g. "#52" or "4". */
-    val number: String?,
-    /** "Vol." when [number] is a volume number. */
-    val numberPrefix: String?,
-    val formatLabel: String,
-    val palette: LibraryCoverPlaceholderPalette,
-)
-
-internal fun generatedJacketSwatches(item: ReadableItem): AppCoverSwatches {
-    val ink = libraryCoverPlaceholderSpec(item).palette.container.toArgb()
-    return AppCoverSwatches(ink, ink, null)
-}
-
-internal fun libraryCoverPlaceholderSpec(
-    item: ReadableItem,
-): LibraryCoverPlaceholderSpec {
-    val formatLabel = item.format.name
-    val comic = item.comicMetadata
-    val series = comic?.series?.coverDisplayText()
-    val issueNumber = issueNumberLabel(comic?.issueNumber)
-    val volumeNumber = volumeNumberLabel(comic?.volume)
-    val isComicArchive = item.format.isComicReaderFormat()
-    if (isComicArchive && series != null && (issueNumber != null || volumeNumber != null)) {
-        return LibraryCoverPlaceholderSpec(
-            style = LibraryCoverPlaceholderStyle.SeriesNumber,
-            heading = series,
-            byline = comic?.issueTitle?.coverDisplayText()?.takeUnless { it.equals(series, ignoreCase = true) },
-            number = issueNumber ?: volumeNumber,
-            numberPrefix = if (issueNumber == null) "Vol." else null,
-            formatLabel = formatLabel,
-            palette = placeholderPalette(series),
-        )
-    }
-    val title = item.title.coverDisplayText() ?: formatLabel
-    return LibraryCoverPlaceholderSpec(
-        style = LibraryCoverPlaceholderStyle.TitleCover,
-        heading = title,
-        byline = (item.bookMetadata?.primaryAuthor() ?: comic?.writers?.firstOrNull())?.coverDisplayText(),
-        number = null,
-        numberPrefix = null,
-        formatLabel = formatLabel,
-        palette = placeholderPalette(title),
-    )
-}
 
 /**
  * Whether a line break between [text]`[index - 1]` and [text]`[index]` cuts a word in two. Breaks
@@ -169,18 +97,17 @@ private fun CacheDrawScope.placeholderTexts(
     if (safeWidth < 1f || safeHeight < 1f) return emptyList()
 
     val content = spec.palette.content
-    val muted = content.copy(alpha = 0.85f)
     val measure = PlaceholderTextMeasure(textMeasurer, this, safeWidth)
 
-    if (compact || safeHeight < MinTextHeight.toPx()) {
+    return if (compact || safeHeight < MinTextHeight.toPx()) {
         // Too small for words: just the number, or the title's first letter.
         val glyph = spec.number ?: spec.heading.firstCoverGlyph()
         val layout = measure.fitLine(
             text = glyph,
             style = TextStyle(color = content, fontFamily = labelFamily, fontWeight = FontWeight.Medium),
-            sizesPx = fontSteps(from = min(safeWidth, safeHeight) * 0.7f, to = min(safeWidth, safeHeight) * 0.3f),
+            sizesPx = fontSteps(from = min(safeWidth, safeHeight) * GlyphMaxScale, to = min(safeWidth, safeHeight) * GlyphMinScale),
         )
-        return listOf(
+        listOf(
             PlacedText(
                 layout = layout,
                 topLeft = Offset(
@@ -189,83 +116,117 @@ private fun CacheDrawScope.placeholderTexts(
                 ),
             ),
         )
+    } else {
+        val area = JacketTextArea(left, top, bottom, safeWidth)
+        jacketText(spec, labelFamily, measure, area)
     }
+}
 
-    val gap = safeWidth * 0.05f
+private class JacketTextArea(val left: Float, val top: Float, val bottom: Float, val width: Float)
+
+private fun CacheDrawScope.jacketText(
+    spec: LibraryCoverPlaceholderSpec,
+    labelFamily: FontFamily,
+    measure: PlaceholderTextMeasure,
+    area: JacketTextArea,
+): List<PlacedText> {
+    val left = area.left
+    val bottom = area.bottom
+    val safeWidth = area.width
+    val content = spec.palette.content
     val tag = measure.line(
         text = spec.formatLabel,
         style = TextStyle(
             color = content,
             fontFamily = labelFamily,
             fontWeight = FontWeight.Medium,
-            letterSpacing = 0.06.em,
+            letterSpacing = FormatTracking.em,
         ),
-        sizePx = max(safeWidth * 0.095f, MinLabelSize.toPx()),
+        sizePx = max(safeWidth * LabelScale, MinLabelSize.toPx()),
     )
     val placed = mutableListOf(PlacedText(tag, Offset(left, bottom - tag.size.height)))
-    val bylineStyle = TextStyle(color = muted, fontFamily = labelFamily)
-    val bylineSizePx = max(safeWidth * 0.10f, MinLabelSize.toPx())
+    val bylineSizePx = max(safeWidth * BylineScale, MinLabelSize.toPx())
 
+    val layout = JacketTextLayout(spec, area, measure, labelFamily, bylineSizePx)
     when (spec.style) {
-        LibraryCoverPlaceholderStyle.TitleCover -> {
-            val titleStyle = TextStyle(color = content, fontFamily = FontFamily.Serif)
-            val smallestTitle = max(safeWidth * 0.10f, MinTitleSize.toPx())
-            val titleSizes = fontSteps(from = max(safeWidth * 0.15f, smallestTitle), to = smallestTitle)
-            fun titleFor(reservedBylineLines: Int): FittedParagraph {
-                val reserved = spec.byline?.let { measure.paragraph(it, bylineStyle, bylineSizePx, reservedBylineLines) }
-                return measure.fitParagraph(
-                    text = spec.heading,
-                    style = titleStyle,
-                    sizesPx = titleSizes,
-                    lineHeight = TitleLineHeight,
-                    maxLines = TitleMaxLines,
-                    maxHeight = safeHeight - tag.size.height - gap - (reserved?.let { it.size.height + gap } ?: 0f),
-                )
-            }
-            // The title fits first, keeping room for two lines of author (one if the title needs it);
-            // the author then takes whatever height is left, so a long name wraps instead of being cut.
-            var title = titleFor(reservedBylineLines = 2)
-            if (!title.fitted) title = titleFor(reservedBylineLines = 1)
-            val bylineTop = top + title.layout.size.height + gap
-            val byline = spec.byline?.let {
-                measure.paragraphWithin(it, bylineStyle, bylineSizePx, maxHeight = bottom - tag.size.height - gap - bylineTop)
-            }
-            placed += PlacedText(title.layout, Offset(left, top))
-            byline?.let { placed += PlacedText(it, Offset(left, bylineTop)) }
-        }
-
-        LibraryCoverPlaceholderStyle.SeriesNumber -> {
-            val seriesStyle = TextStyle(color = muted, fontFamily = labelFamily, letterSpacing = 0.05.em)
-            val seriesSizePx = max(safeWidth * 0.095f, MinLabelSize.toPx())
-            var series = measure.paragraph(spec.heading.uppercase(), seriesStyle, seriesSizePx, maxLines = 2)
-            val prefix = spec.numberPrefix?.let { measure.line(it, bylineStyle, bylineSizePx) }
-            val number = measure.fitLine(
-                text = spec.number.orEmpty(),
-                style = TextStyle(color = content, fontFamily = labelFamily, fontWeight = FontWeight.Medium),
-                sizesPx = fontSteps(from = safeWidth * 0.42f, to = safeWidth * 0.19f),
-            )
-            val numberStack = tag.size.height + gap + number.size.height + (prefix?.size?.height ?: 0)
-            // The issue title sits between the series name and the number and takes the height in
-            // between; the series name gives up its second line before the issue title is dropped.
-            fun bylineRoom() = safeHeight - series.size.height - gap - numberStack - gap * 0.5f
-            var byline = spec.byline?.let { measure.paragraphWithin(it, bylineStyle, bylineSizePx, bylineRoom()) }
-            if (spec.byline != null && byline == null && series.lineCount > 1) {
-                series = measure.paragraph(spec.heading.uppercase(), seriesStyle, seriesSizePx, maxLines = 1)
-                byline = measure.paragraphWithin(spec.byline, bylineStyle, bylineSizePx, bylineRoom())
-            }
-            placed += PlacedText(series, Offset(left, top))
-            var y = bottom - tag.size.height - gap
-            byline?.let {
-                y -= it.size.height
-                placed += PlacedText(it, Offset(left, y))
-                y -= gap * 0.5f
-            }
-            y -= number.size.height
-            placed += PlacedText(number, Offset(left, y))
-            prefix?.let { placed += PlacedText(it, Offset(left, y - it.size.height)) }
-        }
+        LibraryCoverPlaceholderStyle.TitleCover -> layout.title(placed, tag, MinTitleSize.toPx())
+        LibraryCoverPlaceholderStyle.SeriesNumber -> layout.series(placed, tag, MinLabelSize.toPx())
     }
     return placed
+}
+
+private class JacketTextLayout(
+    private val spec: LibraryCoverPlaceholderSpec,
+    area: JacketTextArea,
+    private val measure: PlaceholderTextMeasure,
+    private val labelFamily: FontFamily,
+    private val bylineSizePx: Float,
+) {
+    private val left = area.left
+    private val top = area.top
+    private val bottom = area.bottom
+    private val safeWidth = area.width
+    private val safeHeight = bottom - top
+    private val content = spec.palette.content
+    private val muted = content.copy(alpha = MutedAlpha)
+    private val bylineStyle = TextStyle(color = muted, fontFamily = labelFamily)
+    private val gap = safeWidth * TextGap
+
+    fun title(placed: MutableList<PlacedText>, tag: TextLayoutResult, minTitleSize: Float) {
+        val titleStyle = TextStyle(color = content, fontFamily = FontFamily.Serif)
+        val smallestTitle = max(safeWidth * BylineScale, minTitleSize)
+        val titleSizes = fontSteps(from = max(safeWidth * TitleScale, smallestTitle), to = smallestTitle)
+        fun titleFor(reservedBylineLines: Int): FittedParagraph {
+            val reserved = spec.byline?.let { measure.paragraph(it, bylineStyle, bylineSizePx, reservedBylineLines) }
+            return measure.fitParagraph(
+                text = spec.heading,
+                style = titleStyle,
+                sizesPx = titleSizes,
+                maxHeight = safeHeight - tag.size.height - gap - (reserved?.let { it.size.height + gap } ?: 0f),
+            )
+        }
+        // The title fits first, keeping room for two lines of author (one if the title needs it);
+        // the author then takes whatever height is left, so a long name wraps instead of being cut.
+        var title = titleFor(reservedBylineLines = 2)
+        if (!title.fitted) title = titleFor(reservedBylineLines = 1)
+        val bylineTop = top + title.layout.size.height + gap
+        val byline = spec.byline?.let {
+            measure.paragraphWithin(it, bylineStyle, bylineSizePx, maxHeight = bottom - tag.size.height - gap - bylineTop)
+        }
+        placed += PlacedText(title.layout, Offset(left, top))
+        byline?.let { placed += PlacedText(it, Offset(left, bylineTop)) }
+    }
+
+    fun series(placed: MutableList<PlacedText>, tag: TextLayoutResult, minLabelSize: Float) {
+        val seriesStyle = TextStyle(color = muted, fontFamily = labelFamily, letterSpacing = SeriesTracking.em)
+        val seriesSizePx = max(safeWidth * LabelScale, minLabelSize)
+        var series = measure.paragraph(spec.heading.uppercase(), seriesStyle, seriesSizePx, maxLines = 2)
+        val prefix = spec.numberPrefix?.let { measure.line(it, bylineStyle, bylineSizePx) }
+        val number = measure.fitLine(
+            text = spec.number.orEmpty(),
+            style = TextStyle(color = content, fontFamily = labelFamily, fontWeight = FontWeight.Medium),
+            sizesPx = fontSteps(from = safeWidth * NumberMaxScale, to = safeWidth * NumberMinScale),
+        )
+        val numberStack = tag.size.height + gap + number.size.height + (prefix?.size?.height ?: 0)
+        // The issue title sits between the series name and the number and takes the height in
+        // between; the series name gives up its second line before the issue title is dropped.
+        fun bylineRoom() = safeHeight - series.size.height - gap - numberStack - gap * HalfGap
+        var byline = spec.byline?.let { measure.paragraphWithin(it, bylineStyle, bylineSizePx, bylineRoom()) }
+        if (spec.byline != null && byline == null && series.lineCount > 1) {
+            series = measure.paragraph(spec.heading.uppercase(), seriesStyle, seriesSizePx, maxLines = 1)
+            byline = measure.paragraphWithin(spec.byline, bylineStyle, bylineSizePx, bylineRoom())
+        }
+        placed += PlacedText(series, Offset(left, top))
+        var y = bottom - tag.size.height - gap
+        byline?.let {
+            y -= it.size.height
+            placed += PlacedText(it, Offset(left, y))
+            y -= gap * HalfGap
+        }
+        y -= number.size.height
+        placed += PlacedText(number, Offset(left, y))
+        prefix?.let { placed += PlacedText(it, Offset(left, y - it.size.height)) }
+    }
 }
 
 /** [fitted] is false when the text only fit by breaking a word or being cut off with an ellipsis. */
@@ -321,17 +282,17 @@ private class PlaceholderTextMeasure(
     }
 
     /**
-     * The largest size at which [text] fits in [maxLines] lines and [maxHeight] without cutting a
+     * The largest size at which [text] fits in [TitleMaxLines] lines and [maxHeight] without cutting a
      * word in two. At the smallest size words may break, and what still doesn't fit is ellipsized.
      */
     fun fitParagraph(
         text: String,
         style: TextStyle,
         sizesPx: List<Float>,
-        lineHeight: Float,
-        maxLines: Int,
         maxHeight: Float,
     ): FittedParagraph {
+        val maxLines = TitleMaxLines
+        val lineHeight = TitleLineHeight
         sizesPx.forEach { sizePx ->
             val layout = textMeasurer.measure(
                 text = AnnotatedString(text),
@@ -371,8 +332,7 @@ private fun fontSteps(from: Float, to: Float): List<Float> {
 }
 
 private fun Char.isWordCharacter(): Boolean {
-    if (!isLetterOrDigit()) return false
-    if (Character.isIdeographic(code)) return false
+    if (!isLetterOrDigit() || Character.isIdeographic(code)) return false
     val block = Character.UnicodeBlock.of(this)
     return block != Character.UnicodeBlock.HIRAGANA &&
         block != Character.UnicodeBlock.KATAKANA &&
@@ -382,46 +342,16 @@ private fun Char.isWordCharacter(): Boolean {
 private fun String.firstCoverGlyph(): String =
     trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
 
-/** Filenames often use underscores for spaces; on a cover they read better as spaces. */
-private fun String.coverDisplayText(): String? =
-    replace('_', ' ').replace(Whitespace, " ").trim().takeIf(String::isNotEmpty)
-
-private fun issueNumberLabel(
-    raw: String?,
-): String? = raw?.trim()?.removePrefix("#")?.trim()?.takeIf(String::isNotEmpty)?.let { "#$it" }
-
-private fun volumeNumberLabel(
-    raw: String?,
-): String? = raw?.trim()?.replace(VolumePrefix, "")?.trim()?.takeIf(String::isNotEmpty)
-
-private fun placeholderPalette(
-    key: String,
-): LibraryCoverPlaceholderPalette =
-    PlaceholderPalettes[Math.floorMod(key.trim().lowercase().hashCode(), PlaceholderPalettes.size)]
-
-/** Muted, dark-enough fills with light text, so they read on light and dark themes alike. */
-private val PlaceholderPalettes = listOf(
-    LibraryCoverPlaceholderPalette(Color(0xFF0F6E56), Color(0xFFE1F5EE)),
-    LibraryCoverPlaceholderPalette(Color(0xFF993C1D), Color(0xFFFAECE7)),
-    LibraryCoverPlaceholderPalette(Color(0xFF534AB7), Color(0xFFEEEDFE)),
-    LibraryCoverPlaceholderPalette(Color(0xFF185FA5), Color(0xFFE6F1FB)),
-    LibraryCoverPlaceholderPalette(Color(0xFF993556), Color(0xFFFBEAF0)),
-    LibraryCoverPlaceholderPalette(Color(0xFF854F0B), Color(0xFFFAEEDA)),
-    LibraryCoverPlaceholderPalette(Color(0xFF3B6D11), Color(0xFFEAF3DE)),
-    LibraryCoverPlaceholderPalette(Color(0xFF5F5E5A), Color(0xFFF1EFE8)),
-    LibraryCoverPlaceholderPalette(Color(0xFF0C447C), Color(0xFFE6F1FB)),
-    LibraryCoverPlaceholderPalette(Color(0xFF3C3489), Color(0xFFEEEDFE)),
-    LibraryCoverPlaceholderPalette(Color(0xFF72243E), Color(0xFFFBEAF0)),
-    LibraryCoverPlaceholderPalette(Color(0xFF085041), Color(0xFFE1F5EE)),
-)
-
 // Safe zone as fractions of the cover: clear of the spine on the left, margins elsewhere.
 private const val SafeZoneStart = 0.15f
 private const val SafeZoneEnd = 0.09f
 private const val SafeZoneTop = 0.08f
 private const val SafeZoneBottom = 0.07f
 
-// Room for the read/rating/download chips LibraryCover and the grid card draw on the cover.
+// Room for the read/rating/download chips BookCover and the grid card draw on the cover.
+private const val GlyphMaxScale = 0.7f
+private const val GlyphMinScale = 0.3f
+private const val FormatTracking = 0.06
 private val BadgeReserve = 32.dp
 // Below this the full layout's text gets too small to read, so only one big glyph is drawn.
 private val CompactCoverWidth = 64.dp
@@ -435,5 +365,12 @@ private const val TitleMaxLines = 4
 private const val BylineMaxLines = 4
 private const val TitleLineHeight = 1.15f
 private const val FontSizeSteps = 6
-private val Whitespace = Regex("\\s+")
-private val VolumePrefix = Regex("^(vol(ume)?\\.?|v)\\s*(?=\\d)", RegexOption.IGNORE_CASE)
+private const val LabelScale = 0.095f
+private const val BylineScale = 0.10f
+private const val TitleScale = 0.15f
+private const val TextGap = 0.05f
+private const val HalfGap = 0.5f
+private const val MutedAlpha = 0.85f
+private const val NumberMaxScale = 0.42f
+private const val NumberMinScale = 0.19f
+private const val SeriesTracking = 0.05

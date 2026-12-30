@@ -62,7 +62,6 @@ import com.example.unifiedreader.feature.library.libraryListFoot
 import com.example.unifiedreader.feature.library.overLibraryList
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
 import com.example.unifiedreader.feature.library.rememberLibraryWidthStore
-import com.example.unifiedreader.feature.library.tags.LocalLibraryTagCoverVisible
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.rememberListsRouteState
@@ -152,7 +151,6 @@ fun UnifiedReaderScaffold(
     val tagSorting = rememberLibraryTagSortingContext(
         tagsViewModel = tagsViewModel,
         items = uiState.items,
-        coverImageUrlProvider = remember(viewModel) { viewModel::coverImageUrlFor },
     ) { source ->
         tagsSettingsSource = source
         settingsPage = SettingsPage.Tags
@@ -318,7 +316,7 @@ fun UnifiedReaderScaffold(
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
         LocalLibraryReadAgain provides viewModel::onReadAgain,
-        LocalLibraryTagSorting provides tagSorting, LocalLibraryTagCoverVisible provides viewModel::ensureCoverCached,
+        LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibrarySearchPage provides librarySearchPage(librarySearchPanel, uiState, viewModel, listMode == null),
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
@@ -337,7 +335,7 @@ fun UnifiedReaderScaffold(
             sources = navigationSources(uiState.sourceOrder, connectedServers),
             selected = uiState.selectedSource,
             items = uiState.items,
-            cover = rememberListCover(viewModel),
+            cover = rememberListCover(),
             onSelect = viewModel::openLibrarySource,
             onOrder = {
                 settingsPage = SettingsPage.DrawerOrder
@@ -393,7 +391,7 @@ fun UnifiedReaderScaffold(
                         selectedItems = {
                             effectiveSelectableDownloadItems.asSequence().filter { it.id in selectedDownloadItemIdSet }
                         },
-                        cover = rememberListCover(viewModel),
+                        cover = rememberListCover(),
                         onDownload = if (uiState.selectedSource == SourceType.LOCAL) null else ({
                             downloadSelectedLibraryItems(effectiveSelectableDownloadItems.filter { it.id in selectedDownloadItemIdSet })
                         }),
@@ -471,11 +469,7 @@ fun UnifiedReaderScaffold(
                             browseContextKey = scrollKey,
                             initialScrollPosition = viewModel.libraryScrollPositionFor(scrollKey),
                             scrollToTopRequest = uiState.libraryScrollToTopRequest,
-                            coverImageUrlProvider = viewModel::coverImageUrlFor,
-                            coverPrefetchKeyProvider = viewModel::coverPrefetchKeyFor,
                             onPrepareCoverSource = viewModel::prepareCoverSource,
-                            onCoverVisible = viewModel::ensureCoverCached,
-                            onCoverViewportScrollingChanged = viewModel::onLibraryViewportScrollingChanged,
                             onScrollPositionChanged = { position ->
                                 viewModel.onLibraryScrollPositionChanged(
                                     contextKey = scrollKey,
@@ -574,8 +568,6 @@ fun UnifiedReaderScaffold(
                                 display = warmJournalSnapshot?.value,
                                 sourceOrder = uiState.sourceOrder,
                                 onSource = viewModel.journalDisplay::choose,
-                                coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                onCoverVisible = viewModel::ensureCoverCached,
                                 onDeleteItemJournal = viewModel::deleteItemJournal,
                                 onSaveJournalEntry = viewModel::saveJournalEntry,
                                 onOpenInLibrary = { item ->
@@ -588,13 +580,13 @@ fun UnifiedReaderScaffold(
                                 onScrolledChanged = { scrolled -> journalScrolled = scrolled },
                                 modifier = Modifier.fillMaxSize(),
                                 finishedLists = rememberJournalFinishedLists(listsViewModel, uiState),
-                                listCover = rememberJournalListCover(viewModel),
+                                listCover = rememberJournalListCover(),
                                 onOpenLibrary = { viewModel.openLibrarySource(uiState.selectedSource) },
                             )
                         }
 
                         TopLevelDestination.Settings -> SettingsRoute(
-                            cover = rememberListCover(viewModel),
+                            cover = rememberListCover(),
                             uiState = uiState,
                             sources = rememberSourceSettingsEntries(
                                 uiState, viewModel, readingDirectionLibrariesBySource, readerModeLibrariesBySource,
@@ -730,7 +722,7 @@ fun UnifiedReaderScaffold(
                 if (addToList != null && listsViewModel != null) {
                     AddToListHost(
                         items = addToList,
-                        cover = rememberListCover(viewModel),
+                        cover = rememberListCover(),
                         libraryItems = uiState.items,
                         connectedSources = connectedListServers(uiState),
                         listsViewModel = listsViewModel,
@@ -756,8 +748,6 @@ fun UnifiedReaderScaffold(
                         itemResolver = { itemId ->
                             uiState.items.firstOrNull { item -> item.id == itemId }
                         },
-                        coverImageUrlProvider = viewModel::coverImageUrlFor,
-                        onCoverVisible = viewModel::ensureCoverCached,
                         onDismiss = viewModel::hideDownloadsSheet,
                         onCancel = viewModel::cancelDownload,
                         onRemove = viewModel::removeDownload,

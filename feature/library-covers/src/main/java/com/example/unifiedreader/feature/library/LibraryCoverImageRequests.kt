@@ -22,7 +22,7 @@ enum class LibraryCoverImageVariant {
 }
 
 @Composable
-fun rememberLibraryCoverImageRequest(
+internal fun rememberLibraryCoverImageRequest(
     context: Context,
     imageUrl: String,
     variant: LibraryCoverImageVariant,
@@ -54,26 +54,36 @@ internal fun libraryCoverImageRequestSize(
     )
 }
 
+private val ShelfMinimum = IntSize(320, 480)
+private val GridMinimum = IntSize(480, 720)
+private val LargeMinimum = IntSize(720, 1080)
+private val DetailMinimum = IntSize(960, 1440)
+private val ShelfLogical = IntSize(120, 180)
+private val GridLogical = IntSize(160, 240)
+private val LargeLogical = IntSize(180, 270)
+private val ExtraLargeLogical = IntSize(240, 360)
+private val DetailLogical = IntSize(320, 480)
+
 private fun libraryCoverImageMinimumRequestSize(
     variant: LibraryCoverImageVariant,
 ): IntSize = when (variant) {
-    LibraryCoverImageVariant.Grid -> IntSize(480, 720)
-    LibraryCoverImageVariant.GridLarge -> IntSize(720, 1080)
-    LibraryCoverImageVariant.GridExtraLarge -> IntSize(960, 1440)
-    LibraryCoverImageVariant.Detailed -> IntSize(960, 1440)
+    LibraryCoverImageVariant.Grid -> GridMinimum
+    LibraryCoverImageVariant.GridLarge -> LargeMinimum
+    LibraryCoverImageVariant.GridExtraLarge -> DetailMinimum
+    LibraryCoverImageVariant.Detailed -> DetailMinimum
     LibraryCoverImageVariant.ShelfPreview,
-    LibraryCoverImageVariant.ShelfRow -> IntSize(320, 480)
+    LibraryCoverImageVariant.ShelfRow -> ShelfMinimum
 }
 
 private fun libraryCoverImageLogicalSize(
     variant: LibraryCoverImageVariant,
 ): IntSize = when (variant) {
-    LibraryCoverImageVariant.Grid -> IntSize(160, 240)
-    LibraryCoverImageVariant.GridLarge -> IntSize(180, 270)
-    LibraryCoverImageVariant.GridExtraLarge -> IntSize(240, 360)
-    LibraryCoverImageVariant.Detailed -> IntSize(320, 480)
+    LibraryCoverImageVariant.Grid -> GridLogical
+    LibraryCoverImageVariant.GridLarge -> LargeLogical
+    LibraryCoverImageVariant.GridExtraLarge -> ExtraLargeLogical
+    LibraryCoverImageVariant.Detailed -> DetailLogical
     LibraryCoverImageVariant.ShelfPreview,
-    LibraryCoverImageVariant.ShelfRow -> IntSize(120, 180)
+    LibraryCoverImageVariant.ShelfRow -> ShelfLogical
 }
 
 private fun IntSize.scaleBy(

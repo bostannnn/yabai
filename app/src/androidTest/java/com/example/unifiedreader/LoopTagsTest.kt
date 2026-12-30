@@ -59,7 +59,7 @@ class LoopTagsTest {
                     assertEquals(source, owner)
                     sorting.value = sorting.value.with(changes)
                 },
-                coverImageUrlProvider = { _, _ -> null }, onOpenTagSettings = null,
+                onOpenTagSettings = null,
             )
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 CompositionLocalProvider(LocalLibraryTagSorting provides context) {

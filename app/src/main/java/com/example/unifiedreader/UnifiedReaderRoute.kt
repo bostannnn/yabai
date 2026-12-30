@@ -45,7 +45,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LocalLibraryCoverGeneration
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
+import com.example.unifiedreader.feature.library.LocalBookCoverPolicy
 import com.example.unifiedreader.feature.reader.core.ReaderDownloadAgain
 import com.example.unifiedreader.feature.reader.core.ReaderHost
 import com.example.unifiedreader.feature.reader.core.ReaderNavigationActions
@@ -189,7 +190,10 @@ fun UnifiedReaderAppContent(
             onBack = viewModel::onBackPressed,
         )
         // One toast state for the app: the shell, a book and every sheet show it where they are.
+        val coverGeneration by viewModel.coverResetGeneration.collectAsStateWithLifecycle()
         CompositionLocalProvider(
+            LocalBookCoverPolicy provides viewModel.bookCoverPolicy,
+            LocalLibraryCoverGeneration provides coverGeneration,
             LocalAppBookPlaces provides bookFilm.places,
             LocalAppToastState provides viewModel.toasts,
             LocalAppSheetStack provides remember { AppSheetStack() },
@@ -237,10 +241,8 @@ fun UnifiedReaderAppContent(
                                         currentOpenMode = uiState.selectedReaderOpenMode,
                                     ),
                                     cover = { coverItem, modifier ->
-                                        VisibleResolvedLibraryCover(
+                                        BookCover(
                                             item = coverItem,
-                                            coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                            onCoverVisible = viewModel::ensureCoverCached,
                                             modifier = modifier,
                                         )
                                     },
@@ -251,22 +253,18 @@ fun UnifiedReaderAppContent(
                                 )
                             }
                         } else {
-                            // Remote covers are asked for again after a reset or a catalog sync.
-                            val coverGeneration by viewModel.coverResetGeneration.collectAsStateWithLifecycle()
-                            CompositionLocalProvider(LocalLibraryCoverGeneration provides coverGeneration) {
-                                UnifiedReaderScaffold(
-                                    uiState = uiState,
-                                    libraryViewMode = libraryViewMode,
-                                    onLibraryViewModeChanged = { libraryViewMode = it },
-                                    onImportLocalFileClick = onImportLocalFileClick,
-                                    viewModel = viewModel,
-                                    updateState = updateState,
-                                    updateActions = updateActions,
-                                    onStartSource = { request -> sourceStartRequest = request },
-                                    listsViewModel = listsViewModel,
-                                    tagsViewModel = tagsViewModel,
-                                )
-                            }
+                            UnifiedReaderScaffold(
+                                uiState = uiState,
+                                libraryViewMode = libraryViewMode,
+                                onLibraryViewModeChanged = { libraryViewMode = it },
+                                onImportLocalFileClick = onImportLocalFileClick,
+                                viewModel = viewModel,
+                                updateState = updateState,
+                                updateActions = updateActions,
+                                onStartSource = { request -> sourceStartRequest = request },
+                                listsViewModel = listsViewModel,
+                                tagsViewModel = tagsViewModel,
+                            )
                         }
                     }
                     // Adding a server comes and goes on the same fade-through as a screen change; the last
@@ -326,10 +324,8 @@ fun UnifiedReaderAppContent(
                             },
                             onBack = viewModel::onBackPressed,
                             cover = { item, modifier ->
-                                VisibleResolvedLibraryCover(
+                                BookCover(
                                     item = item,
-                                    coverImageUrlProvider = viewModel::coverImageUrlFor,
-                                    onCoverVisible = viewModel::ensureCoverCached,
                                     modifier = modifier,
                                 )
                             },

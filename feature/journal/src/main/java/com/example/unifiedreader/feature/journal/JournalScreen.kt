@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppDialogCard
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppDialogConfirmButton
@@ -23,8 +22,6 @@ import com.example.unifiedreader.ui.components.AppDialogDismissButton
 fun JournalScreen(
     display: JournalDisplay?,
     sourceOrder: List<SourceType>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ -> item.coverUrl },
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     onDeleteItemJournal: (String) -> Unit,
     onSaveJournalEntry: (JournalItemRef, Int?, String) -> Unit,
     // Opens a book's page in the library, from its journal page.
@@ -45,8 +42,6 @@ fun JournalScreen(
         display = display,
         onSource = onSource,
         sourceOrder = sourceOrder,
-        coverImageUrlProvider = coverImageUrlProvider,
-        onCoverVisible = onCoverVisible,
         onDeleteItemJournal = { itemId -> deleteTarget = JournalDeleteTarget.Item(itemId) },
         onSaveJournalEntry = onSaveJournalEntry,
         onOpenInLibrary = onOpenInLibrary,

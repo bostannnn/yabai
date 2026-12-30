@@ -17,7 +17,7 @@ import com.example.unifiedreader.core.model.LibraryPageHistogram
 import com.example.unifiedreader.core.model.LibraryPageRange
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.LibraryFilterCovers
 import com.example.unifiedreader.feature.library.LibraryFilterSheet
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -44,7 +44,7 @@ class LoopFacetTest {
                 bookMetadata = BookMetadata(tags = listOf(it), genres = listOf(it)),
             )
         }
-        val covers = LibraryFilterCovers(jackets) { item, modifier -> LibraryCover(item, modifier = modifier) }
+        val covers = LibraryFilterCovers(jackets) { item, modifier -> BookCover(item, modifier = modifier) }
         val counts = values.associate { it.lowercase() to 4 }
         val facets = LibraryFilterFacets(
             places = values.take(3), times = values.drop(3).take(3), genres = values.takeLast(3),

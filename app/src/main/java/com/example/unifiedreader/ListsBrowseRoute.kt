@@ -94,7 +94,7 @@ internal fun ListsDestination.Browse(
             onShowWhatListsShows = { state.isWhatListsShowsOpen = true },
         )
     }
-    val art = rememberListFolderArt(viewModel)
+    val art = rememberListFolderArt()
     val focus = LocalFocusManager.current
     // The search that found the list leaves its keyboard behind.
     LaunchedEffect(openList?.id) { if (openList != null) focus.clearFocus() }

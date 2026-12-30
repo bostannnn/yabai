@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -118,10 +117,6 @@ fun LibraryScreen(
     preferIssueLabels: Boolean = false,
     includeSeriesInIssueLabels: Boolean = false,
     lockedSortLabel: String? = null,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ -> item.coverUrl },
-    coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = coverImageUrlProvider,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
-    onCoverViewportScrollingChanged: (Boolean) -> Unit = {},
     series: LibrarySeriesPage? = null,
     // Whether the grid has scrolled under the top bar, which shows its glass only then.
     onScrolledChanged: (Boolean) -> Unit = {},
@@ -241,7 +236,7 @@ fun LibraryScreen(
     // skipped for the paged view (M2).
     val renderedItems = if (isPaged) pagedItems!!.itemSnapshotList.items else visibleItems
     val filterCovers =
-        rememberLibraryFilterCovers(filterPool, progressByItemId, coverImageUrlProvider, onCoverVisible) { renderedItems.take(3) }
+        rememberLibraryFilterCovers(filterPool, progressByItemId) { renderedItems.take(3) }
     // Paged-window badge overlay: resolve the on-screen roots' read/progress, rating, and download
     // status from bounded sources so they paint with the grid instead of ~1s later. The recompute maps
     // stay the base (recompute wins once it lands — its values match, so nothing flips); the window
@@ -441,16 +436,6 @@ fun LibraryScreen(
             .distinctUntilChanged()
             .collect(onScrollPositionChanged)
     }
-    LaunchedEffect(browseContextKey, gridState) {
-        snapshotFlow { gridState.isScrollInProgress }
-            .distinctUntilChanged()
-            .collect(onCoverViewportScrollingChanged)
-    }
-    DisposableEffect(browseContextKey) {
-        onDispose {
-            onCoverViewportScrollingChanged(false)
-        }
-    }
     fun toggleDownloadSelection(item: ReadableItem) {
         if (!canSelect(item)) return
         onSelectedDownloadItemIdsChanged(
@@ -492,16 +477,16 @@ fun LibraryScreen(
         held || search != null || isFilterSheetOpen, onFilterStateChanged,
     )
     LibrarySpreadStage(
-        spread, coverImageUrlProvider, onCoverVisible,
+        spread,
         pane = reading.takeIf { pileBeside }?.let {
-            LibraryPaneContent(it, command, isDownloadSelectionMode, coverImageUrlProvider, onCoverVisible)
+            LibraryPaneContent(it, command, isDownloadSelectionMode)
         },
         cover = cover, beside = pileBeside, picking = isDownloadSelectionMode,
         joinTools = libraryPage && behind == null && !phoneSeries,
         ofSeries = series != null && !phoneSeries,
     ) { frame ->
         val (width, height) = maxWidth to maxHeight
-        LibraryListPage(series, without = reading == null, onSlide = frame.slide != null, coverImageUrlProvider) {
+        LibraryListPage(series, without = reading == null, onSlide = frame.slide != null) {
             val tools = frame.tools
             // The rail stands in a wide window's gutter, so the page keeps its edge; a phone's is too thin for it.
             val railBesideGrid = alphabetRailVisible && isLibraryCompactWindow()
@@ -513,7 +498,8 @@ fun LibraryScreen(
                 gridPresentation.selectedGridSize.cellSizeDp,
             )
             val coverSize = LibraryCoverSize.of(gridPresentation.selectedGridSize.cellSizeDp)
-            VisibleRemoteCoverPrefetcher(
+            // The search sheet scrolls independently. Its cards observe their own visibility.
+            val coverViewport = if (search != null) null else rememberBookCoverViewport(
                 browseContextKey = browseContextKey,
                 gridState = gridState,
                 // Indexed by grid slot: the paged snapshot keeps placeholders where `renderedItems` drops them.
@@ -521,8 +507,6 @@ fun LibraryScreen(
                 leadingContentItemCount = leadingContentItemCount,
                 variant = gridCoverImageVariant,
                 maxTargetsWhileScrolling = gridPresentation.scrollingPrefetchItemLimit,
-                coverPrefetchKeyProvider = coverPrefetchKeyProvider,
-                onCoverVisible = onCoverVisible,
             )
 
             val stacks = rememberLibrarySeriesStacks(
@@ -542,11 +526,10 @@ fun LibraryScreen(
                     fadeRead = fadeReadItems,
                     outOfReach = itemActionContext.isOutOfReach(item),
                     imageVariant = gridCoverImageVariant,
-                    coverImageUrlProvider = coverImageUrlProvider,
+                    viewport = coverViewport,
                     seriesIssueCount = item.issueCount,
                     stack = stacks.stackFor(item),
                     seriesReadingDirectionFor = seriesReadingDirectionFor,
-                    onCoverVisible = onCoverVisible,
                     // A series or a Kavita list keeps its own order, so its captions stay as they are.
                     lengthLabel = if (sortMode == LibrarySortMode.PAGES && showSortControl) {
                         libraryLengthLabel(pageCountByItemId.pageCountOf(item), item.seriesCountLabel())
@@ -564,7 +547,6 @@ fun LibraryScreen(
                             item = item,
                             actionContext = itemActionContext,
                             onRead = { read(item) },
-                            coverImageUrlProvider = coverImageUrlProvider,
                             onSelect = select,
                         )
                     },
@@ -601,8 +583,8 @@ fun LibraryScreen(
                     showConnectionStatus = !gridIsEmpty || showGridLoading || onRetrySource == null ||
                         emptyReason != LibraryEmptyReason.SourceUnreachable,
                     scaleJacket = if (sample == null) null else { bounds ->
-                        ResolvedLibraryCover(
-                            sample, coverImageUrlProvider, imageVariant = LibraryCoverImageVariant.ShelfRow,
+                        BookCover(
+                            sample, imageVariant = LibraryCoverImageVariant.ShelfRow,
                             showReadBadge = false, modifier = bounds,
                         )
                     },
@@ -659,7 +641,7 @@ fun LibraryScreen(
                 val holdsBar = phoneSeries || page != null && alone
                 BindLibraryHome(page, onColour = frame.slide != null || phoneSeries, holdsBar, command)
             }
-            if (page != null && sheet != null) LibraryPileLayer(page, coverImageUrlProvider, onCoverVisible, sheet.touch)
+            if (page != null && sheet != null) LibraryPileLayer(page, sheet.touch)
             if (search != null) {
                 LibrarySearchSheet(search, page, frame, rows, series, gridCard)
                 return@LibraryListPage
@@ -792,7 +774,7 @@ fun LibraryScreen(
                 derivedStateOf { gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0 }
             }
             if (phoneSeries) {
-                LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead, coverImageUrlProvider, onCoverVisible)
+                LibraryReadPill(series!!, shown = !isDownloadSelectionMode, series.onRead)
             }
             LaunchedEffect(scrolled) { onScrolledChanged(scrolled) }
             LaunchedEffect(scrolled, dockScroll) { if (!scrolled) dockScroll?.reveal() }

@@ -84,7 +84,7 @@ internal fun LibraryStripColumn(slide: LibrarySlide, content: LibraryPaneContent
                     val comes = { from: Float ->
                         if (index != front || scroll.canScrollBackward) 1f else pileRamp(slide.toStrip, from, 1f)
                     }
-                    StripBook(reading, index, content, used, cover = { if (comes(0f) >= 1f) 1f else 0f }, words = { comes(FrontWords) })
+                    StripBook(reading, index, used, cover = { if (comes(0f) >= 1f) 1f else 0f }, words = { comes(FrontWords) })
                 }
             }
         }
@@ -95,7 +95,6 @@ internal fun LibraryStripColumn(slide: LibrarySlide, content: LibraryPaneContent
 private fun StripBook(
     reading: LibraryPiledBooks,
     index: Int,
-    content: LibraryPaneContent,
     enabled: Boolean,
     cover: () -> Float,
     words: () -> Float,
@@ -118,10 +117,8 @@ private fun StripBook(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(WordsGap),
     ) {
-        VisibleResolvedLibraryCover(
+        BookCover(
             item = book.item,
-            coverImageUrlProvider = content.coverImageUrlProvider,
-            onCoverVisible = content.onCoverVisible,
             imageVariant = LibraryCoverImageVariant.ShelfRow,
             modifier = Modifier.size(StripCover).then(if (front) Modifier.outlined(colors.coverInk, words) else Modifier)
                 .graphicsLayer { alpha = cover() }.then(jacket.modifier),
