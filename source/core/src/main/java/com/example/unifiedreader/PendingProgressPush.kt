@@ -66,5 +66,12 @@ internal suspend fun ReaderSessionStore.settlePendingProgress(
         is PendingProgressPush.ServerNewer -> push.serverCopy
         PendingProgressPush.Skipped -> return
     }
-    replaceProgressIfCurrent(expected = progress, replacement = replacement)
+    // Keep on device can also write CLEAN. Only clean up our own settlement, including
+    // when the uploader is cancelled while waiting for an already visible Room write.
+    var superseded = false
+    try {
+        superseded = !replaceProgressIfCurrent(expected = progress, replacement = replacement)
+    } finally {
+        if (!superseded) clearIfRemovedDuringUpload(progress.itemId)
+    }
 }

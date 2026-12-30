@@ -43,6 +43,69 @@ class JournalUploadSettlementTest {
     fun tearDown() = database.close()
 
     @Test
+    fun `missing books keep Room edits failed without server calls until return`() = runTest {
+        val grimmory = book(SourceType.GRIMMORY).copy(id = "grimmory:item:42")
+        val kavita = book(SourceType.KAVITA).copy(id = "kavita:item:42")
+        repository.saveJournalEntry(grimmory, null, "Waiting review")
+        repository.saveJournalEntry(kavita, 7, "")
+        val dao = database.journalDao()
+        val calls = mutableListOf<String>()
+        fun offline(type: Class<*>) = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
+            calls.add(method.name)
+            error("Unexpected upload")
+        }
+        val books = offline(GrimmoryApi::class.java) as GrimmoryApi
+        val chapters = offline(KavitaApi::class.java) as KavitaApi
+        val items = listOf(grimmory, kavita)
+        val edits = items.map { checkNotNull(dao.getJournalEntry(it.id)).copy(syncState = SyncState.FAILED.name) }
+
+        repeat(2) {
+            items.forEach { dao.replaceCleanSourceJournalCache(it.sourceType.name, emptyList(), emptyList()) }
+            assertTrue(pushDirtyGrimmoryJournalEntries(books, "", emptyList(), repository, itemsAreWholeCatalog = true).isEmpty())
+            assertTrue(pushDirtyKavitaJournalEntries(chapters, "", emptyList(), repository, itemsAreWholeCatalog = true).isEmpty())
+            assertEquals(edits, items.map { dao.getJournalEntry(it.id) })
+            items.forEach { item ->
+                assertEquals(item.id, repository.getDirtyJournalEntriesForSource(item.sourceType).single().itemId)
+            }
+        }
+        assertTrue(calls.isEmpty())
+        uploadReturnedBooks(grimmory, kavita)
+        assertEquals(edits[0].copy(syncState = SyncState.CLEAN.name, remoteReviewNoteId = "12"), dao.getJournalEntry(grimmory.id))
+        assertEquals(edits[1].copy(syncState = SyncState.CLEAN.name), dao.getJournalEntry(kavita.id))
+    }
+
+    private suspend fun uploadReturnedBooks(grimmory: ReadableItem, kavita: ReadableItem) {
+        val reopened = RoomJournalRepository(database.journalDao(), database.remoteCatalogDao(), ioDispatcher = Dispatchers.Unconfined)
+        val reviews = mutableListOf<String>()
+        val ratings = mutableListOf<Float>()
+        val books = Proxy.newProxyInstance(GrimmoryApi::class.java.classLoader, arrayOf(GrimmoryApi::class.java)) { _, method, args ->
+            when (method.name) {
+                "resetPersonalRating" -> null
+                "getNotebookEntriesExport" -> emptyList<Any>()
+                "createBookNoteV2" -> {
+                    reviews += args[3] as String
+                    GrimmoryBookNoteV2Dto(id = 12L)
+                }
+                else -> error("Unexpected call ${method.name}")
+            }
+        } as GrimmoryApi
+        val chapters = Proxy.newProxyInstance(KavitaApi::class.java.classLoader, arrayOf(KavitaApi::class.java)) { _, method, args ->
+            when (method.name) {
+                "getChapterInfo" -> KavitaChapterInfoDto(seriesId = 77)
+                "updateChapterRating" -> {
+                    ratings += args[3] as Float
+                    Unit
+                }
+                else -> error("Unexpected call ${method.name}")
+            }
+        } as KavitaApi
+        assertTrue(pushDirtyGrimmoryJournalEntries(books, "", listOf(grimmory), reopened, itemsAreWholeCatalog = true).isEmpty())
+        assertTrue(pushDirtyKavitaJournalEntries(chapters, "", listOf(kavita), reopened, itemsAreWholeCatalog = true).isEmpty())
+        assertEquals(listOf("Waiting review"), reviews)
+        assertEquals(listOf(3.5f), ratings)
+    }
+
+    @Test
     fun `grimmory note creation leaves a concurrent review edit dirty`() = runTest {
         val item = book(SourceType.GRIMMORY)
         repository.saveJournalEntry(item, 7, "First")

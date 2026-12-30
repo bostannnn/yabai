@@ -67,7 +67,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         assertEquals(1, api.progressUpdates.size)
@@ -110,7 +109,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         val snapshot = checkNotNull(store.progressByItemIdFlow.value[item.id])
@@ -165,7 +163,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         val snapshot = checkNotNull(store.progressByItemIdFlow.value[item.id])
@@ -210,7 +207,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         val snapshot = checkNotNull(store.progressByItemIdFlow.value[item.id])
@@ -252,7 +248,6 @@ class KavitaProgressSyncSupportTest {
                 tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
                 items = listOf(item),
                 readerSessionStore = store,
-                itemsAreWholeCatalog = false,
             )
         }
 
@@ -263,7 +258,7 @@ class KavitaProgressSyncSupportTest {
     }
 
     @Test
-    fun `missing Kavita catalog item marks dirty progress clean without upload`() = runTest {
+    fun `missing Kavita chapter keeps progress pending until its upload succeeds`() = runTest {
         val item = ReadableItem(
             id = "kavita:item:42",
             sourceType = SourceType.KAVITA,
@@ -297,14 +292,22 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = emptyList(),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         val snapshot = checkNotNull(store.progressByItemIdFlow.value[item.id])
         assertTrue(result.isEmpty())
         assertTrue(api.progressUpdates.isEmpty())
         assertEquals(0, api.chapterInfoRequests)
-        assertEquals(SyncState.CLEAN, snapshot.syncState)
+        assertEquals(SyncState.DIRTY, snapshot.syncState)
+
+        pushDirtyKavitaProgress(
+            api = api,
+            tokens = KavitaRunTokens(api, KavitaSession("", null, null)),
+            items = listOf(item),
+            readerSessionStore = store,
+        )
+        assertEquals(3, api.progressUpdates.single().pageNum)
+        assertEquals(SyncState.CLEAN, store.getProgress(item)?.syncState)
     }
 
     @Test
@@ -355,7 +358,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(flushedItem),
             readerSessionStore = store,
-            itemsAreWholeCatalog = false,
         )
 
         assertTrue(result.isEmpty())
@@ -417,7 +419,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = emptyList(),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         assertTrue(result.isEmpty())
@@ -465,7 +466,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         val update = api.progressUpdates.single()
@@ -498,7 +498,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = false,
         )
 
         assertEquals(emptyList<Throwable>(), failures)
@@ -529,7 +528,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = false,
         )
 
         assertEquals(listOf("42"), api.progressRequests)
@@ -575,7 +573,6 @@ class KavitaProgressSyncSupportTest {
             tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
             items = listOf(item),
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
 
         val update = api.progressUpdates.single()
@@ -620,7 +617,6 @@ class KavitaProgressSyncSupportTest {
                 tokens = KavitaRunTokens(api, KavitaSession("access-token", null, null)),
                 items = listOf(item),
                 readerSessionStore = store,
-                itemsAreWholeCatalog = true,
             )
             fail("Expected CancellationException")
         } catch (exception: CancellationException) {

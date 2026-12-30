@@ -56,10 +56,9 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
             combine(
                 readerSessionStore.progressByItemIdFlow,
                 journalRepository.observeWriteState(),
-                readableItemRepository.observeItems(),
+                remoteCatalogReadiness.uploadCatalog(readableItemRepository),
                 remoteSourceConnectivityPolicy.reachabilityFlow,
-                remoteCatalogReadiness.isHydratedFlow,
-            ) { progressByItemId, journalSnapshot, catalogItems, reachabilityBySource, isCatalogComplete ->
+            ) { progressByItemId, journalSnapshot, catalog, reachabilityBySource ->
                 val pendingSyncKeys = pendingSyncKeys(
                     progressByItemId = progressByItemId,
                     journalSnapshot = journalSnapshot,
@@ -68,10 +67,9 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                     pendingSyncKeys = pendingSyncKeys,
                     progressByItemId = progressByItemId,
                     journalSnapshot = journalSnapshot,
-                    catalogItems = catalogItems,
+                    catalog = catalog,
                     reachabilityBySource = reachabilityBySource,
-                    resolvablePendingItemIds = pendingSyncKeys.resolvableIn(catalogItems),
-                    isCatalogComplete = isCatalogComplete,
+                    resolvablePendingItemIds = catalog.resolvableIds(pendingSyncKeys, progressByItemId),
                 )
             }
                 .combine(readerWorkCoordinator.activeReaderItemIds) { observation, openItemIds ->
@@ -83,7 +81,8 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                         previous.reachabilityBySource == next.reachabilityBySource &&
                         previous.progressByItemId == next.progressByItemId &&
                         previous.journalSnapshot == next.journalSnapshot &&
-                        previous.isCatalogComplete == next.isCatalogComplete &&
+                        previous.catalog.isCatalogComplete == next.catalog.isCatalogComplete &&
+                        previous.catalog.loadedSources == next.catalog.loadedSources &&
                         previous.heldItemIds == next.heldItemIds
                 }
                 .debounce(PENDING_PROGRESS_DEBOUNCE_MILLIS)
@@ -98,20 +97,17 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                     retainedProgressItemsById.keys.retainAll(
                         pendingSyncKeys.mapTo(mutableSetOf(), PendingRemoteSyncKey::itemId),
                     )
-                    val remoteItems = observation.catalogItems
-                        .withPendingSyncItems(stateProvider().selectedItem)
+                    val remoteItems = observation.catalog.itemsForFlush(stateProvider().selectedItem, retainedProgressItemsById.values)
                         .withPendingSyncKeys(pendingSyncKeys)
                         .withoutUnavailableProgressSources(
                             remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
                         )
                     publishPendingRemoteSyncSummary(
-                        summary = buildPendingRemoteSyncSummary(
+                        summary = observation.catalog.summary(
                             progressByItemId = observation.progressByItemId,
                             journalSnapshot = observation.journalSnapshot,
-                            catalogItems = observation.catalogItems.withPendingSyncItems(stateProvider().selectedItem),
                             reachabilityBySource = observation.reachabilityBySource,
                             attemptsBySource = syncAttemptBySource,
-                            isCatalogComplete = observation.isCatalogComplete,
                         ),
                         reporter = onPendingRemoteSyncSummaryChanged,
                     )
@@ -141,8 +137,8 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
                 journalSnapshot = journalRepository.observeWriteState().first(),
             )
             val heldItemIds = if (isLeavingReader) emptySet() else progressByItemId.heldAtBookEnd(readerWorkCoordinator.activeReaderItemIds.value)
-            val remoteItems = catalogItems
-                .withPendingSyncItems(selectedItem)
+            val remoteItems = PendingUploadCatalog(catalogItems, remoteCatalogReadiness.isHydratedFlow.value)
+                .itemsForFlush(selectedItem, retainedProgressItemsById.values)
                 .withPendingSyncKeys(pendingSyncKeys)
                 .withoutUnavailableProgressSources(
                     remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
@@ -228,18 +224,6 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
         lastPendingRemoteSyncSummary = summary
         reporter(summary)
     }
-
-    private fun List<ReadableItem>.withPendingSyncItems(
-        item: ReadableItem?,
-    ): List<ReadableItem> {
-        val itemsById = LinkedHashMap<String, ReadableItem>(size + retainedProgressItemsById.size + 1)
-        forEach { existing -> itemsById.putIfAbsent(existing.id, existing) }
-        item?.let { selectedItem -> itemsById.putIfAbsent(selectedItem.id, selectedItem) }
-        retainedProgressItemsById.values.forEach { retainedItem ->
-            itemsById.putIfAbsent(retainedItem.id, retainedItem)
-        }
-        return itemsById.values.toList()
-    }
 }
 
 private fun List<ReadableItem>.withPendingSyncKeys(
@@ -263,10 +247,9 @@ private data class PendingProgressObservation(
     val pendingSyncKeys: List<PendingRemoteSyncKey>,
     val progressByItemId: Map<String, ReaderProgressSnapshot>,
     val journalSnapshot: JournalSnapshot,
-    val catalogItems: List<ReadableItem>,
+    val catalog: PendingUploadCatalog,
     val reachabilityBySource: Map<SourceType, SourceConnectivityState>,
     val resolvablePendingItemIds: Set<String>,
-    val isCatalogComplete: Boolean,
     val heldItemIds: Set<String> = emptySet(),
 )
 

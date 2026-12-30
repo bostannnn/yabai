@@ -22,6 +22,7 @@ import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -35,6 +36,60 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppPendingProgressFlushCoordinatorTest {
+    @Test
+    fun `the last book removed from a synced library still needs a choice`() = runTest {
+        val item = remotePendingItem()
+        val store = FakeReaderSessionStore()
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 5), syncState = SyncState.DIRTY)
+        val readiness = object : RemoteCatalogReadiness {
+            override val isHydratedFlow = MutableStateFlow(true)
+            override val catalogSources = MutableStateFlow(setOf(item.sourceType))
+        }
+        val sync = RecordingPendingSourceProgressSync()
+        val coordinator = testPendingProgressFlushCoordinator(
+            store, FakeReadableItemRepository(), FlushPendingSourceProgressUseCase(SourceProgressSyncRegistry(listOf(sync))),
+            RemoteItemLocalAvailability(emptyList()), RemoteSourceConnectivityPolicy(), remoteCatalogReadiness = readiness,
+        )
+        var summary = AppPendingRemoteSyncSummary()
+        coordinator.observeDirtyProgress(
+            backgroundScope, { emptyList() }, { AppUiState() },
+            onSyncFailures = {}, onPendingRemoteSyncSummaryChanged = { summary = it },
+        )
+        advanceTimeBy(2000)
+        assertEquals(setOf(item.id), summary.goneItemIds)
+        assertTrue(sync.invocations.isEmpty())
+    }
+
+    @Test
+    fun `a retained reader cannot hide a removed book or keep retrying it`() = runTest {
+        val item = remotePendingItem()
+        val sibling = item.copy(id = "grimmory:item:other")
+        val catalog = FakeReadableItemRepository(listOf(sibling))
+        val store = FakeReaderSessionStore()
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 5), syncState = SyncState.FAILED)
+        val sync = RecordingPendingSourceProgressSync()
+        val coordinator = testPendingProgressFlushCoordinator(
+            store, catalog, FlushPendingSourceProgressUseCase(SourceProgressSyncRegistry(listOf(sync))),
+            RemoteItemLocalAvailability(emptyList()), RemoteSourceConnectivityPolicy().apply { markReachable(item.sourceType) },
+        )
+        coordinator.retainProgressItem(item)
+        var summary = AppPendingRemoteSyncSummary()
+        coordinator.observeDirtyProgress(
+            backgroundScope, { listOf(sibling) }, { AppUiState(selectedItemId = item.id, selectedReaderItem = item) },
+            onSyncFailures = {}, onPendingRemoteSyncSummaryChanged = { summary = it },
+        )
+        advanceTimeBy(2000)
+        coordinator.flushPendingProgress(listOf(sibling), item, backgroundScope, {})
+        advanceTimeBy(60_000)
+        assertTrue(sync.invocations.isEmpty())
+        assertEquals(setOf(item.id), summary.goneItemIds)
+
+        catalog.emitItems(listOf(sibling, item))
+        advanceTimeBy(2000)
+        assertEquals(listOf(listOf(item.id)), sync.invocations)
+        assertTrue(summary.goneItems.isEmpty())
+    }
+
     @Test
     fun `a final throttled save wakes at deadline without another change`() = runTest {
         val item = downloadedRemotePendingItem()

@@ -578,25 +578,6 @@ class KavitaJournalSyncSupportTest {
     }
 
     @Test
-    fun `kavita dirty push marks unresolved catalog entry clean without retry failure`() = runTest {
-        val item = readableItem(sourceType = SourceType.KAVITA, remoteId = "42")
-        val repository = RecordingJournalRepository(
-            dirtyEntries = listOf(journalEntry(item = item, rating = 7, reviewText = "Keep it")),
-        )
-
-        val failures = pushDirtyKavitaJournalEntries(
-            api = FakeKavitaApi(),
-            accessToken = "token",
-            entries = emptyList(),
-            journalRepository = repository,
-            itemsAreWholeCatalog = true,
-        )
-
-        assertTrue(failures.isEmpty())
-        assertEquals(SyncState.CLEAN, repository.markedSyncStates[item.id])
-    }
-
-    @Test
     fun `kavita dirty push leaves entries outside a pending flush batch dirty`() = runTest {
         val flushedItem = readableItem(sourceType = SourceType.KAVITA, remoteId = "42")
         val otherItem = readableItem(sourceType = SourceType.KAVITA, remoteId = "43")
@@ -676,8 +657,8 @@ class KavitaJournalSyncSupportTest {
     }
 }
 
-private class RecordingJournalRepository(
-    private val dirtyEntries: List<ItemJournalEntry> = emptyList(),
+internal class RecordingJournalRepository(
+    private var dirtyEntries: List<ItemJournalEntry> = emptyList(),
 ) : JournalRepository {
     private val snapshot = MutableStateFlow(JournalSnapshot())
     var replacedSourceType: SourceType? = null
@@ -737,7 +718,9 @@ private class RecordingJournalRepository(
     }
 
     override suspend fun getDirtyJournalEntriesForSource(sourceType: SourceType): List<ItemJournalEntry> =
-        dirtyEntries.filter { entry -> entry.sourceType == sourceType }
+        dirtyEntries.filter { entry ->
+            entry.sourceType == sourceType && (entry.syncState == SyncState.DIRTY || entry.syncState == SyncState.FAILED)
+        }
 
     override suspend fun settleJournalEntryIfCurrent(
         expected: ItemJournalEntry,
@@ -745,13 +728,14 @@ private class RecordingJournalRepository(
         remoteReviewNoteId: String?,
     ) {
         if (expected !in dirtyEntries) return
+        dirtyEntries = dirtyEntries.map { if (it == expected) it.copy(syncState = syncState) else it }
         markedSyncStates[expected.itemId] = syncState
         if (syncState == SyncState.CLEAN) remoteReviewNoteIds[expected.itemId] = remoteReviewNoteId
     }
 }
 
 
-private class FakeKavitaApi(
+internal class FakeKavitaApi(
     private val currentUserId: Int? = null,
     private val reviews: List<KavitaUserReviewDto> = emptyList(),
     private val reviewFailure: Throwable? = null,
@@ -822,7 +806,7 @@ private class FakeKavitaApi(
 }
 
 
-private fun readableItem(
+internal fun readableItem(
     sourceType: SourceType,
     remoteId: String,
     format: FormatType = FormatType.CBZ,
@@ -837,7 +821,7 @@ private fun readableItem(
     pageCount = 20,
 )
 
-private fun journalEntry(
+internal fun journalEntry(
     item: ReadableItem,
     rating: Int?,
     reviewText: String,

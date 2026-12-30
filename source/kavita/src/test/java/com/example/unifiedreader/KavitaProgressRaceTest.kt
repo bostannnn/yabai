@@ -38,7 +38,7 @@ class KavitaProgressRaceTest {
     )
 
     private suspend fun catalogPush() = pushDirtyKavitaProgress(
-        paused, KavitaRunTokens(paused, KavitaSession("test", null, null)), listOf(item), store, true,
+        paused, KavitaRunTokens(paused, KavitaSession("test", null, null)), listOf(item), store,
     )
 
     @Test
@@ -77,7 +77,7 @@ class KavitaProgressRaceTest {
         store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 7), syncState = SyncState.DIRTY)
         val catalog = async(start = CoroutineStart.UNDISPATCHED) {
             pushDirtyKavitaProgress(
-                lookup, KavitaRunTokens(lookup, KavitaSession("test", null, null)), listOf(missingIds), store, true,
+                lookup, KavitaRunTokens(lookup, KavitaSession("test", null, null)), listOf(missingIds), store,
             )
         }
         assertEquals(listOf("42"), api.progressRequests)

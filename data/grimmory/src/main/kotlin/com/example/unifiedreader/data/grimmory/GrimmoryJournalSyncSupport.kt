@@ -242,10 +242,11 @@ suspend fun pushDirtyGrimmoryJournalEntries(
     if (pushJournalEntries) repository.getDirtyJournalEntriesForSource(SourceType.GRIMMORY).forEach { entry ->
         val item = itemById[entry.itemId]
         if (item == null) {
-            // Outside this batch: leave it for a later push.
-            if (!itemsAreWholeCatalog) return@forEach
-            // A Grimmory book missing from the catalog was deleted on the server; stop retrying it.
-            repository.settleJournalEntryIfCurrent(entry, SyncState.CLEAN)
+            // A partial flush says nothing about other books. A full sync can flag a
+            // missing one once, but only a successful upload can acknowledge this edit.
+            if (itemsAreWholeCatalog && entry.syncState == SyncState.DIRTY) {
+                repository.settleJournalEntryIfCurrent(entry, SyncState.FAILED)
+            }
             return@forEach
         }
         var syncedRemoteReviewNoteId = entry.remoteReviewNoteId

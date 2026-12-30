@@ -24,6 +24,31 @@ class AppPendingRemoteSyncTest {
     private val inLibrary = grimmoryBook(id = "grimmory:item:1", title = "Still here")
 
     @Test
+    fun `each unsent position alone needs a choice until resolved and is never reported as uploaded`() {
+        for (state in SyncState.entries.filterNot { it == SyncState.CLEAN }) {
+            val position = progress(GoneId, state)
+            val settings = buildPendingRemoteSyncSummary(
+                mapOf(GoneId to position), JournalSnapshot(), listOf(inLibrary), emptyMap(), emptyMap(), isCatalogComplete = true,
+            ).toSyncSettingsUiState(emptyList())
+
+            assertEquals(1, settings.goneBookCount)
+            assertEquals(GoneId, settings.goneItems.single().bookKey)
+            assertFalse(settings.hasPending)
+        }
+    }
+
+    @Test
+    fun `a failed review alone keeps Settings from reporting everything uploaded`() {
+        val review = entry(GoneId, SyncState.FAILED).copy(rating = null, reviewText = "Unsent")
+        val settings = buildPendingRemoteSyncSummary(
+            emptyMap(), JournalSnapshot(entries = listOf(review)), listOf(inLibrary), emptyMap(), emptyMap(), isCatalogComplete = true,
+        ).toSyncSettingsUiState(emptyList())
+
+        assertEquals(1, settings.goneBookCount)
+        assertEquals(GoneId, settings.goneItems.single().bookKey)
+    }
+
+    @Test
     fun uploadsForHiddenBooksStayCounted() {
         val visible = inLibrary.copy(id = "bookorbit:item:1", sourceType = SourceType.BOOKORBIT)
         val hidden = "bookorbit:item:2"

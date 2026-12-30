@@ -5,7 +5,6 @@ import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadingProgress
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.data.kavita.KavitaApi
@@ -21,16 +20,12 @@ internal suspend fun pushDirtyKavitaProgress(
     tokens: KavitaRunTokens,
     items: List<ReadableItem>,
     readerSessionStore: ReaderSessionStore,
-    // True only when `items` is the whole Kavita catalog (a catalog sync), so a dirty snapshot
-    // missing from it was deleted on the server. A pending flush passes a subset.
-    itemsAreWholeCatalog: Boolean,
 ): List<Throwable> {
     val itemById = items.associateBy(ReadableItem::id)
     return pushDirtyProgress(readerSessionStore) { progress ->
         // The store holds every source's progress; the others push their own.
         if (!progress.itemId.startsWith(KavitaItemIdPrefix)) return@pushDirtyProgress ProgressPushPlan.Leave
-        val item = itemById[progress.itemId]
-            ?: return@pushDirtyProgress progress.planForChapterNotInBatch(itemsAreWholeCatalog)
+        val item = itemById[progress.itemId] ?: return@pushDirtyProgress ProgressPushPlan.Leave
         val chapterId = item.remoteId ?: return@pushDirtyProgress ProgressPushPlan.Leave
         ProgressPushPlan.Push(
             push = { isCurrent ->
@@ -62,16 +57,6 @@ internal suspend fun pushDirtyKavitaProgress(
             },
         )
     }
-}
-
-/**
- * A chapter outside this batch is left for a later push; one missing from the whole catalog was removed on the
- * server, so it stops being retried.
- */
-private fun ReaderProgressSnapshot.planForChapterNotInBatch(itemsAreWholeCatalog: Boolean): ProgressPushPlan = when {
-    !itemsAreWholeCatalog -> ProgressPushPlan.Leave
-    isExplicitUnreadReset -> ProgressPushPlan.SettleLocally(replacement = null)
-    else -> ProgressPushPlan.SettleLocally(replacement = copy(syncState = SyncState.CLEAN))
 }
 
 private val KavitaItemIdPrefix = SourceType.KAVITA.remoteItemId(remoteId = "")

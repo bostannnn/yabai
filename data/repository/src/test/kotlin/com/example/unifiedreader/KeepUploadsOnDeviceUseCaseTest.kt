@@ -26,6 +26,14 @@ import org.junit.Test
 
 class KeepUploadsOnDeviceUseCaseTest {
     @Test
+    fun `explicit Keep resolves a missing local position without losing its locator`() = runTest {
+        val local = progress(GoneId, SyncState.LOCAL_ONLY)
+        val store = InMemoryProgressStore(local)
+        KeepUploadsOnDeviceUseCase(store, SyncStateJournal(emptyList(), emptyList()))(setOf(GoneId))
+        assertEquals(local.copy(syncState = SyncState.CLEAN), store.currentProgressByItemId()[GoneId])
+    }
+
+    @Test
     fun `keeping a gone book's uploads stops them and keeps everything`() = runTest {
         val store = InMemoryProgressStore(
             progress(GoneId, SyncState.FAILED),

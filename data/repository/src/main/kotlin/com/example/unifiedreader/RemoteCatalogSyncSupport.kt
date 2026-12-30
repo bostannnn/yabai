@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadingProgress
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.progress.ProgressSyncSnapshot
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import java.util.concurrent.atomic.AtomicInteger
@@ -16,6 +17,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -210,10 +212,7 @@ fun <Entry> applyRemoteCatalogProgress(
     }
 }
 
-/**
- * Positions of removed books go only once the catalog without them is saved, and then for sure: a
- * cancellation between the two would leave positions no later sync can find.
- */
+/** A failed catalog write changes no positions. Finish cleanup even if the caller leaves after commit. */
 suspend fun commitThenClearProgress(
     removedItemIds: Set<String>,
     progressSyncStore: ProgressSyncStore?,
@@ -226,12 +225,28 @@ suspend fun commitThenClearProgress(
     }
 }
 
-fun clearRemoteCatalogProgressItems(
+/** Stores with reader state must check the position and remove both under the same writer lock. */
+interface CatalogProgressStore : ProgressSyncStore {
+    fun clearRemovedItem(itemId: String)
+}
+
+suspend fun clearRemoteCatalogProgressItems(
     itemIds: Set<String>,
     progressSyncStore: ProgressSyncStore?,
 ) {
     val store = progressSyncStore ?: return
-    itemIds.forEach(store::clearItem)
+    if (itemIds.isEmpty()) return
+    store.isHydratedFlow.first { it }
+    if (store is CatalogProgressStore) {
+        itemIds.forEach(store::clearRemovedItem)
+    } else {
+        // A position-only store has no session to clear. Compare again at the actual write.
+        val positions = store.currentProgressByItemId()
+        for (id in itemIds) {
+            val position = positions[id] ?: continue
+            if (position.syncState == SyncState.CLEAN) store.replaceProgressIfCurrent(position, null)
+        }
+    }
 }
 
 private suspend fun staleRemoteItemIds(

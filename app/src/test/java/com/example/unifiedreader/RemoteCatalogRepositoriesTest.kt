@@ -41,6 +41,22 @@ import org.junit.Test
 
 class RemoteCatalogRepositoriesTest {
     @Test
+    fun `a successful replacement or delta with no libraries still identifies the synced source`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val catalog = RoomRemoteCatalogRepository(FakeRemoteCatalogDao(emptyList(), emptyList()), Dispatchers.Unconfined, scope)
+            catalog.hydrate()
+            assertTrue(catalog.catalogSources.first().isEmpty())
+            catalog.replaceSourceCatalog(SourceType.KAVITA, emptyList(), emptyList())
+            assertEquals(setOf(SourceType.KAVITA), catalog.catalogSources.first())
+            catalog.applySourceCatalogDelta(RemoteCatalogDelta(SourceType.GRIMMORY, emptyList(), emptyList(), setOf("grimmory:item:42")))
+            assertEquals(setOf(SourceType.KAVITA, SourceType.GRIMMORY), catalog.catalogSources.first())
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun `room remote catalog repository hydrates cached libraries and items on demand`() = runBlocking {
         val dao = FakeRemoteCatalogDao(
             libraries = listOf(

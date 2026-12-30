@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CompletableDeferred
@@ -8,9 +9,33 @@ import kotlinx.coroutines.ensureActive
 
 private class UploadTurn(val progress: ReaderProgressSnapshot) {
     val finished = CompletableDeferred<Throwable?>()
+    var removed = false
 }
 
 private val uploads = mutableMapOf<Pair<ReaderSessionStore, String>, UploadTurn>()
+
+// Only a live upload needs to remember removal. A return before settlement cancels cleanup.
+internal fun ReaderSessionStore.markUploadRemoved(itemId: String, removed: Boolean) {
+    synchronized(uploads) {
+        if (uploads.isNotEmpty()) uploads[this to itemId]?.removed = removed
+    }
+}
+
+internal fun ReaderSessionStore.clearIfRemovedDuringUpload(itemId: String) {
+    val turn = synchronized(uploads) { uploads[this to itemId]?.takeIf { it.removed } } ?: return
+    clearAcknowledgedItem(itemId) { synchronized(uploads) { turn.removed } }
+}
+
+// Use a fresh guard: the position may already have settled since the catalog snapshot.
+// The state check and clear still run under the same reader lock as a new page turn.
+internal fun ReaderSessionStore.clearAcknowledgedItem(itemId: String, stillRemoved: () -> Boolean = { true }) {
+    beginProgressPull().use { guard ->
+        guard.applyIfCurrent(itemId) {
+            val position = progressByItemIdFlow.value[itemId]
+            if (stillRemoved() && (position == null || position.syncState == SyncState.CLEAN)) clearItem(itemId)
+        }
+    }
+}
 
 /**
  * Catalog and exit have different service instances but share a store. Serialize one book through

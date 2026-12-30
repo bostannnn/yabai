@@ -128,7 +128,7 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogSyncResult = readerSessionStore?.progressStoreForPull().use { progressSyncStore ->
+    ): KavitaCatalogSyncResult = readerSessionStore?.progressStoreForCatalogPull().use { progressSyncStore ->
         val syncStartedAt = nowEpochMillis()
         val result = runWithServerAddressFailover(
             baseUrl = request.baseUrl,
@@ -203,7 +203,7 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogSyncResult = readerSessionStore?.progressStoreForPull().use { progressSyncStore ->
+    ): KavitaCatalogSyncResult = readerSessionStore?.progressStoreForCatalogPull().use { progressSyncStore ->
         val syncStartedAt = nowEpochMillis()
         val result = runWithServerAddressFailover(
             baseUrl = request.baseUrl,
@@ -346,7 +346,6 @@ class KavitaCatalogSyncService(
             tokens = tokens,
             items = items,
             readerSessionStore = store,
-            itemsAreWholeCatalog = true,
         )
     }
 
