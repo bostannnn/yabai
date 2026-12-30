@@ -30,7 +30,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.feature.lists.ListFlightStage
 import com.example.unifiedreader.feature.lists.ListFolderArt
@@ -144,7 +144,7 @@ internal class LoopListsFixture {
     @Composable
     private fun Cover(item: ReadableItem, modifier: Modifier = Modifier) {
         val picture = rememberPicture(item)
-        if (picture == null) LibraryCover(item, modifier = modifier)
+        if (picture == null) BookCover(item, modifier = modifier)
         else Image(picture.asImageBitmap(), null, modifier.clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop)
     }
 

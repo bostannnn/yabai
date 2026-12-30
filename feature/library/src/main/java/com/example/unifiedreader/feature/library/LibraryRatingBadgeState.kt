@@ -2,11 +2,6 @@ package com.example.unifiedreader.feature.library
 
 import java.util.Locale
 
-data class LibraryRatingBadgeState(
-    val label: String,
-    val contentDescription: String,
-)
-
 internal fun itemRatingBadgeState(
     rating: Int,
 ): LibraryRatingBadgeState = ratingBadgeState(rating)

@@ -95,7 +95,7 @@ class JournalScopedListsTest {
         val overview = computePeriodOverview(scoped, JournalPeriod.MONTH, finish)
         assertTrue(overview.isEmpty)
         val page = JournalPage(
-            overview, JournalHistory(scoped), JournalCovers({ _, _ -> null }, { _, _ -> }),
+            overview, JournalHistory(scoped), JournalCovers,
             listOf(mixed).forJournalSource(choice, scoped), { _, _ -> }, JournalPageActions({}, {}),
         )
         assertFalse(page.isEmpty)
@@ -118,7 +118,7 @@ class JournalScopedListsTest {
         val history = JournalHistory(JournalSnapshot())
         val overview = computePeriodOverview(history.snapshot, JournalPeriod.MONTH, finish)
         fun page(lists: List<JournalFinishedList>?) = JournalPage(
-            overview, history, JournalCovers({ _, _ -> null }, { _, _ -> }),
+            overview, history, JournalCovers,
             lists, { _, _ -> }, JournalPageActions({}, {}),
         )
         val pending = page(null)

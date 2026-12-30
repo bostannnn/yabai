@@ -15,7 +15,6 @@ import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryTagKey
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.tags.LibraryTagChoiceStore
 import com.example.unifiedreader.feature.library.tags.LibraryTagSortingContext
 import com.example.unifiedreader.feature.library.tags.LibraryTagsSettingsContent
@@ -109,18 +108,16 @@ class AppLibraryTagsViewModel @Inject constructor(
 internal fun rememberLibraryTagSortingContext(
     tagsViewModel: AppLibraryTagsViewModel?,
     items: List<ReadableItem>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onOpenTagSettings: (SourceType) -> Unit,
 ): LibraryTagSortingContext {
     if (tagsViewModel == null) return LibraryTagSortingContext.Empty
     val sortings by tagsViewModel.sortings.collectAsStateWithLifecycle()
     val latestOnOpenTagSettings by rememberUpdatedState(onOpenTagSettings)
-    return remember(tagsViewModel, sortings, items, coverImageUrlProvider) {
+    return remember(tagsViewModel, sortings, items) {
         LibraryTagSortingContext(
             sortingBySource = sortings,
             items = items,
             onSort = tagsViewModel::sort,
-            coverImageUrlProvider = coverImageUrlProvider,
             onOpenTagSettings = { source -> latestOnOpenTagSettings(source) },
         )
     }

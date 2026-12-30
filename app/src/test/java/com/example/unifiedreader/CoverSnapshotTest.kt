@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.buildSeriesContainer
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.covers.LibraryCoverThumbnailGenerator
 import com.example.unifiedreader.feature.library.covers.PersistentRemoteCoverStore
@@ -38,6 +39,45 @@ class CoverSnapshotTest {
         remoteId = "32", remoteFileType = "series-9", title = "Book", format = FormatType.CBZ,
         coverUrl = "https://example.test/cover/32",
     )
+
+    @Test
+    fun shelfAndPreviewCoalesceButAnotherEditionGetsItsOwnJacket() = runTest {
+        policy.markReachable(book.sourceType)
+        val data = RecordingSource()
+        val controller = controller(data, book)
+        val row = LibraryCoverImageVariant.ShelfRow
+        controller.ensureCoverCached(book, row, this) { error(it) }
+        controller.ensureCoverCached(book, LibraryCoverImageVariant.ShelfPreview, this) { error(it) }
+        advanceUntilIdle()
+        assertEquals(listOf(book), data.requests)
+        assertNull(controller.coverImageUrlFor(book.copy(remoteFileType = "other"), row))
+    }
+
+    @Test
+    fun syntheticSeriesRequestsItsOwnCoverWithoutACatalogLookup() = runTest {
+        policy.markReachable(book.sourceType)
+        val series = buildSeriesContainer(book.sourceType, "library::series-9", listOf(book, book.copy(id = "second")))
+        val data = RecordingSource()
+        var lookups = 0
+        val controller = controller(data, null, onLookup = { lookups++ })
+        assertNull(controller.coverImageUrlFor(series, grid))
+        controller.ensureCoverCached(series, grid, this) { error(it) }
+        advanceUntilIdle()
+        assertEquals(0, lookups)
+        assertEquals(listOf(series), data.requests)
+    }
+
+    @Test
+    fun historyWithRemoteIdButNoFileKeyUsesTheCatalogCover() = runTest {
+        policy.markReachable(book.sourceType)
+        val data = RecordingSource()
+        val controller = controller(data, book)
+        val history = book.copy(remoteFileType = null)
+        controller.ensureCoverCached(history, grid, this) { error(it) }
+        advanceUntilIdle()
+        assertEquals(listOf(book), data.requests)
+        assertEquals("file:///downloaded", controller.coverImageUrlFor(history, grid))
+    }
 
     @Test
     fun `cold lists and library reuse the same disk thumbnail for both servers online and offline`() = runTest {
@@ -173,6 +213,7 @@ class CoverSnapshotTest {
         data: RemoteCoverDataSource,
         row: ReadableItem?,
         connectivity: RemoteSourceConnectivityStartupCoordinator? = null,
+        onLookup: () -> Unit = {},
     ) = RemoteCoverController(
         coverDataSources = mapOf(data.sourceType to data),
         coverAccess = emptyMap(),
@@ -181,7 +222,7 @@ class CoverSnapshotTest {
         appDispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler)),
         applicationScope = this,
         readableItemLookup = object : ReadableItemLookup {
-            override suspend fun getItemById(itemId: String) = row
+            override suspend fun getItemById(itemId: String) = row.also { onLookup() }
             override suspend fun getItemsByIds(itemIds: List<String>) = error("unexpected batch")
             override suspend fun getSeriesMemberItems(item: ReadableItem) = error("unexpected series")
             override suspend fun getMemberItemsForRoots(source: SourceType, rootIds: List<String>) = error("unexpected roots")

@@ -36,9 +36,6 @@ fun librarySeriesFront(issues: List<ReadableItem>, progressByItemId: Map<String,
     librarySeriesNextIssue(issues, progressByItemId)?.item
         ?: issues.first()
 
-/** Only the jackets the tile needs, so it never holds on to a whole series. */
-data class LibrarySeriesStack(val front: ReadableItem, val behind: List<ReadableItem>)
-
 /** [issues] are in reading order. */
 fun librarySeriesStack(
     issues: List<ReadableItem>,

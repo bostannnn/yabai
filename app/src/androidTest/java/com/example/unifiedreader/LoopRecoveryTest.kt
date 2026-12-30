@@ -152,8 +152,8 @@ class LoopRecoveryTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 DownloadsSheet(
-                    snapshot, itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = { events += "cancel $it" },
+                    snapshot, itemResolver = { null },
+                    onDismiss = {}, onCancel = { events += "cancel $it" },
                     onRemove = { events += "remove $it" }, onRetry = { events += "retry $it" },
                     onClearCompleted = { events += "clear" }, onReadEntry = {}, onOpenBookPage = { _, _ -> },
                     queuedFiles = mapOf("Acacia" to setOf("Acacia-0")),
@@ -190,9 +190,9 @@ class LoopRecoveryTest {
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 DownloadsSheet(
-                    DownloadEntriesSnapshot(entries), itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
+                    DownloadEntriesSnapshot(entries), itemResolver = { null },
                     queuedFiles = entries.associate { it.id to it.completedItemIds },
-                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
+                    onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
                     onClearCompleted = {}, onReadEntry = {}, onOpenBookPage = { _, _ -> },
                 )
             }
@@ -215,8 +215,8 @@ class LoopRecoveryTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 DownloadsSheet(
                     snapshot.value, queuedFiles = mapOf("Moonrise" to setOf("Moonrise-0")),
-                    itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
+                    itemResolver = { null },
+                    onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
                     onClearCompleted = { snapshot.value = DownloadEntriesSnapshot(emptyList()) }, onReadEntry = {},
                     onOpenBookPage = { id, _ -> events += id }, downloadedItems = books, onBrowseLibrary = {},
                 )
@@ -253,8 +253,8 @@ class LoopRecoveryTest {
                     } else {
                         emptyList()
                     },
-                    itemResolver = { null }, coverImageUrlProvider = { _, _ -> null },
-                    onCoverVisible = { _, _ -> }, onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
+                    itemResolver = { null },
+                    onDismiss = {}, onCancel = {}, onRemove = {}, onRetry = {},
                     onClearCompleted = {}, onReadEntry = {}, onOpenBookPage = { _, _ -> },
                 )
             }

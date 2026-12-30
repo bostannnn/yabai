@@ -24,7 +24,7 @@ import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.inRailOrder
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.lists.ListCover
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.ListsCatalog
@@ -76,7 +76,7 @@ internal fun ListsRoute(
     val catalogData = rememberListsCatalogData(listsViewModel, uiState, computeNowWhenMissing = true).value
         ?: error("Lists' catalog data is worked out at once when none is kept")
     val connected = connectedListServers(uiState)
-    val cover = rememberListCover(viewModel)
+    val cover = rememberListCover()
     val (catalog, openList) = route.rememberCatalog(catalogData, connected, choices, stored.isNotEmpty() && storedShelves != null)
     val backClosesPage = rememberListsBackHandler(state, openList)
     route.PageRequests(openList)
@@ -232,12 +232,10 @@ internal fun ListsDestination.addBooks(list: UserList) {
 
 /** The library's cover, with its cache, for list tiles and rows. */
 @Composable
-internal fun rememberListCover(viewModel: AppViewModel): ListCover = remember(viewModel) {
+internal fun rememberListCover(): ListCover = remember {
     { item, modifier ->
-        VisibleResolvedLibraryCover(
+        BookCover(
             item = item,
-            coverImageUrlProvider = viewModel::coverImageUrlFor,
-            onCoverVisible = viewModel::ensureCoverCached,
             modifier = modifier,
         )
     }

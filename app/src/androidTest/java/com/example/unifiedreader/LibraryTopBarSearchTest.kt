@@ -106,7 +106,7 @@ internal fun TestLibrarySearch(
     val page: LibrarySearchPage? = if (!controller.isOpen) null else {
         { issues ->
             LibrarySearchPanelHost(
-                controller, state, { _, _ -> null }, onQuery, {}, onOpen, issues = issues,
+                controller, state, onQuery, {}, onOpen, issues = issues,
             )
         }
     }

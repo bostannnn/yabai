@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -53,8 +54,6 @@ fun LibraryReadingCard(
     item: ReadableItem,
     progress: ItemProgressSummary?,
     overline: String,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     imageVariant: LibraryCoverImageVariant,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
@@ -100,22 +99,7 @@ fun LibraryReadingCard(
                 .padding(LibraryReadingCardDefaults.padding),
             horizontalArrangement = Arrangement.spacedBy(LibraryReadingCardDefaults.coverGap),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(LibraryCoverAspectRatio, matchHeightConstraintsFirst = true),
-            ) {
-                VisibleResolvedLibraryCover(
-                    item = item,
-                    coverImageUrlProvider = coverImageUrlProvider,
-                    onCoverVisible = onCoverVisible,
-                    imageVariant = imageVariant,
-                    modifier = Modifier.fillMaxSize().then(source.modifier),
-                    emptyCoverContent = {
-                        LibraryCoverPlaceholder(item = item, reserveTopBadge = false, reserveBottomBadge = false)
-                    },
-                )
-            }
+            ReadingCardJacket(item, imageVariant, source)
             LibraryReadingCardText(
                 title = item.libraryPrimaryText(),
                 overline = headline,
@@ -129,18 +113,38 @@ fun LibraryReadingCard(
                     .fillMaxHeight(),
             )
         }
-        // In the card's top end corner: the 40 dp button draws the icon about 10 dp from both edges.
-        AppIconButton(
-            onClick = rememberBookDetails(source) { actionContext.onOpenItemPage(item) },
-            modifier = Modifier.align(Alignment.TopEnd),
-        ) {
-            Icon(
-                imageVector = AppIcons.MoreHoriz,
-                contentDescription = "Details",
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
+        ReadingCardDetails(rememberBookDetails(source) { actionContext.onOpenItemPage(item) })
+    }
+}
+
+@Composable
+private fun ReadingCardJacket(item: ReadableItem, imageVariant: LibraryCoverImageVariant, source: BookJacket) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .aspectRatio(LibraryCoverAspectRatio, matchHeightConstraintsFirst = true),
+    ) {
+        BookCover(
+            item = item,
+            imageVariant = imageVariant,
+            modifier = Modifier.fillMaxSize().then(source.modifier),
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.ReadingCardDetails(onClick: () -> Unit) {
+    // In the card's top end corner: the 40 dp button draws the icon about 10 dp from both edges.
+    AppIconButton(
+        onClick = onClick,
+        modifier = Modifier.align(Alignment.TopEnd),
+    ) {
+        Icon(
+            imageVector = AppIcons.MoreHoriz,
+            contentDescription = "Details",
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

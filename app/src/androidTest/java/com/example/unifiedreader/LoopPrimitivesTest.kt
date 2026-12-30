@@ -61,7 +61,7 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.downloads.DownloadsToolbarButton
 import com.example.unifiedreader.feature.library.LibraryBrowseOptionsMenu
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.LibraryCoverMarks
 import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.LibraryTopBarMoreMenu
@@ -413,7 +413,7 @@ private fun SmallJacket(index: Int, modifier: Modifier = Modifier) {
     val (title, author) = panelBooks[index]
     val book = loopLibraryBooks()[index].copy(title = title, bookMetadata = BookMetadata(author = author), format = FormatType.EPUB)
     val coverId = listOf(5, 3, 9)[index]
-    LibraryCover(book, modifier = modifier.aspectRatio(2f / 3), emptyCoverContent = sampleArt(coverId))
+    BookCover(book, modifier = modifier.aspectRatio(2f / 3), emptyCoverContent = sampleArt(coverId))
 }
 
 @Composable
@@ -430,7 +430,7 @@ private fun MarkSample(label: String, modifier: Modifier = Modifier) {
                 "Rated" -> 1
                 else -> 5
             }
-            LibraryCover(book, isDownloaded = label == "Downloaded", isRead = label == "Finished", modifier = jacket,
+            BookCover(book, isDownloaded = label == "Downloaded", isRead = label == "Finished", modifier = jacket,
                 emptyCoverContent = sampleArt(coverId),
                 jacketOverlay = {
                     LibraryCoverMarks(book, rating = ratingBadgeState(10).takeIf { label == "Rated" },

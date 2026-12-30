@@ -13,12 +13,14 @@ class LibraryVisibleCoverPrefetcherTest {
         val items = List(6) { index -> remoteItem(index) }
 
         val targets = visibleRemoteCoverPrefetchTargets(
-            visibleGridItemIndices = listOf(0, 1, 2, 3, 4, 5),
-            itemIndexOffset = 0,
+            request = VisibleRemoteCoverPrefetchRequest(
+                visibleGridItemIndices = listOf(0, 1, 2, 3, 4, 5),
+                itemIndexOffset = 0,
+                isScrollInProgress = true,
+                scrollDirection = RemoteCoverPrefetchScrollDirection.Forward,
+            ),
             items = items,
             variant = LibraryCoverImageVariant.Grid,
-            isScrollInProgress = true,
-            scrollDirection = RemoteCoverPrefetchScrollDirection.Forward,
             maxTargetsWhileScrolling = 2,
             coverPrefetchKeyProvider = { item, _ -> item.id },
         )
@@ -31,12 +33,14 @@ class LibraryVisibleCoverPrefetcherTest {
         val items = List(4) { index -> remoteItem(index) }
 
         val targets = visibleRemoteCoverPrefetchTargets(
-            visibleGridItemIndices = listOf(0, 1, 2, 3),
-            itemIndexOffset = 0,
+            request = VisibleRemoteCoverPrefetchRequest(
+                visibleGridItemIndices = listOf(0, 1, 2, 3),
+                itemIndexOffset = 0,
+                isScrollInProgress = false,
+                scrollDirection = RemoteCoverPrefetchScrollDirection.Idle,
+            ),
             items = items,
             variant = LibraryCoverImageVariant.Grid,
-            isScrollInProgress = false,
-            scrollDirection = RemoteCoverPrefetchScrollDirection.Idle,
             maxTargetsWhileScrolling = 2,
             coverPrefetchKeyProvider = { item, _ -> item.id },
         )
@@ -56,23 +60,27 @@ class LibraryVisibleCoverPrefetcherTest {
         val visibleGridItemIndices = (199..206).toList()
 
         val targets = visibleRemoteCoverPrefetchTargets(
-            visibleGridItemIndices = visibleGridItemIndices,
-            itemIndexOffset = 1,
+            request = VisibleRemoteCoverPrefetchRequest(
+                visibleGridItemIndices = visibleGridItemIndices,
+                itemIndexOffset = 1,
+                isScrollInProgress = false,
+                scrollDirection = RemoteCoverPrefetchScrollDirection.Idle,
+            ),
             items = snapshot,
             variant = LibraryCoverImageVariant.Grid,
-            isScrollInProgress = false,
-            scrollDirection = RemoteCoverPrefetchScrollDirection.Idle,
             maxTargetsWhileScrolling = 2,
             coverPrefetchKeyProvider = { item, _ -> item.id },
         )
         // The loaded items alone lose the slot positions and match nothing on screen.
         val targetsFromLoadedItemsOnly = visibleRemoteCoverPrefetchTargets(
-            visibleGridItemIndices = visibleGridItemIndices,
-            itemIndexOffset = 1,
+            request = VisibleRemoteCoverPrefetchRequest(
+                visibleGridItemIndices = visibleGridItemIndices,
+                itemIndexOffset = 1,
+                isScrollInProgress = false,
+                scrollDirection = RemoteCoverPrefetchScrollDirection.Idle,
+            ),
             items = snapshot.items,
             variant = LibraryCoverImageVariant.Grid,
-            isScrollInProgress = false,
-            scrollDirection = RemoteCoverPrefetchScrollDirection.Idle,
             maxTargetsWhileScrolling = 2,
             coverPrefetchKeyProvider = { item, _ -> item.id },
         )
@@ -119,6 +127,5 @@ class LibraryVisibleCoverPrefetcherTest {
         remoteFileId = "file-$index",
         title = "Item $index",
         format = FormatType.CBZ,
-        coverUrl = "https://example.com/$index.jpg",
     )
 }

@@ -19,7 +19,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.reader.core.ReaderChrome
 import com.example.unifiedreader.feature.reader.core.ReaderHost
 import com.example.unifiedreader.feature.reader.core.ReaderNavigationActions
@@ -83,7 +83,7 @@ class LoopReaderReviewTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 ReaderHost(
                     item, factories, onBack = {},
-                    cover = { book, modifier -> LibraryCover(book, modifier = modifier) },
+                    cover = { book, modifier -> BookCover(book, modifier = modifier) },
                 )
             }
         }

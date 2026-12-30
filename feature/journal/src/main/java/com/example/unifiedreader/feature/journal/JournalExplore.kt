@@ -20,9 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppProgressBar
@@ -34,8 +32,6 @@ import com.example.unifiedreader.ui.components.LoopViewTab
  */
 internal fun LazyListScope.readingTimeRows(
     reading: JournalWhatYouRead,
-    provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    visible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     open: (String) -> Unit,
 ) {
     val all = reading.read + reading.opened
@@ -47,7 +43,7 @@ internal fun LazyListScope.readingTimeRows(
         items(titles, key = { it.summary.item.itemId }) { title ->
             Column {
                 JournalSheetBookRow(
-                    title.summary, title.browserLine(withTime = false), false, provider, visible, duration = title.amount(),
+                    title.summary, title.browserLine(withTime = false), false, duration = title.amount(),
                 ) { open(title.summary.item.itemId) }
                 AppDivider()
             }
@@ -79,8 +75,6 @@ private fun BrowserGroup(label: String, millis: Long, total: Long) {
 
 internal fun LazyListScope.ratingStacks(
     page: JournalPage,
-    provider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    visible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     open: (String) -> Unit,
 ) {
     val groups = page.ratedTitles.groupBy { it.summary.entry?.rating }
@@ -103,7 +97,7 @@ internal fun LazyListScope.ratingStacks(
                         ) {
                             JournalCoverArt(
                                 book.item, Modifier.size(44.dp, 66.dp).semantics { contentDescription = book.daysTitle() },
-                                book.catalogItem, coverImageUrlProvider = provider, onCoverVisible = visible,
+                                book.catalogItem,
                             )
                             JournalSourceLine(book)
                         }

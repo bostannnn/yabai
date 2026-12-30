@@ -53,8 +53,6 @@ internal val libraryGridHorizontalSpacingDp: Dp = AppLayout.gridGap
 /** The grid's end padding while the alphabet rail shows: the rail takes the gutter's place. */
 internal val libraryGridNavigationEndPaddingDp: Dp = 44.dp
 
-const val LibraryCoverAspectRatio: Float = 2f / 3f
-
 data class LibraryGridSizeOption(
     val cellSizeDp: Int,
     val columnCount: Int,

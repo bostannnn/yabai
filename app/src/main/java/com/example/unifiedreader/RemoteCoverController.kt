@@ -8,6 +8,8 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
+import com.example.unifiedreader.feature.library.hasCoverFileIdentity
+import com.example.unifiedreader.feature.library.covers.LibraryCoverVariant
 import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
@@ -19,6 +21,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -81,7 +85,7 @@ class RemoteCoverController @Inject constructor(
             visibleLibraryCoverRegistry.resolvedUriFor(item.id, coverVariant, coverIdentity)
         }
         presentedUri?.let { return it }
-        if (item.isListSnapshot()) return null
+        if (item.needsCatalogLookup()) return null
         if (item.sourceType !in sourcesBeingReset) {
             cachedCoverUri(item, variant)?.let { cachedUri ->
                 visibleLibraryCoverRegistry.promoteResolvedUriImmediately(item.id, coverVariant, cachedUri, coverIdentity)
@@ -109,7 +113,7 @@ class RemoteCoverController @Inject constructor(
         variant: LibraryCoverImageVariant,
     ): String? {
         if (item.sourceType == SourceType.LOCAL) return null
-        val coverIdentity = item.displayCoverIdentity() ?: NO_COVER_IDENTITY_PREFETCH_SEGMENT
+        val coverIdentity = item.coverRevision() ?: NO_COVER_IDENTITY_PREFETCH_SEGMENT
         return "remote-cover:${item.sourceType.name.lowercase()}:${item.id}:${variant.name.lowercase()}" +
             ":cover=$coverIdentity:coverv=${prefetchVersion[item.sourceType] ?: 0L}"
     }
@@ -128,10 +132,10 @@ class RemoteCoverController @Inject constructor(
         if (item.sourceType in sourcesBeingReset) return
         val requestKey = RemoteCoverRequestKey(
             itemId = item.id,
-            variant = variant,
+            variant = coverVariant,
             coverIdentity = coverIdentity,
         )
-        val snapshot = item.isListSnapshot()
+        val snapshot = item.needsCatalogLookup()
         val cachedCover = if (snapshot) null else dataSource.indexedCover(item, variant)
         cachedCover?.uri?.toString()
             ?.takeIf(String::isNotBlank)
@@ -152,11 +156,11 @@ class RemoteCoverController @Inject constructor(
             try {
                 val (resolved, cached) = withContext(appDispatchers.io) {
                     coverRequestSemaphore.withPermit {
-                        val row = resolveCatalogItem(item)
-                        row to dataSource.cachedCover(row, variant)
+                        val row = if (snapshot) resolveCatalogItem(item) else item
+                        dataSource.cachedCoverForReference(row, item, variant)
                     }
                 }
-                if (!isActiveRequest(item, variant, requestNonce, requestSourceResetVersion)) return@launch
+                if (!isActiveRequest(item, requestKey, requestNonce, requestSourceResetVersion)) return@launch
                 if (cached != null) {
                     visibleLibraryCoverRegistry.promoteResolvedUriWhenViewportIdle(
                         item.id, coverVariant, cached.uri.toString(), coverIdentity,
@@ -172,7 +176,7 @@ class RemoteCoverController @Inject constructor(
                 val cachedUri = withContext(appDispatchers.io) {
                     coverRequestSemaphore.withPermit { dataSource.getCoverUri(resolved, variant)?.toString() }
                 }
-                if (!cachedUri.isNullOrBlank() && isActiveRequest(item, variant, requestNonce, requestSourceResetVersion)) {
+                if (!cachedUri.isNullOrBlank() && isActiveRequest(item, requestKey, requestNonce, requestSourceResetVersion)) {
                     val currentUri = visibleLibraryCoverRegistry.presentedUriFor(item.id, coverVariant, coverIdentity)
                     if (currentUri != cachedUri) {
                         Log.d(LOG_TAG, "Cached ${item.sourceType} ${variant.name.lowercase()} cover for ${item.id}: $cachedUri")
@@ -185,7 +189,7 @@ class RemoteCoverController @Inject constructor(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
-                if (isActiveRequest(item, variant, requestNonce, requestSourceResetVersion)) {
+                if (isActiveRequest(item, requestKey, requestNonce, requestSourceResetVersion)) {
                     Log.w(LOG_TAG, "Unable to cache ${item.sourceType} ${variant.name.lowercase()} cover for ${item.id}.", throwable)
                     val message = "Unable to load ${item.sourceType.displayName()} covers: ${throwable.userFacingMessage()}"
                     if (lastErrorMessageBySource[item.sourceType] != message) {
@@ -214,17 +218,20 @@ class RemoteCoverController @Inject constructor(
         backgroundScope.launch { connectivity?.checkForScreen(sourceType) }
     }
 
-    // A saved list entry lacks the source's file key. Keep it separate until the catalog
-    // arrives so a late snapshot lookup cannot mask the complete item's request.
-    private fun ReadableItem.isListSnapshot() = remoteId == null && readableItemLookup != null
+    // List, Journal and upload references can lack the file key even when they know the server ID.
+    private fun ReadableItem.needsCatalogLookup() = readableItemLookup != null && !hasCoverFileIdentity()
 
-    private fun ReadableItem.displayCoverIdentity(): String? {
+    private fun ReadableItem.displayCoverIdentity(): String {
+        // The same server ID and artwork revision can point to a different edition after a reimport.
+        return "${remoteFileId.orEmpty()}:${remoteFileType.orEmpty()}:${coverRevision().orEmpty()}"
+    }
+
+    private fun ReadableItem.coverRevision(): String? {
         val identity = coverIdentityFileSegment()
-        return if (isListSnapshot()) "snapshot:${identity.orEmpty()}" else identity
+        return if (needsCatalogLookup()) "snapshot:${identity.orEmpty()}" else identity
     }
 
     private suspend fun resolveCatalogItem(item: ReadableItem): ReadableItem {
-        if (!item.isListSnapshot()) return item
         return readableItemLookup?.getItemById(item.id)
             ?.takeIf { it.id == item.id && it.sourceType == item.sourceType } ?: item
     }
@@ -234,6 +241,12 @@ class RemoteCoverController @Inject constructor(
         val ready = waitingForConnection.filter(remoteSourceConnectivityPolicy::canFetchCover)
         waitingForConnection.removeAll(ready.toSet())
         ready.forEach(::retryVisibleCovers)
+    }
+
+    fun cachedCoverFileCount(sourceType: SourceType) = flow<Int> {
+        val source = coverDataSources[sourceType] ?: return@flow
+        prepareSource(sourceType)?.join()
+        emitAll(source.cachedCoverFileCount)
     }
 
     fun prepareSource(sourceType: SourceType): Job? {
@@ -320,12 +333,14 @@ class RemoteCoverController @Inject constructor(
 
     private fun isActiveRequest(
         item: ReadableItem,
-        variant: LibraryCoverImageVariant,
+        key: RemoteCoverRequestKey,
         requestNonce: Long,
         requestSourceResetVersion: Long,
-    ): Boolean = activeRequestNonceByKey[RemoteCoverRequestKey(item.id, variant, item.displayCoverIdentity())] == requestNonce &&
-        sourceResetVersion(item.sourceType) == requestSourceResetVersion &&
-        sourceTypeByItemId[item.id] == item.sourceType
+    ): Boolean {
+        return activeRequestNonceByKey[key] == requestNonce &&
+            sourceResetVersion(item.sourceType) == requestSourceResetVersion &&
+            sourceTypeByItemId[item.id] == item.sourceType
+    }
 
     private fun sourceResetVersion(sourceType: SourceType): Long = sourceResetVersionBySource[sourceType] ?: 0L
 
@@ -401,7 +416,7 @@ class RemoteCoverController @Inject constructor(
 
 private data class RemoteCoverRequestKey(
     val itemId: String,
-    val variant: LibraryCoverImageVariant,
+    val variant: LibraryCoverVariant,
     val coverIdentity: String?,
 )
 

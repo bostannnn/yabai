@@ -14,8 +14,7 @@ import com.example.unifiedreader.ui.components.loopCoverTones
 @Composable
 fun rememberLibraryCoverTones(
     item: ReadableItem,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
 ): LoopCoverTones = key(LocalLibraryCoverGeneration.current) {
-    val cover = rememberLibraryCoverSwatches(item, coverImageUrlProvider)
+    val cover = rememberLibraryCoverSwatches(item)
     remember(cover, item) { loopCoverTones(cover.swatches ?: if (cover.loading) null else generatedJacketSwatches(item)) }
 }

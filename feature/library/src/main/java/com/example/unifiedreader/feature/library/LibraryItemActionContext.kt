@@ -33,8 +33,6 @@ data class LibraryItemActionContext(
     val onOpenDownloads: (() -> Unit)? = null,
     // The issues on the page of a comic series, where its cover in the library hasn't already said.
     val seriesStackResolver: LibrarySeriesStackResolver? = null,
-    // A book page and its related titles can be the first place a jacket appears.
-    val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
 )
 
 /**

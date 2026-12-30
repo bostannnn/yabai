@@ -233,7 +233,7 @@ fun LibrarySelectionBottomBar(
     onAddToList: (() -> Unit)?,
     modifier: Modifier = Modifier,
     selectedItems: () -> Sequence<ReadableItem> = { emptySequence() },
-    cover: @Composable (ReadableItem, Modifier) -> Unit = { item, slot -> LibraryCover(item, modifier = slot) },
+    cover: @Composable (ReadableItem, Modifier) -> Unit = { item, slot -> BookCover(item, modifier = slot) },
 ) {
     val colors = LocalLoopColors.current
     val enabled = selectedCount > 0

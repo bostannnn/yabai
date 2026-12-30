@@ -29,18 +29,22 @@ class LibraryCoverPrefetchSmokeTest {
         var items by mutableStateOf(listOf(seriesItem))
         val signaledItemIds = mutableListOf<String>()
 
+        val policy = BookCoverPolicy(
+            lookup = { _, _ -> null },
+            request = { item, _ -> signaledItemIds += item.id },
+            prefetchKey = { item, _ -> "remote-cover:kavita:${item.id}:coverv=$coverPrefetchVersion" },
+        )
         composeRule.setContent {
-            MaterialTheme {
-                LibraryScreen(
-                    selectedSource = SourceType.KAVITA,
-                    browseContextKey = "kavita",
-                    items = items,
-                    viewMode = LibraryViewMode.Grid,
-                    coverImageUrlProvider = { _, _ -> null },
-                    coverPrefetchKeyProvider = { item, _ -> "remote-cover:kavita:${item.id}:coverv=$coverPrefetchVersion" },
-                    onCoverVisible = { item, _ -> signaledItemIds += item.id },
-                    onItemSelected = {},
-                )
+            CompositionLocalProvider(LocalBookCoverPolicy provides policy) {
+                MaterialTheme {
+                    LibraryScreen(
+                        selectedSource = SourceType.KAVITA,
+                        browseContextKey = "kavita",
+                        items = items,
+                        viewMode = LibraryViewMode.Grid,
+                        onItemSelected = {},
+                    )
+                }
             }
         }
 
@@ -73,24 +77,21 @@ class LibraryCoverPrefetchSmokeTest {
         val signaledItemIds = mutableListOf<String>()
         // Built once, so only the generation changes when the content recomposes.
         val items = listOf(seriesItem)
-        val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { _, _ -> null }
-        val coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String? = { item, _ ->
-            "remote-cover:kavita:${item.id}:coverv=$coverVersion"
-        }
-        val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { item, _ -> signaledItemIds += item.id }
+        val policy = BookCoverPolicy(
+            lookup = { _, _ -> null },
+            request = { item, _ -> signaledItemIds += item.id },
+            prefetchKey = { item, _ -> "remote-cover:kavita:${item.id}:coverv=$coverVersion" },
+        )
         val onItemSelected: (ReadableItem) -> Unit = {}
 
         composeRule.setContent {
-            CompositionLocalProvider(LocalLibraryCoverGeneration provides coverGeneration) {
+            CompositionLocalProvider(LocalBookCoverPolicy provides policy, LocalLibraryCoverGeneration provides coverGeneration) {
                 MaterialTheme {
                     LibraryScreen(
                         selectedSource = SourceType.KAVITA,
                         browseContextKey = "kavita",
                         items = items,
                         viewMode = LibraryViewMode.Grid,
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        coverPrefetchKeyProvider = coverPrefetchKeyProvider,
-                        onCoverVisible = onCoverVisible,
                         onItemSelected = onItemSelected,
                     )
                 }

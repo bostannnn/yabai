@@ -24,7 +24,7 @@ import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.lists.ServerListRef
 import com.example.unifiedreader.feature.lists.SmartListDraft
 import com.example.unifiedreader.feature.lists.UserList
@@ -150,7 +150,7 @@ class LoopListsReviewTest {
                     ) {
                         UserListEditor(
                             draft, {}, emptyMap(), titles, canDelete = true,
-                            cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+                            cover = { item, modifier -> BookCover(item, modifier = modifier) },
                             onDelete = {}, contentTopInset = 0.dp, serverName = "Grimmory",
                             orders = listOf(UserListOrder.DateAdded, UserListOrder.Title),
                         )
@@ -175,7 +175,7 @@ class LoopListsReviewTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 UserListEditor(
                     draft.value, { draft.value = it }, emptyMap(), books, canDelete = true,
-                    cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+                    cover = { item, modifier -> BookCover(item, modifier = modifier) },
                     onDelete = { deleted++ }, contentTopInset = 0.dp,
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),
                 )
@@ -201,7 +201,7 @@ class LoopListsReviewTest {
                 SmartListEditor(
                     draft.value, { draft.value = it }, titles, emptyMap(), emptySet(), emptyList(),
                     canDelete = false, onDelete = {}, contentTopInset = 0.dp,
-                    cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+                    cover = { item, modifier -> BookCover(item, modifier = modifier) },
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),
                 )
             }
@@ -248,7 +248,7 @@ class LoopListsReviewTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val list = current.value
                 UserListPage(
-                    list, list.books(titles, progress), cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+                    list, list.books(titles, progress), cover = { item, modifier -> BookCover(item, modifier = modifier) },
                     onOpenBook = {}, onSetOrder = { current.value = list.copy(order = it) }, onSetHideFinished = {}, onEdit = {},
                     onAddBooks = if (list.takesBooksByHand) ({}) else null,
                     keepDownloadedLine = if (list.server == null && list.takesBooksByHand) "In reading order" else null,
@@ -311,7 +311,7 @@ class LoopListsReviewTest {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 ListsScreen(
                     catalog, null, mapOf(book.id to book), state, ListsChoices(),
-                    cover = { item, modifier -> LibraryCover(item, modifier = modifier) }, actions = actions,
+                    cover = { item, modifier -> BookCover(item, modifier = modifier) }, actions = actions,
                     contentTopInset = 0.dp, libraryName = "Grimmory", onSearchLibrary = {},
                     modifier = Modifier.fillMaxSize().background(LocalLoopColors.current.background),
                 )

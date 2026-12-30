@@ -20,7 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +36,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.ResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.ui.components.AppAdaptiveSheet
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
@@ -69,8 +68,6 @@ fun DownloadsSheet(
     snapshot: DownloadEntriesSnapshot,
     queuedFiles: Map<String, Set<String>>,
     itemResolver: (String) -> ReadableItem?,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onDismiss: () -> Unit,
     onCancel: (String) -> Unit,
     onRemove: (String) -> Unit,
@@ -97,12 +94,12 @@ fun DownloadsSheet(
             prominent = true,
             onClose = closeSheet,
         )
-        val rowContext = DownloadRowContext(itemResolver, coverImageUrlProvider, onCoverVisible, queuedFiles)
+        val rowContext = DownloadRowContext(itemResolver, queuedFiles)
         if (snapshot.entries.isEmpty()) {
             val browse = onBrowseLibrary?.let { navigate ->
                 { dismissThen(navigate) }
             }
-            EmptyDownloads(downloadedItems, rowContext, openBookPage, closeSheet, browse)
+            EmptyDownloads(downloadedItems, openBookPage, closeSheet, browse)
         } else {
             TransferQueue(snapshot, rowContext, onCancel, onRemove, onRetry, onClearCompleted, onReadEntry, openBookPage)
         }
@@ -145,7 +142,7 @@ private fun TransferQueue(
             items(entries, key = DownloadEntry::id) { entry ->
                 val item = rowContext.displayItem(entry)
                 DownloadRow(
-                    entry = entry, item = item, line = entry.waitingLabel(item), context = rowContext,
+                    entry = entry, item = item, line = entry.waitingLabel(item),
                     modifier = Modifier.downloadRowMotion(this),
                 ) {
                     if (entry.canCancel) AppIconButton(onClick = { onCancel(entry.id) }) {
@@ -167,7 +164,6 @@ private fun TransferQueue(
                     line = entry.attentionLabel(rowContext.queuedFiles[entry.id].orEmpty(), now),
                     onClick = entry.retainedBookAction(rowContext.queuedFiles[entry.id], openBookPage),
                     lineIsError = true,
-                    context = rowContext,
                     modifier = Modifier.downloadRowMotion(this),
                 ) {
                     RetryAndRemove(entry = entry, onRetry = onRetry, onRemove = onRemove)
@@ -200,7 +196,7 @@ private fun LazyListScope.downloadHistory(
         items(attention, key = DownloadEntry::id) { entry ->
             val book = context.displayItem(entry)
             DownloadRow(
-                entry, book, entry.finishedLabel(book, now), context,
+                entry, book, entry.finishedLabel(book, now),
                 onClick = { actions.open(entry.selectedItemId, entry.sourceType) },
                 modifier = Modifier.downloadRowMotion(this),
             ) { RetryAndRemove(entry, actions.retry, actions.remove) }
@@ -217,7 +213,7 @@ private fun LazyListScope.downloadHistory(
             val available = entry.availableOffline(context.queuedFiles[entry.id])
             val detail = entry.finishedLabel(item, now)
             DownloadRow(
-                entry, item, if (available) "Available offline · $detail" else detail, context,
+                entry, item, if (available) "Available offline · $detail" else detail,
                 onClick = { actions.open(entry.selectedItemId, entry.sourceType) },
                 modifier = Modifier.downloadRowMotion(this),
             ) {
@@ -258,8 +254,6 @@ private val RunningPanelMargin = 12.dp
 /** What every row needs to draw its cover and title. */
 internal class DownloadRowContext(
     private val itemResolver: (String) -> ReadableItem?,
-    val coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    val onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     val queuedFiles: Map<String, Set<String>>,
 ) {
     fun displayItem(entry: DownloadEntry): ReadableItem? = entry.displayItemForDownloads(itemResolver)
@@ -315,7 +309,7 @@ private fun DownloadRunningBlock(
             horizontalArrangement = Arrangement.spacedBy(AppBookRowDefaults.coverGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DownloadCover(item = item, entry = entry, context = context, width = 64.dp)
+            DownloadCover(item = item, entry = entry, width = 64.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 Text(
                     "Downloading",
@@ -362,7 +356,6 @@ internal fun DownloadRow(
     entry: DownloadEntry?,
     item: ReadableItem?,
     line: String,
-    context: DownloadRowContext,
     lineIsError: Boolean = false,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -377,7 +370,7 @@ internal fun DownloadRow(
         modifier = modifier.padding(horizontal = 8.dp),
         onClick = onClick,
         contentPadding = PaddingValues(start = AppLayout.inset - 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-        cover = { DownloadCover(item = item, entry = entry, context = context, width = AppBookRowDefaults.coverWidth) },
+        cover = { DownloadCover(item = item, entry = entry, width = AppBookRowDefaults.coverWidth) },
         supporting = {
             AppBookRowLine(
                 text = line,
@@ -403,18 +396,13 @@ internal fun DownloadRow(
 internal fun DownloadCover(
     item: ReadableItem?,
     entry: DownloadEntry?,
-    context: DownloadRowContext,
     width: Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.size(width = width, height = width * 1.5f)) {
         if (item != null) {
-            LaunchedEffect(item.id) {
-                context.onCoverVisible(item, LibraryCoverImageVariant.ShelfRow)
-            }
-            ResolvedLibraryCover(
+            BookCover(
                 item = item,
-                coverImageUrlProvider = context.coverImageUrlProvider,
                 imageVariant = LibraryCoverImageVariant.ShelfRow,
                 showReadBadge = false,
                 modifier = Modifier.fillMaxSize(),

@@ -53,7 +53,6 @@ fun LibrarySearchPanel(
     tagPool: List<ReadableItem>,
     progressByItemId: Map<String, ItemProgressSummary>,
     locallyAvailableItemIds: Set<String>,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onClosed: (LibrarySearchPanelOutcome) -> Unit,
     // Published with the books, including while the previous complete result is still shown.
     tagSuggestions: List<LibrarySearchTagSuggestion> = emptyList(),
@@ -62,15 +61,13 @@ fun LibrarySearchPanel(
     inSeries: Boolean = false,
     // The search key and the rows wait for an answer to these exact words.
     resultsAreCurrent: Boolean = true,
-    // Fetches the cover of a book the library has not shown yet.
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     issues: @Composable () -> Unit = {},
 ) {
     val picks = LocalLibraryListSelection.current
     fun open(item: ReadableItem) {
         if (picks != null) picks.toggle(item) else onClosed(LibrarySearchPanelOutcome.Open(item))
     }
-    val covers = rememberLibraryFilterCovers(tagPool, progressByItemId, coverImageUrlProvider, onCoverVisible)
+    val covers = rememberLibraryFilterCovers(tagPool, progressByItemId)
     if (tagSuggestions.isNotEmpty()) PrepareLibraryFilterCovers(covers)
     val matches = searchBooksOrRecents(query, inSeries, results, selectedSource, progressByItemId)
     val rows = librarySearchRows(query, matches, SearchPlace(tagSuggestions.isNotEmpty(), inSeries, picks != null), resultsAreCurrent)
@@ -87,7 +84,7 @@ fun LibrarySearchPanel(
                     Column {
                         SearchLabel("Recently read")
                         RecentSearchCovers(
-                            rows.books, progressByItemId, locallyAvailableItemIds, coverImageUrlProvider, onCoverVisible, ::open,
+                            rows.books, progressByItemId, locallyAvailableItemIds, ::open,
                         )
                     }
                 }
@@ -98,7 +95,7 @@ fun LibrarySearchPanel(
                     LibrarySearchResultRow(
                         item, searchResultTitle(item, inSeries), query, progressByItemId[item.id],
                         item.id in locallyAvailableItemIds, picks?.isSelected(item.id),
-                        coverImageUrlProvider, onCoverVisible, onClick = { open(item) },
+                        onClick = { open(item) },
                     )
                 }
             }

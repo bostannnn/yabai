@@ -154,8 +154,6 @@ internal fun LibrarySearchResultRow(
     progress: ItemProgressSummary?,
     isDownloaded: Boolean,
     picked: Boolean?,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
@@ -177,10 +175,8 @@ internal fun LibrarySearchResultRow(
         onClick = onClick,
         contentPadding = contentPadding,
         cover = {
-            VisibleResolvedLibraryCover(
+            BookCover(
                 item = item,
-                coverImageUrlProvider = coverImageUrlProvider,
-                onCoverVisible = onCoverVisible,
                 isDownloaded = isDownloaded,
                 isRead = progress?.isComplete == true,
                 showReadBadge = false,

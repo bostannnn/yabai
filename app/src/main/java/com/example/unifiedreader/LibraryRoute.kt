@@ -24,7 +24,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryFilterListMode
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 import com.example.unifiedreader.feature.library.LibraryItemListMembership
@@ -55,11 +54,7 @@ internal fun LibraryRoute(
     browseContextKey: String,
     initialScrollPosition: LibraryScrollPosition,
     scrollToTopRequest: Long,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    coverPrefetchKeyProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onPrepareCoverSource: (SourceType) -> Unit,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
-    onCoverViewportScrollingChanged: (Boolean) -> Unit,
     onScrollPositionChanged: (LibraryScrollPosition) -> Unit,
     isDownloadSelectionMode: Boolean,
     selectedDownloadItemIds: List<String>,
@@ -228,10 +223,6 @@ internal fun LibraryRoute(
                 gridCellSizeDp = frame.uiState.libraryGridCellSizeDp,
                 showSortControl = frame.showSortControl,
                 preferIssueLabels = frame.uiState.isSeriesBrowseActive,
-                coverImageUrlProvider = coverImageUrlProvider,
-                coverPrefetchKeyProvider = coverPrefetchKeyProvider,
-                onCoverVisible = onCoverVisible,
-                onCoverViewportScrollingChanged = onCoverViewportScrollingChanged,
                 pile = pile,
                 pileBeside = !listSlidesUp,
                 onFilterStateChanged = pickFilters,
@@ -296,8 +287,7 @@ internal fun LibraryRoute(
         LibraryBookPageHost(
             uiState = uiState,
             itemId = itemId,
-            actionContext = itemActionContextFor(uiState).copy(seriesStackResolver = seriesStackResolver, onCoverVisible = onCoverVisible),
-            coverImageUrlProvider = coverImageUrlProvider,
+            actionContext = itemActionContextFor(uiState).copy(seriesStackResolver = seriesStackResolver),
             onItemSelected = onItemSelected,
             onShowItem = { item -> bookPageStack = bookPageStack + item.id },
             onBack = { bookPageStack = bookPageStack.dropLast(1) }.takeIf { bookPageStack.size > 1 },

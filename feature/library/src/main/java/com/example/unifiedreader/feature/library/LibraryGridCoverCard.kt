@@ -46,10 +46,8 @@ internal fun GridCoverCard(
     fadeRead: Boolean,
     outOfReach: Boolean = false,
     imageVariant: LibraryCoverImageVariant,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     stack: LibrarySeriesStack?,
     seriesReadingDirectionFor: (ReadableItem) -> ComicReadingDirection?,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     // A series tile (Kavita): its issue count draws the stack (a comic's pile) and fills the meta line.
     seriesIssueCount: Int? = null,
     // The tile's length while the grid is sorted by pages; it takes the meta line's place.
@@ -65,6 +63,7 @@ internal fun GridCoverCard(
     onSelectionStart: (() -> Unit)? = null,
     menuContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    viewport: BookCoverViewport? = null,
 ) {
     val labels = gridLabels(coverSize, progress, lengthLabel, item.seriesCountLabel(), rating)
     // A picked cover steps back a little inside an accent ring.
@@ -81,7 +80,7 @@ internal fun GridCoverCard(
         item = item,
         title = title,
         showTitle = coverSize.showsTitle,
-        coverImageUrlProvider = coverImageUrlProvider,
+        viewport = viewport,
         imageVariant = imageVariant,
         isDownloaded = false, // LibraryCoverMarks resolves status priority on grid jackets.
         isRead = progress?.isComplete == true,
@@ -108,14 +107,8 @@ internal fun GridCoverCard(
         coverPile = comicPile,
         pileToStart = comicPile && seriesReadingDirectionFor(item) == ComicReadingDirection.RTL,
         stack = stack,
-        onCoverVisible = onCoverVisible,
-        emptyCoverContent = {
-            LibraryCoverPlaceholder(
-                item = item,
-                reserveTopBadge = isSelectionMode,
-                reserveBottomBadge = isDownloaded || labels.countOnCover != null,
-            )
-        },
+        reserveTopBadge = isSelectionMode,
+        reserveBottomBadge = isDownloaded || labels.countOnCover != null,
         coverOverlay = {
             LibraryCoverMarks(
                 item, rating = rating, selected = isSelected.takeIf { isSelectionMode },

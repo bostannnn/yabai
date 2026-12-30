@@ -11,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -41,6 +42,46 @@ class RemoteCoverCacheResolverTest {
             .orEmpty()
             .filter { file -> file.name.startsWith(thumbnailDirectoryPrefix(STORAGE.storageDirectoryName)) }
             .forEach(File::deleteRecursively)
+    }
+
+    @Test
+    fun cacheCountIncludesBrowsingAndAllSizesAndClearsWithTheFiles() = runTest {
+        val count = resolver.cachedFileCount(STORAGE)
+        resolver.warmCacheIndexes(STORAGE)
+        assertEquals(0, count.first())
+        val bytes = validCoverBytes()
+        resolver.resolveCoverFile(STORAGE, "book.cover", LibraryCoverVariant.Shelf) { it.writeBytes(bytes) }
+        resolver.resolveCoverFile(STORAGE, "book.cover", LibraryCoverVariant.Grid) { error("duplicate download") }
+        assertEquals(3, count.first())
+        resolver.clearCachedCovers(STORAGE)
+        assertEquals(0, count.first())
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun browsingAndPreloadShareFourOriginalTransfers() = runTest {
+        val dispatchers = AppDispatchers(io = StandardTestDispatcher(testScheduler))
+        val cache = RemoteCoverCacheResolver(
+            PersistentRemoteCoverStore(context, dispatchers),
+            LibraryCoverThumbnailGenerator(dispatchers),
+        )
+        val release = CompletableDeferred<Unit>()
+        var started = 0
+        val bytes = validCoverBytes()
+        val requests = List(8) { index ->
+            async {
+                cache.resolveCoverFile(STORAGE, "$index.cover", LibraryCoverVariant.Grid) {
+                    started++
+                    release.await()
+                    it.writeBytes(bytes)
+                }
+            }
+        }
+        runCurrent()
+        assertEquals(4, started)
+        release.complete(Unit)
+        requests.awaitAll()
+        assertEquals(8, started)
     }
 
     @Test

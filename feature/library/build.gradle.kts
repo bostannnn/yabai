@@ -11,6 +11,7 @@ android {
 }
 
 dependencies {
+    api(project(":feature:library-covers"))
     implementation(project(":core:ui-theme"))
     implementation(project(":core:ui-components"))
     implementation(project(":core:database"))

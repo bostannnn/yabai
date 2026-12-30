@@ -14,7 +14,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryPanelSearch
 import com.example.unifiedreader.feature.library.LibrarySearchCatalog
 import com.example.unifiedreader.feature.library.LibrarySearchFindings
@@ -47,9 +46,9 @@ internal fun librarySearchPage(
     RestoreFiltersAfterSearch(controller, uiState, libraryScreenKey(uiState), setAside)
     val page: LibrarySearchPage = { issues ->
         LibrarySearchPanelHost(
-            controller, uiState, viewModel::coverImageUrlFor, viewModel::onLibrarySearchQueryChanged,
+            controller, uiState, viewModel::onLibrarySearchQueryChanged,
             { viewModel.onLibraryFiltersChanged(it, persist = persistFilters) }, viewModel::onItemSelected,
-            setAside, viewModel::ensureCoverCached, issues,
+            setAside, issues,
         )
     }
     return page.takeIf { controller.isOpen }
@@ -59,13 +58,11 @@ internal fun librarySearchPage(
 internal fun LibrarySearchPanelHost(
     controller: LibrarySearchPanelController,
     uiState: AppUiState,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onSearchQueryChanged: (String) -> Unit,
     onFiltersChanged: (LibraryFilterState) -> Unit,
     onOpenItem: (ReadableItem) -> Unit,
     // Filters set aside for a search and put back after it are not a new choice to remember.
     onFiltersSetAside: (LibraryFilterState) -> Unit = onFiltersChanged,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
     issues: @Composable () -> Unit = {},
 ) {
     val source = uiState.selectedSource
@@ -88,8 +85,6 @@ internal fun LibrarySearchPanelHost(
         tagSuggestions = found.suggestions.takeUnless { query.isBlank() }.orEmpty(),
         progressByItemId = uiState.displayProgressByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
-        coverImageUrlProvider = coverImageUrlProvider,
-        onCoverVisible = onCoverVisible,
         anchor = controller.openedFrom,
         issues = issues,
         onClosed = { outcome ->

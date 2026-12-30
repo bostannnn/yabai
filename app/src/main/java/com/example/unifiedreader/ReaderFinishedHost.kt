@@ -11,7 +11,7 @@ import com.example.unifiedreader.feature.journal.rememberJournalReviewState
 import com.example.unifiedreader.feature.journal.shouldSaveJournalReview
 import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.library.animateCoverColors
 import com.example.unifiedreader.feature.library.rememberLibraryCoverColors
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -57,7 +57,7 @@ internal fun ReaderFinishedHost(
             )
         }
     }
-    val colors = finishedColors(item, viewModel)
+    val colors = finishedColors(item)
 
     JournalFinishedScreen(
         item = item,
@@ -66,10 +66,8 @@ internal fun ReaderFinishedHost(
         colors = colors,
         reviewState = reviewState,
         coverContent = { coverItem, modifier ->
-            VisibleResolvedLibraryCover(
+            BookCover(
                 item = coverItem,
-                coverImageUrlProvider = viewModel::coverImageUrlFor,
-                onCoverVisible = viewModel::ensureCoverCached,
                 imageVariant = if (coverItem.id == item.id) LibraryCoverImageVariant.Grid else LibraryCoverImageVariant.ShelfRow,
                 modifier = modifier,
             )
@@ -113,12 +111,12 @@ internal fun ReaderFinishedHost(
             )
         },
     )
-    if (listsViewModel != null) ListFinishedOverFinished(uiState, item, listsViewModel, viewModel)
+    if (listsViewModel != null) ListFinishedOverFinished(uiState, item, listsViewModel)
 }
 
 /** The cover's colours, as on the reading card; the raised ground until they are known, without a cover, and in high contrast. */
 @Composable
-private fun finishedColors(item: ReadableItem, viewModel: AppViewModel): AppCoverColors {
+private fun finishedColors(item: ReadableItem): AppCoverColors {
     val scheme = MaterialTheme.colorScheme
     val loop = LocalLoopColors.current
     val plain = AppCoverColors(
@@ -131,7 +129,7 @@ private fun finishedColors(item: ReadableItem, viewModel: AppViewModel): AppCove
         accentContainer = scheme.primaryContainer,
         onAccentContainer = scheme.onPrimaryContainer,
     )
-    val cover = rememberLibraryCoverColors(item, viewModel::coverImageUrlFor)
+    val cover = rememberLibraryCoverColors(item)
     return animateCoverColors(cover?.takeUnless { loop.highContrast } ?: plain)
 }
 

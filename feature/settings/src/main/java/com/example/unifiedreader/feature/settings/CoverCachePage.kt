@@ -12,7 +12,13 @@ import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -28,6 +34,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.library.LocalBookCoverPolicy
 import com.example.unifiedreader.feature.navigation.SourceBookPreview
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
@@ -53,6 +60,10 @@ internal fun CoverCachePage(
     horizontalPadding: Dp,
 ) {
     val state = entry.connection.coverPreload
+    val policy = LocalBookCoverPolicy.current
+    var cacheOnly by rememberSaveable(entry.sourceType) { mutableStateOf(false) }
+    val previews = remember(policy, cacheOnly) { if (cacheOnly) policy.cacheOnly() else policy }
+    val files by remember(policy, entry.sourceType) { policy.cachedFileCount(entry.sourceType) }.collectAsState(initial = null)
     val preview = remember(entry.sourceType, catalog) { SourceBookPreview(entry.sourceType, catalog) }
     SettingsPageContainer(contentTopInset = contentTopInset, horizontalPadding = horizontalPadding) {
         Column(verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
@@ -61,13 +72,23 @@ internal fun CoverCachePage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CoverCacheFigure(state, Modifier.weight(1f))
-                if (cover != null) CoverFan(preview.sample.take(FanSize), cover)
+                if (cover != null) {
+                    CompositionLocalProvider(LocalBookCoverPolicy provides previews) {
+                        CoverFan(preview.sample.take(FanSize), cover)
+                    }
+                }
             }
             CoverCacheMeter(state)
         }
         if (state.failedItems.isNotEmpty()) FailedCovers(state)
-        CoverCacheActions(state, entry)
-        SettingsPageLine("Removing cached covers keeps downloaded books and reading progress.")
+        CoverCacheActions(state, entry) { cacheOnly = it }
+        val count = files
+        val summary = when (count) {
+            null -> ""
+            1 -> "1 file on device. "
+            else -> "$count files on device, including originals and thumbnails. "
+        }
+        SettingsPageLine("${summary}Removing cached covers keeps downloaded books and reading progress.")
     }
 }
 
@@ -167,24 +188,34 @@ private fun FailedCovers(state: CoverPreloadUiState) {
 }
 
 @Composable
-private fun CoverCacheActions(state: CoverPreloadUiState, entry: SourceSettingsEntry) {
+private fun CoverCacheActions(state: CoverPreloadUiState, entry: SourceSettingsEntry, onCacheOnly: (Boolean) -> Unit) {
     val actions = entry.actions
     val signedIn = entry.connection.hasStoredSession
+    val preload = {
+        onCacheOnly(false)
+        actions.onPreloadCovers()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         when {
             state.isRunning -> LoopSecondaryAction("Cancel preload", actions.onCancelCoverPreload)
             state.canRetryFailed -> {
-                LoopPrimaryAction("Retry failed covers", AppIcons.Refresh, actions.onRetryFailedCovers, enabled = signedIn)
-                LoopSecondaryAction("Preload covers", actions.onPreloadCovers)
+                LoopPrimaryAction("Retry failed covers", AppIcons.Refresh, {
+                    onCacheOnly(false)
+                    actions.onRetryFailedCovers()
+                }, enabled = signedIn)
+                LoopSecondaryAction("Preload covers", preload)
             }
             else -> LoopPrimaryAction(
                 if (state.isClearingCache) "Removing cached covers" else "Preload covers",
-                AppIcons.Download, actions.onPreloadCovers, enabled = state.canStart && signedIn,
+                AppIcons.Download, preload, enabled = state.canStart && signedIn,
             )
         }
         if (state.canClearCache) {
             AppTextButton(
-                onClick = actions.onClearCoverCache,
+                onClick = {
+                    onCacheOnly(true)
+                    actions.onClearCoverCache()
+                },
                 modifier = Modifier.appActionWidth(),
                 colors = AppButtonDefaults.textColors(contentColor = LocalLoopColors.current.danger),
             ) { Text("Remove cached covers") }

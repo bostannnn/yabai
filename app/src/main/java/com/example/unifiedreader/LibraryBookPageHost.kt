@@ -12,7 +12,6 @@ import com.example.unifiedreader.core.model.facetMetadata
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.library.LibraryBookPage
-import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
 
 /**
@@ -25,7 +24,6 @@ internal fun LibraryBookPageHost(
     uiState: AppUiState,
     itemId: String,
     actionContext: LibraryItemActionContext,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     onItemSelected: (ReadableItem) -> Unit,
     onShowItem: (ReadableItem) -> Unit,
     onBack: (() -> Unit)?,
@@ -60,7 +58,6 @@ internal fun LibraryBookPageHost(
         item = item,
         relatedPool = pool,
         actionContext = actionContext.copy(bookFilterPanels = panels),
-        coverImageUrlProvider = coverImageUrlProvider,
         onOpen = onItemSelected,
         onShowBook = onShowItem,
         onBack = onBack,

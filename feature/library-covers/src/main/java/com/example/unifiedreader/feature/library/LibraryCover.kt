@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,15 +35,16 @@ import com.example.unifiedreader.ui.components.AppCoverShape.coverSpine
 import com.example.unifiedreader.ui.theme.UnifiedReaderThemeTokens
 
 @Composable
-fun LibraryCover(
+internal fun DrawBookCover(
     item: ReadableItem,
-    coverUrl: String? = item.coverUrl,
+    coverUrl: String?,
+    emptyCoverContent: @Composable BoxScope.() -> Unit,
+    modifier: Modifier = Modifier,
     isDownloaded: Boolean = false,
     isRead: Boolean = false,
     fadeRead: Boolean = false,
     downloadBadgeBottomInset: Dp = 0.dp,
     imageVariant: LibraryCoverImageVariant = LibraryCoverImageVariant.Grid,
-    modifier: Modifier = Modifier,
     // Off while selecting: the selection check takes the corner, and two checks read as one state.
     showReadBadge: Boolean = true,
     // A comic series: its issues lie under the cover, which gives up AppCoverShape.pileDepth for them.
@@ -52,7 +52,6 @@ fun LibraryCover(
     pileToStart: Boolean = false,
     pileIssues: List<Painter?> = emptyList(),
     jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
-    emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val semanticColors = UnifiedReaderThemeTokens.colors
     // A book is bound: the spine side squarer, a soft shadow, the spine shaded. A comic is a stapled issue.
@@ -89,7 +88,7 @@ fun LibraryCover(
             contentAlignment = Alignment.Center,
         ) {
             CoverArtwork(
-                item, imageUrl, imageVariant, isRead, isDownloaded, fadeRead, emptyCoverContent,
+                item, imageUrl, imageVariant, isRead, fadeRead, emptyCoverContent,
             ) { aspect -> printedAspect = aspect }
             jacketOverlay?.invoke(this)
             if (isDownloaded || (isRead && showReadBadge)) {
@@ -119,9 +118,8 @@ private fun CoverArtwork(
     imageUrl: String?,
     imageVariant: LibraryCoverImageVariant,
     isRead: Boolean,
-    isDownloaded: Boolean,
     fadeRead: Boolean,
-    emptyCoverContent: (@Composable BoxScope.() -> Unit)?,
+    placeholder: @Composable BoxScope.() -> Unit,
     onAspect: (Float) -> Unit,
 ) {
     Box(
@@ -131,12 +129,6 @@ private fun CoverArtwork(
             .then(if (item.isComic) Modifier else Modifier.coverSpine()),
         contentAlignment = Alignment.Center,
     ) {
-        val placeholder: @Composable BoxScope.() -> Unit = emptyCoverContent ?: {
-            LibraryCoverPlaceholder(
-                item = item,
-                reserveTopBadge = isRead || isDownloaded,
-            )
-        }
         if (imageUrl == null) {
             placeholder()
         } else {
@@ -157,49 +149,10 @@ private fun CoverArtwork(
     }
 }
 
-@Composable
-fun ResolvedLibraryCover(
-    item: ReadableItem,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
-    isDownloaded: Boolean = false,
-    isRead: Boolean = false,
-    fadeRead: Boolean = false,
-    downloadBadgeBottomInset: Dp = 0.dp,
-    imageVariant: LibraryCoverImageVariant = LibraryCoverImageVariant.Grid,
-    modifier: Modifier = Modifier,
-    showReadBadge: Boolean = true,
-    pile: Boolean = false,
-    pileToStart: Boolean = false,
-    stack: LibrarySeriesStack? = null,
-    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit = { _, _ -> },
-    jacketOverlay: (@Composable BoxScope.() -> Unit)? = null,
-    emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
-) {
-    // The address and Coil's last picture belong to one issue: the next one never shows the cover of the one before.
-    val jacket = remember(item.id) { LibraryJacketIdentity(item.id) }
-    key(jacket.of(stack?.front?.id)) {
-        val frontUrl = stack?.let { it.frontCoverUrl(item, imageVariant, coverImageUrlProvider, onCoverVisible) }
-        LibraryCover(
-            item = item,
-            coverUrl = frontUrl ?: coverImageUrlProvider(item, imageVariant),
-            isDownloaded = isDownloaded,
-            isRead = isRead,
-            fadeRead = fadeRead,
-            downloadBadgeBottomInset = downloadBadgeBottomInset,
-            imageVariant = imageVariant,
-            modifier = modifier,
-            showReadBadge = showReadBadge,
-            pile = pile,
-            pileToStart = pileToStart,
-            pileIssues = stack?.issuePainters(coverImageUrlProvider).orEmpty(),
-            jacketOverlay = jacketOverlay,
-            emptyCoverContent = emptyCoverContent,
-        )
-    }
-}
+const val LibraryCoverAspectRatio: Float = 2f / 3f
 
 /** A comic (CBZ, CBR) rather than a book: no spine, its title in the app's face, a series as a pile. */
-internal val ReadableItem.isComic: Boolean
+val ReadableItem.isComic: Boolean
     get() = kind == ReadableItemKind.COMIC
 
 /**
@@ -249,8 +202,8 @@ internal fun BoxScope.BucketedCoverImage(
         onSuccess = { state ->
             retainedPainter = state.painter
             val size = state.painter.intrinsicSize
-            if (onAspectRatio != null && size.isSpecified && size.width > 0f && size.height > 0f) {
-                onAspectRatio((size.width / size.height).coerceIn(MinPrintedAspect, MaxPrintedAspect))
+            if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                onAspectRatio?.invoke((size.width / size.height).coerceIn(MinPrintedAspect, MaxPrintedAspect))
             }
         },
         modifier = modifier,

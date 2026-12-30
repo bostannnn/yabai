@@ -8,14 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.journal.JournalFinishedList
 import com.example.unifiedreader.feature.journal.JournalListCover
 import com.example.unifiedreader.feature.journal.JournalListFinishedDialog
 import com.example.unifiedreader.feature.library.LibraryCoverImageVariant
-import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.lists.FinishedList
 import com.example.unifiedreader.feature.lists.alreadyKeeps
 import com.example.unifiedreader.feature.lists.isReadToTheEnd
@@ -31,7 +30,6 @@ internal fun ListFinishedOverFinished(
     uiState: AppUiState,
     finishedItem: ReadableItem,
     listsViewModel: AppListsViewModel,
-    viewModel: AppViewModel,
 ) {
     val context = uiState.readerListContext?.takeIf { finishedItem.id in it.itemIds } ?: return
     val lists by listsViewModel.lists.collectAsStateWithLifecycle()
@@ -48,11 +46,10 @@ internal fun ListFinishedOverFinished(
         card = finished
         listsViewModel.recordFinished(finished)
     }
-    val shown = card ?: return
-    if (dismissed) return
+    val shown = card?.takeUnless { dismissed } ?: return
     JournalListFinishedDialog(
         list = shown.toJournal(itemsById),
-        cover = rememberJournalListCover(viewModel),
+        cover = rememberJournalListCover(),
         onDeleteList = list?.let { stillThere ->
             {
                 listsViewModel.deleteList(stillThere)
@@ -89,12 +86,10 @@ private fun List<ReadableItem>.byIdOf(lists: List<FinishedList>): Map<String, Re
 
 /** The library's cover for the journal's list mosaics and rows of covers. */
 @Composable
-internal fun rememberJournalListCover(viewModel: AppViewModel): JournalListCover = remember(viewModel) {
+internal fun rememberJournalListCover(): JournalListCover = remember {
     { item, modifier ->
-        VisibleResolvedLibraryCover(
+        BookCover(
             item = item,
-            coverImageUrlProvider = viewModel::coverImageUrlFor,
-            onCoverVisible = viewModel::ensureCoverCached,
             imageVariant = LibraryCoverImageVariant.ShelfRow,
             modifier = modifier.fillMaxWidth(),
         )

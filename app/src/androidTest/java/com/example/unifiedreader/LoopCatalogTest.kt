@@ -62,7 +62,7 @@ import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
 import com.example.unifiedreader.feature.library.LibraryViewMode
-import com.example.unifiedreader.feature.library.ResolvedLibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
@@ -185,7 +185,7 @@ class LoopCatalogTest {
         val genres = listOf("Fantasy", "Science fiction", "Adventure", "Historical", "Literary fiction", "Nonfiction")
         val jackets = genres.zip(books) { genre, book -> book.copy(bookMetadata = BookMetadata(genres = listOf(genre))) }
         val covers = LibraryFilterCovers(jackets) { item, modifier ->
-            ResolvedLibraryCover(item, coverImageUrlProvider = { _, _ -> null }, modifier = modifier, showReadBadge = false)
+            BookCover(item, modifier = modifier, showReadBadge = false)
         }
         val counts = mapOf(
             LibraryReadingStatus.NOT_STARTED to 6, LibraryReadingStatus.IN_PROGRESS to 4, LibraryReadingStatus.FINISHED to 2,
@@ -307,7 +307,7 @@ class LoopCatalogTest {
                     query.value, { query.value = it }, "Search Grimmory",
                     books.filter { it.title.contains(query.value, ignoreCase = true) }, SourceType.GRIMMORY, books,
                     progress,
-                    emptySet(), { _, _ -> null }, { outcome = it },
+                    emptySet(), { outcome = it },
                 )
             }
         }

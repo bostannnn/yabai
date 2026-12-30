@@ -101,6 +101,8 @@ abstract class SourceCoverRepository<Session : AddressedSession<Session>, Api> p
         coverCacheResolver.warmCacheIndexes(storage, onIndexed = onIndexed)
     }
 
+    final override val cachedCoverFileCount get() = coverCacheResolver.cachedFileCount(storage)
+
     override suspend fun clearCachedCovers() {
         coverCacheResolver.clearCachedCovers(storage)
     }

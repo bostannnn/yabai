@@ -55,7 +55,6 @@ class LoopBookHostTest {
                 stack.value.lastOrNull()?.let { id ->
                     LibraryBookPageHost(
                         uiState = ui, itemId = id, actionContext = context,
-                        coverImageUrlProvider = { _, _ -> null },
                         onItemSelected = { opened.add(it.id) },
                         onShowItem = { stack.value += it.id },
                         onBack = { stack.value = stack.value.dropLast(1) }.takeIf { stack.value.size > 1 },

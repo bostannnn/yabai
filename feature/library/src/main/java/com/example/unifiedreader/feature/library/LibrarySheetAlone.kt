@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.LocalAppScreenVisibility
@@ -37,11 +36,10 @@ internal fun LibraryListPage(
     series: LibrarySeriesPage?,
     without: Boolean,
     onSlide: Boolean,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     content: @Composable BoxScope.() -> Unit,
 ) {
     when {
-        series != null -> LibrarySeriesSheet(series, onSlide, coverImageUrlProvider, content)
+        series != null -> LibrarySeriesSheet(series, onSlide, content)
         onSlide -> {
             if (without) LendNothingInFront()
             Box(Modifier.fillMaxSize(), content = content)
@@ -54,12 +52,11 @@ internal fun LibraryListPage(
 private fun LibrarySeriesSheet(
     series: LibrarySeriesPage,
     onSlide: Boolean,
-    coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
     content: @Composable BoxScope.() -> Unit,
 ) {
     // The colour is that of the issue to read. While it isn't known the last one stays.
     val pile = rememberAppCoverPileState(count = 1)
-    val tones = mapOf(0 to series.read?.item?.let { pileTones(it, coverImageUrlProvider) })
+    val tones = mapOf(0 to series.read?.item?.let { pileTones(it) })
     // Only while it is open: the other screens keep the colour of the book in front of the Library.
     LendLibraryGround(pile, tones, stays = false)
     if (onSlide) return Box(Modifier.fillMaxSize(), content = content)

@@ -267,7 +267,7 @@ class LoopLibraryMotionTest {
         details?.let { book ->
             LibraryBookPageHost(
                 uiState = AppUiState(selectedSource = source, items = items, sourceItems = items),
-                itemId = book.id, actionContext = actions, coverImageUrlProvider = { item, _ -> item.coverUrl },
+                itemId = book.id, actionContext = actions,
                 onItemSelected = {}, onShowItem = { details = it }, onBack = null,
                 onDeleteImportedItem = {}, onFilterStateChanged = {}, onDismiss = { details = null },
             )

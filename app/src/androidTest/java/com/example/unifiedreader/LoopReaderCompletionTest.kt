@@ -24,7 +24,7 @@ import com.example.unifiedreader.feature.journal.JournalFinishedNext
 import com.example.unifiedreader.feature.journal.JournalFinishedScreen
 import com.example.unifiedreader.feature.journal.JournalListFinishedDialog
 import com.example.unifiedreader.feature.journal.JournalReviewState
-import com.example.unifiedreader.feature.library.LibraryCover
+import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
 import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewOptions
@@ -74,7 +74,7 @@ class LoopReaderCompletionTest {
         val list = JournalFinishedList("list", "Coastal walks", now - 604_800_000L, now, books.size, 1, 13_500_000L, books)
         show {
             JournalListFinishedDialog(
-                list = list, cover = { item, modifier -> LibraryCover(item, modifier = modifier) },
+                list = list, cover = { item, modifier -> BookCover(item, modifier = modifier) },
                 onDeleteList = { error("Unexpected list deletion") }, onDone = {},
             )
         }
@@ -94,7 +94,7 @@ class LoopReaderCompletionTest {
             )
             JournalFinishedScreen(
                 item = item, title = item.title, subtitle = "Alex Quinn", colors = colors, reviewState = review,
-                coverContent = { book, modifier -> LibraryCover(book, modifier = modifier) },
+                coverContent = { book, modifier -> BookCover(book, modifier = modifier) },
                 onRatingSelected = { review.selectedRating = it }, onBackToLibrary = {},
                 backLabel = if (fromList) "Back to the list" else "Back to library", onDismiss = {},
                 next = JournalFinishedNext(next, next.title, label) {},

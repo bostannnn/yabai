@@ -9,11 +9,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.LoopCoverLabel
 
-internal val CoverMarkInset = 6.dp
+val CoverMarkInset = 6.dp
 
 /** The printed mark carries one state. Preserve the remaining status for assistive technology. */
 @Composable
-internal fun LibraryReadStatusBadge(
+fun LibraryReadStatusBadge(
     downloaded: Boolean,
     read: Boolean,
     modifier: Modifier = Modifier,
