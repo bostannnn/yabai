@@ -833,3 +833,27 @@ None is confirmed on Android yet. One reading pass, then fixes for what holds.
   4. Suggested: the Journal shows only what the server holds, so every device agrees; then decide what becomes of the
      `local:` sessions for Kavita.
   5. Still undecided: what counts as finished (options above). Time is too unreliable to judge by.
+
+## Open: the Journal's server tabs are slow to switch (the owner, 31 December 2026, on 0.65.2)
+
+The owner: "Switching between different journal sources is very choppy and slow." Added to the plan on the owner's word;
+not started. The study is `docs/plans/research/0.65.2-tablet-findings.md`, section 6 (read in the code, nothing timed).
+
+What a tab switch does today: it filters the records for that server and then rebuilds the whole history from scratch
+(`JournalDisplayStore`, `JournalStateComputer`), counts reading twice (`countedReading` in the snapshot and again in
+`JournalHistory`), works out this month and this year before the period that is shown, keeps no result for a tab that
+was just left, shows loading panels in between, and then lays out every Overview card again (each column's pile is one
+list item). A catalogue lookup by title is rebuilt for every switch if one journal book is not found by its id.
+
+Order of work (a performance change needs measured proof, and only the owner's tablet counts):
+1. **Measure.** A `JournalPerf` log line per switch, after the pattern of `LibraryPerfLog`: lookup, history, overview,
+   days, publish, first correct frame, cache hit or miss; no titles or addresses. The owner runs All → Kavita → Grimmory →
+   BookOrbit → This device → All on the tablet, in Overview and in Days, and the lines are read with `adb logcat -d`.
+2. **Reuse the work,** by what the numbers say: one catalogue lookup per catalogue change, reading counted once, a small
+   cache of finished results per server and period, the latest tap cancelling the work of an earlier one. The figures
+   must equal those of the present code (a test compares both).
+3. **Only if frames are still dropped:** the loading panels and the layout of the card piles. Anything that changes the
+   look is shown to the owner first.
+
+Also seen there: Days can keep the scroll position of the tab that was left (`JournalStatsContent.kt`), while Overview
+resets it.
