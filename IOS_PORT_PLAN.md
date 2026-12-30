@@ -20,6 +20,14 @@ change, and the reviewer applies it.
 
 ## Status
 
+**2026-12-30: on a tablet each column of the Journal and of Lists scrolls on its own; the iPad does not do this yet**
+
+- The owner's decision of 30 December, made with Android and passed on by the BookOrbit session: [`layout.md`, "Columns on a tablet"](docs/design/system/project/layout.md#columns-on-a-tablet). It replaces the shared movement of
+  28 December. The period line, the switches and the tabs stay fixed. The iPhone and every one-column layout stay as they are.
+- **What the iPad does now:** one scroll moves all columns, on the Journal (`JournalScreen.swift`, rows of panels) and on Lists (`ListsScreen+Views.swift`, one `LazyVStack` with one kept scroll position). So this belongs to the same work
+  as "the pile in every column" in ["One look for both apps"](docs/design/README.md#one-look-for-both-apps): build the two together, because a column needs its own scroll and its own kept place to pile at its own pace.
+- Nothing under `ios/` changed. The owner's order as that session reports it: Android is finished and judged first, then the iPhone and iPad.
+
 **2026-12-29, 16:10: one page says where the current design stands**
 
 - [`docs/design/README.md`](docs/design/README.md) is the first page for any screen (the owner asked for one current reference; a design session wrote it). `ios/AGENTS.md`, which Codex reads, and `LOOP_NATIVE_PLAN.md` follow it now. The studies
