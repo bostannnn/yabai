@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.seriesContainerId
@@ -38,18 +39,22 @@ class LibraryPileModelTest {
         val journal = JournalSnapshot(sessions = tracked)
         val entries = rows.map { entry(it.itemId, progress(0.5f, 5, 10)) }
         val computer = LibraryPileComputer()
-        val first = computer.compute(entries, null, journal)
+        val input = LibraryPileInput(entries, null)
+        val first = computer.compute(input, journal)
         assertEquals(rows.size, reads)
         first.books.forEach { assertEquals(15 * Minute, it.resolved.timeLeftMillis) }
+        val scoped = computer.compute(LibraryPileInput(entries, null, LibraryView.Library("other")), journal)
+        assertTrue(scoped.books.isEmpty())
+        assertEquals(rows.size, reads)
         val rating = JournalStats(ratingCountsByMediaType = mapOf(JournalMediaType.BOOK to mapOf(4 to 1)))
-        val changed = computer.compute(entries, null, journal.copy(monthStats = rating), mapOf("0" to progress(0.75f, 75, 100)))
+        val changed = computer.compute(input, journal.copy(monthStats = rating), mapOf("0" to progress(0.75f, 75, 100)))
         assertEquals(450_000L, changed.books.first().resolved.timeLeftMillis)
         val event = JournalReadingEvent(
             id = "read", itemId = "9", sourceType = SourceType.LOCAL, libraryId = "local", itemTitle = "9", coverUrl = null,
             itemKind = book("9").kind, format = FormatType.EPUB, eventType = JournalReadingEventType.CONTINUED,
             fromPercent = null, toPercent = null, fromPage = null, toPage = null, pageCount = null, occurredAtEpochMillis = 10 * Minute,
         )
-        val moved = computer.compute(entries, null, journal.copy(events = listOf(event)))
+        val moved = computer.compute(input, journal.copy(events = listOf(event)))
         assertEquals("9", moved.books.first().item.id)
         assertEquals(rows.size, reads)
     }
@@ -63,7 +68,7 @@ class LibraryPileModelTest {
         val back = forward.copy(fromPercent = 0.4, toPercent = 0.1)
         for (row in listOf(forward, forward.copy(durationMillis = 299_999L), forward.copy(toPercent = 0.01), forward)) {
             val journal = JournalSnapshot(sessions = listOf(row, back))
-            val pile = computer.compute(entries, null, journal)
+            val pile = computer.compute(LibraryPileInput(entries, null), journal)
             assertEquals(journal.readingTimeLeftMillis(item.id, 0.37f), pile.books.single().resolved.timeLeftMillis)
         }
     }

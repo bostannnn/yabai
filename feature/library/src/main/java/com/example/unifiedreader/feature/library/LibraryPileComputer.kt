@@ -1,5 +1,9 @@
 package com.example.unifiedreader.feature.library
 
+import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryView
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.journal.JournalReadingEvent
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
@@ -8,6 +12,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/** Only a named library scopes the pile. Status and location can take over the heading without changing it. */
+fun LibraryFilterState.pileScope(source: SourceType): LibraryView.Library? =
+    LibraryFilterState(libraries = libraries).libraryView(source) as? LibraryView.Library
+
+/** The shelves and the reading order come from the whole source. */
+class LibraryPileInput(
+    val entries: List<LibraryPileEntry>,
+    val order: LibraryReadingOrderCard?,
+    val scope: LibraryView.Library? = null,
+)
 
 /** One library route's latest history and ordering. A cancelled producer may still be finishing a pass. */
 class LibraryPileComputer {
@@ -21,17 +36,16 @@ class LibraryPileComputer {
     private var sorted = emptyList<LibraryPileEntry>()
 
     suspend fun compute(
-        entries: List<LibraryPileEntry>,
-        order: LibraryReadingOrderCard?,
+        input: LibraryPileInput,
         journal: JournalSnapshot,
         progress: Map<String, ItemProgressSummary> = emptyMap(),
         pages: Map<String, Int> = emptyMap(),
     ): LibraryPile = withContext(Dispatchers.Default) {
         lock.withLock {
-            val ordered = ordered(entries, journal)
+            val ordered = ordered(input.entries, journal)
             // Each published pile keeps its own index, even while the next one is being prepared.
             val pace = byBook
-            orderedLibraryPileOf(ordered, order) { entry ->
+            orderedLibraryPileOf(ordered, input.order, scope = input.scope) { entry ->
                 val id = entry.item.id
                 val shown = progress[id] ?: entry.progress
                 LibraryPileBook(entry, shown, pages[id], shown?.let { pace[id]?.timeLeft(it.fraction) })

@@ -2261,10 +2261,10 @@ const Library = {
     $('.sortname', this.node).textContent = shown.sort
     if (name) { name.textContent = SOURCES[source].name; name.parentNode.setAttribute('aria-label', SOURCES[source].name + ', change the library') }
     $('b', p).textContent = pad() ? reading + ' in progress' : reading
-    p.setAttribute('aria-label', reading + ' in progress, show all')
+    p.setAttribute('aria-label', reading + ' in progress, show in this library')
     p.hidden = reading < 2
     if (pad()) p.setAttribute('aria-pressed', shown.view === 'In progress')
-    // A filter or another view is the sheet alone: the books you are reading lie only at the unfiltered Library.
+    // This demo shows the pile only in All titles. In the app, Books, Comics and Manga each keep their own pile.
     this.fold.alone(!!on || shown.view !== 'All titles')
   },
   deal() {
@@ -3075,7 +3075,7 @@ const NOTES = {
     size: 'Medium', verdict: 'Build first. You liked this one, and every other screen here stands on it.'
   },
   reel: {
-    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The small button with the number spreads the pile out, so you see all of them at once. The position counts every card, one per active series or book. Swipe past the last to return to the first. Finished ones have their own folder in Lists.',
+    what: 'The books you are reading lie on each other like a small pile. A swipe slides the front one out and tucks it behind the next, and the colour of the whole screen changes with it. The number button opens In progress. In the app, choosing Books, Comics or Manga narrows the pile and the number together. The button keeps that choice. The position counts every card, one per active series or book. Swipe past the last to return to the first. Finished ones have their own folder in Lists.',
     try: 'Swipe the big cover, slowly and fast. Watch the position change, then tap the number button. Then tap All titles and choose Not started.',
     values: 'The covers beside the front one are drawn at 80 %, the ones behind them at 67 %. The spring is a little loose (damping .86, stiffness 170) and keeps the finger’s speed. The two colours cross over in the last half of the swipe. Spreading out: stiffness 78, each cover starts 3 % after the one before it. Another view or order: every cover travels to its new place in 0.48 s, and on the phone the list comes up by itself.',
     android: 'A small custom layout with one <code>Animatable</code> for the position. <code>LibraryCoverPalette.kt</code> already reads the cover’s colours. Decode the neighbours’ covers before they are needed. Spreading out needs shared elements between the pile and a new grid page. The menu sets the same status as Filters. The steps are in <a href="LIBRARY_BUILD.md">the build plan for the Library</a>.',

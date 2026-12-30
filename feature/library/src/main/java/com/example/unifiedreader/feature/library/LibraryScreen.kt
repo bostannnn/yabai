@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -212,7 +213,7 @@ fun LibraryScreen(
         spread?.stop()
         onOpenItemPage(it)
     }
-    val reading = pile?.let { rememberLibraryPiledBooks(it, read, details) }
+    val reading = pile?.let { key(it.scope) { rememberLibraryPiledBooks(it, read, details) } }
     // The books the list slides up over; null where they lie beside it.
     val behind = reading.takeUnless { pileBeside }
     val search = LocalLibrarySearchPage.current.takeUnless { LocalAppScreenLeaving.current }
@@ -487,7 +488,7 @@ fun LibraryScreen(
     val libraryPage = catalogKind != null || series != null
     val phoneSeries = series != null && LocalAppBackLayer.current == null
     val command = series?.downloadCommand() ?: librarySpreadCommand(
-        spread, selectedSource, filterState, filterFacets.counts.views[LibraryView.InProgress] ?: pile?.inProgress ?: 0,
+        spread, selectedSource, filterState, pile?.chipCount(filterFacets.counts.views[LibraryView.InProgress]) ?: 0,
         held || search != null || isFilterSheetOpen, onFilterStateChanged,
     )
     LibrarySpreadStage(
