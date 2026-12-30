@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop sketches · yabai</title>
+<link rel="stylesheet" href="../loop.css">
+<style>
+* { box-sizing:border-box }
+body.loop { --desk:#15161b; background:var(--desk); padding:0 clamp(16px,4vw,70px) 40px; max-width:1920px; margin:auto }
+h1,h2,p { margin:0 }
+svg { display:block; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; fill:none; flex:none }
+a { color:inherit; text-decoration:none }
+header,nav,.brand,.controls,.switch,.heading,h2,footer { display:flex; align-items:center }
+header { height:68px; justify-content:space-between; border-bottom:1px solid var(--hair) }
+.brand { font-size:21px; font-weight:800; letter-spacing:-.05em; gap:9px }
+.brand svg { color:var(--action) }
+.brand small { color:var(--muted); font:600 12px var(--font-sans); letter-spacing:0 }
+nav { gap:24px; font-size:14px; font-weight:700; color:var(--muted) }
+nav [aria-current],a:hover { color:var(--action) }
+.heading { justify-content:space-between; flex-wrap:wrap; gap:18px; margin:26px 0 22px }
+h1 { font-size:clamp(28px,3vw,42px); line-height:1.14; letter-spacing:-.055em; font-weight:800 }
+p { color:var(--muted); line-height:1.55; font-size:15px }
+.heading p { margin-top:7px }
+.controls { flex-wrap:wrap; gap:12px }
+.switch { padding:3px; border-radius:32px; background:var(--raised); gap:1px; font-size:13px; font-weight:720 }
+label { cursor:pointer }
+.switch label { position:relative }
+input { position:absolute; opacity:0; width:1px; height:1px }
+.switch span { display:block; padding:9px 16px; border-radius:24px; color:var(--muted) }
+.switch label:hover span { color:var(--fg) }
+.switch input:checked + span { background:var(--action); color:var(--on-action) }
+input:focus-visible + span, a:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+footer { align-items:flex-start; border-top:1px solid var(--hair); gap:6%; padding-top:20px; margin:32px auto 0; max-width:1250px }
+footer p { flex:1; font-size:14px }
+footer b { color:var(--fg) }
+.cover { overflow:hidden; position:relative }
+.cover img { display:block; width:100%; height:100%; object-fit:cover; position:relative; z-index:0 }
+.cover:after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px #ffffff30,inset 1px 1px #ffffff42,inset -1px -1px #0005 }
+.rating { display:inline-flex; gap:1px; color:var(--highlight) }
+.lit { fill:currentColor }
+@media(max-width:680px) {
+  header { height:56px } nav { gap:14px } .heading { margin:19px 0 }
+  .switch span { padding:8px 11px } .controls { gap:6px } .switch { font-size:12px }
+  footer { flex-direction:column; gap:14px } .brand small { display:none }
+}
+.intro { margin:clamp(38px,7vw,98px) 0 42px }
+.intro small { font-size:14px; font-weight:700; color:var(--action) }
+h1 { margin:10px 0 14px; font-size:clamp(35px,5vw,68px) }
+.intro p { font-size:17px }
+main { max-width:1100px; margin:auto }
+.choices { display:grid; grid-template-columns:1fr 1fr; gap:26px }
+.choices a { display:block; min-width:0 }
+.picture { aspect-ratio:1.75; overflow:hidden; isolation:isolate; border-radius:24px; position:relative; container-type:inline-size; box-shadow:inset 0 0 0 1px #fff2 }
+.choices a:hover .picture { outline:2px solid var(--action); outline-offset:4px }
+.picture.days { --deep:#3c245e; --glow:#693895; --night:#160f38 }
+.picture.books { --deep:#11463e; --glow:#21635c; --night:#0d2525 }
+.preview { width:510px; height:290px; transform-origin:top left; transform:scale(tan(atan2(100cqw,510px))); position:relative }
+.preview .sheet { position:absolute; inset:40px 0 0 46px; padding:28px 34px 0 }
+.preview small { display:block; font-size:16px; font-weight:700; color:var(--highlight); margin:0 0 12px }
+.item { display:flex; gap:16px; align-items:center; padding:15px 0; border-top:1px solid var(--hair) }
+.item>svg { color:var(--positive); margin-right:8px }
+.item .cover { width:60px }
+.item b { display:block; font-size:20px; letter-spacing:-.03em; margin-bottom:3px }
+.item .rating { margin-left:auto }
+.item .t-caption { font-size:15px }
+.stack { position:absolute; top:81px; width:100%; display:grid; place-items:center }
+.stack .cover { grid-area:1/1; width:173px; box-shadow:0 12px 25px #0007 }
+.stack .cover:nth-child(1) { transform:translateX(-82%) scale(.67); filter:brightness(.48) }
+.stack .cover:nth-child(2) { transform:translateX(82%) scale(.67); filter:brightness(.48) }
+.stack .cover:nth-child(3) { transform:translateX(-60%) scale(.8); filter:brightness(.7) }
+.stack .cover:nth-child(4) { transform:translateX(60%) scale(.8); filter:brightness(.7) }
+.preview .glass { display:flex; align-items:center; gap:8px; position:absolute; top:21px; right:22px; border-radius:24px; font-weight:720; padding:11px 16px }
+.preview .number { position:absolute; top:32px; left:26px; font-weight:750 }
+h2 { gap:10px; margin:18px 0 6px; font-size:25px; letter-spacing:-.045em }
+h2 svg { margin-left:auto; color:var(--action) }
+.choices p { max-width:48ch }
+@media (max-width:760px) { .choices { grid-template-columns:1fr; gap:32px } .intro p { font-size:15px } .intro { margin-bottom:24px } }
+</style>
+</head>
+<body class="loop" data-mode="graphite">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="M3 4h3v16H3ZM9 4h3v16H9ZM14.5 5l3-.8 4 15-3 .8Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></symbol>
+<symbol id="i-pile" viewBox="0 0 24 24"><path d="M8 4.5h8v15H8ZM4.5 7.5v9M1.8 9.5v5M19.5 7.5v9M22.2 9.5v5"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.9 3.2 1.3-6.5L2.6 9.6l6.5-.8Z"/></symbol>
+</defs></svg>
+<header><a class="brand" href="index.html"><svg class="" width="23" height="23" aria-hidden="true"><use href="#i-library"/></svg>yabai <small>0.65.1</small></a><nav><a  href="journal.html">Journal</a><a  href="library.html">Library</a></nav></header>
+<main>
+<div class="intro"><small>Loop · Design proposals</small>
+<h1>Two choices for your library</h1>
+<p>Compare the options on a phone or landscape tablet, in Graphite and Paper.</p></div>
+<div class="choices">
+<a href="journal.html">
+<div class="picture days back-layer"><div class="preview">
+<div class="sheet side"><small>Yesterday, Tuesday 29</small>
+<div class="item"><svg class="" width="24" height="24" aria-hidden="true"><use href="#i-check"/></svg><span class="cover comic "><img src="../loop-system/screens/base/covers/6.jpg" alt=""></span><div><b>Star Courier #2</b><span class="t-caption">Finished</span></div><span class="rating" role="img" aria-label="4 out of 5 stars"><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+<small>Monday 28</small><div class="item"><svg class="" width="24" height="24" aria-hidden="true"><use href="#i-check"/></svg><span class="cover comic "><img src="../loop-system/screens/base/covers/25.jpg" alt=""></span><div><b>Star Courier #1</b><span class="t-caption">Finished</span></div></div></div>
+</div></div>
+<h2>Journal · Days <svg class="" width="24" height="24" aria-hidden="true"><use href="#i-arrow"/></svg></h2><p>When a finish has no sitting, should a tick take the place of the time?</p></a>
+<a href="library.html">
+<div class="picture books back-layer"><div class="preview">
+<span class="number">13 of 33</span><div class="glass"><svg class="" width="20" height="20" aria-hidden="true"><use href="#i-pile"/></svg>33 in progress</div>
+<div class="stack"><span class="cover "><img src="../loop-system/screens/base/covers/30.jpg" alt=""></span><span class="cover "><img src="../loop-system/screens/base/covers/21.jpg" alt=""></span><span class="cover "><img src="../loop-system/screens/base/covers/17.jpg" alt=""></span><span class="cover "><img src="../loop-system/screens/base/covers/28.jpg" alt=""></span><span class="cover "><img src="../loop-system/screens/base/covers/3.jpg" alt=""></span></div>
+</div></div>
+<h2>Library · Reading pile <svg class="" width="24" height="24" aria-hidden="true"><use href="#i-arrow"/></svg></h2><p>After book 12, should the pile move on to book 13 or return to the first cover?</p></a>
+</div>
+</main>
+</body>
+</html>

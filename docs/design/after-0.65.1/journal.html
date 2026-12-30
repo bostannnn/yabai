@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journal · Days · yabai</title>
+<link rel="stylesheet" href="../loop.css">
+<style>
+* { box-sizing:border-box }
+body.loop { --desk:#15161b; background:var(--desk); padding:0 clamp(16px,4vw,70px) 40px; max-width:1920px; margin:auto }
+h1,h2,p { margin:0 }
+svg { display:block; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; fill:none; flex:none }
+a { color:inherit; text-decoration:none }
+header,nav,.brand,.controls,.switch,.heading,h2,footer { display:flex; align-items:center }
+header { height:68px; justify-content:space-between; border-bottom:1px solid var(--hair) }
+.brand { font-size:21px; font-weight:800; letter-spacing:-.05em; gap:9px }
+.brand svg { color:var(--action) }
+.brand small { color:var(--muted); font:600 12px var(--font-sans); letter-spacing:0 }
+nav { gap:24px; font-size:14px; font-weight:700; color:var(--muted) }
+nav [aria-current],a:hover { color:var(--action) }
+.heading { justify-content:space-between; flex-wrap:wrap; gap:18px; margin:26px 0 22px }
+h1 { font-size:clamp(28px,3vw,42px); line-height:1.14; letter-spacing:-.055em; font-weight:800 }
+p { color:var(--muted); line-height:1.55; font-size:15px }
+.heading p { margin-top:7px }
+.controls { flex-wrap:wrap; gap:12px }
+.switch { padding:3px; border-radius:32px; background:var(--raised); gap:1px; font-size:13px; font-weight:720 }
+label { cursor:pointer }
+.switch label { position:relative }
+input { position:absolute; opacity:0; width:1px; height:1px }
+.switch span { display:block; padding:9px 16px; border-radius:24px; color:var(--muted) }
+.switch label:hover span { color:var(--fg) }
+.switch input:checked + span { background:var(--action); color:var(--on-action) }
+input:focus-visible + span, a:focus-visible { outline:2px solid currentColor; outline-offset:3px }
+footer { align-items:flex-start; border-top:1px solid var(--hair); gap:6%; padding-top:20px; margin:32px auto 0; max-width:1250px }
+footer p { flex:1; font-size:14px }
+footer b { color:var(--fg) }
+.cover { overflow:hidden; position:relative }
+.cover img { display:block; width:100%; height:100%; object-fit:cover; position:relative; z-index:0 }
+.cover:after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px #ffffff30,inset 1px 1px #ffffff42,inset -1px -1px #0005 }
+.rating { display:inline-flex; gap:1px; color:var(--highlight) }
+.lit { fill:currentColor }
+@media(max-width:680px) {
+  header { height:56px } nav { gap:14px } .heading { margin:19px 0 }
+  .switch span { padding:8px 11px } .controls { gap:6px } .switch { font-size:12px }
+  footer { flex-direction:column; gap:14px } .brand small { display:none }
+}
+/* The review desk stays dark. The selected palette applies only inside the drawings. */
+.loop main.loop { background:transparent }
+body:has(#graphite:checked) main.loop {
+  --bg:inherit; --fg:inherit; --muted:inherit; --raised:inherit; --action:inherit; --on-action:inherit;
+  --positive:inherit; --highlight:inherit; --rim:inherit; color-scheme:dark
+}
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(18px,4vw,62px); margin:auto; max-width:900px }
+article { min-width:0 }
+h2 { gap:10px; font-size:19px; font-weight:780; letter-spacing:-.03em; color:#e7eaee; margin:0 auto 15px; max-width:390px }
+h2 i { display:grid; place-items:center; width:26px; height:26px; font:800 13px Manrope; border-radius:50%; color:#c9b6ff; background:#c9b6ff1a }
+.trade { font-size:14px; margin:16px auto 0; max-width:390px; color:#b2b1bd }
+.viewport { max-width:390px; margin:auto; container-type:inline-size }
+.fit { position:relative; width:100%; aspect-ratio:390/844 }
+.screen {
+  --deep:hsl(267 46% 22%); --night:hsl(248 52% 13%); --glow:hsl(281 60% 40%); --gutter:16px;
+  position:absolute; top:0; left:0; width:390px; height:844px; border-radius:35px; isolation:isolate; overflow:hidden;
+  transform-origin:top left; transform:scale(tan(atan2(100cqw,390px)));
+  box-shadow:0 0 0 1px #ffffff29,0 0 0 5px #090a0d,0 18px 34px -10px #0009
+}
+.status { height:32px; padding:0 26px; display:flex; align-items:center; gap:12px; font-size:14px; font-weight:800; position:relative; z-index:3 }
+.status span { width:3px; height:12px; margin-left:auto; background:currentColor; box-shadow:-5px 3px,-10px 6px,-15px 9px; clip-path:inset(0 0 0 -18px) }
+.status i { width:24px; height:11px; background:currentColor; border-radius:3px; position:relative }
+.status i:after { content:""; width:2px; height:5px; background:currentColor; position:absolute; left:25px; top:3px; border-radius:2px }
+.sheet { position:absolute; inset:44px 0 0; overflow:hidden; padding:var(--gutter); z-index:1 }
+.loop .rail { display:none }
+.dock { position:absolute; z-index:2; bottom:22px; left:16px; right:16px; color:var(--fg) }
+.loop .dock span { align-content:center; gap:4px }
+.home { position:absolute; bottom:7px; left:33%; width:34%; background:var(--fg); border-radius:6px; height:4px; z-index:3; opacity:.72 }
+body:has(#tablet:checked) {
+  .pair { max-width:none; gap:28px }
+  .viewport,h2,.trade { max-width:1280px }
+  .fit { aspect-ratio:1280/800 }
+  .screen { --gutter:24px; width:1280px; height:800px; border-radius:24px; transform:scale(tan(atan2(100cqw,1280px))) }
+  .sheet { inset:32px 0 0 88px; border-radius:28px 0 0; box-shadow:-18px 0 50px -8px #0008,-2px 0 6px #0003,-1px 0 var(--rim) }
+  .rail { display:flex; flex-direction:column; align-items:center; position:absolute; top:40px; bottom:22px; gap:2px }
+  .rail span { display:grid; place-items:center; align-content:center; gap:6px; width:72px; height:64px; border-radius:22px }
+  .rail span:nth-child(5) { margin-top:auto }
+  .rail span:nth-child(5):before { content:""; width:24px; height:1px; background:#fff3; margin-top:-18px }
+  .dock { display:none }
+}
+@media(max-width:740px) { .pair { grid-template-columns:1fr; row-gap:32px } }
+@media(max-width:1040px) { body:has(#tablet:checked) .pair { grid-template-columns:1fr } }
+body:has(#large:checked) .pair { grid-template-columns:1fr; max-width:1280px }
+body:has(#phone:checked) .enlarge { display:none }
+.enlarge { color:var(--muted); font-size:13px; font-weight:700 }
+.enlarge span { padding:9px 14px; border:1px solid var(--hair); border-radius:22px; display:block }
+.enlarge input:checked+span { color:var(--action); border-color:currentColor }
+@media(max-width:1040px) { .enlarge { display:none } }
+.sheet { padding-top:8px }
+.period,.segments,.segments span,.date,.entry,.mark,.tabs,.month,.streak,.stat { display:flex; align-items:center }
+.period,.segments { gap:8px }
+.loop .period .t-period { font-size:26px; margin-right:auto }
+.period em { font-style:normal; font-weight:510; color:var(--muted) }
+.period .round:last-child { opacity:.48 }
+.segments { margin:8px 0 }
+.segments span { height:42px; border-radius:24px; padding:3px; flex:1; background:var(--soft); font-size:13px; font-weight:710; color:var(--muted) }
+.segments b { flex:1; text-align:center; font-weight:inherit; line-height:36px }
+.segments .selected { color:var(--on-action); background:var(--action); border-radius:24px }
+.tabs { gap:8px; overflow-x:auto; scrollbar-width:none; white-space:nowrap; color:var(--muted); font:710 15px/45px Manrope }
+.tabs span { padding:0 8px; border-bottom:3px solid transparent }
+.tabs .active { color:var(--action); border-color:currentColor }
+.columns { margin-top:10px; display:grid; gap:16px }
+.date { justify-content:space-between; color:var(--highlight); font-size:14px; font-weight:680; padding-bottom:8px }
+.date:not(:first-child) { padding-top:24px }
+.date small,.entry strong { font-size:12px; color:var(--fg); white-space:nowrap }
+.entry,.mark { border-top:1px solid var(--hair) }
+.entry { padding:9px 0; gap:14px }
+.entry .cover { width:40px; flex:none }
+.slot { width:36px; display:grid; place-items:center; font-size:12px; font-weight:680; color:var(--muted) }
+.slot svg,.mark>svg { color:var(--positive) }
+.entry>div { flex:1; min-width:0 }
+.entry b { display:block; font:540 18px/21px var(--font-book) }
+.entry .comic+b,.entry .comic+div b { font:690 16px/21px Manrope; letter-spacing:-.03em }
+.entry .t-caption { margin-top:2px; display:block }
+.mark { padding-left:50px; min-height:49px; gap:8px; color:var(--muted); font-size:12px }
+.mark .rating { margin-left:auto }
+.calendar { display:none; align-self:start; background:radial-gradient(ellipse at top right,#0e545b,transparent 76%),linear-gradient(115deg,#161c26,#113c45); padding:22px 20px; border-radius:20px; box-shadow:inset 0 0 0 1px #ffffff22; color:white; font-size:14px }
+.stat { color:#80f6e5; font-weight:770; font-size:21px; gap:10px; align-items:baseline; margin-bottom:3px; letter-spacing:-.035em }
+.stat strong { font-size:55px; line-height:1.15; letter-spacing:-.05em }
+.stat small { color:white; font-size:12px; margin-left:auto; display:flex; align-items:center; gap:5px }
+.stat svg { fill:#ffce94; color:#ffce94 }
+.month { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin:16px 0; font-size:12px }
+.month>span { text-align:center }
+.month b { height:58px; background:#fff1; border-radius:11px; display:grid; padding:6px 8px; grid-template-columns:auto auto; color:#fffC }
+.month .read { background:#206d70; color:#edfffd }
+.month .done { background:#ffcb90; color:#321d14 }
+.month .today { box-shadow:inset 0 0 0 2px white }
+.month svg { justify-self:end; fill:currentColor }
+.month small { grid-column:1/-1; align-self:end; font-size:12px; position:relative }
+.month small:after { content:""; display:block; width:var(--bar); background:currentColor; height:3px; border-radius:3px; margin-top:3px }
+.streak { justify-content:space-between }
+body:has(#tablet:checked) {
+  .sheet { padding:20px 26px }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px }
+  .period .t-period { font-size:36px; margin-right:6px }
+  .segments { width:480px; margin:0 }
+  .columns { margin-top:14px; grid-template-columns:1fr 1fr }
+  .entry { padding:10px 0 }
+  .calendar { display:block }
+}
+</style>
+</head>
+<body class="loop" data-mode="graphite">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 3h8A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z"/></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="M3 4h3v16H3ZM9 4h3v16H9ZM14.5 5l3-.8 4 15-3 .8Z"/></symbol>
+<symbol id="i-lists" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6h.6M3.5 12h.6M3.5 18h.6"/></symbol>
+<symbol id="i-journal" viewBox="0 0 24 24"><path d="M3.5 8.5a9.3 9.3 0 1 1-.2 6.5M2 4v5h5m5-2v5l3.5 2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.8l2.9 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.9 3.2 1.3-6.5L2.6 9.6l6.5-.8Z"/></symbol>
+</defs></svg>
+<header><a class="brand" href="index.html"><svg class="" width="23" height="23" aria-hidden="true"><use href="#i-library"/></svg>yabai <small>0.65.1</small></a><nav><a aria-current="page" href="journal.html">Journal</a><a  href="library.html">Library</a></nav></header><div class="heading"><div><h1>A finish without a sitting</h1><p>Compare 28 and 29 December with the small mark under today’s sitting.</p></div><div class="controls"><label class="enlarge"><input type="checkbox" id="large"><span>Full width</span></label><div class="switch" role="group" aria-label="Window"><label><input type="radio" name="Window" id="phone" checked><span>Phone</span></label><label><input type="radio" name="Window" id="tablet" ><span>Tablet</span></label></div><div class="switch" role="group" aria-label="Palette"><label><input type="radio" name="Palette" id="graphite" checked><span>Graphite</span></label><label><input type="radio" name="Palette" id="paper" ><span>Paper</span></label></div></div></div>
+<main class="loop" data-mode="paper"><div class="pair"><article class="optionA"><h2><i>A</i>Leave the time blank</h2><div class="viewport"><div class="fit"><div class="screen back-layer"><div class="status">9:41 <span></span><i></i></div><div class="rail"><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>Kavita</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>Grimmory</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-folder"/></svg>Local</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>BookOrbit</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-lists"/></svg>Lists</span><span aria-current="page" class="glass"><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-journal"/></svg>Journal</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-settings"/></svg>Settings</span></div>
+<section class="sheet">
+<div class="top"><div class="period"><div class="t-period">December <em>2026</em></div><span class="round"><svg class="" width="20" height="20" aria-hidden="true"><use href="#i-left"/></svg></span><span class="round"><svg class="" width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg></span></div>
+<div class="segments"><span><b>Overview</b><b class="selected">Days</b></span><span><b class="selected">Month</b><b>Year</b></span></div></div>
+<div class="tabs"><span>All</span><span>Kavita</span><span>Grimmory</span><span class="active">BookOrbit</span><span>This device</span></div>
+<div class="columns"><div>
+<div class="date">Today, Wednesday 30<small>18 min</small></div>
+<div class="entry"><span class="slot">08:12</span><span class="cover "><img src="../loop-system/screens/base/covers/2.jpg" alt=""></span><div><b>Moths of Lisbon</b><span class="t-caption">94% to 100%</span></div><strong>18 min</strong></div>
+<div class="mark"><svg class="" width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg>Finished Moths of Lisbon<span class="rating" role="img" aria-label="5 out of 5 stars"><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+<div class="date">Yesterday, Tuesday 29</div>
+<div class="entry"><span class="slot"></span><span class="cover comic "><img src="../loop-system/screens/base/covers/6.jpg" alt=""></span><div><b>Star Courier #2</b><span class="t-caption">Finished</span></div><span class="rating" role="img" aria-label="4 out of 5 stars"><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+<div class="date">Monday 28</div>
+<div class="entry"><span class="slot"></span><span class="cover comic "><img src="../loop-system/screens/base/covers/25.jpg" alt=""></span><div><b>Star Courier #1</b><span class="t-caption">Finished</span></div></div>
+<div class="date">Sunday 27<small>34 min</small></div>
+<div class="entry"><span class="slot">19:46</span><span class="cover "><img src="../loop-system/screens/base/covers/5.jpg" alt=""></span><div><b>Glass Meridian</b><span class="t-caption">28% to 33%</span></div><strong>34 min</strong></div>
+</div><aside class="calendar">
+<div class="stat"><strong>2</strong> days read <small><svg class="" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg> Finished</small></div>Of 30 so far
+<div class="month"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span><i></i>
+<b class="">1</b><b class="">2</b><b class="">3</b><b class="">4</b><b class="">5</b><b class="">6</b><b class="">7</b><b class="">8</b><b class="">9</b><b class="">10</b><b class="">11</b><b class="">12</b><b class="">13</b><b class="">14</b><b class="">15</b><b class="">16</b><b class="">17</b><b class="">18</b><b class="">19</b><b class="">20</b><b class="">21</b><b class="">22</b><b class="">23</b><b class="">24</b><b class="">25</b><b class="">26</b><b class="read ">27<small style="--bar:100%">34m</small></b><b class="done ">28<svg class="" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg></b><b class="done ">29<svg class="" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg></b><b class="done today">30<svg class="" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><small style="--bar:53%">18m</small></b><b class="">31</b></div>
+<div class="streak">In a row now <b>1 day · best 1</b></div></aside></div></section><div class="dock"><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>Library</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-lists"/></svg>Lists</span><span aria-current="page"><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-journal"/></svg>Journal</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-settings"/></svg>Settings</span></div><div class="home"></div></div></div></div>
+<p class="trade">Covers line up with the timed readings. You have to read “Finished” to tell a finish from untimed progress.</p></article><article class="optionB"><h2><i>B</i>Put a tick in the time column</h2><div class="viewport"><div class="fit"><div class="screen back-layer"><div class="status">9:41 <span></span><i></i></div><div class="rail"><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>Kavita</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>Grimmory</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-folder"/></svg>Local</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>BookOrbit</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-lists"/></svg>Lists</span><span aria-current="page" class="glass"><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-journal"/></svg>Journal</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-settings"/></svg>Settings</span></div>
+<section class="sheet">
+<div class="top"><div class="period"><div class="t-period">December <em>2026</em></div><span class="round"><svg class="" width="20" height="20" aria-hidden="true"><use href="#i-left"/></svg></span><span class="round"><svg class="" width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg></span></div>
+<div class="segments"><span><b>Overview</b><b class="selected">Days</b></span><span><b class="selected">Month</b><b>Year</b></span></div></div>
+<div class="tabs"><span>All</span><span>Kavita</span><span>Grimmory</span><span class="active">BookOrbit</span><span>This device</span></div>
+<div class="columns"><div>
+<div class="date">Today, Wednesday 30<small>18 min</small></div>
+<div class="entry"><span class="slot">08:12</span><span class="cover "><img src="../loop-system/screens/base/covers/2.jpg" alt=""></span><div><b>Moths of Lisbon</b><span class="t-caption">94% to 100%</span></div><strong>18 min</strong></div>
+<div class="mark"><svg class="" width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg>Finished Moths of Lisbon<span class="rating" role="img" aria-label="5 out of 5 stars"><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+<div class="date">Yesterday, Tuesday 29</div>
+<div class="entry"><span class="slot"><svg class="" width="19" height="19" aria-hidden="true"><use href="#i-check"/></svg></span><span class="cover comic "><img src="../loop-system/screens/base/covers/6.jpg" alt=""></span><div><b>Star Courier #2</b><span class="t-caption">Finished</span></div><span class="rating" role="img" aria-label="4 out of 5 stars"><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="lit" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg><svg class="" width="16" height="16" aria-hidden="true"><use href="#i-star"/></svg></span></div>
+<div class="date">Monday 28</div>
+<div class="entry"><span class="slot"><svg class="" width="19" height="19" aria-hidden="true"><use href="#i-check"/></svg></span><span class="cover comic "><img src="../loop-system/screens/base/covers/25.jpg" alt=""></span><div><b>Star Courier #1</b><span class="t-caption">Finished</span></div></div>
+<div class="date">Sunday 27<small>34 min</small></div>
+<div class="entry"><span class="slot">19:46</span><span class="cover "><img src="../loop-system/screens/base/covers/5.jpg" alt=""></span><div><b>Glass Meridian</b><span class="t-caption">28% to 33%</span></div><strong>34 min</strong></div>
+</div><aside class="calendar">
+<div class="stat"><strong>2</strong> days read <small><svg class="" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg> Finished</small></div>Of 30 so far
+<div class="month"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span><i></i>
+<b class="">1</b><b class="">2</b><b class="">3</b><b class="">4</b><b class="">5</b><b class="">6</b><b class="">7</b><b class="">8</b><b class="">9</b><b class="">10</b><b class="">11</b><b class="">12</b><b class="">13</b><b class="">14</b><b class="">15</b><b class="">16</b><b class="">17</b><b class="">18</b><b class="">19</b><b class="">20</b><b class="">21</b><b class="">22</b><b class="">23</b><b class="">24</b><b class="">25</b><b class="">26</b><b class="read ">27<small style="--bar:100%">34m</small></b><b class="done ">28<svg class="" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg></b><b class="done ">29<svg class="" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg></b><b class="done today">30<svg class="" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><small style="--bar:53%">18m</small></b><b class="">31</b></div>
+<div class="streak">In a row now <b>1 day · best 1</b></div></aside></div></section><div class="dock"><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-library"/></svg>Library</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-lists"/></svg>Lists</span><span aria-current="page"><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-journal"/></svg>Journal</span><span><svg class="" width="21" height="21" aria-hidden="true"><use href="#i-settings"/></svg>Settings</span></div><div class="home"></div></div></div></div>
+<p class="trade">The tick helps you pick out finishes at a glance. It gives the same event two cues, the tick and the word “Finished”.</p></article></div></main><footer><p><b>On the book’s colour</b> sit the clock and the tablet rail. The sheet holds the dates, rows and tablet calendar. A finish still opens the book’s journal page.</p><p><b>Two days read.</b> Only Sunday and Wednesday have reading time. The amber stars on Monday and Tuesday mark finishes without adding minutes or extending the streak.</p></footer>
+</body>
+</html>
