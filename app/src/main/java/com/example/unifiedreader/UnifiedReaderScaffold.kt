@@ -62,6 +62,7 @@ import com.example.unifiedreader.feature.library.libraryListFoot
 import com.example.unifiedreader.feature.library.overLibraryList
 import com.example.unifiedreader.feature.library.rememberLibrarySelectionTip
 import com.example.unifiedreader.feature.library.rememberLibraryWidthStore
+import com.example.unifiedreader.feature.library.tags.LocalLibraryTagCoverVisible
 import com.example.unifiedreader.feature.library.tags.LocalLibraryTagSorting
 import com.example.unifiedreader.feature.lists.ListLibraryMode
 import com.example.unifiedreader.feature.lists.rememberListsRouteState
@@ -317,7 +318,7 @@ fun UnifiedReaderScaffold(
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
         LocalLibraryReadAgain provides viewModel::onReadAgain,
-        LocalLibraryTagSorting provides tagSorting,
+        LocalLibraryTagSorting provides tagSorting, LocalLibraryTagCoverVisible provides viewModel::ensureCoverCached,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibrarySearchPage provides librarySearchPage(librarySearchPanel, uiState, viewModel, listMode == null),
         LocalLibraryCoverAsPrinted provides uiState.libraryCoverAsPrinted,
