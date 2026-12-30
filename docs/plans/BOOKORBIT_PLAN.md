@@ -1023,7 +1023,28 @@ BookOrbit data (read only) at tablet and phone size.
   its card. On phones the fold reserves room for a two-line title so the hint is not cut.
 - Not judged: how a 33-card pile feels on the owner's tablet; the Lists count fix with Kavita and Grimmory data.
 
+**The checks before 0.65.2 (30 December, night, on the owner's word "Release 0.65.2").** One Codex review of everything
+since 0.65.1 (`docs/plans/research/after-0.65.1-review.md`: 6 blockers, 13 should-fix, 2 later), one fix round by three
+Codex writers, then on the final code: all unit tests, detekt, lint, 57 app tests (`LoopJournalTest`,
+`LoopJournalPeriodsTest`, `LoopJournalReviewTest`, `LoopListsDrawerTest`, `LoopListsOverviewTest`, `LoopLibraryPileTest`,
+`LoopCoverPileTest`, `LoopLibraryReviewTest`) and all 16 server walks pass. The fix round was not reviewed again.
+- **"Discard unsent reading" for Grimmory and Kavita is held back** (the orchestrator's decision, the owner can overturn
+  it). Findings 1, 2, 3 and 6: it could delete another account's unsent reading after a reconnect, take a half-loaded
+  catalogue for proof that a book is gone, race with a refresh, and delete a synced review with an unsent rating. The
+  code is removed; BookOrbit's own Discard is as in 0.65.1. It returns as its own piece of work with its own review.
+- **Not fixed, older than 0.65.0, to go with that work:** finding 4 (a refresh clears the unsent place of a book that left
+  the server), 5 (a full sync marks an absent book's unsent rating or review as sent), 9 (Keep acts on what is pending
+  now, not on what the page showed).
+- Fixed: 7 (a create receipt already linked to another highlight), 8 (pending progress of a missing book vanished from
+  the summary), 10, 11, 12, 20 (server list counts: unknown says nothing, a confirmed zero says "Empty", one count in
+  folder, search, sheet, tabs and columns), 13 (a pulled Kavita EPUB place uses its percentage; without one the page
+  figure stays), 14, 15 (the pile's order and pace are worked out once per history change, off the main thread; colours
+  for seven cards), 16 (the chosen card is kept by book), 17 (order inside a series), 18 (the chip counts what its tap
+  opens; an unopened next book of a reading order is one more card, counted by the position only), 19 (an app test's
+  matcher).
+
 **Open, waiting for the owner.**
+- "Discard unsent reading" for Grimmory and Kavita, with findings 4, 5 and 9: its own slice, not started.
 - The place goes to BookOrbit as a percentage only: an ordinary page turn gives no exact EPUB position, so an exact one
   needs a change in the EPUB reader. Not started.
 - The annotation's origin reads "web" on the server; the 3.14.0 contract does not show another value is accepted.

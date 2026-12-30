@@ -1,6 +1,6 @@
 # Roadmap
 
-30 December 2026. Android **0.65.1** (versionCode 75, Room 39) is tagged, with the fixes after 0.65.0: an administrator key, unsent work kept, the Journal's choice of server and corrected figures, columns that scroll on their own, highlights and notes sync with BookOrbit and its automatic refresh; the owner tests it on the tablet. The owner's iPhone has **build 41**, whose checks for the version passed.
+30 December 2026. Android **0.65.2** (versionCode 76, Room 39) is tagged: highlights upload as soon as they are made, the reading pile reaches every book in progress, a finish without a sitting shows with its cover, server lists show real counts, no line between the pages of a spread; held back after review: "Discard unsent reading" for Grimmory and Kavita (`docs/plans/BOOKORBIT_PLAN.md`). Before it **0.65.1** (versionCode 75), with the fixes after 0.65.0: an administrator key, unsent work kept, the Journal's choice of server and corrected figures, columns that scroll on their own, highlights and notes sync with BookOrbit and its automatic refresh; the owner tests it on the tablet. The owner's iPhone has **build 41**, whose checks for the version passed.
 
 ## Live plans
 
