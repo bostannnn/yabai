@@ -1,0 +1,13 @@
+{
+  "id": 1,
+  "username": "Sample username 1",
+  "name": "Sample name 2",
+  "email": "Sample email 3",
+  "active": true,
+  "isSuperuser": true,
+  "isDefaultPassword": false,
+  "avatarUrl": null,
+  "provisioningMethod": "local",
+  "authenticationMethod": "api_key",
+  "permissions": []
+}

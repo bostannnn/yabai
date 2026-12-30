@@ -34,7 +34,8 @@ internal data class OrbitListEdit(val row: ListSettingEntity) {
     val book = row.key.substringAfterLast(':').toLong()
     val itemId = book.localKey()
     val added = row.value.first() in "+~"
-    val uncertain = row.value.first() in "?~"
+    val uncertain = row.value.first() in "?~!"
+    val stillPresent = row.value.first() == '!'
     val time = row.value.substring(1).substringBefore('|').toLong()
     val position = row.value.split('|').getOrNull(3)?.toIntOrNull()
     val library = row.value.substringAfter('|').substringBefore('|')

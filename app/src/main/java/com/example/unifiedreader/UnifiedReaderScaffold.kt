@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -80,6 +81,8 @@ import com.example.unifiedreader.feature.settings.SettingsScreen
 import com.example.unifiedreader.feature.settings.SettingsTagsPage
 import com.example.unifiedreader.feature.settings.SourceSettingsEntry
 import com.example.unifiedreader.feature.settings.SourceStartMode
+import com.example.unifiedreader.feature.settings.AdditionalUploads
+import com.example.unifiedreader.feature.settings.withAdditionalUploads
 import com.example.unifiedreader.feature.settings.SyncSettingsGoneItem
 import com.example.unifiedreader.feature.settings.SyncSettingsItemRow
 import com.example.unifiedreader.feature.settings.SyncSettingsSourceGroup
@@ -599,6 +602,7 @@ fun UnifiedReaderScaffold(
                             onThemeModeSelected = viewModel::onThemeModeSelected,
                             onSourceOrderChanged = viewModel::reorderSources,
                             onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
+                            additionalUploads = viewModel.additionalUploads?.collectAsState()?.value,
                             onRetrySync = viewModel::retryPendingRemoteSync,
                             onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
                             onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
@@ -780,6 +784,7 @@ private fun SettingsRoute(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onSourceOrderChanged: (List<SourceType>) -> Unit,
     onLibraryFilterPanelsChanged: (SourceType, List<LibraryFilterPanel>) -> Unit,
+    additionalUploads: AdditionalUploads?,
     onRetrySync: () -> Unit,
     onKeepUploadsOnDevice: () -> Unit,
     onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
@@ -821,7 +826,8 @@ private fun SettingsRoute(
                 )
             },
             onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged,
-            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder),
+            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder)
+                .withAdditionalUploads(additionalUploads),
             onRetrySync = onRetrySync,
             onKeepUploadsOnDevice = onKeepUploadsOnDevice,
             onLibraryDirectionSelected = onLibraryDirectionSelected,
@@ -840,7 +846,7 @@ private fun SettingsRoute(
 internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List<SourceType>): SyncSettingsUiState {
     val order = groups.map { it.sourceType }.inRailOrder(sourceOrder)
     return SyncSettingsUiState(
-        pendingCount = totalCount,
+        pendingCount = totalCount, readingReady = readingReady,
         queuedCount = queuedCount,
         failedCount = failedCount,
         waitingSinceLabel = groups.flatMap { it.items }.mapNotNull { it.updatedAtEpochMillis }.minOrNull()?.let { shortDayLabel(it) },
@@ -863,7 +869,7 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
                         artifactLabel = item.artifact.settingsLabel(),
                         stateLabel = item.state.settingsLabel(),
                         updatedAtLabel = item.updatedAtEpochMillis?.let { updatedAt -> "since ${shortDayLabel(updatedAt)}" },
-                        itemId = item.itemId,
+                        itemId = item.itemId, revision = item.revision,
                     )
                 },
             )

@@ -64,7 +64,7 @@ class BookOrbitCompetingStatusTest {
                         status = """{"status":"unread","updatedAt":"$future"}"""
                         throw ConnectException()
                     }
-                    "PUT reading-progress" -> """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                    "PUT reading-progress" -> call.savedProgress()
                     else -> error(call.route)
                 }
             }.use { device ->
@@ -110,7 +110,7 @@ class BookOrbitCompetingStatusTest {
                     }
                     "PUT reading-progress" -> {
                         status = """{"status":"reading"}"""
-                        """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                        call.savedProgress()
                     }
                     else -> error(call.route)
                 }

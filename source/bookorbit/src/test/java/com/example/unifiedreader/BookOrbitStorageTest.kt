@@ -21,11 +21,15 @@ class BookOrbitStorageTest {
 
     @Test
     fun savedKeyAndServerFactsRoundTripThroughTheEncryptedStore() = orbitTest {
+        me = me.replace("library_download", "another_permission")
         connectAndChooseAll()
+        me = fixture("auth-me-superuser")
         pages += page(0, 1, card(1))
         assertTrue(sync() is SourceSyncExecutionResult.Success)
         management.showSeries("bookorbit:library:2", true)
-        val session = checkNotNull(store.sessionFlow.value).copy(progressEchoes = mapOf(2319L to 1_798_589_449_748L))
+        val session = checkNotNull(store.sessionFlow.value).copy(
+            progressEchoes = mapOf(2319L to 1_798_589_449_748L), goneItems = setOf(42L.localKey()),
+        )
         assertTrue(session.librarySync.showsSeries("bookorbit:library:2"))
         assertTrue(session.userId != null)
         assertTrue(!session.instanceId.isNullOrBlank())
@@ -41,6 +45,7 @@ class BookOrbitStorageTest {
         assertFalse(prefs.all.values.contains(session.accessToken))
         val restored = SharedPreferencesBookOrbitCredentialStore(prefs, cipher)
         assertEquals(session, restored.sessionFlow.value)
+        assertTrue(restored.sessionFlow.value?.canDownload == true)
         restored.clear()
         assertTrue(prefs.all.isEmpty())
     }
@@ -64,7 +69,12 @@ class BookOrbitStorageTest {
     }
 
     @Test
-    fun missingPermissionBlocksBothPathsAndSyncCanRestoreAccess() = orbitTest {
+    fun missingPermissionBlocksBothPathsAndSyncCanRestoreAccess() = checkRestoration("auth-me")
+
+    @Test
+    fun superuserSyncRestoresBothDownloadPaths() = checkRestoration("auth-me-superuser")
+
+    private fun checkRestoration(answer: String) = orbitTest {
         me = me.replace("library_download", "another_permission")
         connectAndChooseAll()
         pages += page(0, 1, card(3090))
@@ -78,7 +88,7 @@ class BookOrbitStorageTest {
         assertEquals(DOWNLOAD_PERMISSION, open?.message)
         assertEquals(DOWNLOAD_PERMISSION, save?.message)
         assertFalse(routes.any { it.endsWith("/download") })
-        me = fixture("auth-me")
+        me = fixture(answer)
         pages += page(0, 1, card(3090))
         sync()
         val temporary = checkNotNull(cache.documentUriForReading(item))

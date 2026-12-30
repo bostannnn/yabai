@@ -571,9 +571,9 @@ class AppViewModel @Inject constructor(
         comicPageSourceCacheController.trimReaderMemoryCaches(request)
     }
 
-    fun retryPendingRemoteSync() {
-        retryPendingRemoteSync(uiState.pendingRemoteSyncSummary)
-    }
+    internal val additionalUploads = settingsController.uploads(viewModelScope, toasts)
+
+    fun retryPendingRemoteSync() { retryPendingRemoteSync(uiState.pendingRemoteSyncSummary) }
 
     /** Settings › Reading progress sync: Keep on this device, for the books no longer in the library. */
     fun keepGoneUploadsOnDevice() {

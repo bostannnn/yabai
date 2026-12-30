@@ -27,7 +27,7 @@ internal class CollectionsApi(private val http: BookOrbitHttp) : BookOrbitCollec
             put("icon", "Library")
             description?.let { put("description", it) }
         }
-        return http.writeAndRead<CollectionDto>("collections", HttpMethod.Post, body)?.toDomain()
+        return http.writeAndRead<CollectionDto>("collections", HttpMethod.Post, body) { it.id != null }?.toDomain()
     }
 
     override suspend fun addBooks(collectionId: Long, bookIds: List<Long>) =

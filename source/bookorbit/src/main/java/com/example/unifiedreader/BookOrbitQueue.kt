@@ -9,7 +9,11 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitServerInfo
 import com.example.unifiedreader.data.bookorbit.BookOrbitUnauthorizedException
 import io.ktor.http.HttpStatusCode
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.SerializationException
+
+internal const val READING_PAUSED = "BookOrbit sent an unexpected reply. Your library still updates. " +
+    "Reading uploads are paused and resume after BookOrbit or yabai is updated."
 
 internal const val READ_ONLY_KEY =
     "This BookOrbit key can only read. Create a key with Read and write to save your reading."
@@ -47,6 +51,7 @@ class BookOrbitQueue @Inject constructor(
                     BookOrbitUnauthorizedException(failure.bookOrbitMessage("", false), failure.errorCode)
                 failure is BookOrbitApiException && failure.statusCode == HttpStatusCode.Forbidden.value &&
                     failure.errorCode == "API_KEY_READ_ONLY" -> {
+                    currentCoroutineContext()[OrbitSyncRun]?.refused = true
                     store.updateIfCurrent(expected) { it.copy(readOnlyKey = true) }
                     BookOrbitMessage(READ_ONLY_KEY)
                 }
@@ -55,7 +60,7 @@ class BookOrbitQueue @Inject constructor(
                     BookOrbitMessage(expected.info.updateMessage())
                 }
                 failure is BookOrbitApiException ->
-                    BookOrbitMessage(failureMessage)
+                    BookOrbitMessage(if (failure.missingPermission) REFUSED_REQUEST else failureMessage)
                 else -> failure
             }
         }
@@ -87,5 +92,6 @@ class BookOrbitQueue @Inject constructor(
 
 internal fun BookOrbitStoredSession.canUpload(item: ReadableItem): Boolean {
     val target = mergedBooks[item.id.substringAfterLast(':').toLongOrNull()]
-    return !librarySync.needsChoice && (target == null || item.bookId == target)
+    val correctTarget = target == null || item.bookId == target
+    return !librarySync.needsChoice && item.id !in goneItems && correctTarget
 }

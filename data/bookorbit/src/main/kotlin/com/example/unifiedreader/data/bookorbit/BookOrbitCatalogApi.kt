@@ -67,7 +67,9 @@ internal class CatalogApi(private val http: BookOrbitHttp) : BookOrbitCatalogApi
     override suspend fun getBooksPage(query: BookOrbitQuery, page: Int, size: Int): BookOrbitPage<BookOrbitBook> {
         require(page >= 0 && size > 0)
         val route = query.libraryId?.let { "libraries/$it/books" } ?: "books/query"
-        return http.read<PageDto<BookDto>>(route, HttpMethod.Post, query.body(page, size)).toDomain(page, size) { it.toDomain() }
+        // BookOrbit allows this query even with a read-only key.
+        return http.read<PageDto<BookDto>>(route, HttpMethod.Post, query.body(page, size))
+            .toDomain(page, size) { it.toDomain() }
     }
 
     override suspend fun getAllBooks(query: BookOrbitQuery): List<BookOrbitBook> {

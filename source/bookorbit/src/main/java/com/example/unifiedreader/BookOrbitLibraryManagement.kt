@@ -6,10 +6,13 @@ class BookOrbitLibraryManagement internal constructor(
     private val store: BookOrbitCredentialStore,
     private val syncer: BookOrbitCatalogSyncer,
 ) : RemoteLibraryManagement {
+    override val refreshOnOpen = true
+
     override suspend fun loadLibraries(): List<Library> {
         val session = checkNotNull(store.sessionFlow.value)
         val result = syncer.connect(session)
-        check(session.sameInstance(result.session) && store.sessionFlow.value?.sameAccountAndServer(session) == true)
+        store.rememberAccess(session, result.session, result.writable)
+        check(store.sessionFlow.value?.sameAccountAndServer(session) == true)
         return result.libraries.map { it.withContent(session.librarySync) }
     }
 

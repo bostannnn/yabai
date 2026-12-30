@@ -153,12 +153,15 @@ class BookOrbitRecoveryTest {
                 deletedAtEpochMillis = null,
             )
             val existing = mark.copy(id = java.util.UUID.randomUUID().toString(), itemId = 42L.localKey())
+            val kept = ReaderProgressSnapshot(mark.itemId, LocatorType.PERCENT, percent = 0.3, syncState = SyncState.LOCAL_ONLY)
+            device.reader.put(kept)
             dao.upsert(mark)
             dao.upsert(existing)
             assertTrue(device.rows.snapshot().isEmpty())
             device.refresh()
             val target = device.item()
             assertEquals(mark.copy(itemId = target.id, libraryId = target.libraryId), dao.findById(mark.id))
+            assertEquals(kept, device.reader.getProgress(orbitItem(1)))
             assertEquals(existing, dao.findById(existing.id))
             assertEquals(listOf(target.id), dao.itemIdsForSource(orbit.name))
             assertTrue(device.calls.none { !it.route.startsWith("GET") && it.route != "POST books/query" })
@@ -219,6 +222,27 @@ class BookOrbitRecoveryTest {
                 other.refresh()
                 assertEquals(restored, other.rows.snapshot().values.single())
             }
+        }
+    }
+
+    @Test
+    fun mergeNeverDeletesFailedPositionWhenTargetHoldsDifferentValue() = runTest {
+        OrbitReadingDevice(::server).use { device ->
+            val old = orbitItem(1)
+            val target = orbitItem(42, 3058)
+            val failed = ReaderProgressSnapshot(old.id, LocatorType.PERCENT, percent = 0.3,
+                syncState = SyncState.FAILED, updatedAtEpochMillis = start)
+            device.reader.put(failed)
+            val other = orbitItem(2)
+            val dirty = failed.copy(itemId = other.id, syncState = SyncState.DIRTY)
+            device.reader.put(dirty)
+            val kept = failed.copy(itemId = target.id, percent = 0.7, syncState = SyncState.LOCAL_ONLY)
+            device.reader.put(kept)
+            device.refresh()
+            assertEquals(failed, device.reader.getProgress(old))
+            assertEquals(dirty, device.reader.getProgress(other))
+            assertEquals(kept, device.reader.getProgress(target))
+            assertTrue(device.calls.none { it.route.startsWith("PUT") })
         }
     }
 }

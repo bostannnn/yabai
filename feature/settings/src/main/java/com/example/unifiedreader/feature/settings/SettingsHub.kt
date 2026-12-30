@@ -74,7 +74,9 @@ internal fun SettingsHub(
         HubSection(label = "Sources") {
             sources.forEach { entry ->
                 val page = SettingsPage.Source(entry.sourceType)
-                val status = remoteSourceHubStatus(entry.connection, entry.connectivity, entry.lastSyncedAtEpochMillis)
+                val status = remoteSourceHubStatus(
+                    entry.connection, entry.connectivity, entry.lastSyncedAtEpochMillis, uploads = syncSettings,
+                )
                 AppSettingsRow(
                     title = entry.sourceType.displayName(),
                     icon = entry.sourceType.navigationIcon(),

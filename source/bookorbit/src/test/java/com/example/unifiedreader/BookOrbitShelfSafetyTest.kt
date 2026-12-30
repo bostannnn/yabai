@@ -68,7 +68,7 @@ class BookOrbitShelfSafetyTest {
             lists.store.setInShelf(shelf, listOf(third), true)
             assertEquals(listOf("""{"bookIds":[3]}"""), device.calls.filter { it.route.startsWith("POST") }.map { it.body })
             assertTrue(device.calls.none { it.route.startsWith("DELETE") })
-            assertTrue(lists.edits.pending(device.session, shelf).isEmpty())
+            assertEquals(2, lists.edits.pending(device.session, shelf).count { it.uncertain })
         }
     }
 
@@ -79,6 +79,7 @@ class BookOrbitShelfSafetyTest {
             when (call.route) {
                 "GET collections" -> index
                 "GET collections/1/books" -> response
+                "GET books/1" -> card(1)
                 else -> throw ConnectException()
             }
         }.use { device ->
@@ -203,6 +204,40 @@ class BookOrbitShelfSafetyTest {
                 assertEquals(listOf(first.id), lists.store.shelves.first().single().itemIds)
                 assertTrue(lists.edits.pending(device.session, shelf).single().added)
             }
+        }
+    }
+
+    @Test
+    fun stillPresentRemovalNeedsExplicitRetryAndCountsAlongsideWanted() = runTest {
+        var deletes = 0
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET collections" -> index
+                "GET collections/1/books" -> page(0, 1, card(1))
+                "DELETE collections/1/books" -> if (++deletes == 1) throw ConnectException() else null
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val lists = OrbitLists(device, first)
+            lists.refresh()
+            lists.store.removeFromShelf(shelf, listOf(first.id))
+            val reopened = OrbitLists(device)
+            reopened.refresh()
+            reopened.refresh()
+            assertEquals(1, deletes)
+            assertEquals(listOf(first.id), reopened.store.shelves.first().single().itemIds)
+            assertTrue(reopened.edits.pending(device.session, shelf).single().uncertain)
+            reopened.edits.put(device.session, WANT_LIST, OrbitListChange(first.id, first.libraryId, true, 1L))
+            val (owner, changes) = reopened.edits.uploadSnapshot().first()
+            assertEquals(device.session.listOwner, owner?.listOwner)
+            assertEquals(2, changes.size)
+            assertTrue(changes.single { it.unconfirmed }.label.contains("Mixed"))
+            reopened.store.removeFromShelf(shelf, listOf(first.id))
+            assertEquals(2, deletes)
+            assertTrue(reopened.edits.pending(device.session, shelf).isEmpty())
+            assertEquals(1, reopened.edits.uploadSnapshot().first().second.size)
+            device.credentials.save(device.session.copy(userId = 2L))
+            assertTrue(reopened.edits.uploadSnapshot().first().second.isEmpty())
         }
     }
 }

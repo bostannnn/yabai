@@ -19,13 +19,16 @@ internal fun Throwable.itemFailure(session: BookOrbitStoredSession): Boolean {
 
 internal class OrbitFailures(private val queue: BookOrbitQueue) {
     private val failed = ConcurrentHashMap.newKeySet<String>()
+    @Volatile
+    private var refused = false
     fun failed(item: ReadableItem) = item.id in failed
     fun problem() = if (failed.isEmpty()) null else
-        BookOrbitMessage(PARTIAL_READING_SYNC)
+        BookOrbitMessage(if (refused) REFUSED_REQUEST else PARTIAL_READING_SYNC)
 
     suspend fun <T> attempt(item: ReadableItem, work: suspend () -> T): T? =
         runSuspendCatching { queue.forBook(item, work) }.getOrElse { failure ->
             if (!failure.itemFailure(checkNotNull(queue.session))) throw failure
+            if (failure is BookOrbitApiException && failure.missingPermission) refused = true
             failed.add(item.id)
             null
         }

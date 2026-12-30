@@ -36,7 +36,6 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
     private val syncAttemptBySource = linkedMapOf<SourceType, AppRemoteSyncAttempt>()
     private var lastPendingRemoteSyncSummary = AppPendingRemoteSyncSummary()
     private var pendingRemoteSyncSummaryReporter: ((AppPendingRemoteSyncSummary) -> Unit)? = null
-
     fun retainProgressItem(
         item: ReadableItem,
     ) {
@@ -53,6 +52,7 @@ class AppPendingProgressFlushCoordinator @Inject constructor(
     ) {
         pendingRemoteSyncSummaryReporter = onPendingRemoteSyncSummaryChanged
         scope.launch {
+            readerSessionStore.isHydratedFlow.first { it }
             combine(
                 readerSessionStore.progressByItemIdFlow,
                 journalRepository.observeWriteState(),

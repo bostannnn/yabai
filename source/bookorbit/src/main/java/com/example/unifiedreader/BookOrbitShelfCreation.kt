@@ -30,12 +30,22 @@ internal suspend fun BookOrbitListEdits.createOnce(session: BookOrbitStoredSessi
             requireOrbit(result.id !in before.ids && result.ownedBy(session))
             result.shelf(name)
         }
-    }.getOrElse {
+    }.getOrElse { failure ->
+        checkRefusal(session, baseline, failure)
         val refreshed = runSuspendCatching { queue.run(session) { it.collections.index(session) } }
             .getOrNull() ?: throw ShelfNotice(UNCERTAIN)
         recover(session, refreshed, name, before.ids)
     }
     return OrbitCreation(created, baseline)
+}
+
+private suspend fun BookOrbitListEdits.checkRefusal(
+    session: BookOrbitStoredSession, baseline: ListSettingEntity, failure: Throwable,
+) {
+    if (failure is BookOrbitMessage && failure.text == READ_ONLY_KEY) {
+        write(session) { settings.deleteSettingIfCurrent(baseline.key, baseline.value) }
+        throw ShelfNotice(READ_ONLY_KEY)
+    }
 }
 
 private suspend fun BookOrbitListEdits.recover(

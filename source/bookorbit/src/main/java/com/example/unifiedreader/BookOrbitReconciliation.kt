@@ -29,7 +29,7 @@ internal data class OrbitPlan(
 
 internal suspend fun ReaderSessionStore.pendingIds(rows: BookOrbitJournalStore): Set<String> =
     progressByItemIdFlow.value.filter { (id, row) ->
-        remoteItemSourceType(id) == SourceType.BOOKORBIT && row.syncState == SyncState.DIRTY
+        remoteItemSourceType(id) == SourceType.BOOKORBIT && row.syncState.waitingForOrbit
     }.keys + rows.snapshot().filterValues { it.pending || it.unlinked }.keys
 
 internal suspend fun BookOrbitJournalStore.annotatedItems() = withContext(Dispatchers.IO) {
@@ -108,7 +108,9 @@ private suspend fun ReaderSessionStore.reconcilePosition(
     item: ReadableItem, ids: List<String>, old: Map<String, ReadableItem>, session: BookOrbitStoredSession,
 ) {
     val positions = progressByItemIdFlow.value
-    val latest = (ids + item.id).mapNotNull { positions[it] }.filter { it.syncState == SyncState.DIRTY }
+    val target = positions[item.id]
+    if (target?.syncState == SyncState.LOCAL_ONLY) return
+    val latest = (ids + item.id).mapNotNull { positions[it] }.filter { it.canMoveTo(item, target) }
         .maxByOrNull { it.updatedAtEpochMillis }
     if (latest != null) {
         val prior = old[latest.itemId]
@@ -122,6 +124,17 @@ private suspend fun ReaderSessionStore.reconcilePosition(
                 moveProgress(item, latest, percent, positions)
             }
         }
+    }
+}
+
+private fun ReaderProgressSnapshot.canMoveTo(item: ReadableItem, target: ReaderProgressSnapshot?): Boolean {
+    // A failed locator must survive intact. A different file cannot safely inherit a raw CFI or page.
+    val portable = locatorType == LocatorType.PERCENT && page == null && cfi == null
+    return when {
+        itemId == item.id -> syncState == SyncState.DIRTY
+        target?.syncState == SyncState.FAILED -> false
+        syncState == SyncState.FAILED -> portable && target == null
+        else -> syncState == SyncState.DIRTY
     }
 }
 

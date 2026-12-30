@@ -28,6 +28,7 @@ internal fun Throwable.bookOrbitMessage(fallback: String, connecting: Boolean): 
     this is BookOrbitMessage -> text
     this is BookOrbitApiException && errorCode == "API_KEYS_DISABLED" ->
         "API keys are turned off on this BookOrbit server. Ask the administrator to enable them."
+    this is BookOrbitApiException && missingPermission -> REFUSED_REQUEST
     this is BookOrbitUnauthorizedException ->
         "The BookOrbit API key is wrong or has expired. Enter a new key."
     this is SerializationException || this is BookOrbitApiException && statusCode == HttpStatusCode.NotFound.value ->
@@ -44,12 +45,20 @@ class BookOrbitServer @Inject constructor(
 
     override suspend fun check(): RemoteSourceHealthCheckResult {
         val session = store.sessionFlow.value ?: return RemoteSourceHealthCheckResult.NotConfigured
-        withSession(session) { api -> api.catalog.getMe().requireKeySignIn() }
+        verifyAccess(session)
         return RemoteSourceHealthCheckResult.Online
     }
 
+    internal suspend fun verifyAccess(session: BookOrbitStoredSession) = withSession(session) { api ->
+        inspect(api, session) { verified -> store.rememberAccess(session, verified) }
+    }
+
     internal fun api(baseUrl: String, session: BookOrbitStoredSession): BookOrbitApi =
-        createBookOrbitApi(httpClient, baseUrl, session.accessToken)
+        createBookOrbitApi(httpClient, baseUrl, session.accessToken) {
+            if (store.sessionFlow.value?.readOnlyKey == true) {
+                store.updateIfCurrent(session) { it.copy(readOnlyKey = false) }
+            }
+        }
 
     internal suspend fun <T> withSession(session: BookOrbitStoredSession, block: suspend (BookOrbitApi) -> T): T =
         runWithStoredSessionAddressFailover(store, session, { api(it, session) }) { api, _ -> block(api) }
@@ -93,5 +102,4 @@ private fun BookOrbitUser.requireKeySignIn() = apply {
 }
 
 internal fun BookOrbitServerInfo.updateMessage() =
-    "BookOrbit was updated to $version. yabai was tested with ${BookOrbitContract.TESTED_VERSION}. " +
-        "You can still read books saved on this device."
+    "BookOrbit $version sent an unexpected reply. Update yabai and sync again."

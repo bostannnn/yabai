@@ -49,11 +49,10 @@ internal class OrbitShelfRefresh(private val edits: BookOrbitListEdits, private 
         val id = serverShelfId(sourceType, shelf.remoteId)
         // Edits committed during this request have their own push waiting for the lock.
         val retry = edits.pending(session, id)
-        val members = queue.run(session) { it.collections.members(session, shelf.remoteId.toLong()) }
+        val members = queue.run(session) { it.checkedMembers(session, shelf.remoteId.toLong(), retry) }
         edits.write(session) {
             requireOrbit(edits.ownsCache(session))
-            // The complete snapshot wins either way. A concurrent Undo has a different receipt.
-            retry.filter { it.uncertain }.forEach { edits.settle(it) }
+            edits.checkRemovals(retry, members)
             val count = edits.overlay(session, id, members, edits.pending(session, id))
             val remote = shelf.copy(itemCount = count)
             dao.upsertList(remote.toEntity(id, sourceType, kind, dao.getList(id), System.currentTimeMillis()))
@@ -68,5 +67,19 @@ internal class OrbitShelfRefresh(private val edits: BookOrbitListEdits, private 
 
     fun shelf(session: BookOrbitStoredSession, id: String): ServerListEntity? = dao.getList(id)?.takeIf {
         edits.ownsCache(session) && it.sourceType == sourceType.name && it.kind == kind.name && it.isOwned
+    }
+}
+
+// Only absence confirms a DELETE. If the book is back, show the server membership
+// and wait for a fresh removal in Lists. Never replay a possibly delivered DELETE.
+private fun BookOrbitListEdits.checkRemovals(retry: List<OrbitListEdit>, members: OrbitMembers) {
+    val present = members.visible.toHashSet() + members.hidden
+    for (edit in retry) {
+        if (!edit.uncertain || !isCurrent(edit)) continue
+        if (edit.itemId !in present) {
+            settle(edit)
+        } else if (!edit.stillPresent) {
+            settings.upsertSetting(edit.row.copy(value = "!" + edit.row.value.drop(1)))
+        }
     }
 }

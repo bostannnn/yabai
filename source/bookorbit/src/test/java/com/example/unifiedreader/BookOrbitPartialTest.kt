@@ -48,8 +48,7 @@ class BookOrbitPartialTest {
         "PUT reading-progress" -> {
             val writes = call.json.getValue("writes").jsonArray
             if (reject && writes.any { it.jsonObject["fileId"].toString() == "11" }) throw OrbitHttpFailure(HttpStatusCode.BadRequest)
-            val file = writes.single().jsonObject["fileId"]
-            """{"results":[{"fileId":$file,"status":"saved"}]}"""
+            call.savedProgress()
         }
         else -> error(call.route)
     }

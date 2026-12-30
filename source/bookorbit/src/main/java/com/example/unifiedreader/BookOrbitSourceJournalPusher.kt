@@ -75,37 +75,58 @@ class BookOrbitSourceJournalPusher @Inject constructor(
         api: BookOrbitApi, item: ReadableItem, journal: OrbitJournal, card: BookOrbitCatalogEntry?,
     ) {
         var entry = journal.entry ?: return
-        val id = item.bookId.toString()
         val book = api.catalog.getBook(item.bookId)
         requireOrbit(book.id == item.bookId)
-        val receipt = entry.remoteEntryId
-        if (receipt == null || receipt.startsWith("pending:")) {
-            val acknowledged = receipt?.substringAfter(':')?.toIntOrNull()?.takeIf { it > 0 }
-            requireOrbit(book.hasRating || card != null)
-            val stars = if (book.hasRating) book.personalRating else card?.personalRating
-            val remote = stars?.times(2)?.roundToInt()?.takeIf { it > 0 }
-            val changedElsewhere = remote != acknowledged
-            if (!changedElsewhere && remote != entry.rating) api.reading.updateRating(item.bookId, entry.rating?.div(2.0))
-            val rated = entry.copy(
-                remoteEntryId = id, rating = if (changedElsewhere) remote else entry.rating,
-                syncState = if (entry.remoteReviewNoteId == null) SyncState.DIRTY else SyncState.CLEAN,
-            )
-            rows.settle(entry, rated)
-            entry = rated
+        if (entry.remoteEntryId == null || entry.remoteEntryId?.startsWith("pending:") == true) {
+            entry = pushRating(api, item, entry, book, card) ?: return
         }
         if (entry.remoteReviewNoteId == null) pushNote(api, item, entry, book)
     }
 
+    private suspend fun pushRating(
+        api: BookOrbitApi, item: ReadableItem, entry: ItemJournalEntry, book: BookOrbitBook, card: BookOrbitCatalogEntry?,
+    ): ItemJournalEntry? {
+        val receipt = entry.remoteEntryId
+        val acknowledged = receipt?.substringAfter(':')?.toIntOrNull()?.takeIf { it > 0 }
+        requireOrbit(book.hasRating || card != null)
+        val stars = if (book.hasRating) book.personalRating else card?.personalRating
+        val remote = stars?.times(2)?.roundToInt()?.takeIf { it > 0 }
+        val changedElsewhere = remote != acknowledged
+        val patched = !changedElsewhere && remote != entry.rating
+        if (patched) api.reading.updateRating(item.bookId, entry.rating?.div(2.0))
+        val rated = entry.copy(
+            remoteEntryId = item.bookId.toString(), rating = if (changedElsewhere) remote else entry.rating,
+            syncState = if (entry.remoteReviewNoteId == null) SyncState.DIRTY else SyncState.CLEAN,
+        )
+        val current = rows.settle(entry, rated) { edit ->
+            if (patched) edit.copy(remoteEntryId = "pending:${rated.rating ?: 0}") else edit
+        }
+        return rated.takeIf { current }
+    }
+
     private suspend fun pushNote(api: BookOrbitApi, item: ReadableItem, entry: ItemJournalEntry, book: BookOrbitBook) {
         val time = book.personalNoteUpdatedAt.toServerEpochMillisOrNull()
-        val newer = time != null && time > (entry.reviewedAtEpochMillis ?: entry.updatedAtEpochMillis)
+        val newer = time != null && time != entry.remoteUpdatedAtEpochMillis &&
+            time > (entry.reviewedAtEpochMillis ?: entry.updatedAtEpochMillis)
         val note = book.personalNote.orEmpty().trim()
-        if (!newer && note != entry.reviewText.trim()) api.reading.updateNote(item.bookId, entry.reviewText.trim().ifBlank { null })
+        val desired = entry.reviewText.trim()
+        val accepted = if (!newer && note != desired) {
+            patchNote(api, item, entry, desired)
+        } else null
         val text = if (newer) note else entry.reviewText
         rows.settle(entry, entry.copy(
             remoteReviewNoteId = item.bookId.toString(), syncState = SyncState.CLEAN, reviewText = text,
             reviewedAtEpochMillis = (if (newer) time else entry.reviewedAtEpochMillis)?.takeIf { text.isNotBlank() },
-            remoteUpdatedAtEpochMillis = time,
-        ))
+            remoteUpdatedAtEpochMillis = accepted ?: time,
+        )) { edit ->
+            if (accepted != null) edit.copy(remoteUpdatedAtEpochMillis = accepted) else edit
+        }
+    }
+
+    private suspend fun patchNote(api: BookOrbitApi, item: ReadableItem, sent: ItemJournalEntry, desired: String): Long? {
+        val answer = api.reading.updateNote(item.bookId, desired.ifBlank { null })
+            ?: if (rows.entry(item.id) != sent) api.catalog.getBook(item.bookId) else null
+        return answer?.takeIf { it.id == item.bookId && it.personalNote.orEmpty().trim() == desired }
+            ?.personalNoteUpdatedAt.toServerEpochMillisOrNull()
     }
 }

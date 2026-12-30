@@ -106,8 +106,9 @@ class AppBookOrbitCoordinator @Inject constructor(
                 val next = current?.takeIf { it.sameOwner(result.session) }?.let {
                     result.session.copy(
                         librarySync = it.librarySync, mergedBooks = it.mergedBooks,
+                        goneItems = if (it.accessToken == result.session.accessToken) it.goneItems else emptySet(),
                         cardRevisions = it.cardRevisions, progressEchoes = it.progressEchoes,
-                        readOnlyKey = it.readOnlyKey && it.accessToken == result.session.accessToken,
+                        readOnlyKey = it.readOnlyKey && !result.writable && it.accessToken == result.session.accessToken,
                         heldVersion = it.heldVersion?.takeIf { version -> version == result.session.serverVersion },
                     )
                 } ?: result.session
@@ -153,7 +154,11 @@ class AppBookOrbitCoordinator @Inject constructor(
 
     private fun BookOrbitReady.completed(session: BookOrbitStoredSession): RemoteSourceConnectionUiState {
         connectivity.markReachable(SourceType.BOOKORBIT)
-        val message = if (session.canDownload) successConnectionMessage else "$successConnectionMessage $DOWNLOAD_PERMISSION"
+        val message = when {
+            session.queueHeld -> READING_PAUSED
+            session.canDownload -> successConnectionMessage
+            else -> "$successConnectionMessage $DOWNLOAD_PERMISSION"
+        }
         return activeConnection.withStoredSession(session).copy(
             isConnecting = false, message = message, isError = false,
         ).withCurrentStoredFlag(store.sessionFlow.value)

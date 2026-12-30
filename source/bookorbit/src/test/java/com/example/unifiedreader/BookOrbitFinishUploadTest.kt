@@ -47,7 +47,7 @@ class BookOrbitFinishUploadTest {
         val write = call.json.getValue("writes").jsonArray.single().jsonObject
         assertEquals("100.0", write["percentage"].toString())
         val result = if (position.isEmpty()) "saved" else "superseded"
-        position = """{"fileId":72,"percentage":100,"updatedAt":"$time"}"""
+        position = """{"fileId":72,"percentage":100,"updatedAt":"${time.plusMillis(1)}"}"""
         if (held) {
             status = """{"status":"on_hold"}"""
         } else if (attempt.isEmpty()) {

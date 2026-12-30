@@ -110,6 +110,5 @@ class BookOrbitShelfStore @Inject constructor(
 private fun List<ReadableItem>.ownIds() = filter { it.sourceType == orbitSource }.map { it.id }
 
 private fun BookOrbitQueue.writableSession() = checkNotNull(session).also {
-    check(!it.readOnlyKey) { READ_ONLY_KEY }
     check(!it.librarySync.needsChoice)
 }

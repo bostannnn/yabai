@@ -8,6 +8,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadingAttempt
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.journal.JournalReadingEventType.FINISHED
 import com.example.unifiedreader.journal.JournalReadingEventType.STARTED
 import java.time.Instant
@@ -25,6 +26,7 @@ internal fun BookOrbitReadStatus?.newerThan(time: Long) =
 
 class BookOrbitAttempts @Inject constructor(
     private val rows: BookOrbitJournalStore,
+    private val reader: ReaderSessionStore,
     private val wanted: BookOrbitWantToRead? = null,
 ) {
     // Open the new attempt before posting the position or sitting that belongs to it.
@@ -70,7 +72,9 @@ class BookOrbitAttempts @Inject constructor(
 
     internal suspend fun push(api: BookOrbitApi, item: ReadableItem, journal: OrbitJournal) {
         val events = journal.events.sortedBy { it.occurredAtEpochMillis }
-        val pending = events.filter { it.syncState == SyncState.DIRTY }
+        val pending = events.filter { it.syncState == SyncState.DIRTY }.map { event ->
+            rows.recoverFinish(item, event, reader)
+        }
         if (pending.isEmpty()) return
         val batch = OrbitAttemptBatch(rows, wanted, api, item, journal, events)
         // Reserve the one completion attributable to the position PUT before matching earlier reads.

@@ -35,9 +35,20 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
 internal val orbit = SourceType.BOOKORBIT
+internal fun OrbitCall.savedProgress(): String {
+    val results = json.getValue("writes").jsonArray.joinToString { element ->
+        val write = element.jsonObject
+        val file = write.getValue("fileId")
+        val stored = JsonObject(write - "editedAt" + ("updatedAt" to write.getValue("editedAt")))
+        """{"fileId":$file,"status":"saved","progress":$stored}"""
+    }
+    return """{"results":[$results]}"""
+}
+
 internal fun orbitItem(id: Long = 2351, file: Long = 2319, format: FormatType = FormatType.EPUB) = ReadableItem(
     id = orbit.remoteItemId(id.toString()), sourceType = orbit, libraryId = orbit.remoteLibraryId("2"),
     remoteId = id.toString(), remoteFileId = file.toString(), remoteFileType = format.name, title = "Sample", format = format,
@@ -64,12 +75,14 @@ internal class OrbitReadingDevice(
     val reader = OrbitReader(db)
     val journal = RoomJournalRepository(db.journalDao(), db.remoteCatalogDao())
     val calls = CopyOnWriteArrayList<OrbitCall>()
+    var beforeResponse: suspend (OrbitCall) -> Unit = {}
     var failure: HttpStatusCode? = null
     var error = "{}"
     private val client = HttpClient(MockEngine { request ->
         val path = request.url.encodedPath.removePrefix("/api/v1/")
         val call = OrbitCall("${request.method.value} $path", request.body.toByteArray().decodeToString(), request.url.encodedQuery)
         calls += call
+        beforeResponse(call)
         failure?.let { return@MockEngine respond(error, it) }
         val body = try {
             answer(call)
@@ -88,7 +101,7 @@ internal class OrbitReadingDevice(
     val server = BookOrbitServer(client, credentials)
     private val queue = BookOrbitQueue(credentials, server)
     val rows = BookOrbitJournalStore(db, journal, queue)
-    private val attempts = BookOrbitAttempts(rows)
+    private val attempts = BookOrbitAttempts(rows, reader)
     val pusher = BookOrbitSourceJournalPusher(queue, rows, attempts)
     val sync = BookOrbitProgressSyncService(
         queue, reader, BookOrbitProgressUploads(reader, rows, queue), attempts, rows, pusher,

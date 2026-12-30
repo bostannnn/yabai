@@ -26,6 +26,7 @@ data class BookOrbitStoredSession(
     val userId: Long? = null,
     val cardRevisions: Map<Long, String> = emptyMap(),
     val progressEchoes: Map<Long, Long> = emptyMap(),
+    val goneItems: Set<String> = emptySet(),
     // Transient. Only the choice applied to Room is written to preferences.
     internal val requestedLibraries: Set<String>? = null,
 ) : AccessTokenStoredSession, AddressedSession<BookOrbitStoredSession>, VersionedSourceSession,
@@ -53,7 +54,12 @@ data class BookOrbitStoredSession(
     override fun withActiveBaseUrl(activeBaseUrl: String) = copy(activeBaseUrl = activeBaseUrl)
     override fun toString() = "BookOrbitStoredSession"
 
-    override val uploadWarning: String? get() = READ_ONLY_KEY.takeIf { readOnlyKey }
+    override val uploadWarning: String? get() = when {
+        queueHeld && readOnlyKey -> "$READING_PAUSED $READ_ONLY_KEY"
+        queueHeld -> READING_PAUSED
+        readOnlyKey -> READ_ONLY_KEY
+        else -> null
+    }
     override val downloadWarning: String? get() = DOWNLOAD_PERMISSION.takeUnless { canDownload }
 
     override val newerThanTested: Boolean
@@ -84,6 +90,7 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         readOnlyKey = decrypt(READ_ONLY).toBoolean(),
         features = decrypt(FEATURES).orEmpty().split(',').filter(String::isNotEmpty),
         heldVersion = decrypt(HELD),
+        goneItems = decrypt(GONE).orEmpty().split(',').mapNotNull { it.toLongOrNull()?.localKey() }.toSet(),
         mergedBooks = decrypt(MERGES).orEmpty().split(',').mapNotNull { pair ->
             val old = pair.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
             val target = pair.substringAfter(':').toLongOrNull() ?: return@mapNotNull null
@@ -109,6 +116,7 @@ internal class SharedPreferencesBookOrbitCredentialStore(
         READ_ONLY to session.readOnlyKey.toString(),
         FEATURES to session.features.joinToString(",").ifEmpty { null },
         HELD to session.heldVersion,
+        GONE to session.goneItems.joinToString(",") { it.substringAfterLast(':') }.ifEmpty { null },
         MERGES to session.mergedBooks.entries.joinToString(",") { "${it.key}:${it.value}" }.ifEmpty { null },
         DOWNLOAD to session.canDownload.toString(),
         VERSION to session.serverVersion,
@@ -128,6 +136,7 @@ internal class SharedPreferencesBookOrbitCredentialStore(
     private companion object {
         const val READ_ONLY = "read_only_key"
         const val FEATURES = "features"
+        const val GONE = "gone_uploads"
         const val HELD = "held_version"
         const val MERGES = "merged_books"
         const val DOWNLOAD = "can_download"

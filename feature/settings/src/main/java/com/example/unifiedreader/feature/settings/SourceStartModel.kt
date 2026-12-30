@@ -41,6 +41,8 @@ internal fun firstSyncState(
         )
         connection.isError && !connection.message.isNullOrBlank() ->
             FirstSyncState(title = "Your library is here", detail = connection.message, running = false, warning = true)
+        connection.uploadWarning != null ->
+            FirstSyncState(title = "Your library is here", detail = connection.uploadWarning, running = false, warning = true)
         else -> FirstSyncState(
             title = "Your library is here",
             detail = "Synced ${formatSettingsMoment(lastSyncedAtEpochMillis, nowEpochMillis)}",

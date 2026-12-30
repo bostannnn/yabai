@@ -82,9 +82,9 @@ class BookOrbitStreamProgressTest {
         private val server = BookOrbitServer(http, store)
         private val queue = BookOrbitQueue(store, server)
         private val rows = BookOrbitJournalStore(db, RoomJournalRepository(db.journalDao(), db.remoteCatalogDao()))
-        private val attempts = BookOrbitAttempts(rows)
         val pages = BookOrbitPageSource(store, server, RemoteSourceConnectivityPolicy(), scope)
         val reader = RoomReaderSessionStore(db.readingProgressDao(), db.readerSessionStateDao(), writeScope = scope)
+        private val attempts = BookOrbitAttempts(rows, reader)
         val sync = BookOrbitProgressSyncService(
             queue, reader, BookOrbitProgressUploads(reader, rows, queue), attempts, rows,
             BookOrbitSourceJournalPusher(queue, rows, attempts), BookOrbitJournalPull(queue, rows), JournalUploadLocks(),

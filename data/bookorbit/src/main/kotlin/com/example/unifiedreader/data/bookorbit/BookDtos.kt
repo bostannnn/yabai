@@ -28,6 +28,7 @@ internal data class LibraryDto(
     val readingThreshold: Double? = null,
     val markAsFinishedPercentComplete: Double? = null,
     val formatPriority: List<String>? = null,
+    val accessLevel: String? = null,
 )
 
 internal fun LibraryDto.toDomain() = BookOrbitLibrary(
@@ -37,6 +38,7 @@ internal fun LibraryDto.toDomain() = BookOrbitLibrary(
     workCount = workCount,
     coverAspectRatio = coverAspectRatio,
     readOnly = readOnly,
+    accessLevel = accessLevel,
     readingThreshold = readingThreshold,
     markAsFinishedPercentComplete = markAsFinishedPercentComplete,
     formatPriority = formatPriority.orEmpty(),

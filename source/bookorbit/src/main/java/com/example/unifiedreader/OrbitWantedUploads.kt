@@ -25,7 +25,7 @@ internal class OrbitWantedUploads(
     private val want = BookOrbitStatus.WANT_TO_READ
 
     suspend fun push(session: BookOrbitStoredSession) {
-        if (queue.session?.readOnlyKey != false || session.queueHeld) return
+        if (!queue.mayWrite()) return
         val pending = edits.pending(session, WANT_LIST)
         if (pending.isEmpty()) return
         reader.isHydratedFlow.first { it }
@@ -34,13 +34,13 @@ internal class OrbitWantedUploads(
             val item = items[edit.itemId]
             if (item != null && session.selected(edit.library) && session.canUpload(item)) {
                 runSuspendCatching { send(session, item, edit) }
-                if (queue.session?.readOnlyKey != false || queue.session?.queueHeld != false) break
+                if (!queue.mayWrite()) break
             }
         }
     }
 
     private suspend fun send(session: BookOrbitStoredSession, item: ReadableItem, edit: OrbitListEdit) {
-        if (supersede(session, item, edit)) return
+        if (!edit.uncertain && supersede(session, item, edit)) return
         queue.run(session, replay = false) { api ->
             queue.forBook(item) {
                 val book = api.catalog.getBook(edit.book)
@@ -48,14 +48,15 @@ internal class OrbitWantedUploads(
                 val library = book.libraryId?.let { orbitSource.remoteLibraryId(it.toString()) }
                 requireOrbit(library == null || session.selected(library))
                 edits.checkSelection(session)
-                if (!edits.isCurrent(edit) || supersede(session, item, edit)) return@forBook
+                if (!edits.isCurrent(edit)) return@forBook
+                if (!edit.uncertain && supersede(session, item, edit)) return@forBook
                 if (!book.knownStatus()) return@forBook
                 val remote = book.readStatus
                 val target = target(session, edit, remote)
                 if (target == null) settle(session, item, edit, remote)
                 else {
                     val sent = prepare(session, edit, target) ?: return@forBook
-                    val status = update(api, sent, target)
+                    val status = edits.restoreIfReadOnly(session, listOf(sent)) { update(api, sent, target) }
                     settle(session, item, sent, status)
                 }
             }
@@ -102,7 +103,11 @@ internal class OrbitWantedUploads(
         edits.write(session) {
             // A second tap can replace the queued edit during PATCH. Still save its receipt.
             edits.settings.resolveTransition(session, edit.book, status)
-            if (edits.settle(edit)) {
+            val confirmed = (status?.status == want.value) == edit.added
+            if (edit.uncertain && !confirmed) {
+                // Show the actual membership so a new tap can replace this receipt. Never replay a lost PATCH.
+                if (edits.isCurrent(edit)) reflect(item, status)
+            } else if (edits.settle(edit)) {
                 touch(item.id)
                 reflect(item, status)
             }

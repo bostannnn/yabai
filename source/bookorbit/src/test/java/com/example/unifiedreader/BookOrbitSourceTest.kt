@@ -166,7 +166,9 @@ class BookOrbitSourceTest {
         assertEquals(saved, writer.rows)
         assertEquals(1, writer.commits)
         pages += page(0, 2, card(2) + "," + card(3, format = "cbz"))
-        assertTrue((sync() as SourceSyncExecutionResult.Success).connection.newerThanTested)
+        val connection = (sync() as SourceSyncExecutionResult.Success).connection
+        assertTrue(connection.newerThanTested)
+        assertTrue(connection.uploadWarning.orEmpty().contains("Reading uploads are paused"))
         assertEquals(setOf("bookorbit:item:2", "bookorbit:item:3"), writer.rows.items.map { it.id }.toSet())
         assertEquals(2, writer.commits)
     }

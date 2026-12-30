@@ -26,8 +26,11 @@ internal fun SourceActionRows(entry: SourceSettingsEntry, onOpen: (SourceTopic) 
             icon = AppIcons.Refresh,
             // Sync times are kept from 0.17.0 on, so an older install's library has synced before: until the next
             // sync, say what Sync does, not that it never ran.
-            idleLine = entry.lastSyncedAtEpochMillis?.let { "Synced ${formatSettingsMoment(it)}" }
-                ?: "Gets new and changed books from the server",
+            idleLine = when {
+                entry.connection.uploadWarning != null -> "Uploads paused"
+                entry.lastSyncedAtEpochMillis != null -> "Synced ${formatSettingsMoment(entry.lastSyncedAtEpochMillis)}"
+                else -> "Gets new and changed books from the server"
+            },
             runs = { it == ServerConnectionAction.Sync || it == ServerConnectionAction.FullSync },
             onClick = actions.onSync,
         )

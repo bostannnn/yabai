@@ -79,8 +79,7 @@ class BookOrbitPositionSyncTest {
             sizes += writes.size
             if (sizes.size == 2) throw java.net.ConnectException()
             device.reader.put(pending.copy(itemId = items.first().id, updatedAtEpochMillis = time + 1))
-            val results = writes.joinToString { """{"fileId":${it.jsonObject["fileId"]},"status":"saved"}""" }
-            """{"results":[$results]}"""
+            call.savedProgress()
         }
         device.use {
             items.forEach { device.reader.put(pending.copy(itemId = it.id)) }
@@ -96,7 +95,7 @@ class BookOrbitPositionSyncTest {
             when (call.route) {
                 "GET reading-progress" ->
                     """{"items":[{"fileId":2319,"percentage":24,"updatedAt":"$edited","text":{"cfi":"unknown"}}]}"""
-                "PUT reading-progress" -> """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                "PUT reading-progress" -> call.savedProgress()
                 else -> "{}"
             }
         }.use { device ->
@@ -127,6 +126,39 @@ class BookOrbitPositionSyncTest {
             device.reader.put(pending.copy(syncState = SyncState.CLEAN, updatedAtEpochMillis = time - 1))
             pull()
             assertNull(device.reader.getProgress(item))
+        }
+    }
+
+    @Test
+    fun onlyExplicitSupersededBeatsThePullToleranceEvenIfDetailFails() = runTest {
+        val stamp = "2025-11-12T04:51:00Z"
+        val remote = """{"fileId":2319,"percentage":55,"updatedAt":"$stamp"}"""
+        var status = "unknown"
+        var sent = false
+        OrbitReadingDevice { call ->
+            when {
+                call.route == "PUT reading-progress" -> {
+                    sent = true
+                    """{"results":[{"fileId":2319,"status":"$status","progress":$remote}]}"""
+                }
+                sent -> throw java.net.ConnectException()
+                else -> "{}"
+            }
+        }.use { device ->
+            device.reader.put(pending)
+            device.reader.progressStoreForPull().use { store ->
+                val pulled = com.example.unifiedreader.data.bookorbit.BookOrbitReadingProgress(2319, 55.0, stamp)
+                store.acceptOrbitPosition(item, null, pulled)
+            }
+            assertEquals(pending, device.reader.getProgress(item))
+            assertTrue(device.sync.pushPendingProgress(listOf(item)).isNotEmpty())
+            assertEquals(pending, device.reader.getProgress(item))
+            status = "superseded"
+            sent = false
+            assertTrue(device.sync.pushPendingProgress(listOf(item)).isNotEmpty())
+            val stored = checkNotNull(device.reader.getProgress(item))
+            assertEquals(SyncState.CLEAN, stored.syncState)
+            assertEquals(0.55, stored.percent)
         }
     }
 }

@@ -13,6 +13,7 @@ import java.net.ConnectException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +28,7 @@ class BookOrbitWantToReadTest {
 
     private fun OrbitLists.syncer() = BookOrbitProgressSyncService(
         queue, device.reader, BookOrbitProgressUploads(device.reader, device.rows, queue, wanted),
-        BookOrbitAttempts(device.rows), device.rows, device.pusher, BookOrbitJournalPull(queue, device.rows), locks, wanted,
+        BookOrbitAttempts(device.rows, device.reader), device.rows, device.pusher, BookOrbitJournalPull(queue, device.rows), locks, wanted,
     )
 
     @Test
@@ -150,7 +151,8 @@ class BookOrbitWantToReadTest {
             restored.wanted.flush()
             assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
             assertEquals(listOf(item.id), device.entries())
-            assertTrue(restored.edits.pending(device.session, id).isEmpty())
+            assertTrue(restored.edits.pending(device.session, id).single().uncertain)
+            assertTrue(restored.edits.uploadSnapshot().first().second.single().unconfirmed)
             val reset = BookOrbitReadStatus("unread", updatedAt = "2099-01-01T00:00:00Z")
             assertEquals(reset, device.rows.forReading(item.bookId, reset))
         }
@@ -159,8 +161,11 @@ class BookOrbitWantToReadTest {
     @Test
     fun newerStartRejectsAnAddAndReadOnlyRetainsTheNextEdit() = runTest {
         var newer = true
+        var writable = false
         OrbitReadingDevice { call ->
             when {
+                writable && call.route == "PATCH books/2351/status" ->
+                    """{"status":"want_to_read","updatedAt":"2026-01-01T00:00:00Z"}"""
                 call.route == "PATCH books/2351/status" ->
                     throw OrbitHttpFailure(HttpStatusCode.Forbidden, """{"errorCode":"API_KEY_READ_ONLY"}""")
                 newer -> """{"id":2351,"readStatus":{"status":"reading","updatedAt":"2099-01-01T00:00:00Z"}}"""
@@ -181,6 +186,13 @@ class BookOrbitWantToReadTest {
             assertEquals(listOf(item.id), device.entries())
             assertTrue(lists.edits.pending(device.session, id).single().added)
             assertEquals(3, device.calls.size)
+            writable = true
+            kotlinx.coroutines.withContext(OrbitSyncRun()) {
+                lists.wanted.merge(device.session, emptyList(), lists.wanted.generation)
+            }
+            assertTrue(lists.edits.pending(device.session, id).isEmpty())
+            assertEquals(listOf(item.id), device.entries())
+            assertFalse(device.session.readOnlyKey)
         }
     }
 
@@ -192,7 +204,7 @@ class BookOrbitWantToReadTest {
                 "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$status"}}"""
                 "PUT reading-progress" -> {
                     status = "reading"
-                    """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                    call.savedProgress()
                 }
                 else -> error(call.route)
             }
@@ -207,6 +219,37 @@ class BookOrbitWantToReadTest {
             assertTrue(device.push().isEmpty())
             assertTrue(device.entries().isEmpty())
             assertEquals(listOf("PUT reading-progress"), device.calls.map { it.route }.filterNot { it.startsWith("GET") })
+        }
+    }
+
+    @Test
+    fun interruptedAdditionWaitsForANewTapAfterRestart() = runTest {
+        val name = java.util.UUID.randomUUID().toString()
+        val session = OrbitReadingDevice(name) { error(it.route) }.use { device ->
+            val lists = OrbitLists(device, item)
+            lists.local.lists.first()
+            val edit = lists.edits.put(device.session, id, OrbitListChange(item.id, item.libraryId, true, 1L))
+            lists.edits.markUncertain(checkNotNull(edit))
+            device.session
+        }
+        OrbitReadingDevice(name) { call ->
+            when (call.route) {
+                "GET books/2351" -> """{"id":2351,"readStatus":{"status":"unread"}}"""
+                "PATCH books/2351/status" -> """{"status":"want_to_read","updatedAt":"2026-01-01T00:00:00Z"}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.credentials.save(session)
+            val restored = OrbitLists(device)
+            restored.wanted.flush()
+            restored.wanted.flush()
+            assertTrue(restored.edits.pending(device.session, id).single().uncertain)
+            assertTrue(restored.edits.uploadSnapshot().first().second.single().unconfirmed)
+            assertTrue(device.calls.none { it.route.startsWith("PATCH") })
+            restored.local.addItems(id, listOf(item))
+            device.delivered()
+            assertTrue(restored.edits.pending(device.session, id).isEmpty())
+            assertEquals(1, device.calls.count { it.route.startsWith("PATCH") })
         }
     }
 }

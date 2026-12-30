@@ -12,6 +12,7 @@ data class BookOrbitLibrary(
     val readingThreshold: Double? = null,
     val markAsFinishedPercentComplete: Double? = null,
     val formatPriority: List<String> = emptyList(),
+    val accessLevel: String? = null,
 )
 
 data class BookOrbitBookFile(

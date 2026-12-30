@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import io.ktor.http.HttpStatusCode
 import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
 import com.example.unifiedreader.data.bookorbit.BookOrbitCollection
 import com.example.unifiedreader.data.bookorbit.BookOrbitCollectionsApi
@@ -57,8 +58,20 @@ internal suspend fun BookOrbitCollectionsApi.members(session: BookOrbitStoredSes
     return OrbitMembers(visible, hidden)
 }
 
-/** A conflict or missing membership is success only if the full membership confirms it. */
-internal suspend fun BookOrbitCollectionsApi.applyChanges(
+// Collection pages are filtered by library and content access. Check only absent removals,
+// before the transaction. An inaccessible or malformed detail cannot confirm absence.
+internal suspend fun BookOrbitApi.checkedMembers(
+    session: BookOrbitStoredSession, id: Long, edits: List<OrbitListEdit>,
+): OrbitMembers {
+    val members = collections.members(session, id)
+    val held = members.visible.toHashSet() + members.hidden
+    for (edit in edits) {
+        if (!edit.added && edit.itemId !in held) requireOrbit(catalog.getBook(edit.book).id == edit.book)
+    }
+    return members
+}
+
+internal suspend fun BookOrbitApi.applyChanges(
     session: BookOrbitStoredSession,
     id: Long,
     edits: List<OrbitListEdit>,
@@ -66,11 +79,11 @@ internal suspend fun BookOrbitCollectionsApi.applyChanges(
 ) {
     val ids = edits.map { it.book }
     try {
-        if (added) addBooks(id, ids) else removeBooks(id, ids)
+        if (added) collections.addBooks(id, ids) else collections.removeBooks(id, ids)
     } catch (failure: BookOrbitApiException) {
         val recoverable = setOf(HttpStatusCode.BadRequest.value, HttpStatusCode.NotFound.value, HttpStatusCode.Conflict.value)
         if (failure.statusCode !in recoverable) throw failure
-        val current = members(session, id)
+        val current = checkedMembers(session, id, edits)
         val held = current.visible.toHashSet() + current.hidden
         if (edits.any { (it.itemId in held) != added }) throw failure
     }

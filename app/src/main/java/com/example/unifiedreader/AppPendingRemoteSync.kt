@@ -34,6 +34,7 @@ data class AppPendingRemoteSyncItem(
     val sourceType: SourceType,
     val state: AppPendingRemoteSyncItemState,
     val updatedAtEpochMillis: Long?,
+    val revision: Any? = null,
 ) {
     val sortKey: String = listOf(
         sourceType.name,
@@ -69,6 +70,7 @@ data class AppPendingRemoteSyncSummary(
      * retry delivers them. Kept out of [groups] and the counts.
      */
     val goneItems: List<AppPendingRemoteSyncItem> = emptyList(),
+    val readingReady: Boolean = false,
 ) {
     val queuedCount: Int
         get() = groups.sumOf(AppPendingRemoteSyncSourceGroup::queuedCount)
@@ -123,7 +125,7 @@ internal fun buildPendingRemoteSyncSummary(
                     itemSubtitle = catalogItem?.librarySecondaryText(),
                     sourceType = sourceType,
                     state = state,
-                    updatedAtEpochMillis = progress.updatedAtEpochMillis,
+                    updatedAtEpochMillis = progress.updatedAtEpochMillis, revision = progress,
                 ),
             )
         }
@@ -156,7 +158,7 @@ internal fun buildPendingRemoteSyncSummary(
                 lastAttempt = attemptsBySource[sourceType],
             )
         }
-    return AppPendingRemoteSyncSummary(groups = groups, goneItems = goneItems)
+    return AppPendingRemoteSyncSummary(groups = groups, goneItems = goneItems, readingReady = true)
 }
 
 /** The title the journal saved for a book, for one the library no longer has. */
@@ -201,7 +203,7 @@ private fun ItemJournalEntry.toPendingRemoteSyncItem(
         itemSubtitle = catalogItem?.librarySecondaryText(),
         sourceType = sourceType,
         state = state,
-        updatedAtEpochMillis = updatedAtEpochMillis,
+        updatedAtEpochMillis = updatedAtEpochMillis, revision = this,
     )
 }
 
@@ -219,7 +221,7 @@ private fun JournalReadingSession.toPendingRemoteSyncItem(
         itemSubtitle = catalogItem?.librarySecondaryText(),
         sourceType = sourceType,
         state = state,
-        updatedAtEpochMillis = endedAtEpochMillis,
+        updatedAtEpochMillis = endedAtEpochMillis, revision = this,
     )
 }
 
@@ -229,6 +231,6 @@ private fun JournalSnapshot.pendingEvents(items: Map<String, ReadableItem>) = ev
     AppPendingRemoteSyncItem(
         RemoteSyncArtifact.JOURNAL_ENTRY, event.id, event.itemId,
         items[event.itemId]?.libraryPrimaryText() ?: event.itemTitle,
-        items[event.itemId]?.librarySecondaryText(), event.sourceType, state, event.occurredAtEpochMillis,
+        items[event.itemId]?.librarySecondaryText(), event.sourceType, state, event.occurredAtEpochMillis, revision = event,
     )
 }

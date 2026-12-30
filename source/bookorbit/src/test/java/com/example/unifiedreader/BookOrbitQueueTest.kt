@@ -10,6 +10,7 @@ import java.net.ConnectException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +89,8 @@ class BookOrbitQueueTest {
                 device.failure = code
                 device.reject()
                 assertTrue(device.session.queueHeld)
+                assertTrue(device.session.uploadWarning.orEmpty().contains("Reading uploads are paused"))
+                assertTrue(device.session.uploadWarning.orEmpty().contains("after BookOrbit or yabai is updated"))
                 assertTrue(device.sync.pushPendingProgress(listOf(item)).isEmpty())
                 assertTrue(device.push().isEmpty())
                 assertEquals(row, device.reader.getProgress(item))
@@ -107,7 +110,7 @@ class BookOrbitQueueTest {
                 "GET books/2351" -> throw OrbitHttpFailure(HttpStatusCode.NotFound,
                     """{"errorCode":"BOOK_MERGED","errorMeta":{"targetBookId":42}}""")
                 "GET books/42" -> """{"id":42}"""
-                "PUT reading-progress" -> """{"results":[{"fileId":3058,"status":"saved"}]}"""
+                "PUT reading-progress" -> call.savedProgress()
                 "GET reading-progress" -> """{"items":[]}"""
                 "GET user-statistics/session-timeline" -> """{"items":[]}"""
                 "GET reading-history" -> """{"items":[],"total":0}"""
@@ -129,7 +132,7 @@ class BookOrbitQueueTest {
     }
 
     @Test
-    fun ordinary404WaitsForCompleteRemoval() = runTest {
+    fun confirmedRemovalKeepsPendingReadingRatingAndReview() = runTest {
         OrbitReadingDevice { call ->
             when (call.route) {
                 "GET app-info" -> """{"version":"3.14.0"}"""
@@ -144,13 +147,105 @@ class BookOrbitQueueTest {
         }.use { device ->
             device.failure = HttpStatusCode.NotFound
             device.journal.saveJournalEntry(item, 7, "memo")
+            device.journal.recordReadingSession(JournalReadingSessionInput(item, 1000, 15_000, syncState = SyncState.DIRTY))
             device.reject()
             assertTrue(device.push().isNotEmpty())
             assertEquals(SyncState.DIRTY, device.rows.snapshot().getValue(item.id).entry?.syncState)
             device.failure = null
             device.refresh()
-            assertNull(device.reader.getProgress(item))
-            assertTrue(device.rows.snapshot().isEmpty())
+            device.refresh()
+            assertEquals(row, device.reader.getProgress(item))
+            val pending = device.rows.snapshot().getValue(item.id)
+            assertEquals("memo", pending.entry?.reviewText)
+            assertEquals(7, pending.entry?.rating)
+            assertEquals(SyncState.DIRTY, pending.entry?.syncState)
+            assertEquals(SyncState.DIRTY, pending.sessions.single().syncState)
+            assertEquals(setOf(item.id), device.session.goneItems)
         }
     }
+
+    @Test
+    fun fullSyncRetriesReadOnlyOnceAndClearsOnlyOnWrite() = runTest {
+        var writable = false
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET app-info" -> """{"version":"3.14.0"}"""
+                "GET auth/me" -> fixture("auth-me-superuser")
+                "GET libraries" -> fixture("libraries")
+                "POST books/query" -> page(0, 1, card(2351))
+                "GET books/2351" -> """{"id":2351}"""
+                "PUT reading-progress" -> if (writable) call.savedProgress()
+                    else throw OrbitHttpFailure(HttpStatusCode.Forbidden, """{"errorCode":"API_KEY_READ_ONLY"}""")
+                "GET reading-progress", "GET user-statistics/session-timeline" -> """{"items":[]}"""
+                "GET reading-history" -> """{"items":[],"total":0}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.credentials.save(device.session.copy(readOnlyKey = true))
+            device.reader.put(row)
+            device.refresh()
+            assertTrue(device.session.readOnlyKey)
+            assertEquals(row, device.reader.getProgress(item))
+            assertEquals(1, device.calls.count { it.route.startsWith("PUT") })
+            writable = true
+            device.refresh()
+            assertFalse(device.session.readOnlyKey)
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
+            assertEquals(2, device.calls.count { it.route.startsWith("PUT") })
+        }
+    }
+
+    @Test
+    fun firstRefusalStopsWantReadingAndShelfWritesInOneSync() = runTest {
+        val wanted = orbitItem(1, 11)
+        val shelf = "bookorbit:shelf:1"
+        var writable = false
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "PATCH books/1/status" -> if (writable) """{"status":"want_to_read","updatedAt":"2026-01-01T00:00:00Z"}"""
+                    else throw OrbitHttpFailure(HttpStatusCode.Forbidden, """{"errorCode":"API_KEY_READ_ONLY"}""")
+                "PUT reading-progress" -> call.savedProgress()
+                "POST collections/1/books" -> null
+                else -> call.refusalSyncRead()
+            }
+        }.use { device ->
+            device.credentials.save(device.session.copy(userId = 1, readOnlyKey = true))
+            val lists = OrbitLists(device, item, wanted)
+            val sync = BookOrbitProgressSyncService(
+                lists.queue, device.reader, BookOrbitProgressUploads(device.reader, device.rows, lists.queue, lists.wanted),
+                BookOrbitAttempts(device.rows, device.reader), device.rows, device.pusher,
+                BookOrbitJournalPull(lists.queue, device.rows), lists.locks, lists.wanted,
+            )
+            val catalog = BookOrbitCatalogSyncService(device.server, device.credentials, device.writer, device.reader, sync,
+                shelves = lists.store)
+            device.reader.put(row)
+            lists.edits.put(device.session, WANT_LIST, OrbitListChange(wanted.id, wanted.libraryId, true, 1L))
+            lists.edits.put(device.session, shelf, OrbitListChange(item.id, item.libraryId, true, 1L))
+            fun writes() = device.calls.map { it.route }.filterNot { it.startsWith("GET") || it == "POST books/query" }
+            catalog.sync(device.session) {}
+            assertEquals(listOf("PATCH books/1/status"), writes())
+            assertEquals(1, lists.edits.pending(device.session, WANT_LIST).size)
+            assertEquals(1, lists.edits.pending(device.session, shelf).size)
+            assertEquals(row, device.reader.getProgress(item))
+            writable = true
+            device.calls.clear()
+            catalog.sync(device.session) {}
+            assertEquals(listOf("PATCH books/1/status", "PUT reading-progress", "POST collections/1/books"), writes())
+            assertFalse(device.session.readOnlyKey)
+        }
+    }
+}
+
+private fun OrbitCall.refusalSyncRead(): String = when (route) {
+    "GET app-info" -> """{"version":"3.14.0"}"""
+    "GET auth/me" -> fixture("auth-me-superuser")
+    "GET libraries" -> fixture("libraries")
+    "POST books/query" -> page(0, 2, card(1).replace("3058", "11") + "," + card(2351))
+    "GET books/1" -> """{"id":1,"readStatus":null}"""
+    "GET books/2351" -> """{"id":2351}"""
+    "GET collections" -> """[{"id":1,"isOwner":true,"name":"Sample shelf"}]"""
+    "GET collections/1/books" -> page(0, 0, "")
+    "GET reading-progress", "GET user-statistics/session-timeline" -> """{"items":[]}"""
+    "GET reading-history" -> """{"items":[],"total":0}"""
+    else -> error(route)
 }

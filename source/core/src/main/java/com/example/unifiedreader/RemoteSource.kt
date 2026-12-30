@@ -45,6 +45,7 @@ interface RemoteSource {
 
 /** Listing libraries alone does not mean the syncer can restrict its writes to a selection. */
 interface RemoteLibraryManagement {
+    val refreshOnOpen: Boolean get() = false
     suspend fun loadLibraries(): List<Library>
     suspend fun select(ids: Set<String>)
     suspend fun showSeries(libraryId: String, grouped: Boolean) = Unit

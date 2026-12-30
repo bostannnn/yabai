@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -160,19 +161,21 @@ class BookOrbitProgressEchoTest {
     }
 
     @Test
-    fun unknownStampSettlesOnlyMatchingWirePosition() = runTest {
+    fun supersededAcceptsServerCfiAndPreservesMatchingLocalLocator() = runTest {
         var text = """{"cfi":"epubcfi(/2)"}"""
         OrbitReadingDevice { call ->
             if (call.route == "PUT reading-progress") result("superseded", text = text) else "{}"
         }.use { device ->
             device.reader.put(local)
             device.upload()
-            assertEquals(local, device.reader.getProgress(item))
+            assertEquals("epubcfi(/2)", device.reader.getProgress(item)?.cfi)
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
             text = """{"cfi":null}"""
             val precise = local.copy(cfi = "epubcfi(/4)")
             device.reader.put(precise)
             device.upload()
-            assertEquals(precise, device.reader.getProgress(item))
+            assertNull(device.reader.getProgress(item)?.cfi)
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
             device.reader.put(local)
             device.upload()
             assertEquals(clean, device.reader.getProgress(item))
@@ -200,12 +203,13 @@ class BookOrbitProgressEchoTest {
             assertEquals(0.75, remote.percent)
             assertEquals(SyncState.CLEAN, remote.syncState)
             assertEquals(later.toEpochMilli(), remote.updatedAtEpochMillis)
+            assertEquals(echo.plusMillis(1).toString(), device.writes.last().getValue("editedAt").jsonPrimitive.content)
             assertEquals(3, puts)
         }
     }
 
     @Test
-    fun comicNeedsTheSameZeroBasedPageAndPercentage() = runTest {
+    fun supersededUsesServerPageAndKeepsMatchingPage() = runTest {
         val issue = orbitItem(format = FormatType.CBZ).copy(pageCount = 10)
         val page = local.copy(locatorType = LocatorType.PAGE, page = 0, cfi = null, percent = null)
         var index = 1
@@ -214,8 +218,10 @@ class BookOrbitProgressEchoTest {
         }.use { device ->
             device.reader.put(page)
             device.upload(issue)
-            assertEquals(page, device.reader.getProgress(issue))
+            assertEquals(1, device.reader.getProgress(issue)?.page)
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(issue)?.syncState)
             index = 0
+            device.reader.put(page)
             device.upload(issue)
             val expected = page.copy(syncState = SyncState.CLEAN, updatedAtEpochMillis = echo.toEpochMilli())
             assertEquals(expected, device.reader.getProgress(issue))

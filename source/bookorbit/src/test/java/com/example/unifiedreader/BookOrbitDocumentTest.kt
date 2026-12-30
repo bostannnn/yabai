@@ -102,4 +102,20 @@ class BookOrbitDocumentTest {
         assertTrue(cache.documentUriForReading(item) != null)
         assertTrue(downloads.downloadToLocalStorage(item) != null)
     }
+
+    @Test
+    fun unexplainedRefusalStopsBothSuperuserDownloads() = orbitTest {
+        me = fixture("auth-me-superuser")
+        connectAndChooseAll()
+        val item = syncBook(1)
+        downloadStatus = HttpStatusCode.Forbidden
+        val cache = BookOrbitDocumentReadCache(context, store, connectivity, server)
+        val downloads = BookOrbitContentRepository(context, store, server)
+        val message = "BookOrbit refused this download. Check the key and its access to this library."
+        assertEquals(message, runSuspendCatching { cache.documentUriForReading(item) }.exceptionOrNull()?.message)
+        assertEquals(message, runSuspendCatching { downloads.downloadToLocalStorage(item) }.exceptionOrNull()?.message)
+        assertEquals(2, routes.count { it.endsWith("/download") })
+        assertFalse(cache.hasCachedDocument(item))
+        assertNull(downloads.storedDocumentUri(item))
+    }
 }

@@ -11,6 +11,15 @@ import org.junit.Test
 
 class SettingsHubLabelsTest {
     @Test
+    fun uploadWarningOutranksSuccessfulCatalogTime() {
+        val state = RemoteSourceConnectionUiState(source = SourceType.BOOKORBIT, hasStoredSession = true, uploadWarning = "Paused")
+        assertEquals(
+            SourceHubStatus("Uploads paused", AppStatusTone.Problem),
+            remoteSourceHubStatus(state, SourceConnectivityState.Online, NOW),
+        )
+    }
+
+    @Test
     fun `source status follows the stored session and connectivity`() {
         val connected = RemoteSourceConnectionUiState(source = SourceType.KAVITA, hasStoredSession = true)
         assertEquals(
@@ -91,7 +100,10 @@ class SettingsHubLabelsTest {
             goneItem("grimmory:item:2", "Moths of Lisbon", "Reading session"),
             goneItem("grimmory:item:5", "A Field Guide to Fog", "Journal entry"),
         )
-        assertEquals("2 books no longer in your library", SyncSettingsUiState(goneItems = gone).summaryLabel())
+        val uploads = SyncSettingsUiState(goneItems = gone)
+        assertEquals("2 books no longer in your library", uploads.summaryLabel())
+        assertEquals(2, uploads.waitingFor(SourceType.GRIMMORY))
+        assertEquals(0, uploads.waitingFor(SourceType.BOOKORBIT))
         assertEquals("1 book no longer in your library", SyncSettingsUiState(goneItems = gone.take(2)).summaryLabel())
         assertEquals("1 item waiting to upload", SyncSettingsUiState(pendingCount = 1, queuedCount = 1, goneItems = gone).summaryLabel())
     }
@@ -160,6 +172,23 @@ class SettingsHubLabelsTest {
             )),
         )
         assertEquals(null, serverAccountLine(RemoteSourceConnectionUiState(source = SourceType.KAVITA, username = "", backupBaseUrl = "")))
+    }
+
+    @Test
+    fun librarySyncCountsReadingAndListChanges() {
+        val connection = RemoteSourceConnectionUiState(source = SourceType.BOOKORBIT, hasStoredSession = true)
+        val reading = SyncSettingsItemRow("Sample", artifactLabel = "Progress", stateLabel = "Queued", itemId = "book")
+        val group = SyncSettingsSourceGroup("BookOrbit", "Online", 1, 0, items = listOf(reading), sourceType = connection.source)
+        val uploads = SyncSettingsUiState(1, 1, sourceGroups = listOf(group), readingReady = true).withAdditionalUploads(
+            AdditionalUploads(connection.source, emptySet(), listOf(ListUpload("book", "Sample shelf", true))),
+        )
+        val status = remoteSourceHubStatus(connection, SourceConnectivityState.Online, NOW, uploads = uploads)
+        assertEquals(SourceHubStatus("Library up to date · 2 changes waiting", AppStatusTone.Neutral), status)
+        val checking = uploads.copy(readingReady = false)
+        assertEquals(
+            SourceHubStatus("Checking uploads…", AppStatusTone.Neutral),
+            remoteSourceHubStatus(connection, SourceConnectivityState.Online, NOW, uploads = checking),
+        )
     }
 }
 

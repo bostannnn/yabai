@@ -111,6 +111,7 @@ private fun choosePosition(
     }
     return when {
         local == null -> incoming
+        local.syncState == SyncState.LOCAL_ONLY -> null
         precise != null && precise.winsOver(local) -> precise
         local.syncState != SyncState.CLEAN -> null
         status != null && local.isFinished != read && statusTime >= local.updatedAtEpochMillis -> ReaderProgressSnapshot(
@@ -125,7 +126,3 @@ internal fun ReaderProgressSnapshot.winsOver(local: ProgressSyncSnapshot): Boole
         local, ReadingProgress(itemId, locatorType, page, cfi, percent, isFinished, updatedAtEpochMillis = updatedAtEpochMillis),
         nowEpochMillis = updatedAtEpochMillis,
     ) is RemoteProgressSyncDecision.ApplyRemote
-
-internal fun ReaderProgressSnapshot.asLocal() = ProgressSyncSnapshot(
-    itemId, locatorType, page, cfi, percent, isFinished, isExplicitUnreadReset, syncState, updatedAtEpochMillis,
-)

@@ -23,8 +23,8 @@ internal data class OrbitJournal(
     val entry: ItemJournalEntry? = null,
     val attemptsComplete: Boolean = true,
 ) {
-    val pending get() = entry?.syncState == SyncState.DIRTY || events.any { it.syncState == SyncState.DIRTY } ||
-        sessions.any { it.syncState == SyncState.DIRTY }
+    val pending get() = entry?.syncState?.waitingForOrbit == true || events.any { it.syncState.waitingForOrbit } ||
+        sessions.any { it.syncState.waitingForOrbit }
     val unlinked get() = sessions.any { it.remoteSessionId == null && it.syncState == SyncState.CLEAN } ||
         events.any { it.remoteEventId == null && it.syncState == SyncState.CLEAN } ||
         (entry?.syncState == SyncState.CLEAN && entry.remoteEntryId == null && entry.remoteReviewNoteId == null)
@@ -98,32 +98,11 @@ class BookOrbitJournalStore @Inject constructor(
         }
     }
 
-    internal suspend fun settle(row: ItemJournalEntry, next: ItemJournalEntry) = write {
-        if (row.toEntity() == getJournalEntry(row.itemId)) insertJournalEntry(next.toEntity())
-    }
-
     internal suspend fun supersedeThrough(itemId: String, resetAt: Long) = write {
         val pending = getReadingEventsForItem(itemId).filter {
             it.syncState == SyncState.DIRTY.name && it.occurredAtEpochMillis <= resetAt
         }
         insertReadingEvents(pending.map { it.copy(syncState = SyncState.CLEAN.name, remoteEventId = "reset") })
-    }
-
-    internal suspend fun removeGone(serverIds: Set<String>, confirmed: Set<String>) {
-        val gone = snapshot().keys - serverIds
-        if (gone.isNotEmpty()) write {
-            gone.forEach { id ->
-                fun preserve(state: String) = state == SyncState.LOCAL_ONLY.name ||
-                    id !in confirmed && state != SyncState.CLEAN.name
-                val events = getReadingEventsForItem(id).filter { preserve(it.syncState) }
-                val sessions = getReadingSessionsForItem(id).filter { preserve(it.syncState) }
-                val entry = getJournalEntry(id)?.takeIf { preserve(it.syncState) }
-                deleteItemJournal(id)
-                insertReadingEvents(events)
-                insertReadingSessions(sessions)
-                if (entry != null) insertJournalEntry(entry)
-            }
-        }
     }
 
     // Stage every page before entering Room. Compare each group again inside the transaction

@@ -20,7 +20,9 @@ private suspend fun BookOrbitServer.downloadFile(session: BookOrbitStoredSession
     try {
         withSession(session) { api -> api.media.download(fileId, destination) }
     } catch (failure: BookOrbitApiException) {
-        throw if (failure.missingPermission) DownloadDeniedException(DOWNLOAD_PERMISSION) else failure
+        throw if (failure.missingPermission) {
+            DownloadDeniedException("BookOrbit refused this download. Check the key and its access to this library.")
+        } else failure
     }
 }
 

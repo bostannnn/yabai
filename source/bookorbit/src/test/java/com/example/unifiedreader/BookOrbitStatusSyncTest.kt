@@ -29,7 +29,7 @@ class BookOrbitStatusSyncTest {
             "GET books/2351" -> """{"id":2351,"readStatus":$status}"""
             "GET books/2351/reading-attempts" -> fixture("reading-attempts-empty")
             "GET reading-progress" -> """{"items":[]}"""
-            "PUT reading-progress" -> """{"results":[{"fileId":2319,"status":"saved"}]}"""
+            "PUT reading-progress" -> call.savedProgress()
             "POST books/2351/reading-attempts", "PATCH books/2351/status", "DELETE reading-progress/2319" -> null
             else -> error(call.route)
         }
@@ -119,7 +119,7 @@ class BookOrbitStatusSyncTest {
                     "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$current"}}"""
                     "PUT reading-progress" -> {
                         current = "read"
-                        """{"results":[{"fileId":2319,"status":"saved"}]}"""
+                        call.savedProgress()
                     }
                     else -> error(call.route)
                 }

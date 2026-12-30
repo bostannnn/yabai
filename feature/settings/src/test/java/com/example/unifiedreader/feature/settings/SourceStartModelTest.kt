@@ -103,4 +103,12 @@ class SourceStartModelTest {
             ), lastSyncedAtEpochMillis = syncedAt, nowEpochMillis = now),
         )
     }
+
+    @Test
+    fun completedCatalogShowsPausedUploads() {
+        val connection = RemoteSourceConnectionUiState(SourceType.BOOKORBIT, hasStoredSession = true, uploadWarning = "Paused")
+        val state = firstSyncState(connection, now)
+        assertTrue(state.warning)
+        assertEquals("Paused", state.detail)
+    }
 }

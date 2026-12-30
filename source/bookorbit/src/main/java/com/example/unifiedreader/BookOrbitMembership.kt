@@ -14,13 +14,18 @@ internal fun BookOrbitListEdits.overlay(
     var next = positions.size
     val hidden = members.hidden.size + members.visible.size - positions.size
     for (edit in pending) {
-        if (edit.itemId !in selected || !session.selected(edit.library) || edit.itemId in members.hidden) continue
+        if (!edit.canOverlay(session, selected.keys, members)) continue
         if (!edit.added) positions.remove(edit.itemId)
         else if (edit.itemId !in positions) positions[edit.itemId] = next++
     }
     dao.deleteAllItems(id)
     dao.upsertItems(positions.map { (item, position) -> ServerListItemEntity(id, item, position) })
     return positions.size + hidden
+}
+
+private fun OrbitListEdit.canOverlay(session: BookOrbitStoredSession, selected: Set<String>, members: OrbitMembers): Boolean {
+    val visible = itemId in selected && itemId !in members.hidden
+    return visible && !stillPresent && session.selected(library)
 }
 
 /** A re-add before acknowledgement cancels the removal. If a DELETE is already on the wire,
@@ -62,20 +67,26 @@ internal class OrbitMembership(private val edits: BookOrbitListEdits) {
         session: BookOrbitStoredSession, row: ServerListEntity, delta: List<OrbitListEdit>, verified: OrbitMembers? = null,
     ) {
         for ((added, batch) in delta.groupBy { it.added }) {
-            if (queue.session?.readOnlyKey != false || queue.session?.queueHeld != false) return
+            if (!queue.mayWrite()) return
             val remote = row.remoteId.toLong()
             runSuspendCatching {
                 val current = batch.filter { !it.uncertain && edits.isCurrent(it) }
                 if (current.isEmpty()) return@runSuspendCatching
-                val members = verified ?: if (added) null else queue.run(session) { it.collections.members(session, remote) }
+                val members = verified ?: if (added) null else queue.run(session) { it.checkedMembers(session, remote, current) }
                 val changes = prepare(session, current, members, added)
                 if (changes.isEmpty()) return@runSuspendCatching
-                queue.run(session, replay = added) {
-                    edits.checkSelection(session)
-                    it.collections.applyChanges(session, remote, changes, added)
-                }
+                send(session, remote, changes, added)
                 edits.write(session) { changes.forEach { edits.settle(it) } }
             }
+        }
+    }
+
+    private suspend fun send(
+        session: BookOrbitStoredSession, remote: Long, changes: List<OrbitListEdit>, added: Boolean,
+    ) = queue.run(session, replay = added) { api ->
+        edits.checkSelection(session)
+        edits.restoreIfReadOnly(session, changes) {
+            api.applyChanges(session, remote, changes, added)
         }
     }
 

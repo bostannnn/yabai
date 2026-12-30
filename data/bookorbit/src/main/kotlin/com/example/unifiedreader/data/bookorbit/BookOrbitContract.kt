@@ -32,8 +32,9 @@ data class BookOrbitUser(
     val id: Long? = null,
     val authenticationMethod: String? = null,
     val permissions: List<String> = emptyList(),
+    val isSuperuser: Boolean = false,
 ) {
-    val canDownload: Boolean get() = "library_download" in permissions
+    val canDownload: Boolean get() = isSuperuser || "library_download" in permissions
 }
 
 object BookOrbitContract {
@@ -67,6 +68,7 @@ internal data class UserDto(
     val id: Long? = null,
     val authenticationMethod: String? = null,
     val permissions: List<String>? = null,
+    val isSuperuser: Boolean? = null,
 )
 
-internal fun UserDto.toDomain() = BookOrbitUser(id, authenticationMethod, permissions.orEmpty())
+internal fun UserDto.toDomain() = BookOrbitUser(id, authenticationMethod, permissions.orEmpty(), isSuperuser == true)

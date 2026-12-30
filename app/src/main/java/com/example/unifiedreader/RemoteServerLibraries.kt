@@ -62,7 +62,7 @@ internal class RemoteServerLibraries(
         sync: (Set<String>, Boolean) -> Unit,
     ): ServerLibraryActions? = management?.let { manager ->
         ServerLibraryActions(
-            open = { open(form, update, scope) },
+            open = { open(form, update, scope, refresh = manager.refreshOnOpen) },
             showSeries = { id, grouped ->
                 val expected = remoteSession.value
                 scope.launch {
@@ -96,11 +96,14 @@ internal class RemoteServerLibraries(
 
     private var loading: Job? = null
 
-    fun open(form: RemoteSourceConnectionForm, update: AppUiStateUpdater, scope: CoroutineScope, inPlace: Boolean = false) {
+    fun open(
+        form: RemoteSourceConnectionForm, update: AppUiStateUpdater, scope: CoroutineScope,
+        inPlace: Boolean = false, refresh: Boolean = false,
+    ) {
         if (management == null) return
         val session = remoteSession.value ?: return
         pickerOwner = session.listOwner()
-        val request = LibraryPickerRequest(saved, inPlace)
+        val request = LibraryPickerRequest(if (refresh) emptyList() else saved, inPlace)
         form.update(update) { it.copy(libraryPicker = request) }
         if (request.libraries.isEmpty()) load(session, request, form, update, scope)
     }

@@ -13,6 +13,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -172,6 +173,28 @@ class BookOrbitCreationTest {
             assertTrue(lists.edits.pending(device.session, shelf).isEmpty())
             assertTrue(device.db.serverListDao().getItems(shelf).isEmpty())
             assertTrue(device.calls.isEmpty())
+        }
+    }
+
+    @Test
+    fun refusedCreationCanBeRetriedByTheUserAfterKeyUpgrade() = runTest {
+        var writable = false
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET collections" -> "[]"
+                "POST collections" -> if (writable) created else throw OrbitHttpFailure(
+                    io.ktor.http.HttpStatusCode.Forbidden, """{"errorCode":"API_KEY_READ_ONLY"}""",
+                )
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val lists = OrbitLists(device)
+            assertTrue(runSuspendCatching { lists.store.createShelf("Mixed", emptyList()) }.isFailure)
+            assertTrue(device.session.readOnlyKey)
+            writable = true
+            assertEquals(shelf, lists.store.createShelf("Mixed", emptyList()))
+            assertFalse(device.session.readOnlyKey)
+            assertEquals(2, device.calls.count { it.route == "POST collections" })
         }
     }
 }

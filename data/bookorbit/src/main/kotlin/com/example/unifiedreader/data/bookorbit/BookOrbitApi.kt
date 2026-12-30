@@ -17,7 +17,9 @@ class BookOrbitApi internal constructor(http: BookOrbitHttp) {
 
 private val BookOrbitClient = AttributeKey<HttpClient>("BookOrbitClient")
 
-fun createBookOrbitApi(httpClient: HttpClient, baseUrl: String, apiKey: String): BookOrbitApi {
+fun createBookOrbitApi(
+    httpClient: HttpClient, baseUrl: String, apiKey: String, onWriteAccepted: suspend () -> Unit = {},
+): BookOrbitApi {
     require(apiKey.isNotBlank() && apiKey.all { it in ' '..'~' }) {
         "BookOrbit API key must be nonblank printable ASCII."
     }
@@ -32,5 +34,5 @@ fun createBookOrbitApi(httpClient: HttpClient, baseUrl: String, apiKey: String):
             expectSuccess = false
         }
     }
-    return BookOrbitApi(BookOrbitHttp(client, baseUrl, apiKey))
+    return BookOrbitApi(BookOrbitHttp(client, baseUrl, apiKey, onWriteAccepted))
 }

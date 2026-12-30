@@ -62,6 +62,7 @@ internal class BookOrbitHttp(
     private val client: HttpClient,
     baseUrl: String,
     private val apiKey: String,
+    private val onWriteAccepted: suspend () -> Unit,
 ) {
     private val root = "${baseUrl.trimEnd('/')}/api/v1"
 
@@ -74,8 +75,6 @@ internal class BookOrbitHttp(
         noinline configure: HttpRequestBuilder.() -> Unit = {},
     ): T {
         val response = request(path, method, body, configure)
-        // A syntactically valid partial JSON array still cannot prove deletions.
-        if (response.status == HttpStatusCode.PartialContent) throw SerializationException("Incomplete BookOrbit response.")
         return decode(response.bodyAsText())
     }
 
@@ -93,11 +92,19 @@ internal class BookOrbitHttp(
 
     suspend fun write(path: String, method: HttpMethod, body: JsonObject? = null) {
         request(path, method, body)
+        accepted()
     }
 
-    suspend inline fun <reified T> writeAndRead(path: String, method: HttpMethod, body: JsonObject): T? {
+    suspend fun accepted() = onWriteAccepted()
+
+    suspend inline fun <reified T> writeAndRead(
+        path: String, method: HttpMethod, body: JsonObject, valid: (T) -> Boolean = { true },
+    ): T? {
         val content = request(path, method, body).bodyAsText()
-        return if (content.isBlank()) null else decode<T?>(content)
+        val result = if (content.isBlank()) null else decode<T>(content)
+        if (result != null && !valid(result)) throw SerializationException("Unexpected BookOrbit response.")
+        accepted()
+        return result
     }
 
     suspend fun request(
@@ -113,7 +120,10 @@ internal class BookOrbitHttp(
             setBody(body.toString())
         }
         configure()
-    }.also { validate(it) }
+    }.also {
+        validate(it)
+        if (it.status == HttpStatusCode.PartialContent) throw SerializationException("Incomplete BookOrbit response.")
+    }
 
     suspend fun download(fileId: Long, destination: File) {
         var expectedLength: Long? = null
@@ -139,7 +149,7 @@ internal class BookOrbitHttp(
         val error = runSuspendCatching { decode<ErrorDto>(response.bodyAsText()) }.getOrNull()
         val message = error?.message.errorMessage()?.takeIf { it.isNotBlank() }?.replace(apiKey, "[redacted]")
             ?: REQUEST_FAILED
-        val code = error?.errorCode?.replace(apiKey, "[redacted]")
+        val code = error?.errorCode?.takeIf { it.isNotBlank() }?.replace(apiKey, "[redacted]")
         if (status.value == HttpStatusCode.Unauthorized.value) throw BookOrbitUnauthorizedException(message, code)
         val target = if (status.value == HttpStatusCode.NotFound.value && code == "BOOK_MERGED") error?.errorMeta?.targetBookId else null
         throw BookOrbitApiException(status.value, message, code, target)

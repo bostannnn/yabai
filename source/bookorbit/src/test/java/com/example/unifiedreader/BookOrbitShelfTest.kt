@@ -106,7 +106,7 @@ class BookOrbitShelfTest {
     }
 
     @Test
-    fun reconstructedQueueAcceptsReAddedBookAndRetriesOnlyAddition() = runTest {
+    fun reconstructedQueueKeepsUnconfirmedRemovalAndRetriesOnlyAddition() = runTest {
         var online = false
         OrbitReadingDevice { call ->
             when (call.route) {
@@ -122,14 +122,17 @@ class BookOrbitShelfTest {
             val reopened = OrbitLists(device)
             reopened.refresh()
             assertEquals(listOf(book.id, comic.id), reopened.store.shelves.first().single().itemIds)
-            assertTrue(reopened.edits.pending(device.session, id).single().added)
+            val pending = reopened.edits.pending(device.session, id)
+            assertEquals(2, pending.size)
+            assertTrue(pending.single { !it.added }.stillPresent)
+            assertEquals(comic.id, pending.single { it.added }.itemId)
             assertEquals(1, device.calls.count { it.route.startsWith("DELETE") })
             online = true
             device.calls.clear()
             reopened.refresh()
             assertEquals(listOf("GET collections", "GET collections/1/books",
                 "POST collections/1/books"), device.calls.map { it.route })
-            assertTrue(reopened.edits.pending(device.session, id).isEmpty())
+            assertTrue(reopened.edits.pending(device.session, id).single().stillPresent)
         }
     }
 
@@ -206,6 +209,7 @@ class BookOrbitShelfTest {
                 "GET collections/3/books" -> throw ConnectException()
                 "POST collections/1/books" -> throw OrbitHttpFailure(HttpStatusCode.Conflict)
                 "DELETE collections/1/books" -> throw OrbitHttpFailure(HttpStatusCode.NotFound)
+                "GET books/2351" -> card(2351)
                 else -> error(call.route)
             }
         }.use { device ->
@@ -221,6 +225,31 @@ class BookOrbitShelfTest {
             first = empty
             lists.store.setInShelf(id, listOf(book), false)
             assertTrue(lists.edits.pending(device.session, id).isEmpty())
+        }
+    }
+
+    @Test
+    fun readOnlyDeleteIsStillPendingAndCanRunOnNextSync() = runTest {
+        var writable = false
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET collections" -> index
+                "GET collections/1/books" -> page(0, 1, card(2351))
+                "DELETE collections/1/books" -> if (writable) null
+                    else throw OrbitHttpFailure(HttpStatusCode.Forbidden, """{"errorCode":"API_KEY_READ_ONLY"}""")
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val lists = OrbitLists(device, book)
+            lists.refresh()
+            lists.store.removeFromShelf(id, listOf(book.id))
+            assertTrue(device.session.readOnlyKey)
+            assertFalse(lists.edits.pending(device.session, id).single().uncertain)
+            writable = true
+            kotlinx.coroutines.withContext(OrbitSyncRun()) { lists.refresh() }
+            assertFalse(device.session.readOnlyKey)
+            assertTrue(lists.edits.pending(device.session, id).isEmpty())
+            assertEquals(2, device.calls.count { it.route.startsWith("DELETE") })
         }
     }
 }

@@ -26,17 +26,17 @@ class BookOrbitConflictTest {
         syncState = SyncState.DIRTY, updatedAtEpochMillis = time)
 
     @Test
-    fun pageTurnDuringPutRejectsEchoAndSkewButHonoursOtherDevicesEditsAndReset() = runTest {
+    fun pageTurnSurvivesFirstPutThenExplicitRejectionWinsWithinThirtySeconds() = runTest {
         lateinit var device: OrbitReadingDevice
         var puts = 0
         var reset = false
         var edited = false
-        val later = Instant.ofEpochMilli(time + 600_000)
+        val later = Instant.ofEpochMilli(time + 10_000)
         val echo = """{"fileId":2319,"percentage":40,"updatedAt":"$later"}"""
         device = OrbitReadingDevice { call ->
             when (call.route) {
                 "GET books/2351" -> when {
-                    reset -> """{"id":2351,"readStatus":{"status":"unread","updatedAt":"${later.plusSeconds(5)}"}}"""
+                    reset -> """{"id":2351,"readStatus":{"status":"unread","updatedAt":"${later.plusSeconds(60)}"}}"""
                     edited -> """{"id":2351,"ratingExact":null,"personalNote":null,"personalNoteUpdatedAt":"2099-01-01T00:00:00Z"}"""
                     else -> """{"id":2351,"ratingExact":3.5,"personalNote":"old"}"""
                 }
@@ -49,7 +49,8 @@ class BookOrbitConflictTest {
                         """{"results":[{"fileId":2319,"status":"saved","progress":$echo}]}"""
                     } else {
                         val stamp = Instant.ofEpochMilli(time + 30_000)
-                        """{"results":[{"fileId":2319,"status":"superseded","progress":{"percentage":40,"updatedAt":"$stamp"}}]}"""
+                        val winner = """{"fileId":2319,"percentage":40,"updatedAt":"$stamp"}"""
+                        """{"results":[{"fileId":2319,"status":"superseded","progress":$winner}]}"""
                     }
                 }
                 else -> error(call.route)
@@ -62,8 +63,8 @@ class BookOrbitConflictTest {
             device.sync.pushPendingProgress(listOf(item))
             device.sync.syncItem(item)
             assertEquals(2, puts)
-            assertEquals(0.45, device.reader.getProgress(item)?.percent)
-            assertEquals(SyncState.DIRTY, device.reader.getProgress(item)?.syncState)
+            assertEquals(0.4, device.reader.getProgress(item)?.percent)
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
             edited = true
             assertTrue(device.push().isEmpty())
             val entry = checkNotNull(device.rows.snapshot().values.single().entry)
@@ -80,7 +81,7 @@ class BookOrbitConflictTest {
     }
 
     @Test
-    fun repeatedRejectionByOwnEchoStopsAfterOneRetry() = runTest {
+    fun ownEchoRetryIsAcceptedUnlessAnotherDeviceIntervenes() = runTest {
         val later = Instant.ofEpochMilli(time + 600_000)
         val echo = """{"fileId":2319,"percentage":40,"updatedAt":"$later"}"""
         var puts = 0
@@ -89,8 +90,12 @@ class BookOrbitConflictTest {
                 "GET books/2351" -> """{"id":2351}"""
                 "GET reading-progress" -> """{"items":[$echo]}"""
                 "PUT reading-progress" -> {
-                    val result = if (++puts == 1) "saved" else "superseded"
-                    """{"results":[{"fileId":2319,"status":"$result","progress":$echo}]}"""
+                    val result = if (++puts == 2) "superseded" else "saved"
+                    val stored = if (puts == 3) {
+                        assertTrue(call.body.contains(later.plusMillis(1).toString()))
+                        """{"fileId":2319,"percentage":45,"updatedAt":"${later.plusMillis(2)}"}"""
+                    } else echo
+                    """{"results":[{"fileId":2319,"status":"$result","progress":$stored}]}"""
                 }
                 else -> error(call.route)
             }
@@ -101,7 +106,8 @@ class BookOrbitConflictTest {
             val turn = local.copy(percent = 0.45, updatedAtEpochMillis = time + 1)
             device.reader.put(turn)
             device.sync.syncItem(item)
-            assertEquals(turn, device.reader.getProgress(item))
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
+            assertEquals(0.45, device.reader.getProgress(item)?.percent)
             assertEquals(3, puts)
         }
     }

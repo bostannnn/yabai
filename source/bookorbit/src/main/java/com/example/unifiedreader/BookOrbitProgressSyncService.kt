@@ -139,7 +139,7 @@ class BookOrbitProgressSyncService @Inject constructor(
         sync: OrbitJournalSync,
     ) {
         val failures = sync.failures
-        if (queue.session?.queueHeld == false && queue.session?.readOnlyKey == false && items.isNotEmpty()) {
+        if (items.isNotEmpty() && queue.mayWrite()) {
             try {
                 queue.run(expected) { api ->
                     upload(api, items, failures)

@@ -101,6 +101,7 @@ fun remoteSourceHubStatus(
     connectivity: SourceConnectivityState,
     lastSyncedAtEpochMillis: Long?,
     nowEpochMillis: Long = System.currentTimeMillis(),
+    uploads: SyncSettingsUiState? = null,
 ): SourceHubStatus = when {
     connection.isConnecting -> when (connection.activeAction) {
         ServerConnectionAction.Connect, null -> SourceHubStatus("Connecting", AppStatusTone.Neutral)
@@ -111,12 +112,21 @@ fun remoteSourceHubStatus(
     !connection.hasStoredSession -> SourceHubStatus("Not connected", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Offline -> SourceHubStatus("Offline", AppStatusTone.Neutral)
     connectivity == SourceConnectivityState.Checking -> SourceHubStatus("Checking", AppStatusTone.Neutral)
+    connection.uploadWarning != null -> SourceHubStatus("Uploads paused", AppStatusTone.Problem)
     connection.downloadWarning != null -> SourceHubStatus("“Download books” is off", AppStatusTone.Problem)
-    lastSyncedAtEpochMillis != null -> SourceHubStatus(
-        "Synced ${formatSettingsShortMoment(lastSyncedAtEpochMillis, nowEpochMillis)}",
-        AppStatusTone.Good,
-    )
+    lastSyncedAtEpochMillis != null -> libraryStatus(connection.source, uploads, lastSyncedAtEpochMillis, nowEpochMillis)
     else -> SourceHubStatus("Connected", AppStatusTone.Good)
+}
+
+private fun libraryStatus(source: SourceType, uploads: SyncSettingsUiState?, last: Long, now: Long): SourceHubStatus {
+    val count = uploads?.waitingFor(source) ?: 0
+    return when {
+        uploads?.checkingUploads == true -> SourceHubStatus("Checking uploads…", AppStatusTone.Neutral)
+        count > 0 -> SourceHubStatus(
+            "Library up to date · $count ${if (count == 1) "change" else "changes"} waiting", AppStatusTone.Neutral,
+        )
+        else -> SourceHubStatus("Synced ${formatSettingsShortMoment(last, now)}", AppStatusTone.Good)
+    }
 }
 
 internal fun RemoteSourceConnectionUiState.toFormState(): ServerConnectionFormState = ServerConnectionFormState(

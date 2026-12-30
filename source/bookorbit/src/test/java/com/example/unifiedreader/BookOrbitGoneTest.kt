@@ -1,0 +1,123 @@
+package com.example.unifiedreader
+
+import com.example.unifiedreader.core.model.LocatorType
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.data.bookorbit.BookOrbitReadingProgress
+import com.example.unifiedreader.data.repository.JournalUploadLocks
+import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.settings.UploadRecord
+import io.ktor.http.HttpStatusCode
+import org.junit.Assert.assertTrue
+import com.example.unifiedreader.journal.JournalReadingSessionInput
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BookOrbitGoneTest {
+    @Test
+    fun keepAndDiscardOnlyAffectConfirmedMissingBooksForThisOwner() = runTest {
+        OrbitReadingDevice { throw OrbitHttpFailure(HttpStatusCode.NotFound) }.use { device ->
+            val keep = orbitItem(1)
+            val discard = orbitItem(2)
+            val hidden = orbitItem(3)
+            for (item in listOf(keep, discard, hidden)) {
+                device.reader.put(ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.3, syncState = SyncState.DIRTY))
+                device.journal.saveJournalEntry(item, 7, "Sample review")
+                device.journal.recordReadingSession(JournalReadingSessionInput(item, 1000, 15_000, syncState = SyncState.DIRTY))
+            }
+            val session = device.session.copy(goneItems = setOf(keep.id, discard.id))
+            device.credentials.save(session)
+            val actions = device.actions()
+            val records = device.records()
+            actions.resolve(session.copy(userId = 2L), records, keep = false)
+            assertEquals(SyncState.DIRTY, device.rows.entry(keep.id)?.syncState)
+            assertEquals(SyncState.DIRTY, device.reader.getProgress(keep)?.syncState)
+            actions.resolve(session, records.filter { it.itemId == keep.id }, keep = true)
+            actions.resolve(session, records.filter { it.itemId != keep.id }, keep = false)
+            device.rows.removeGone(emptySet(), emptySet())
+            val rows = device.rows.snapshot()
+            assertEquals(SyncState.LOCAL_ONLY, device.reader.getProgress(keep)?.syncState)
+            assertEquals(SyncState.LOCAL_ONLY, rows[keep.id]?.entry?.syncState)
+            assertEquals(SyncState.LOCAL_ONLY, rows[keep.id]?.sessions?.single()?.syncState)
+            assertNull(device.reader.getProgress(discard))
+            assertNull(rows[discard.id])
+            assertEquals(SyncState.DIRTY, rows[hidden.id]?.entry?.syncState)
+            assertEquals(SyncState.DIRTY, device.reader.getProgress(hidden)?.syncState)
+        }
+    }
+
+    private fun OrbitReadingDevice.actions() =
+        BookOrbitGoneUploads(rows, reader, JournalUploadLocks(), credentials, server, catalog)
+
+    private suspend fun OrbitReadingDevice.records() = buildList {
+        reader.progressByItemIdFlow.value.forEach { (id, value) -> add(UploadRecord(id, value)) }
+        rows.snapshot().forEach { (id, journal) ->
+            journal.entry?.let { add(UploadRecord(id, it)) }
+            journal.sessions.forEach { add(UploadRecord(id, it)) }
+            journal.events.forEach { add(UploadRecord(id, it)) }
+        }
+    }
+
+    @Test
+    fun changedAndNewRecordsSurviveBothChoices() = runTest {
+        for (keep in listOf(false, true)) OrbitReadingDevice { throw OrbitHttpFailure(HttpStatusCode.NotFound) }.use { device ->
+            val item = orbitItem()
+            device.credentials.save(device.session.copy(goneItems = setOf(item.id)))
+            val turn = ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.6, syncState = SyncState.DIRTY)
+            device.reader.put(turn)
+            device.journal.saveJournalEntry(item, 7, "Sample review")
+            val shown = device.records()
+            device.reader.put(turn.copy(percent = 0.7))
+            device.journal.saveJournalEntry(item, 8, "Sample edit")
+            device.journal.recordReadingSession(JournalReadingSessionInput(item, 1000, 15_000, syncState = SyncState.DIRTY))
+            val current = device.records()
+            assertTrue(device.actions().resolve(device.session, shown, keep))
+            assertEquals(current, device.records())
+        }
+    }
+
+    @Test
+    fun discardRechecksAndUploadsWhenBookReturns() = runTest {
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET app-info" -> """{"version":"3.14.0"}"""
+                "GET auth/me" -> fixture("auth-me")
+                "GET libraries" -> fixture("libraries")
+                "POST books/query" -> page(0, 1, card(2351))
+                "GET books/2351" -> """{"id":2351}"""
+                "PUT reading-progress" -> call.savedProgress()
+                "GET reading-progress", "GET user-statistics/session-timeline" -> """{"items":[]}"""
+                "GET reading-history" -> """{"items":[],"total":0}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            val item = orbitItem(file = 3058)
+            device.credentials.save(device.session.copy(goneItems = setOf(item.id)))
+            device.reader.put(ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.6, syncState = SyncState.DIRTY))
+            device.actions().resolve(device.session, device.records(), keep = false)
+            assertTrue(device.session.goneItems.isEmpty())
+            assertEquals(SyncState.CLEAN, device.reader.getProgress(item)?.syncState)
+            assertEquals(1, device.calls.count { it.route == "PUT reading-progress" })
+        }
+    }
+
+    @Test
+    fun returningBookDoesNotReplaceReadingKeptOnDevice() = runTest {
+        OrbitReadingDevice { error(it.route) }.use { device ->
+            val item = orbitItem()
+            val kept = ReaderProgressSnapshot(
+                item.id, LocatorType.PERCENT, percent = 0.6, syncState = SyncState.LOCAL_ONLY, updatedAtEpochMillis = 1L,
+            )
+            device.reader.put(kept)
+            device.reader.progressStoreForPull().use { store ->
+                val remote = BookOrbitReadingProgress(item.fileId, 20.0, "2026-01-01T00:00:00Z")
+                store.acceptOrbitPosition(item, null, remote)
+            }
+            assertEquals(kept, device.reader.getProgress(item))
+        }
+    }
+}

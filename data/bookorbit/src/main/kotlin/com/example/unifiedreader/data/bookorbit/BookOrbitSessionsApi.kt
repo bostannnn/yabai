@@ -38,7 +38,7 @@ interface BookOrbitSessionsApi {
 
 internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsApi {
     override suspend fun createSession(fileId: Long, session: BookOrbitSessionWrite): Boolean {
-        return http.request("books/files/$fileId/sessions", HttpMethod.Post, buildJsonObject {
+        val response = http.request("books/files/$fileId/sessions", HttpMethod.Post, buildJsonObject {
             put("sessionId", session.sessionId)
             put("startedAt", session.startedAt)
             put("endedAt", session.endedAt)
@@ -46,7 +46,10 @@ internal class SessionsApi(private val http: BookOrbitHttp) : BookOrbitSessionsA
             session.progressDelta?.let { put("progressDelta", it) }
             session.endProgress?.let { put("endProgress", it) }
             put("source", "android")
-        }).status.value == HttpStatusCode.NoContent.value
+        })
+        val noContent = response.status == HttpStatusCode.NoContent
+        http.accepted()
+        return noContent
     }
 
     override suspend fun getSessions(bookId: Long, page: Int, pageSize: Int) =

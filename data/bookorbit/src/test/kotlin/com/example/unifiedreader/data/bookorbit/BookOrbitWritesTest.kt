@@ -19,7 +19,7 @@ class BookOrbitWritesTest {
             "PUT reading-progress",
             response = """{"results":[
                 {"fileId":1,"status":"saved","progress":{"fileId":1,"percentage":12.5,"updatedAt":"$end","text":{"cfi":"abc"}}},
-                {"fileId":2,"status":"superseded","progress":{"fileId":2,"text":{"page":8}}}]}""",
+                {"fileId":2,"status":"superseded","progress":{"fileId":2,"percentage":50,"updatedAt":"$end","text":{"page":8}}}]}""",
             body = """{"writes":[
                 {"fileId":1,"percentage":12.5,"editedAt":"$start","text":{"cfi":"abc"}},
                 {"fileId":2,"percentage":25.0,"editedAt":"$start","text":{"page":4}}]}""",
@@ -41,7 +41,9 @@ class BookOrbitWritesTest {
 
     private fun batch(ids: LongRange): Exchange {
         val writes = ids.joinToString { """{"fileId":$it,"percentage":1.0,"editedAt":"$start"}""" }
-        val results = ids.joinToString { """{"fileId":$it,"status":"saved"}""" }
+        val results = ids.joinToString {
+            """{"fileId":$it,"status":"saved","progress":{"fileId":$it,"percentage":1.0,"updatedAt":"$end"}}"""
+        }
         return Exchange("PUT reading-progress", """{"results":[$results]}""", body = """{"writes":[$writes]}""")
     }
 
