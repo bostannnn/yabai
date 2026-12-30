@@ -949,6 +949,42 @@ watching agents and merge they work when it's ready"). Not pushed, not tagged, n
   review of 0.65.0. The shared design system now says each tablet column scrolls on its own: the iPhone orchestrator
   needs a note for the iPad before it builds there.
 
+### The checks before a version (30 December, evening, on the owner's word "Pre-version checks")
+
+Run on local `main` after the join; no release yet.
+
+- **Review by fresh Codex sessions of everything since 0.65.0** (two readers, read-only, one for the server side and one
+  for the screens): `docs/plans/research/after-0.65.0-review-server.md` (four blockers, five to fix, one for later)
+  and `after-0.65.0-review-screens.md` (no blocker, seven to fix, three for later).
+- **One fix round** (two Codex writers on separate folders, a failing test first for each): all four blockers and the
+  twelve "should fix" findings. Commits `49b6c801` (Journal and Lists) and `8cf36dc6` (BookOrbit). One detekt finding
+  after it (`ReturnCount` in `BookOrbitReconciliation.kt`) was fixed by hand. This round was not reviewed again.
+- **Decided by the orchestrator in that round, for the owner to overturn:** a highlight made in 0.65.0, before sync
+  existed, has no owner. It is no longer given to the signed-in account (the reviewer's first blocker: on a device used
+  by two accounts one would receive the other's notes). It stays on the device, shown in its book, never uploaded,
+  never waiting. Sending such highlights to BookOrbit on purpose would be a new action and a design decision.
+- **Also changed for a user:** without a first full Sync the automatic refresh does nothing and Settings says "Use Sync
+  in Settings to update this library"; the automatic refresh leaves a book whose file was replaced on the server to
+  the full Sync; the Library takes Finished from BookOrbit's status for every format.
+- **New dependency:** `feature:lists` now uses `feature:journal`, so that a finished list's time is counted by the same
+  rule in both. `ARCHITECTURE_RULES.md` does not forbid it; say if it should move to a shared module.
+- **Left for later, by the reviewers' ranking:** a queued Read again that Settings does not count (server 10);
+  overlapping sessions across a finish (screens 8); an open Most read sheet that keeps old results (9); day and
+  reading-log pages computed during composition on a very large journal (10, not measured).
+- **The PC, after the round:** all unit tests, the JVM modules, the debug app and its test APK, detekt and lint: 3,520
+  tests, none failed; detekt clean after the hand fix (the BookOrbit module's tests and detekt and the app build were
+  run again; the whole suite was not).
+- **App tests on the final code** (PC tablet emulator, fresh install, `pm clear` between classes): `LoopJournalTest`
+  (3), `LoopJournalPeriodsTest` (2), `LoopJournalReviewTest` (10), `LoopListsDrawerTest` (7), `LoopListsOverviewTest`
+  (2), `LoopListEditorTest` (5): 29 run, 29 passed. Before the round `LoopJournalTest.finishedDayOpensTitleWith`
+  `PrivateReview` failed: the test scrolled the first list, which is now one of two columns; the test was changed.
+- **Walks with the pretend server on the final code:** all 16 pass (`compact`, `grid`, `recovery`, `progress`,
+  `pending`, `write`, `defaults`, `seriesEnd`, `archive`, `reader`, `stopping`, `disconnected`, `transfer`, `resume`,
+  `outage`, `catalog`). Before the round `progress` failed for the same reason as the app test. The pretend server is
+  Kavita's; there is no walk for BookOrbit. The pictures were not compared one by one.
+- **Not run:** the phone emulator for the app tests; the app tests of `feature:journal` and `feature:reader-epub`
+  themselves (`JournalDaysComposeTest`, `ReadiumHighlightRangeTest`), which need their own test packages.
+
 
 ## Fixes after 0.65.0: the server lane
 
