@@ -932,6 +932,7 @@ Nothing is merged into `main`, pushed, tagged, released or installed.
 | 1a | `fix/1-key-and-losses` | Done, `4e1ec3b2`. The key, and the losses that needed no decision (a to e below). Tests on the PC after the fix round: `data:bookorbit` 53, `source:bookorbit` 162, `source:core` 28, `feature:settings` 81, `app` 646, none failed; detekt clean on those five modules. Review "not ready", 16 findings, one fix round (13 fixed, 2 left, 1 moved to 1b), not reviewed again. |
 | 1b | `fix/1-key-and-losses` | Done, `3e0aac0e` (f to k below). Tests on the PC after the fix round, eleven changed modules: 1,881, none failed (`data:bookorbit` 56, `source:bookorbit` 194, `source:core` 28, `feature:settings` 83, `feature:annotations` 8, `feature:library` 421, `feature:reader-core` 77, `feature:reader-epub` 185, `feature:reader-pdf` 22, `feature:reader-comics` 159, `app` 648); detekt clean on them; the app tests compile. Review "not ready", 15 findings, one fix round (13 fixed, 1 not possible with a key, 1 the Journal lane's), not reviewed again. |
 | 5 | `fix/5-highlights-sync` (on top of slice 1) | Done, `c16e65df`. Highlights and notes sync, Room 39. All unit tests on the PC: 3,370, none failed; the app builds; detekt clean; lint without errors. Review "not ready", 18 findings, one fix round (all taken), not reviewed again. Seen on the emulator against the owner's server, both ways. |
+| 6 | `fix/6-bookorbit-light-refresh` (on top of slice 5) | Done, `e5001d53`. The 15-minute automatic refresh that asks only about changed books: 5 requests when nothing changed, 17 for three changed books; pulls only. All unit tests on the PC: 3,403, none failed; the app builds; detekt clean; lint without errors. Review "not ready", 17 findings, one fix round (all taken), not reviewed again. |
 
 ### Slice 1a: what was built
 
@@ -1125,3 +1126,64 @@ installed over it (the upgrade from Room 38 to 39 ran on real data, no crash).
   device with a key (needs a change in BookOrbit); replacing the account can retire the old account's unsent work
   (review 6 of 1a); places uploaded by 0.65.0 stay one page early; findings 10, 11, 12 to 14 and the first part of 23
   were left by the brief.
+
+### Slice 6: BookOrbit refreshes by itself (30 December, `e5001d53`, branch `fix/6-bookorbit-light-refresh` on top of slice 5)
+
+**The owner's words (30 December):** asked "How often should it run? How grimmory runs?", then chose option B, "Like
+Grimmory: add a 15-minute automatic refresh that asks only about changed books", and "use codex for it too".
+
+**What started a BookOrbit sync before this slice:** only taps. Sign-in, Sync in Settings and the library's two refresh
+buttons ran the full sync; `BookOrbitProfile` had no `FAST_SYNC`, so the 15-minute rule skipped it, and there is no
+worker.
+
+**What is built**
+
+- The full sync (sign-in, Sync in Settings) is unchanged, with its request counts (`BookOrbitFullPullTest` untouched).
+- BookOrbit now has `FAST_SYNC`: the existing rule (`AppLibraryAutoRefreshCoordinator`: the library shows, the last
+  refresh was 15 minutes ago or more, not offline, not syncing) runs a **light refresh**, and so do the library's two
+  refresh buttons. With an unfinished choice of libraries the automatic refresh does nothing; a tap still opens the
+  choice.
+- **How it finds changes.** BookOrbit 3.14.0 has no "changed since" filter, count or ETag; it does sort the book query by
+  `updatedAt` and by the user's last reading. So: `auth/me`, `libraries`, page 1 (200 books) sorted by `updatedAt`, page
+  1 sorted by last reading, page 1 of the reading history. A further page of the `updatedAt` walk is read only while a
+  whole page is newer than the mark kept from the last pull (the server's own times, never the device clock).
+  3.14.0 does not send `lastReadAt` on a card, so reading elsewhere is seen by a changed card or by a book that moved up
+  in the last-read order of those 200.
+- **A changed book** gets its card saved (a new book with its series, the siblings' order as the full sync saves it) and
+  the same per-book reading reconciliation as the full pull, four requests a book.
+- **The light refresh only pulls** (decided after the review). It sends nothing and settles nothing. A book, shelf or
+  Want to read entry with unsent or failed work is left alone and looked at again later; waiting work goes up as before
+  this slice (a reader closing, the upload trigger, Sync in Settings). It removes no book, place, sitting or highlight
+  and never takes a missing book for gone.
+- Marks and fingerprints are saved only after the data is really written; a failure leaves the marks and keeps the books
+  already done, so a retry asks only about the rest. The fingerprints sit in their own encrypted store, written only
+  when they change.
+- Settings: the Sync row says "Last full sync ..." and, below, what the automatic refresh brings and what waits for
+  Sync. The hub's line goes by the last full sync.
+
+**What waits for the next Sync in Settings** (accepted; the Settings line says it): a rating, note or status set by hand
+elsewhere without reading; an old read added by hand; a removed or moved book; highlights of a book that is not opened;
+history in libraries excluded from Statistics; a new sitting on another device that changes neither the card nor the
+order of the first 200 books; reading elsewhere on more than 200 books between two refreshes.
+
+**Proof**
+
+- Requests, pinned by tests on the 16,000-book example (`BookOrbitLightPullTest`, `BookOrbitLightRetryTest`): unchanged
+  light refresh **5**; three changed books (one new, one read further elsewhere, one metadata only) **17**; unchanged
+  again 5; the full sync as before (699 and 703 with highlights).
+- Storage, pinned by `BookOrbitLightStorageTest`: the fingerprint store for 16,000 books is about 739 kB encrypted and is
+  not rewritten by an unchanged refresh, which writes about 2.3 kB.
+- **Live, on the PC emulator against the owner's server with the test key, read-only** (network traffic of the device
+  after the tap, sampled five times a second): a full Sync from Settings, nothing changed: traffic for about 18 s,
+  3.6 MB received; a light refresh from the library's menu, twice: about 1 s and 1.5 s, 72 and 76 kB. These numbers show
+  the ratio only; an emulator says nothing about speed on the owner's devices, and saving after the traffic is not in
+  them. Nothing was written to the server: no book was opened.
+- Tests on the PC, final code: all unit tests 3,403, none failed; the app builds; detekt clean; lint without errors, no
+  baseline change.
+- Review: "not ready", 17 findings; one fix round took all of them (1 to 5 and 11 by the pull-only decision), plus a
+  short follow-up for a name clash and detekt. The fix round was **not reviewed again**.
+
+**Not verified:** the automatic start after 15 minutes was not waited for on the emulator (the rule is covered by
+`AppLibraryAutoRefreshCoordinatorTest`; the refresh itself was started from the library's menu); a light refresh with
+real changes on the server was not tried live (no write was made for it); nothing ran on the owner's devices; no app
+test was run.
