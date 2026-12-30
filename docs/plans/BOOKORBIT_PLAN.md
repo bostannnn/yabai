@@ -837,3 +837,71 @@ nothing was started that night.
    same book on two servers counted twice in the Journal (sittings, finishes, days read), and what else doubles
    (Library, Lists, in progress). The owner dropped "one book server at a time" on 29 December; this is its cost.
 
+### After 0.65.0: what was found and what is proposed (30 December, not started)
+
+The owner asked for research and a proposal, no code. Three read-only Codex reviews of 0.65.0 are in
+`docs/plans/research/` (`0.65.0-three-servers.md`, `0.65.0-columns-and-key.md`, `0.65.0-user-facing-review.md`), each
+with file and line for every claim. The orchestrator checked these claims in the code: the Journal's three queries
+read every source with no filter; BookOrbit's pull compares only with its own rows; "a typical sitting" is the middle
+of the reading time, not of the sittings; the finish line is a fixed 98 %; the revision that decides whether history is
+pulled leaves out notes, sittings and attempts; unsent work for a book confirmed gone is deleted. BookOrbit's own web
+client treats a superuser as holding every permission (its public source). Nothing was tried on the owner's tablet or
+with an administrative key. **Nothing below is decided; each package waits for the owner.**
+
+**1. The key (the owner's first finding). Cause found.** yabai allows downloads only when the key's list of
+permissions names `library_download`; BookOrbit itself allows them to a superuser whatever the list says. Proposal:
+read `isSuperuser` too; refresh the stored answer at the next sync, so no new sign-in; a key that was read-only and
+was changed in place gets its "can only read" mark cleared when a write succeeds; a refusal with no reason no longer
+says "tick Download books". About a day with tests. Not verified: what the owner's administrative key really answers.
+
+**2. Three servers at once (the third finding). Cause found.** The Library is per server. The Journal adds all servers
+together and takes each server's copy of a book for a different book; Lists does some of each. So a book read on
+Grimmory whose history is also on BookOrbit gives twice the time, two sittings, two finishes, two ratings and two
+reading logs; days read do not double. Three ways, cheapest first:
+   - *a. The Journal gets the choice Lists already has: All, or one server.* Small, no database change. It hides the
+     doubling when one server is chosen and leaves it in All.
+   - *b. In All, each reading is counted once.* Two sittings from different servers at the same time on books with the
+     same title and author (comics: series and number) are one sitting; the same for a finish on one day and for a
+     rating. Counted on the device from what the servers sent, so a new device gets the same figures. Medium, no
+     database change expected. The orchestrator's recommendation, with *a*.
+   - *c. One server is the home of reading history,* and the others are places to read from. Fits only if the owner
+     is moving to BookOrbit; history that lives only on Grimmory or Kavita would have to be moved there, which is a
+     write to the server and a project of its own.
+   The question that decides it: is BookOrbit replacing Grimmory and Kavita, or do all three stay for good?
+   The review lists seventeen more places where three servers confuse (no server named on a Journal row or a
+   download, two copies in Finished and in search, a rating changed on one copy only).
+
+**3. Columns that scroll together (the second finding). It was built as designed.** The system pages say "One scroll
+position" for the Journal and that a short column of Lists waits for the longest. The owner's word replaces that.
+Proposal, design system first (`layout.md`, the Journal, Lists, card pile and list folder pages, and the prototype):
+the header stays, each column is its own list under its own finger, each keeps its place. The Journal is one to two
+days; Lists is three to five and the risky part (four places in three columns, the letter strip, folders that open
+from where they lie). Suggested: the Journal first, judged on the tablet, then Lists.
+
+**4. More faults a user would meet (25 found, the worst first).**
+   - *Work that can be lost:* unsent reading, rating and review are deleted when the book is removed on BookOrbit
+     (Grimmory and Kavita offer "Keep on this device"); a removal from a shelf whose answer was lost is forgotten
+     without a word; highlights and notes are on the device only, nothing says so, and Delete has no undo.
+   - *The server and the app disagree:* a change made on BookOrbit to a sitting, an old read or a note is not pulled
+     (a new device can miss a book that has only a note); a place the server refused keeps "waiting to upload"; after
+     an unexpected answer from a newer BookOrbit, reading sync stays off while Settings says "Synced"; "Everything is
+     uploaded" does not count shelf changes; yabai marks a book read at 98 % where the library's own line may be 100 %.
+   - *Highlights in the wrong book:* they are keyed by library and book number, not by server or account, so another
+     account or a second BookOrbit can show them.
+   - *Journal figures:* a sitting over midnight is whole in Days and split in Reading time; Days can say "without
+     reading" over days the calendar counts; "in a row now" can be longer than "best"; "a typical sitting" can be the
+     one long sitting; a re-read is folded into one reading log; comic page counts vanish after history is pulled.
+   - *Reading:* a PDF or comic with a place in percent only opens at page one; an EPUB opens near, not at, the place
+     on another device; a finish before midnight can move a day when the time zone changes before upload.
+   - *Small:* the first sync shows no progress and starts again if interrupted; a shelf name can be blocked after a
+     failed creation; "Asking Kavita" for a BookOrbit series; "Single books" for comics; no reason given why a
+     BookOrbit shelf cannot be renamed or deleted; all servers share one mark in the rail.
+
+**Proposed order** (each a Codex slice, reviewed, unit-tested on the PC; a version only on the owner's word):
+   1. The key, with the losses that need no decision (unsent work kept, the forgotten shelf removal, the refused
+      place, the two status lines that say too much) and the wrong texts. Small; could be 0.65.1.
+   2. Three servers: the Journal's choice of server, then each reading counted once.
+   3. The Journal's figures that are wrong on every server.
+   4. Columns: the design system, the Journal, the tablet, then Lists.
+   5. Highlights: sync with BookOrbit (the slice already planned), kept apart by server and account, undo on delete.
+
