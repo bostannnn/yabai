@@ -1322,3 +1322,20 @@ order of the first 200 books; reading elsewhere on more than 200 books between t
 `AppLibraryAutoRefreshCoordinatorTest`; the refresh itself was started from the library's menu); a light refresh with
 real changes on the server was not tried live (no write was made for it); nothing ran on the owner's devices; no app
 test was run.
+
+## After 0.65.2: the six tablet findings (31 December 2026)
+
+The owner tested 0.65.2 and chose: "Let's do 1 - 5, and add 6 to plan". Research: `research/0.65.2-tablet-findings.md`. Item 6 (the Journal's slow server tabs) is in `ANDROID_REVIEW_PLAN.md`.
+
+Built and joined on `fix/after-0.65.1` (all unit tests, detekt and lint pass; seen on the emulator with real BookOrbit data, tablet and phone); not on main:
+
+- **Settings says what waits** (item 1): the server row reads "1 book needs your choice" / "1 reading update waiting" / "1 reading upload failed", and the server page has a row to Reading progress sync. Kavita and Grimmory say "Rating or review" because their stored edits don't record which changed. Not seen on the emulator (nothing was waiting): unit tests only.
+- **The five covers on the server page are gone** (item 2) and the count says "items". My choice, not "Recently added"; the owner can overturn it.
+- **The pile's order line is gone** (item 3); only "1 of 33" stays. A series' unopened next volume says "Next in series" and "Read volume 4".
+- **The book page fetches covers** (item 4, first part): related rows, the main jacket, the tag sheet.
+- **The pile and its chip follow the library picked in the heading** (item 5), not Search or other filters; the chip's tap stays in that library. Inside a picked library the chip counts every pile card, so the list it opens can hold one book fewer (an unopened reading-order successor).
+- **Unsent reading of a book that left Grimmory or Kavita is no longer lost** (review findings 4 and 5 of `research/after-0.65.1-review.md`): a refresh keeps its unsent place, a full sync leaves its unsent rating or review failed instead of marking it uploaded. Reviewed by a second Codex session, one fix round. Known and open: such a record is matched by server type and book number only, so after connecting a different server of the same type it could be sent to the wrong book.
+
+**The safe Discard for Grimmory and Kavita is written but held back.** Branch `wip/discard-room40` (Room 39 to 40, owner identity, removal evidence, Keep and Discard per book). Its review, `research/discard-room40-review.md`, found seven blockers for Grimmory and Kavita and none for a BookOrbit-only device: ordinary unsent uploads can become Keep-only after the update, the migration can give one account's reading to another, a rating-only edit can delete a server review, an incomplete but successful catalogue can authorise Discard, a kept review can be uploaded later, and two accounts' records with the same book number are mixed in the reader, the Journal and Settings. Keep on this device already exists for a removed book and clears the waiting change. Waiting for the owner: finish it (several more rounds), or leave Keep only.
+
+Running: the single cover component for the whole app (item 4, second part), branch `fix/covers-0.65.3`.
