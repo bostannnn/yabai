@@ -93,6 +93,7 @@ private fun LogBook(log: JournalReadingLogModel, covers: JournalCovers) {
         contentPadding = PaddingValues(top = AppLayout.headingGap),
         cover = { covers.Cover(log.summary, Modifier.width(LogCoverWidth)) },
         supporting = {
+            JournalSourceLine(log.summary, header = true)
             log.author?.let { AppBookRowLine(it, maxLines = 2) }
             AppStatusPill(
                 log.state, AppStatusTone.Good,

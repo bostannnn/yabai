@@ -16,6 +16,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -46,12 +48,14 @@ class JournalDaysComposeTest {
     fun ratingsAndDaysBothKeepTheirLeadingRowAndOffset() {
         val now = System.currentTimeMillis()
         val snapshot = snapshot(now, JournalPeriod.MONTH, 32)
+        val display = JournalDisplay(snapshot)
         rule.setContent {
             MaterialTheme {
-                JournalStatsContent(snapshot, emptyList(), {}, { _, _, _ -> }, modifier = Modifier.width(360.dp))
+                JournalStatsContent(display, emptyList(), {}, { _, _, _ -> }, modifier = Modifier.width(360.dp))
             }
         }
         val list = rule.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Ratings").fetchSemanticsNodes().isNotEmpty() }
         val ratings = rule.onNodeWithText("Ratings")
         val distance = ratings.getUnclippedBoundsInRoot().top - list.getUnclippedBoundsInRoot().top
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, with(rule.density) { (distance - 12.dp).toPx() }) }
@@ -60,9 +64,11 @@ class JournalDaysComposeTest {
         val offset = list.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         assertTrue(offset > 0f)
         rule.onNodeWithText("Days").performClick()
+        val rows = journalDays(computePeriodOverview(snapshot, JournalPeriod.MONTH, now), snapshot, now)
+        val firstVisit = rows.filterIsInstance<JournalDaysRow.Sitting>().first()
+        rule.waitUntil(5_000) { rule.onAllNodesWithContentDescription(firstVisit.description).fetchSemanticsNodes().isNotEmpty() }
         list.performScrollToIndex(8)
         list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10f) }
-        val rows = journalDays(computePeriodOverview(snapshot, JournalPeriod.MONTH, now), snapshot, now)
         val visit = rule.onNodeWithContentDescription((rows[8] as JournalDaysRow.Sitting).description)
         val daysTop = visit.assertIsDisplayed().getUnclippedBoundsInRoot().top
         rule.onNodeWithText("Overview").performClick()
@@ -121,8 +127,9 @@ class JournalDaysComposeTest {
         var visible = emptyList<JournalDaysRow>()
         rule.setContent {
             val rows = rememberJournalDays(overview, history, now, view.value)
-            SideEffect { visible = rows }
+            SideEffect { visible = rows.orEmpty() }
         }
+        rule.waitUntil(10_000) { visible.isNotEmpty() }
         val first = rule.runOnIdle { visible }
         assertEquals(5_000, first.count { it is JournalDaysRow.Sitting })
         repeat(3) {

@@ -275,7 +275,7 @@ internal fun JournalSheetBookRow(
     onClick: () -> Unit,
 ) {
     AppBookRow(
-        title = summary.item.displayTitle,
+        title = summary.daysTitle(),
         titleStyle = LoopType.title.copy(fontSize = 22.sp, lineHeight = 26.sp),
         onClick = onClick,
         cover = {
@@ -291,6 +291,7 @@ internal fun JournalSheetBookRow(
             )
         },
         supporting = {
+            JournalSourceLine(summary)
             if (line.isNotBlank()) AppBookRowLine(text = line)
         },
     ) {
@@ -422,6 +423,7 @@ private fun JournalItemHeader(
             item.displaySubtitle?.let { subtitle ->
                 Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+            JournalSourceLine(summary, header = true)
             remember(summary) { itemActivityLine(summary) }.takeIf(String::isNotBlank)?.let { line ->
                 Text(
                     text = line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),

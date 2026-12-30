@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.journal
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +104,7 @@ private fun OneRating(summary: JournalItemSummary, covers: JournalCovers, onOpen
                 text = summary.item.displayTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
+            JournalSourceLine(summary)
             summary.item.displaySubtitle?.let { author ->
                 Text(
                     text = author, style = MaterialTheme.typography.bodyMedium, color = LocalLoopColors.current.muted,
@@ -193,6 +196,9 @@ private fun HalfStarColumn(count: Int, share: Float, best: Boolean, label: Strin
 @Composable
 private fun WaitingRow(model: JournalRatingsModel, covers: JournalCovers, onOpen: () -> Unit) {
     val waiting = model.waiting
+    val visible = waiting.take(WaitingCovers)
+    val labels = LocalJournalSourceLabels.current.rows
+    val labelled = visible.any { it.item.itemId in labels }
     Column {
         AppDivider(Modifier.padding(top = AppLayout.gridGap))
         Row(
@@ -200,15 +206,35 @@ private fun WaitingRow(model: JournalRatingsModel, covers: JournalCovers, onOpen
             horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(-WaitingOverlap)) {
-                waiting.take(WaitingCovers).forEach { covers.Cover(it, Modifier.width(WaitingCover)) }
+            if (!labelled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(-WaitingOverlap)) {
+                    visible.forEach { covers.Cover(it, Modifier.width(WaitingCover)) }
+                }
             }
-            Text(
-                text = waiting.singleOrNull()?.let { "Rate ${it.item.displayTitle}" } ?: "${waiting.size} waiting for a rating",
-                modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+                if (labelled) WaitingCoversWithLabels(visible, covers)
+                Text(
+                    text = waiting.singleOrNull()?.let { "Rate ${it.daysTitle()}" } ?: "${waiting.size} waiting for a rating",
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
             Icon(AppIcons.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun WaitingCoversWithLabels(books: List<JournalItemSummary>, covers: JournalCovers) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
+    ) {
+        books.forEach { book ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                covers.Cover(book, Modifier.width(WaitingCover))
+                JournalSourceLine(book)
+            }
         }
     }
 }

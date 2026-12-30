@@ -38,6 +38,8 @@ import com.example.unifiedreader.ui.components.AppChip
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppPlaceTab
+import com.example.unifiedreader.ui.components.AppPlaceTabs
 import com.example.unifiedreader.ui.components.AppListRow
 import com.example.unifiedreader.ui.components.AppListRowDefaults
 import com.example.unifiedreader.ui.components.AppPanel
@@ -164,7 +166,12 @@ internal fun ListsToolRow(
     val onChange: (ListsPlaceChoice) -> Unit = { content.actions.onPlaceChoiceChange(shown.place, it) }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PlaceTabs(content.catalog.places, shown.place, content.actions.onFilterChange, Modifier.weight(1f))
+            AppPlaceTabs(
+                content.catalog.places.map { (place, count) ->
+                    AppPlaceTab(place.label(), place == shown.place, count) { content.actions.onFilterChange(place) }
+                },
+                Modifier.weight(1f),
+            )
             val description = "Sort: ${choice.sort.label}"
             if (compact) {
                 AppIconButton(onClick = { sortOpen = true }) { Icon(AppIcons.SwapVert, description) }

@@ -108,4 +108,5 @@ private fun FinishedList.toJournal(itemsById: Map<String, ReadableItem>): Journa
     seriesCount = seriesCount,
     readMillis = readMillis,
     books = itemIds.mapNotNull(itemsById::get),
+    itemIds = itemIds,
 )

@@ -17,6 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -41,7 +45,9 @@ import com.example.unifiedreader.ui.components.AppTimelineMark
 import com.example.unifiedreader.ui.components.LocalAppDockInset
 import com.example.unifiedreader.ui.components.currentAppWindowHeight
 import com.example.unifiedreader.ui.theme.LocalLoopColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Keep just this period, and defer its rows until the first visit to Days. */
 @Composable
@@ -50,11 +56,15 @@ internal fun rememberJournalDays(
     history: JournalHistory,
     now: Long,
     view: JournalView,
-): List<JournalDaysRow> {
-    val rows = remember(overview, history, now) {
-        lazy(LazyThreadSafetyMode.NONE) { journalDays(overview, history.snapshot, now, history.sittings) }
+): List<JournalDaysRow>? {
+    var rows by remember(overview, history, now) { mutableStateOf<List<JournalDaysRow>?>(null) }
+    if (view != JournalView.DAYS) return emptyList()
+    if (rows == null) {
+        LaunchedEffect(overview, history, now) {
+            rows = withContext(Dispatchers.Default) { journalDays(overview, history.snapshot, now, history.sittings) }
+        }
     }
-    return if (view == JournalView.DAYS) rows.value else emptyList()
+    return rows
 }
 
 @Composable
@@ -143,6 +153,7 @@ internal fun JournalDayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?,
 @Composable
 private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
     val openLog = { page.open(JournalSheetPage.ReadingLog(row.summary.item.itemId)) }
+    val source = LocalJournalSourceLabels.current.rows[row.summary.item.itemId]
     val largeText = LocalDensity.current.fontScale >= DurationBelowScale
     val duration = @Composable {
         Text(row.duration, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
@@ -152,7 +163,7 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
         AppBookRow(
             title = row.title, titleMaxLines = 2,
             modifier = Modifier.clearAndSetSemantics {
-                contentDescription = row.description
+                contentDescription = listOfNotNull(row.description, source).joinToString(", ")
                 onClick {
                     openLog()
                     true
@@ -166,6 +177,7 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
             },
             cover = { page.covers.Cover(row.summary, Modifier.width(AppBookRowDefaults.coverWidth)) },
             supporting = {
+                JournalSourceLine(row.summary)
                 row.line?.let { AppBookRowLine(it, maxLines = 2) }
                 if (largeText) duration()
             },
@@ -178,15 +190,16 @@ private fun SittingRow(row: JournalDaysRow.Sitting, page: JournalPage) {
 @Composable
 private fun MarkRow(row: JournalDaysRow.Mark, page: JournalPage) {
     val colors = LocalLoopColors.current
+    val label = listOfNotNull(row.label, LocalJournalSourceLabels.current.rows[row.itemId]).joinToString(" · ")
     Column {
         AppDivider()
         AppTimelineMark(
-            text = row.label,
+            text = label,
             icon = if (row.finished) AppIcons.Check else AppIcons.MenuBook,
             iconTint = if (row.finished) colors.positive else colors.muted,
             indent = MarkTimeInset + AppBookRowDefaults.coverGap,
             modifier = Modifier.semantics {
-                row.rating?.let { contentDescription = "${row.label}, ${journalRatingLabel(it)}" }
+                row.rating?.let { contentDescription = "$label, ${journalRatingLabel(it)}" }
             },
             onClick = { page.open(JournalSheetPage.Item(row.itemId)) },
         ) {

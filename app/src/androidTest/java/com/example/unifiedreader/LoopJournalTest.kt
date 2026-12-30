@@ -16,6 +16,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performTouchInput
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.journal.JournalDisplay
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.journal.ItemJournalEntry
@@ -44,16 +46,18 @@ class LoopJournalTest {
 
     @Test
     fun firstVisit() {
+        val display = JournalDisplay(JournalSnapshot())
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
                     JournalScreen(
-                        JournalSnapshot(), listOf(SourceType.LOCAL),
+                        display, listOf(SourceType.LOCAL),
                         onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> },
                     )
                 }
             }
         }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Your first page awaits").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Your first page awaits").assertIsDisplayed()
         rule.onRoot().captureLoop("journal-empty")
     }
@@ -86,13 +90,15 @@ class LoopJournalTest {
         val snapshot = JournalSnapshot(
             events = summary.events, sessions = summary.sessions, entries = listOf(entry), itemSummaries = listOf(summary),
         )
+        val display = JournalDisplay(snapshot)
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
-                    JournalScreen(snapshot, listOf(SourceType.LOCAL), onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> })
+                    JournalScreen(display, listOf(SourceType.LOCAL), onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> })
                 }
             }
         }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("By hour").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("By hour").assertIsDisplayed()
         rule.onRoot().captureLoop("journal-month")
         val finished = hasContentDescription("1 finished", substring = true)
@@ -122,16 +128,18 @@ class LoopJournalTest {
             )
         }
         val snapshot = JournalSnapshot(sessions = sessions)
+        val display = JournalDisplay(snapshot)
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background)) {
-                    JournalScreen(snapshot, listOf(SourceType.LOCAL), onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> })
+                    JournalScreen(display, listOf(SourceType.LOCAL), onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> })
                 }
             }
         }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("By hour").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("By hour").assertIsDisplayed()
         rule.onNodeWithText("Year").performClick()
-        rule.waitForIdle()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         rule.onRoot().captureLoop("journal")
         rule.onNodeWithContentDescription("By hour details").performClick()
         rule.onNode(hasText("01:00–02:00") and hasAnyAncestor(isDialog())).assertIsDisplayed()

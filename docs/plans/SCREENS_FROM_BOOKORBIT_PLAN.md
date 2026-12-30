@@ -236,3 +236,62 @@ Choices made without you, nearest to the mockup and the shipped look. Each can b
 - **The design system's artifact** was not republished; the pages in `docs/design/system/` are regenerated in the branches.
 - **Nothing on the owner's devices,** no real server, nothing for the iPhone. TalkBack and 200% text were checked by
   unit tests and the reviewer's reading only.
+
+## Fixes after 0.65.0 (the screens lane, started 30 December 2026)
+
+The owner installed 0.65.0 and approved five fix packages (`BOOKORBIT_PLAN.md`, "The owner's answer"). This lane builds
+packages 2, 3 and 4, Android only: Codex writes, a second Codex reviews, the Claude session briefs, tests on the PC and
+looks on the PC emulator. **Nothing here is merged into `main`, pushed, released or installed.**
+
+| Slice | Branch | State |
+|---|---|---|
+| 2 · The Journal's choice of server | `fix/2-journal-server-choice` | built, reviewed, fixed, seen on the emulator |
+| 3 · Journal figures wrong on every server | `fix/3-journal-figures` | not started |
+| 4 · Columns that scroll on their own (design system, Journal, Lists) | `fix/4-columns` | not started |
+
+### Slice 2 · The Journal's choice of server
+
+**What the owner sees on first open.** With three servers and nothing chosen yet, the Journal opens on the server
+selected in the rail (Grimmory, say), with a line of tabs under the switches: All, Grimmory, Kavita, BookOrbit, This
+device. The figures are that server's alone, so nothing doubles. All shows the old combined figures: a book whose
+history is on two servers still counts twice there (the owner's choice, "2 - probably a only"), and its rows name
+their server.
+
+- **Built:** `JournalSourceChoice.kt` (the filter on events, sittings and entries before anything is counted),
+  `JournalDisplayStore.kt` (the choice, remembered, computed off the main thread), `JournalScopedLists.kt`,
+  `JournalSourceLabels.kt`, `JournalLoadingPanels.kt`; the header's third line in `JournalHeaderLayout.kt`. Kit:
+  Lists' place tabs moved into `core:ui-components` as `AppPlaceTabs`, with a system page; Lists uses it. The Journal's
+  system page has a Server section. Uploads, saving a rating and removing history still read the whole journal.
+- **Choices made without the owner:**
+  1. **The control is Lists' row of place tabs,** on its own line under the period and the switches, in the fixed
+     header. Five names do not fit a third segmented switch on a phone, and the owner knows these tabs from Lists. On
+     a phone on its side the tabs share the switches' line when both fit. No counts on the tabs.
+  2. **Until a tab is tapped the Journal follows the rail's server** (All when that server has no history) and saves
+     nothing. A tap, also on All, is remembered from then on and no longer follows the rail. A remembered server
+     that lost its history shows All and stays remembered.
+  3. **The tabs show only when more than one source has history;** only sources with history get a tab; local books
+     are "This device", last.
+  4. **In All, a book's page and its reading log name the server;** a row names it only when another server has a
+     book with the same title (comics: the same series and number). This is a label only; no figure uses it.
+  5. **Lists finished under one server** describe that server only: its books, its first reading, its time up to the
+     day the list was finished.
+  6. **While figures are computed** the Journal shows the period and empty loading panels, no tabs; on a change of
+     period or server the title, switches, tabs and panels change together.
+  7. Changing the server closes an open sheet.
+- **Review** (a second Codex session): 9 findings, 2 called blockers. Fixed, eight: a sheet kept the other scope's
+  figures; the first choice could be frozen as All while a server was still syncing (the rule became choice 2); a
+  mixed list kept the other server's dates and covers; the Journal could open blank; the switches could show Year
+  beside December's figures; a file name detekt rejects; joined server names under the waiting covers; app tests
+  that did not wait for the new page. **Left:** at 200% text on a phone on its side the header (period, stacked
+  switches, tabs) can take most of the height; it did before the tabs, which add a line.
+- **Tests on the PC:** `feature:journal` 207, `feature:lists` 144, `core:ui-components` 165, `app` 645, none failed;
+  detekt clean for the four modules, no baseline changed; the app and its test APK build. New: `JournalSourceChoiceTest`,
+  `JournalDisplayStoreTest`, `JournalScopedListsTest`, `AppPlaceTabsTest`. App tests changed to compile, not run:
+  `JournalDaysComposeTest`, `LoopJournalTest`, `LoopJournalPeriodsTest`, `LoopJournalReviewTest`,
+  `LoopJournalLookWalkthrough` (new option `-e servers true`: three servers and one book on two of them).
+- **Seen on the PC emulator** (the Journal alone in the look harness, made-up reading, `/tmp/yabai-fix/j/seen/s2-*`):
+  tablet Graphite on Grimmory (17 h 13 min), on All (the same days at twice the time, the two copies of one book in
+  Finished named Grimmory and BookOrbit), Days in All; phone Paper on Grimmory with the tabs on the third line, "This
+  device" reached by scrolling the line sideways.
+- **Not verified:** the real app with real servers; the remembered choice across a restart; the tabs with TalkBack and
+  at 200% text; a phone on its side; the fix round was not reviewed again.

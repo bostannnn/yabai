@@ -564,13 +564,10 @@ fun UnifiedReaderScaffold(
                         }
 
                         TopLevelDestination.Journal -> {
-                            // The heavy full journal snapshot (stats/timelines/catalog join) is
-                            // built in the background once the library has loaded (see
-                            // rememberWarmJournalSnapshot); until the first one, the lightweight
-                            // write-state stands in (the journal shows its books as loading).
                             JournalScreen(
+                                display = warmJournalSnapshot?.value,
                                 sourceOrder = uiState.sourceOrder,
-                                snapshot = warmJournalSnapshot?.value ?: uiState.journalSnapshot,
+                                onSource = viewModel.journalDisplay::choose,
                                 coverImageUrlProvider = viewModel::coverImageUrlFor,
                                 onCoverVisible = viewModel::ensureCoverCached,
                                 onDeleteItemJournal = viewModel::deleteItemJournal,

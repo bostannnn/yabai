@@ -98,15 +98,16 @@ internal fun LazyListScope.ratingStacks(
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     books.forEach { title ->
                         val book = title.summary
-                        JournalCoverArt(
-                            book.item,
-                            Modifier.size(44.dp, 66.dp)
-                                .semantics { contentDescription = book.item.displayTitle }
-                                .clickable { open(book.item.itemId) },
-                            book.catalogItem,
-                            coverImageUrlProvider = provider,
-                            onCoverVisible = visible,
-                        )
+                        Column(
+                            Modifier.clickable { open(book.item.itemId) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            JournalCoverArt(
+                                book.item, Modifier.size(44.dp, 66.dp).semantics { contentDescription = book.daysTitle() },
+                                book.catalogItem, coverImageUrlProvider = provider, onCoverVisible = visible,
+                            )
+                            JournalSourceLine(book)
+                        }
                     }
                 }
                 Text(books.size.toString(), style = MaterialTheme.typography.titleMedium)

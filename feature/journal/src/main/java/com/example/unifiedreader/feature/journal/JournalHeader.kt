@@ -23,6 +23,7 @@ import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppFittedSegment
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.AppPlaceTab
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppTonalIconButton
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -38,8 +39,10 @@ internal fun JournalHeader(
     onNext: () -> Unit,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    tabs: List<AppPlaceTab> = emptyList(),
 ) {
     JournalHeaderLayout(
+        tabs = tabs,
         title = { PeriodTitle(title, compact) },
         navigation = {
             Row(horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {

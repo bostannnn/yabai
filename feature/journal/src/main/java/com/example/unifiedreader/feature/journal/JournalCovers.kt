@@ -78,6 +78,7 @@ internal fun CoverTile(
             text = summary.item.displaySubtitle.orEmpty(), style = MaterialTheme.typography.labelMedium,
             color = LocalLoopColors.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
+        JournalSourceLine(summary)
         details()
     }
 }

@@ -59,8 +59,7 @@ internal fun JournalWhatYouReadPanel(
             if (!loading) JournalPanelLink("See all", "See all What you read", onSeeAll)
         }
         if (loading) {
-            val pulse = if (LocalAppCardCovered.current) Modifier else Modifier.appSkeletonPulse()
-            CoverRow(innerWidth, List(PlaceholderCovers) { it }, pulse) { _, _, tile -> CoverPlaceholder(tile) }
+            JournalLoadingCovers(innerWidth)
             return@JournalPanel
         }
         CoverRow(innerWidth, titles) { index, item, tile ->
@@ -171,6 +170,7 @@ private fun OnlyFinished(item: JournalReadItem, covers: JournalCovers, onOpen: (
             item.summary.item.displaySubtitle?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            JournalSourceLine(item.summary)
             Text(item.browserLine(), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             val rating = item.summary.entry?.rating
             if (rating == null) {
@@ -190,6 +190,12 @@ internal fun JournalReadItem.amount(): String? = when {
     readingMillis > 0L -> formatJournalMinutes(readingMillis)
     pages > 0 -> pages.counted("page")
     else -> null
+}
+
+@Composable
+internal fun JournalLoadingCovers(innerWidth: Dp) {
+    val pulse = if (LocalAppCardCovered.current) Modifier else Modifier.appSkeletonPulse()
+    CoverRow(innerWidth, List(PlaceholderCovers) { it }, pulse) { _, _, tile -> CoverPlaceholder(tile) }
 }
 
 private const val PlaceholderCovers = 4

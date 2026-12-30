@@ -1,7 +1,7 @@
 # Screen mocks for the yabai design system (dp = px). Run after gen_components.py.
 import sys
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
-from gen_components import fact_row, LOG_FACTS, fitted_switches, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
+from gen_components import place_tabs, fact_row, LOG_FACTS, fitted_switches, timeline_mark, timeline_gap, phone_tab, PHONE_GLASS  # noqa: E402
 from gen_components import COVERS, comp, ic, row, group, cover, theme_preview, chev, DIV, list_cover, list_row, letter_strip, facets, jackets, jacket_choice, tone_field, TONES, folder, drawer, heat_grid  # noqa: E402
 
 TOGGLE_SCRIPT = """<script>
@@ -1123,7 +1123,8 @@ def days_header(phone):
       <b style="font-size:{28 if phone else 36}px;letter-spacing:-.045em;flex:{1 if phone else 0};white-space:nowrap">December
         <span style="font-weight:500;color:var(--on-surface-variant)">2026</span></b>{arrows}
       {"" if phone else '<div style="width:488px;margin-left:auto">' + switches + '</div>'}
-    </div>{'<div style="margin-top:8px">' + switches + '</div>' if phone else ""}"""
+    </div>{'<div style="margin-top:8px">' + switches + '</div>' if phone else ""}
+    <div style="margin-top:8px;min-width:0">{place_tabs()}</div>"""
 
 
 def days_calendar():
@@ -1189,6 +1190,16 @@ comp("JournalScreen", "Screens", 4500, """
 The Journal opens on Overview. The month or year and its arrows stay above the lit panels or the Days list. Rebuilt on Loop on 25 December 2026. The original panels take their light and figures from Loop 1.0’s scene `Yabai.html?view=journal`; how the panels pile as you scroll is [AppCardPile](../AppCardPile/README.md) and [the current prototype](../../../../loop-system/motion/index.html?idea=journal), which that scene does not show.
 
 - **The period is the title.** "December 2026", its year quieter, then two round arrows. The solid switches share that line on a tablet and the next line on a phone. No "Journal" above it and no bar. Where a phone lies on its side the round menu button stands on the same line.
+
+## Server
+
+- **All adds the servers together.** A book on two servers counts twice in All. The owner chose this on 30 December 2026. Choosing one source filters events, sessions and entries before counting anything, including Days, the calendar, ratings and logs. All keeps each finished list as recorded. On one server, show a list only with reading by completion, even if the period is otherwise empty. Count just that server’s members and series, show their covers and measure from their first reading through completion. Later rereads add no time. Saving and uploads still use the original item and the whole journal.
+- **Offer [place tabs](../AppPlaceTabs/README.md)** only when at least two sources have history. Show All, then servers in rail order, then This device. Include a source with any event, session or entry, even outside the period. Omit counts. Five names overflow a phone’s segmented track and three switches together look like one control. The familiar Lists tabs scroll sideways.
+- **Until a tap, follow the rail.** Use its server whenever it has history, otherwise All. Check again when either history or the rail changes, including during sync. Save nothing. The owner saw doubled reading in All and is already looking at the rail’s server.
+- **Only tapping a tab saves a preference**, including All or the selected tab. Then keep that choice across launches regardless of the rail. If a remembered server loses its history, show All until it returns or the reader taps another tab.
+- **Changes.** Keep the period, Overview / Days and Month / Year when switching servers. Close the sheet stack when the displayed source changes. On first load show the period header and placeholders without figures or tabs. For later changes show the new controls together with placeholders until their figures are ready.
+- **Fixed header.** Stay below the status bar with `AppLayout.headingGap` between lines. On a tablet put tabs at the start of line two under the period, arrows and switches. On a phone put them on line three below both switches. Keep tabs on one scrolling line even when switches stack. At Compact height share a line when they fit, tabs first and switches at the end. Otherwise give tabs their own line. Never shrink the period.
+- **Labels in All** with multiple sources only. Put the server in a quiet `AppBookRowLine` under the title on the book page and in its reading log. Label a row only when another source has the same displayed title after trimming and ignoring case. Use the same series and issue or volume in sheet lists and in the comparison. Show the label under the title or alongside a Days mark. Put each waiting cover’s own label directly below it in Ratings. This comparison affects labels alone.
 
 ## Days
 

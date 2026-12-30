@@ -27,6 +27,7 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.journal.JournalFinishedList
 import com.example.unifiedreader.feature.journal.JournalListFinishedDialog
+import com.example.unifiedreader.feature.journal.JournalDisplay
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.library.VisibleResolvedLibraryCover
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -98,6 +99,7 @@ class LoopJournalReviewTest {
     fun readingByMonth() {
         journal()
         rule.onNodeWithText("Year").performClick()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         show(hasContentDescription("Reading time by month details"), "monthly")
     }
 
@@ -105,11 +107,12 @@ class LoopJournalReviewTest {
     fun lastActiveYear() {
         journal(lastYear = true)
         rule.onNodeWithText("Year").performClick()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         rule.onNodeWithText("No reading in", substring = true).assertIsDisplayed()
         rule.onRoot().captureLoop("quiet")
         val previousYear = (Calendar.getInstance().get(Calendar.YEAR) - 1).toString()
         rule.onNodeWithText("Go to $previousYear").performClick()
-        rule.waitForIdle()
+        rule.waitForJournalPeriod(previousYear)
         rule.onRoot().captureLoop("quiet-return")
         rule.onNodeWithText("Year").assertIsSelected()
         rule.onNodeWithText(previousYear).assertIsDisplayed()
@@ -125,7 +128,7 @@ class LoopJournalReviewTest {
     fun yearPilesAfterMonth() {
         journal()
         rule.onNodeWithText("Year").performClick()
-        rule.waitForIdle()
+        rule.waitForJournalPeriod(Calendar.getInstance().get(Calendar.YEAR).toString())
         val first = rule.onNodeWithText("Reading time")
         val before = first.fetchSemanticsNode().boundsInRoot.top
         rule.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp(bottom - 40f, bottom - 340f, 400) }
@@ -171,17 +174,19 @@ class LoopJournalReviewTest {
             events = items.flatMap { it.events }, sessions = items.flatMap { it.sessions },
             entries = items.mapNotNull { it.entry }, itemSummaries = items,
         )
+        val display = JournalDisplay(snapshot)
         rule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val colors = LocalLoopColors.current
                 Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
                     JournalScreen(
-                        snapshot, listOf(SourceType.LOCAL),
+                        display, listOf(SourceType.LOCAL),
                         onDeleteItemJournal = { error("Unexpected removal") }, onSaveJournalEntry = { _, _, _ -> },
                     )
                 }
             }
         }
+        LoopJournalPeriod(rule).await()
     }
 
     private fun summaries(lastYear: Boolean): List<JournalItemSummary> {

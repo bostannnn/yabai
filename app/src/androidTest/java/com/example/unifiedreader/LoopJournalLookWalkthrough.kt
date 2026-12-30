@@ -5,14 +5,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SourceType.BOOKORBIT
+import com.example.unifiedreader.core.model.SourceType.GRIMMORY
+import com.example.unifiedreader.core.model.SourceType.KAVITA
+import com.example.unifiedreader.core.model.SourceType.LOCAL
+import com.example.unifiedreader.core.model.remoteItemId
+import com.example.unifiedreader.feature.journal.JournalDisplay
+import com.example.unifiedreader.feature.journal.JournalDisplayStore
 import com.example.unifiedreader.feature.journal.JournalScreen
+import com.example.unifiedreader.feature.journal.JournalSourceChoice
 import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalItemRef
@@ -21,10 +33,12 @@ import com.example.unifiedreader.journal.JournalMediaType
 import com.example.unifiedreader.journal.JournalReadingEvent
 import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
+import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 import com.example.unifiedreader.ui.theme.UnifiedReaderTheme
 import java.util.Calendar
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +47,7 @@ import org.junit.Test
  * Shows the Journal with three months of made-up reading and holds it, so a person (or adb) can look at the
  * Overview, Days and a book's reading log on an emulator with empty data. Not a test: it asserts nothing.
  * Opt in with `-e journalLook true`; `-e theme Paper` and `-e holdSeconds 600` choose the palette and the time.
+ * Add `-e servers true` for live server tabs. The starting rail source defaults to `-e rail GRIMMORY`.
  */
 class LoopJournalLookWalkthrough {
     @get:Rule val rule = createComposeRule()
@@ -42,16 +57,20 @@ class LoopJournalLookWalkthrough {
         val arguments = InstrumentationRegistry.getArguments()
         assumeTrue(arguments.getString("journalLook") == "true")
         val theme = ThemeMode.entries.firstOrNull { it.name == arguments.getString("theme") } ?: ThemeMode.Graphite
-        val snapshot = lookSnapshot()
+        val servers = arguments.getString("servers") == "true"
+        val rail = SourceType.entries.firstOrNull { it.name == arguments.getString("rail") } ?: GRIMMORY
+        val snapshot = lookSnapshot(servers)
+        val display = if (servers) null else JournalDisplay(snapshot)
         rule.setContent {
             UnifiedReaderTheme(theme) {
                 // The app's front sheet gives its content this colour.
                 CompositionLocalProvider(LocalContentColor provides LocalLoopColors.current.onBackground) {
                     Box(Modifier.fillMaxSize().background(LocalLoopColors.current.background).statusBarsPadding()) {
-                        JournalScreen(
-                        snapshot, listOf(SourceType.LOCAL),
-                        onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> },
-                    )
+                        if (display == null) ServerJournal(snapshot, rail)
+                        else JournalScreen(
+                            display, listOf(LOCAL),
+                            onDeleteItemJournal = {}, onSaveJournalEntry = { _, _, _ -> },
+                        )
                     }
                 }
             }
@@ -67,33 +86,61 @@ class LoopJournalLookWalkthrough {
     }
 }
 
+private val LookSourceOrder = listOf(GRIMMORY, KAVITA, BOOKORBIT, LOCAL)
+
+@Composable
+private fun ServerJournal(snapshot: JournalSnapshot, rail: SourceType) {
+    val scope = rememberCoroutineScope()
+    val store = remember(snapshot, rail) {
+        val repository = object : JournalRepository by FakeJournalRepository() {
+            override fun observeWriteState() = flowOf(snapshot)
+        }
+        JournalDisplayStore(repository, flowOf(emptyList()), scope).apply {
+            setRail(rail)
+            // The harness has a fixed rail and never loads or writes preferences.
+            choose(JournalSourceChoice(rail))
+        }
+    }
+    JournalScreen(
+        display = store.display.collectAsState().value,
+        sourceOrder = LookSourceOrder,
+        onSource = store::choose,
+        onDeleteItemJournal = {},
+        onSaveJournalEntry = { _, _, _ -> },
+    )
+}
+
 private const val DefaultHoldSeconds = 300L
 private const val FrameMillis = 32L
 private const val Minute = 60_000L
 
-private class LookBook(val id: String, val title: String, val comic: Boolean, val pages: Int, val rating: Int?)
+private class LookBook(
+    val id: String,
+    val title: String,
+    val comic: Boolean,
+    val pages: Int,
+    val rating: Int?,
+    val sources: List<SourceType> = listOf(GRIMMORY),
+)
 
 /** The fixture's books carry the mockups' names; nothing here is a real library. */
 private val LookBooks = listOf(
     LookBook("lantern-road", "The Lantern Road", comic = false, pages = 684, rating = null),
     LookBook("field-guide", "A Field Guide to Fog", comic = false, pages = 312, rating = null),
-    LookBook("lantern-keepers", "The Lantern Keepers", comic = false, pages = 540, rating = 10),
+    LookBook("lantern-keepers", "The Lantern Keepers", comic = false, pages = 540, rating = 10, sources = listOf(GRIMMORY, BOOKORBIT)),
     LookBook("salt-orchard", "The Salt Orchard", comic = false, pages = 402, rating = 7),
-    LookBook("star-courier-3", "Star Courier #3", comic = true, pages = 24, rating = 8),
-    LookBook("moon", "How to Lose a Moon", comic = false, pages = 280, rating = null),
+    LookBook("star-courier-3", "Star Courier #3", comic = true, pages = 24, rating = 8, sources = listOf(KAVITA)),
+    LookBook("moon", "How to Lose a Moon", comic = false, pages = 280, rating = null, sources = listOf(LOCAL)),
 )
 
 /** One session: days before today, the clock as 2310 for 23:10, minutes, and where it began and ended, in percent. */
-private class LookVisit(val book: Int, val daysAgo: Int, clock: Int, val minutes: Int, fromPercent: Double, toPercent: Double) {
-    val hour = clock / 100
-    val minute = clock % 100
+private class LookVisit(val book: Int, daysAgo: Int, clock: Int, val minutes: Int, fromPercent: Double, toPercent: Double) {
+    val start = lookTime(daysAgo, clock / 100, clock % 100)
 
     // The journal keeps a place as a share of 1.
     val from = fromPercent / 100.0
     val to = toPercent / 100.0
 }
-
-private fun lookVisits(): List<LookVisit> = lookRecentVisits() + lookKeepersVisits() + lookOrchardVisits()
 
 private fun lookRecentVisits(): List<LookVisit> = listOf(
     // The Lantern Road: begun two days ago, with a long Sunday; two sessions eight minutes apart make one sitting.
@@ -131,49 +178,12 @@ private fun lookOrchardVisits(): List<LookVisit> = buildList {
     }
 }
 
-private fun lookSnapshot(): JournalSnapshot {
-    val visits = lookVisits()
-    val summaries = LookBooks.mapIndexed { index, book ->
-        val item = JournalItemRef(
-            book.id, SourceType.LOCAL, "look", book.title, coverUrl = null,
-            itemKind = if (book.comic) ReadableItemKind.COMIC else ReadableItemKind.BOOK,
-            format = if (book.comic) FormatType.CBZ else FormatType.EPUB,
-        )
-        val media = if (book.comic) JournalMediaType.COMIC else JournalMediaType.BOOK
-        val sessions = visits.filter { it.book == index }.mapIndexed { number, visit ->
-            val start = lookTime(visit.daysAgo, visit.hour, visit.minute)
-            JournalReadingSession(
-                "${book.id}-s$number", item.itemId, item.sourceType, item.libraryId, item.itemTitle, null, item.itemKind,
-                item.format, media, start, start + visit.minutes * Minute, visit.minutes * Minute,
-                visit.from, visit.to, lookPage(book, visit.from), lookPage(book, visit.to), book.pages,
-            )
-        }.sortedBy(JournalReadingSession::startedAtEpochMillis)
-        fun event(type: JournalReadingEventType, at: Long, from: Double, to: Double) = JournalReadingEvent(
-            "${book.id}-${type.name}-$at", item.itemId, item.sourceType, item.libraryId, item.itemTitle, null, item.itemKind,
-            item.format, type, from, to, lookPage(book, from), lookPage(book, to), book.pages, at,
-        )
-        val events = buildList {
-            sessions.firstOrNull()?.let {
-                add(event(JournalReadingEventType.STARTED, it.startedAtEpochMillis, 0.0, it.toPercent ?: 0.0))
-            }
-            sessions.drop(1).forEach { session ->
-                val from = session.fromPercent ?: 0.0
-                add(event(JournalReadingEventType.CONTINUED, session.endedAtEpochMillis, from, session.toPercent ?: from))
-            }
-            sessions.lastOrNull()?.takeIf { it.toPercent == 1.0 }?.let {
-                add(event(JournalReadingEventType.FINISHED, it.endedAtEpochMillis, 0.0, 1.0))
-            }
-            // Marked as read on a server: a finish with no reading behind it.
-            if (book.id == "moon") add(event(JournalReadingEventType.FINISHED, lookTime(50, 12, 0), 0.0, 1.0))
-        }
-        val entry = book.rating?.let { rating ->
-            val at = events.last().occurredAtEpochMillis
-            ItemJournalEntry(
-                item.itemId, item.sourceType, item.libraryId, item.itemTitle, null, item.itemKind, item.format,
-                rating, "", at, at,
-            )
-        }
-        JournalItemSummary(item, events, sessions, entry = entry)
+private fun lookSnapshot(servers: Boolean): JournalSnapshot {
+    val visits = lookRecentVisits() + lookKeepersVisits() + lookOrchardVisits()
+    val summaries = LookBooks.flatMapIndexed { index, book ->
+        val reading = visits.filter { it.book == index }
+        val sources = if (servers) book.sources else listOf(LOCAL)
+        sources.map { source -> lookSummary(book, source, reading) }
     }
     return JournalSnapshot(
         events = summaries.flatMap(JournalItemSummary::events),
@@ -181,6 +191,49 @@ private fun lookSnapshot(): JournalSnapshot {
         entries = summaries.mapNotNull(JournalItemSummary::entry),
         itemSummaries = summaries,
     )
+}
+
+private fun lookSummary(book: LookBook, source: SourceType, visits: List<LookVisit>): JournalItemSummary {
+    val item = JournalItemRef(
+        if (source == LOCAL) book.id else source.remoteItemId(book.id), source, "look", book.title, coverUrl = null,
+        itemKind = if (book.comic) ReadableItemKind.COMIC else ReadableItemKind.BOOK,
+        format = if (book.comic) FormatType.CBZ else FormatType.EPUB,
+    )
+    val media = if (book.comic) JournalMediaType.COMIC else JournalMediaType.BOOK
+    val sessions = visits.mapIndexed { number, visit ->
+        val start = visit.start
+        JournalReadingSession(
+            "${item.itemId}-s$number", item.itemId, item.sourceType, item.libraryId, item.itemTitle, null, item.itemKind,
+            item.format, media, start, start + visit.minutes * Minute, visit.minutes * Minute,
+            visit.from, visit.to, lookPage(book, visit.from), lookPage(book, visit.to), book.pages,
+        )
+    }.sortedBy(JournalReadingSession::startedAtEpochMillis)
+    fun event(type: JournalReadingEventType, at: Long, from: Double, to: Double) = JournalReadingEvent(
+        "${item.itemId}-${type.name}-$at", item.itemId, item.sourceType, item.libraryId, item.itemTitle, null, item.itemKind,
+        item.format, type, from, to, lookPage(book, from), lookPage(book, to), book.pages, at,
+    )
+    val events = buildList {
+        sessions.firstOrNull()?.let {
+            add(event(JournalReadingEventType.STARTED, it.startedAtEpochMillis, 0.0, it.toPercent ?: 0.0))
+        }
+        sessions.drop(1).forEach { session ->
+            val from = session.fromPercent ?: 0.0
+            add(event(JournalReadingEventType.CONTINUED, session.endedAtEpochMillis, from, session.toPercent ?: from))
+        }
+        sessions.lastOrNull()?.takeIf { it.toPercent == 1.0 }?.let {
+            add(event(JournalReadingEventType.FINISHED, it.endedAtEpochMillis, 0.0, 1.0))
+        }
+        // Marked as read on a server: a finish with no reading behind it.
+        if (book.id == "moon") add(event(JournalReadingEventType.FINISHED, lookTime(50, 12, 0), 0.0, 1.0))
+    }
+    val entry = book.rating?.let { rating ->
+        val at = events.last().occurredAtEpochMillis
+        ItemJournalEntry(
+            item.itemId, item.sourceType, item.libraryId, item.itemTitle, null, item.itemKind, item.format,
+            rating, "", at, at,
+        )
+    }
+    return JournalItemSummary(item, events, sessions, entry = entry)
 }
 
 private fun lookPage(book: LookBook, percent: Double): Int = (book.pages * percent).toInt().coerceAtLeast(1)

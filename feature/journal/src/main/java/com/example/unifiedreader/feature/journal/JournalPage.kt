@@ -18,6 +18,7 @@ internal class JournalPageActions(val open: (JournalSheetPage) -> Unit, val open
 
 /** Both figures can reach across the selected month or year. */
 internal class JournalHistory(val snapshot: JournalSnapshot) {
+    val firstAt = snapshot.firstJournalAtEpochMillis()
     val sittings = journalSittings(snapshot.sessions)
     val daysRead = snapshot.readingEpochDays()
 }
@@ -47,7 +48,7 @@ internal class JournalPage(
     val slots: Set<JournalSlot> = buildSet {
         val reading = overview.whatYouRead()
         val months = overview.averageReadingTimeBuckets
-        add(JournalSlot.ReadingDays)
+        if (!overview.isEmpty) add(JournalSlot.ReadingDays)
         if (rhythm != null) add(JournalSlot.Rhythm)
         if (sittings != null) add(JournalSlot.Sittings)
         if (loading || reading.read.isNotEmpty() || reading.opened.isNotEmpty()) add(JournalSlot.WhatYouRead)
@@ -59,6 +60,9 @@ internal class JournalPage(
         if (overview.ratings() != null) add(JournalSlot.Ratings)
         if (mostRead.isNotEmpty()) add(JournalSlot.MostRead)
     }
+
+    val isEmpty = overview.isEmpty && JournalSlot.Lists !in slots
+    val firstVisit = isEmpty && history.firstAt == null && !loading
 
     val openItem = { summary: JournalItemSummary -> open(JournalSheetPage.Item(summary.item.itemId)) }
     val openDay = { day: JournalActivityDay -> open(JournalSheetPage.Day(day)) }
