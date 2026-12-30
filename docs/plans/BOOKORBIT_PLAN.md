@@ -930,8 +930,8 @@ Nothing is merged into `main`, pushed, tagged, released or installed.
 | Slice | Branch | State |
 |---|---|---|
 | 1a | `fix/1-key-and-losses` | Done, `4e1ec3b2`. The key, and the losses that needed no decision (a to e below). Tests on the PC after the fix round: `data:bookorbit` 53, `source:bookorbit` 162, `source:core` 28, `feature:settings` 81, `app` 646, none failed; detekt clean on those five modules. Review "not ready", 16 findings, one fix round (13 fixed, 2 left, 1 moved to 1b), not reviewed again. |
-| 1b | `fix/1-key-and-losses` | Done, the commit after `4e1ec3b2` on the branch (f to k below). Tests on the PC after the fix round, eleven changed modules: 1,881, none failed (`data:bookorbit` 56, `source:bookorbit` 194, `source:core` 28, `feature:settings` 83, `feature:annotations` 8, `feature:library` 421, `feature:reader-core` 77, `feature:reader-epub` 185, `feature:reader-pdf` 22, `feature:reader-comics` 159, `app` 648); detekt clean on them; the app tests compile. Review "not ready", 15 findings, one fix round (13 fixed, 1 not possible with a key, 1 the Journal lane's), not reviewed again. |
-| 5 | `fix/5-highlights-sync` | Not started. |
+| 1b | `fix/1-key-and-losses` | Done, `3e0aac0e` (f to k below). Tests on the PC after the fix round, eleven changed modules: 1,881, none failed (`data:bookorbit` 56, `source:bookorbit` 194, `source:core` 28, `feature:settings` 83, `feature:annotations` 8, `feature:library` 421, `feature:reader-core` 77, `feature:reader-epub` 185, `feature:reader-pdf` 22, `feature:reader-comics` 159, `app` 648); detekt clean on them; the app tests compile. Review "not ready", 15 findings, one fix round (13 fixed, 1 not possible with a key, 1 the Journal lane's), not reviewed again. |
+| 5 | `fix/5-highlights-sync` (on top of slice 1) | Done, `c16e65df`. Highlights and notes sync, Room 39. All unit tests on the PC: 3,370, none failed; the app builds; detekt clean; lint without errors. Review "not ready", 18 findings, one fix round (all taken), not reviewed again. Seen on the emulator against the owner's server, both ways. |
 
 ### Slice 1a: what was built
 
@@ -1046,3 +1046,82 @@ tag `v3.14.0`) and tried on book 2351 only.
 - **Test writes, undone and checked:** one highlight created on book 2351, its note and colour changed, deleted, removed
   from the trash; afterwards the book's list, the active list and the trash for book 2351 were empty. Log:
   `/tmp/yabai-fix/s/writes.log`.
+
+### Slice 5: what was built (30 December, `c16e65df`)
+
+Highlights and notes of EPUBs sync with BookOrbit both ways. Not in it, by the brief: PDF highlights, comic page notes,
+bookmarks, the Notebook, Grimmory, Kavita.
+
+- **Whose highlight it is (finding 4).** Room 39 adds four columns to `annotations`: the owner (server and account, the
+  same identity the lists use), the server's own colour, the last contents the server confirmed, and the file the place
+  was written for. Another account on the same server, or the same account on another server, cannot see, count, change,
+  delete or claim a highlight. Local, Grimmory and Kavita highlights have no owner, as before.
+- **Highlights made before sync** are claimed once: at the first start after the update when exactly one BookOrbit
+  account is signed in; if that start is signed out, at the first highlights sync with a confirmed choice of libraries.
+  They are then uploaded once. One with no CFI cannot be uploaded and stays on the device.
+- **Push.** A new highlight, a changed note or colour, a deletion (to BookOrbit's trash) and Undo (restore, same id) are
+  sent by the full sync and when the book is opened; they follow the same "may write" rule and the same refusal marker as
+  reading. An unanswered create is looked for among active and trashed highlights before anything is sent again; several
+  possible matches stop automatic sending and Settings offers Keep on this device or Discard.
+- **Pull.** A full sync reads the hub's active and trashed pages (100 a page); opening a book reads its list. A new
+  device rebuilds every highlight this way. A highlight missing from both lists is removed only after the book's own list
+  confirms it; unsent work on a book that is gone or closed to the key is kept and shown in Settings.
+- **Who wins.** A newer change on the server wins over an unsent change or deletion here; a deletion on the server wins
+  unless the user tapped Undo; an administrator's merge that only moved the time does not count as a change. On adoption
+  the server's note, colour and style are kept; a different note here is appended below the server's and waits as an
+  unsent edit. BookOrbit has no conditional write, so between yabai's read and its write a change made elsewhere in those
+  moments can still be overwritten.
+- **Colours.** The first four of BookOrbit's ten are yabai's; the other six are shown as the nearest of the four by
+  BookOrbit's own table, and the server keeps its colour until the user changes the colour in yabai.
+- **Places.** A real CFI parser (`EpubCfiRange.kt`, `EpubCfiChapter.kt`) reads foliate's form with `[id]` steps and
+  ranges that end on an element. The app resolves the CFI in the chapter's file, checks that the words there are the
+  highlight's words, and builds Readium's locator from them. If they are not, or the chapter holds CDATA, script,
+  template or noscript (where the count of characters is not safe), the highlight is listed but **not drawn**: never on
+  other words. A highlight written for another file of the book asks BookOrbit to convert it (`readerFileId`).
+- **The Undo toast** was drawn over the sheet's text in slice 1b. Now the sheet closes on Delete and the toast stands
+  above the bottom bar.
+- **Cost.** A full sync adds `max(1, ceil(active/100)) + max(1, ceil(trashed/100))` requests, plus one per distinct book
+  with unsent work that needs a look, plus the writes themselves. With 1,200 highlights and an empty trash: 13, so the
+  16,000-item example of slice 1b goes from 687 to 699 (one library) and 691 to 703 (three). Pinned by tests, not
+  measured live. Opening a book: one request, two when the place must be converted.
+- **Review:** "not ready", 18 findings, all taken in one fix round (finding 11 by the careful way above: unsafe chapters
+  are not placed). The fix round was not reviewed again.
+- **New app tests, compiled but not run:** `ReadiumHighlightRangeTest` in `feature/reader-epub` (three cases).
+  `EpubReaderEdgeTapSmokeTest.kt` and `SampleEpubPublicationSupport.kt` were changed so that it compiles.
+
+### Final checks on `c16e65df` (the PC, 30 December)
+
+`testDebugUnitTest`, the five plain Kotlin modules' `test` (with `:data:bookorbit:test`), `:app:assembleDebug`, `detekt`
+and `lintDebug` in one run: build successful, 3,370 tests, none failed; detekt clean; lint without errors and without a
+new baseline entry. Database tests were run twice after the bump; `39.json` did not change in the fix round.
+
+### Seen on the tablet emulator, against the owner's BookOrbit (book 2351 only)
+
+Screenshots: `/tmp/yabai-fix/s/seen/`. Slice 1 was seen on the build of `3e0aac0e`, slice 5 on the build of `c16e65df`,
+installed over it (the upgrade from Room 38 to 39 ran on real data, no crash).
+
+- No download warning for the test key (an ordinary key with the download box ticked); the first sync of 15,821 books
+  ended normally. The administrator's key was not tried: there is none on this Mac.
+- The highlight made before the update was claimed and uploaded once, with the same place and colour.
+- A highlight created on BookOrbit in the web reader's form (with ids, blue, with a note) appeared in the app and is
+  drawn on exactly its words; the app's own is drawn on its words beside it.
+- Delete in the app: the highlight went to BookOrbit's trash at once. Delete then Undo: the same highlight (same id) is
+  active on BookOrbit again.
+- A colour and note changed on BookOrbit, and then a deletion there, arrived in the app when the book was opened.
+- Everything the test wrote was removed and checked with GETs: both highlights deleted and purged from the trash; the
+  four sittings, the read-through and the saved place that the app wrote for book 2351 while it was open were deleted.
+  The book is unread again with the owner's one sitting from April. **Not put back exactly:** its status now says it was
+  set by hand, with today's time. Log: `/tmp/yabai-fix/s/writes.log`.
+
+### Not verified, and what waits for the owner
+
+- A highlight made in yabai was **not seen by eye in BookOrbit's web reader** (it needs the owner's sign-in); the server
+  accepted it as `exact`, and a resolver written apart from the app returns its words.
+- No new highlight was made by hand on the final build (text selection over adb); the uploaded one was made on the
+  earlier build. Highlights in chapters with CDATA or scripts, a second file of a book, and two accounts were tried only
+  in unit tests.
+- Nothing ran on the owner's tablet or phone; the three fix rounds were not reviewed again; no app test was run.
+- For the owner to decide or know: the cost of a sync (above); a book that has only a note cannot be found on a new
+  device with a key (needs a change in BookOrbit); replacing the account can retire the old account's unsent work
+  (review 6 of 1a); places uploaded by 0.65.0 stay one page early; findings 10, 11, 12 to 14 and the first part of 23
+  were left by the brief.
