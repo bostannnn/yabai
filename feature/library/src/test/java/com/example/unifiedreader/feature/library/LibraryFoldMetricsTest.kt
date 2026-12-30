@@ -12,26 +12,27 @@ import org.junit.Test
 
 class LibraryFoldMetricsTest {
     @Test
-    fun `a two-line title never pushes the phone pile hint under the resting sheet`() {
+    fun `one position line stays above the sheet with short and wrapped titles on phones and upright tablets`() {
         for (scale in listOf(1f, 1.15f, 1.3f, 1.6f, 2f)) {
-            val phone = libraryFoldMetrics(390.dp, 844.dp, 32.dp, scale, LibraryFoldContent.Pile)
-            assertFalse(phone.compactWords)
-            val title = phone.titleLine * 1.5f
-            assertHintFits(phone, scale, title)
+            for ((width, height) in listOf(390.dp to 844.dp, 800.dp to 1280.dp)) {
+                val pile = libraryFoldMetrics(width, height, 32.dp, scale, LibraryFoldContent.Pile)
+                assertFalse(pile.compactWords)
+                assertPositionFits(pile, scale, pile.titleLine)
+                assertPositionFits(pile, scale, pile.titleLine * 1.5f)
+            }
         }
-
         val phone = libraryFoldMetrics(390.dp, 844.dp, 32.dp, 1f, LibraryFoldContent.Pile)
-        val single = libraryFoldMetrics(390.dp, 844.dp, 32.dp, 1f)
-        assertTrue(phone.cover.height >= single.cover.height - phone.titleLine)
         near(481.dp, phone.height + 32.dp)
+        // The extra line used to take another 12 from the cover.
+        near(227.5.dp, phone.cover.height)
     }
 
-    private fun assertHintFits(phone: LibraryFoldMetrics, scale: Float, title: Dp) {
+    private fun assertPositionFits(phone: LibraryFoldMetrics, scale: Float, title: Dp) {
         val byline = if (phone.compactWords) 0f else 3 + 20 * scale
         val progress = phone.progressGap.value + 5 + 7
         val facts = 17 * scale * if (phone.stacked) 3 else 1
-        val hint = AppLayout.headingGap + AppLayout.gridGap * 2 * scale
-        val room = (phone.height - phone.wordsTop - title - hint).value
+        val position = AppLayout.headingGap + 20.dp * scale
+        val room = (phone.height - phone.wordsTop - title - position).value
         assertTrue("at font scale $scale: $phone", room >= byline + progress + facts + AppLayout.headingGap.value)
     }
 
@@ -167,7 +168,7 @@ class LibraryFoldMetricsTest {
 
             val pile = libraryFoldMetrics(width, 360.dp, 24.dp, 2f, LibraryFoldContent.Pile)
             assertTrue(pile.compactWords)
-            assertHintFits(pile, 2f, pile.titleLine)
+            assertPositionFits(pile, 2f, pile.titleLine)
             assertTrue(pile.height <= 336.dp)
         }
     }

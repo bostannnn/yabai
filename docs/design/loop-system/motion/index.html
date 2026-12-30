@@ -389,16 +389,10 @@
 
 /* ---- The pile's own button and the heading ---- */
 .pileY{display:flex!important;align-items:center;gap:7px;height:40px;padding:0 14px 0 11px;border-radius:20px!important;background:var(--glassY,var(--glass));box-shadow:var(--glassEdge);font:760 15px Manrope;letter-spacing:-.3px;transition:scale .16s;opacity:var(--name,1)}
-.pilePosition{display:flex;align-items:center;gap:12px;width:max-content;margin:8px auto 0;text-align:left;font:600 12px/16px Manrope}
-.pilePosition b{font:790 14px Manrope;letter-spacing:-.03em}
-.pilePosition span{border-left:1px solid #fff5;padding-left:12px;color:#ffffffe3}
-.library .fold:not(.wide) .say{top:352px}
+.pilePosition{width:max-content;margin:8px auto 0;font:790 14px/20px Manrope;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.library .fold:not(.wide) .say{top:329px}
 .library .fold:not(.wide) .say .line{margin-top:8px}
-.library .fold:not(.wide) .say .facts{margin-top:5px}
-.pad .library .wide .say{top:508px}
-.pad .library .wide .pilePosition{position:absolute;top:-475px;left:-4px;height:38px;margin:0}
-.pad .library .wide .pilePosition b{font-size:15px}
-.pad .library .wide .pilePosition span{position:absolute;top:50px;width:376px;border:0;padding:0;text-align:center;font:590 14px/19px Manrope}
+.pad .library .wide .pilePosition{position:absolute;top:-457px;left:-4px;margin:0;font-size:15px;line-height:38px}
 .pileY:active{scale:.95}
 .pileY b{font-weight:inherit}
 .pileY[aria-pressed=true]{background:var(--ink);color:#fff}
@@ -2199,19 +2193,20 @@ const Reading = {
 }
 
 // ---- Library -----------------------------------------------------------------------------------
-const resume = i => '<button class="go" data-act="front" tabindex="-1">' + icon('book', 20) + '<span>' + (B(i).percent === 100 ? 'Read again' : B(i).percent ? 'Continue' : 'Start reading') + '</span>' + icon('arrow', 20) + '</button>'
+const resume = (i, start = 'Start reading') => '<button class="go" data-act="front" tabindex="-1">' + icon('book', 20) + '<span>' + (B(i).percent === 100 ? 'Read again' : B(i).percent ? 'Continue' : start) + '</span>' + icon('arrow', 20) + '</button>'
 /** How far you are in a book, and with an issue also how many wait behind it. */
-function facts(i) {
+function facts(i, next = 'Up next') {
   const b = B(i)
   if (b.percent === 100) return (b.rating ? stars(b.rating) : '') + '<div class="facts one"><span>' + when(i) + '</span></div>'
   const waiting = b.parent ? issuesOf(b.parent).filter(x => x !== i && B(x).percent < 100).length : 0
   const third = LEFT[i] ? leftOf(i) + ' left' : waiting ? waiting + ' more after it' : b.parent ? 'the last one' : ''
-  return '<div class="facts"><b>' + (b.percent ? percentOf(i) + '%' : b.parent ? 'Up next' : 'Not started') + '</b><span>' + (b.percent ? 'Page ' + pageOf(i) + ' of ' + b.pages : b.pages + ' pages') + '</span>' + (third ? '<span>' + third + '</span>' : '') + '</div>'
+  return '<div class="facts"><b>' + (b.percent ? percentOf(i) + '%' : b.parent ? next : 'Not started') + '</b><span>' + (b.percent ? 'Page ' + pageOf(i) + ' of ' + b.pages : b.pages + ' pages') + '</span>' + (third ? '<span>' + third + '</span>' : '') + '</div>'
 }
 const say = (i, index, count) => {
-  const hint = count > 1 ? '<div class="pilePosition"><b>' + (index + 1) + ' of ' + count + '</b><span>Your reading order’s next book comes first.<br>Then your latest reads across all devices.</span></div>' : ''
+  const position = count > 1 ? '<div class="pilePosition">' + (index + 1) + ' of ' + count + '</div>' : ''
   const b = B(i), s = B(b.parent)
-  return '<h1>' + (s || b).title + '</h1><p>' + (s ? issueName(i) + ' of ' + s.issues.length : b.author) + '</p>' + (s ? parted(i) : line(percentOf(i), 'thick')) + facts(i) + (pad() ? resume(i) : '') + hint
+  const read = s && b.part ? 'Read ' + issueName(i).toLowerCase() : 'Read'
+  return '<h1>' + (s || b).title + '</h1><p>' + (s ? issueName(i) + ' of ' + s.issues.length : b.author) + '</p>' + (s ? parted(i) : line(percentOf(i), 'thick')) + facts(i, 'Next in series') + (pad() ? resume(i, read) : '') + position
 }
 const tell = i => pad() ? '<b>' + (B(i).percent ? percentOf(i) + '%' : '#' + B(i).part) + '</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
 const when = i => State.today.has(i) ? 'Finished today' : FINISHED.includes(i) ? 'Finished in ' + MONTHS[FINISHED.indexOf(i)] : 'Finished'
@@ -2227,12 +2222,12 @@ const Library = {
     const spread = '<button class="pileY" data-act="seeall">' + icon('pile', 20, 1.9) + '<b></b></button>'
     if (pad()) {
       this.fold = new Split({
-        shelves: SOURCES, cover: { x: 174, y: 142, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
+        shelves: SOURCES, cover: { x: 174, y: 112, w: 236, h: 354 }, small: { x: 113, y: 96, w: 60, h: 90 }, items: ids, tools: '<span class="grow"></span>' + spread,
         head: '<h2></h2><div class="right">' + round('wide', 'Reading pane', 'pane') + pill('Last read') + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more') + '</div>'
       })
     } else {
       this.fold = new Fold({
-        w: 390, h: 844, hero: 480, shelves: SOURCES, cover: { x: 115, y: 106, w: 160, h: 240 }, small: { x: 20, y: 49, w: 34, h: 51 },
+        w: 390, h: 844, hero: 480, shelves: SOURCES, cover: { x: 124, y: 112, w: 142, h: 213 }, small: { x: 20, y: 49, w: 34, h: 51 },
         tools: '<button class="source" data-act="source"><span></span>' + icon('chevron', 16, 2.4) + '</button><span class="grow"></span>' + spread + round('down', 'Downloads', 'downloads') + round('more', 'More', 'more'),
         front: '<header class="stick"><h2></h2>' + pill('Last read') + '</header><div class="grid"></div>'
       })
@@ -3073,7 +3068,7 @@ const NOTES = {
   over: {
     what: 'Scroll, and the list comes up over your book. The book does not disappear: it gets small and becomes the bar, so the way back to reading is always there. On the tablet the Library slides sideways over the reading pane, which stays as a narrow strip.',
     try: 'Phone: scroll the list slowly and stop half way, then throw it as fast as you can. Tablet: drag the sheet by its left edge, or press the first button beside All titles.',
-    values: 'Phone: header 480 → bar 106 units, cover 160 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110. Colour, the same in Graphite and Paper: the strongest hue of the cover at 22 % lightness with a glow of 40 %, both made darker until white text has a contrast of 8 and 5.8, and 13 % at the lower edge. Yellow and orange turn 12° towards copper.',
+    values: 'Phone: header 480 → bar 106 units, pile cover 142 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110. Colour, the same in Graphite and Paper: the strongest hue of the cover at 22 % lightness with a glow of 40 %, both made darker until white text has a contrast of 8 and 5.8, and 13 % at the lower edge. Yellow and orange turn 12° towards copper.',
     android: 'The colour, cover and words become one layer behind the grid in <code>LibraryScreen.kt</code>, moved by the grid’s own scroll position inside <code>graphicsLayer</code>, so nothing recomposes while you scroll and the header is drawn in the same frame as the grid. The bar must never follow a frame later: that is what tore this page apart in a fast scroll before. On the tablet <code>ParallelLibraryBody.kt</code> moves the sheet as a layer and changes the column count once, half way, while the lower rows are faded out.',
     ios: '<code>visualEffect</code> moves everything that touches the sheet’s edge, because it is drawn together with the scroll. <code>onScrollGeometryChange</code> is only for what switches on or off. <code>ReadingHeader.swift</code> already holds the parts.',
     risk: 'Low on the phone. Medium on the tablet: the change of columns lays the grid out again and needs a measurement with your real library.',

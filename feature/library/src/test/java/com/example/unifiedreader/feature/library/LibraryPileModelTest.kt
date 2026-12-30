@@ -193,13 +193,39 @@ class LibraryPileModelTest {
     }
 
     @Test
-    fun `an issue nobody has opened is up next, and the last one says so`() {
+    fun `an unopened issue names the series and the numbered action`() {
         val last = LibraryPileSeries(read = listOf(1f, 1f, 0f), index = 2)
         val words = words(LibraryPileEntry(issue("3"), progress = null, 0L, last), pages = 28)
 
-        assertEquals(listOf("Up next", "28 pages", "The last one"), words.facts)
-        assertEquals("Read", words.action)
+        assertEquals(listOf("Next in series", "28 pages", "The last one"), words.facts)
+        assertEquals("Read issue 3", words.action)
         assertEquals(0f, words.share, 0f)
+    }
+
+    @Test
+    fun `the action uses the volume number on the card and never invents a number from its index`() {
+        val series = LibraryPileSeries(listOf(1f, 0f, 0f, 0f, 0f), index = 1)
+        val entry = LibraryPileEntry(issue("v4"), null, 0L, series)
+        val volume = words(entry)
+        assertEquals("Volume 4 of 5", volume.line)
+        assertEquals("Next in series", volume.facts.first())
+        assertEquals("Read volume 4", volume.action)
+        assertEquals("Read", words(entry.copy(item = issue("Special"))).action)
+        assertEquals("Read", words(entry.copy(series = null)).action)
+        assertEquals("Continue", words(entry.copy(progress = progress(0.5f, 5, 10))).action)
+    }
+
+    @Test
+    fun `a reading order keeps its own words even when it picks the next volume`() {
+        val entry = LibraryPileEntry(issue("v4"), null, 0L, LibraryPileSeries(listOf(1f, 0f), 1))
+        val card = order("next").copy(item = entry.item)
+        val words = libraryPileOf(listOf(entry), card).books.single().words
+        assertEquals(card.overline, words.line)
+        assertEquals(listOf(card.thenLine), words.facts)
+        assertEquals(card.readLabel, words.action)
+        val last = libraryPileOf(listOf(entry), card.copy(thenLine = null)).books.single().words
+        assertEquals("Up next", last.facts.first())
+        assertEquals(card.readLabel, last.action)
     }
 
     @Test
@@ -208,7 +234,7 @@ class LibraryPileModelTest {
         val words = words(LibraryPileEntry(issue("1"), progress = null, 0L, alone), pages = 28)
 
         assertEquals("Issue 1", words.line)
-        assertEquals(listOf("Up next", "28 pages", "The only issue"), words.facts)
+        assertEquals(listOf("Next in series", "28 pages", "The only issue"), words.facts)
         assertEquals("The only volume", words(LibraryPileEntry(issue("v1"), progress = null, 0L, alone), pages = 28).facts.last())
     }
 

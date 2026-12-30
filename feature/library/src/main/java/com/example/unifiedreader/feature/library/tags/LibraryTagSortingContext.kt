@@ -38,3 +38,6 @@ class LibraryTagSortingContext(
 }
 
 val LocalLibraryTagSorting = compositionLocalOf { LibraryTagSortingContext.Empty }
+
+/** The same visible-cover request as the grid, for the books in a tag's sheet. */
+val LocalLibraryTagCoverVisible = compositionLocalOf<(ReadableItem, LibraryCoverImageVariant) -> Unit> { { _, _ -> } }

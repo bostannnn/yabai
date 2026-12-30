@@ -143,7 +143,7 @@ class LoopInstalledCatalogWalkthrough : LoopInstalledWalkthrough() {
         val last = pile.fetchSemanticsNode().config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.range?.endInclusive?.toInt() ?: 0
         val next = reading and SemanticsMatcher("next Star Courier issue") {
             val words = it.config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
-            "Star Courier" in words && "Up next" in words && ("Issue 2" in words || "#2" in words)
+            "Star Courier" in words && ("Next in series" in words || "Up next" in words) && ("Issue 2" in words || "#2" in words)
         }
         var index = 0
         while (index < last && compose.onAllNodes(next).fetchSemanticsNodes().isEmpty()) {

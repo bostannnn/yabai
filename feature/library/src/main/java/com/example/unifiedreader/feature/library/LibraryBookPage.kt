@@ -45,6 +45,7 @@ import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryDisplayLabel
+import com.example.unifiedreader.feature.library.tags.LocalLibraryTagCoverVisible
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppBookType
@@ -198,13 +199,12 @@ fun LibraryBookPage(
                 }
             }
             item(key = "about") {
-                LibraryBookPageAbout(
-                    text = text,
-                    source = item.sourceType,
-                    descriptionLoading = description.loading,
-                    filterPanels = actionContext.bookFilterPanels,
-                    onFilterByTag = onFilterByTag,
-                )
+                CompositionLocalProvider(LocalLibraryTagCoverVisible provides actionContext.onCoverVisible) {
+                    LibraryBookPageAbout(
+                        text = text, source = item.sourceType, descriptionLoading = description.loading,
+                        filterPanels = actionContext.bookFilterPanels, onFilterByTag = onFilterByTag,
+                    )
+                }
             }
             val lists = actionContext.listsContaining(item)
             if (lists.isNotEmpty()) {
@@ -218,10 +218,8 @@ fun LibraryBookPage(
             if (related.moreInSeries.isNotEmpty()) {
                 item(key = "series") {
                     LibraryBookPageRow(
-                        title = "More in this series",
-                        books = related.moreInSeries,
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        onShowBook = onShowBook,
+                        "More in this series", related.moreInSeries, coverImageUrlProvider,
+                        onCoverVisible = actionContext.onCoverVisible, onShowBook = onShowBook,
                         onSeeAll = onSeeAllInSeries?.let { seeAll -> { seeAll(item); dismiss() } },
                     )
                 }
@@ -229,20 +227,16 @@ fun LibraryBookPage(
             related.authorName?.let { author ->
                 item(key = "author") {
                     LibraryBookPageRow(
-                        title = "More by $author",
-                        books = related.moreByAuthor,
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        onShowBook = onShowBook,
+                        "More by $author", related.moreByAuthor, coverImageUrlProvider,
+                        onCoverVisible = actionContext.onCoverVisible, onShowBook = onShowBook,
                     )
                 }
             }
             if (related.similar.isNotEmpty()) {
                 item(key = "similar") {
                     LibraryBookPageRow(
-                        title = "Similar titles",
-                        books = related.similar,
-                        coverImageUrlProvider = coverImageUrlProvider,
-                        onShowBook = onShowBook,
+                        "Similar titles", related.similar, coverImageUrlProvider,
+                        onCoverVisible = actionContext.onCoverVisible, onShowBook = onShowBook,
                     )
                 }
             }
@@ -368,9 +362,10 @@ private fun LibraryBookPageTop(
         verticalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
     ) {
         LoopBookHeading(text.title, metadata, text.creators, series, onSeries) { jacket ->
-            ResolvedLibraryCover(
+            VisibleResolvedLibraryCover(
                 item = item,
                 coverImageUrlProvider = coverImageUrlProvider,
+                onCoverVisible = actionContext.onCoverVisible,
                 imageVariant = LibraryCoverImageVariant.GridLarge,
                 pile = item.isSeriesContainer,
                 pileToStart = item.isComicSeries && actionContext.seriesReadingDirectionFor(item) == ComicReadingDirection.RTL,
@@ -505,14 +500,16 @@ private fun LibraryBookPageRemoveRow(
 
 /** A row of covers, three across with 12 dp between them; a cover shows that book's page. */
 @Composable
-private fun LibraryBookPageRow(
+internal fun LibraryBookPageRow(
     title: String,
     books: List<ReadableItem>,
     coverImageUrlProvider: (ReadableItem, LibraryCoverImageVariant) -> String?,
+    onCoverVisible: (ReadableItem, LibraryCoverImageVariant) -> Unit,
     onShowBook: (ReadableItem) -> Unit,
+    modifier: Modifier = Modifier,
     onSeeAll: (() -> Unit)? = null,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         AppSheetDivider()
         Row(
             modifier = Modifier
@@ -539,9 +536,10 @@ private fun LibraryBookPageRow(
                         Modifier.width(coverWidth).clickable(role = Role.Button) { onShowBook(book) },
                         verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
                     ) {
-                        LibraryCover(
+                        VisibleResolvedLibraryCover(
                             item = book,
-                            coverUrl = coverImageUrlProvider(book, LibraryCoverImageVariant.Grid),
+                            coverImageUrlProvider = coverImageUrlProvider,
+                            onCoverVisible = onCoverVisible,
                             imageVariant = LibraryCoverImageVariant.Grid,
                             modifier = Modifier.fillMaxWidth().aspectRatio(LibraryCoverAspectRatio)
                                 .clearAndSetSemantics { contentDescription = book.libraryDisplayLabel() },

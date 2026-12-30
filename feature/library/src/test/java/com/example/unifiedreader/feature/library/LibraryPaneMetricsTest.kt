@@ -17,11 +17,16 @@ class LibraryPaneMetricsTest {
     ) = libraryPaneMetrics(width, height, fontScale, content)
 
     @Test
-    fun `the position and order fit above the tablet pile`() {
-        val pane = pane(content = LibraryFoldContent.Pile)
-        assertTrue(pane.coverTop >= 110.dp)
-        assertEquals(236f, pane.cover.width.value, 0.5f)
-        assertTrue(pane.wordsEnd <= 770.dp)
+    fun `the position shares the chip row without taking room from the tablet cover`() {
+        for (height in listOf(480.dp, 640.dp, 770.dp)) {
+            for (scale in listOf(1f, 1.3f)) {
+                val single = pane(height = height, fontScale = scale)
+                val pile = pane(height = height, fontScale = scale, content = LibraryFoldContent.Pile)
+                assertEquals(single, pile)
+                assertTrue(pile.coverTop >= 78.dp)
+                assertTrue(pile.wordsEnd <= height)
+            }
+        }
     }
 
     @Test

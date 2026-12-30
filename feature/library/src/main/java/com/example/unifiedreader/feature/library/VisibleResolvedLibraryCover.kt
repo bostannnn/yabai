@@ -20,6 +20,9 @@ fun VisibleResolvedLibraryCover(
     imageVariant: LibraryCoverImageVariant = LibraryCoverImageVariant.Grid,
     modifier: Modifier = Modifier,
     showReadBadge: Boolean = true,
+    pile: Boolean = false,
+    pileToStart: Boolean = false,
+    stack: LibrarySeriesStack? = null,
     emptyCoverContent: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     LaunchedEffect(
@@ -38,6 +41,10 @@ fun VisibleResolvedLibraryCover(
         imageVariant = imageVariant,
         modifier = modifier,
         showReadBadge = showReadBadge,
+        pile = pile,
+        pileToStart = pileToStart,
+        stack = stack,
+        onCoverVisible = onCoverVisible,
         emptyCoverContent = emptyCoverContent,
     )
 }

@@ -147,6 +147,7 @@ internal fun libraryPileWords(book: LibraryPileBook): LibraryPileWords {
             book.item.isSeriesContainer() -> "Open"
             book.progress?.isComplete == true -> "Read again"
             book.isStarted -> "Continue"
+            series != null -> book.item.issueLabel()?.label?.let { "Read ${it.replaceFirstChar(Char::lowercase)}" } ?: "Read"
             else -> "Read"
         },
         spoken = (listOfNotNull(title, line) + facts).joinToString(", "),
@@ -167,9 +168,12 @@ private fun LibraryPileBook.facts(series: LibraryPileSeries?): List<String> {
         progress?.isComplete == true -> listOfNotNull("Read", pageCount?.pagesLabel(), left)
         progress != null && isStarted -> listOfNotNull(progress.percentLabel, progress.shortPlace(), left)
         order?.thenLine != null -> listOf(order.thenLine)
-        else -> listOfNotNull(if (series != null) "Up next" else "Not started", pageCount?.pagesLabel(), left)
+        else -> listOfNotNull(if (series == null) "Not started" else unopenedSeriesLabel, pageCount?.pagesLabel(), left)
     }
 }
+
+private val LibraryPileBook.unopenedSeriesLabel: String
+    get() = if (order == null) "Next in series" else "Up next"
 
 /** The author; for an issue, which one of how many. */
 private fun ReadableItem.placeLine(series: LibraryPileSeries?, fullByline: Boolean): String? {
