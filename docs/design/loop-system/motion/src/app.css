@@ -281,11 +281,17 @@
 .fan .cov:nth-child(2){--shade:.14}
 .fan .cov:nth-child(3){--shade:.28}
 .folder:is(:hover,:active) .fan .cov{translate:0 -7px}
-.pad .lists>.roll{inset:100px 0 0 88px;padding:0 34px 40px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.pad .columns{position:absolute;inset:0;padding:0 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pad .columns>.roll{position:relative;min-height:0;overscroll-behavior:contain}
+.pad .columns .col{display:flow-root}
+.pad .lists>.columns{top:128px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pad .lists .folder:last-child{margin-bottom:0}
+.pad .page:has(.columns .scrolledY)>.top{background:var(--glassY);box-shadow:var(--glassEdge)}
 .lists h3{font:750 15px Manrope;color:var(--sub);letter-spacing:-.3px;margin:0 0 12px 4px}
 .pad .folder{height:236px;margin-bottom:-104px}
 .pad .fan .cov{width:80px}
-.pad .folder>b{font-size:20px;letter-spacing:-1px}
+.pad .folder>b{font-size:20px;letter-spacing:-1px;right:154px;white-space:normal}
+.pad .folder>small{top:68px}
 .listpage>.win{position:absolute;inset:0;overflow:hidden}
 .listpage .say{top:116px;text-align:left;left:20px}
 .listpage .say h1,.named{font:800 32px/1.12 Manrope;letter-spacing:-1.6px;white-space:nowrap}
@@ -314,10 +320,11 @@
 /* ---- Journal ---- */
 .months{position:absolute;inset:116px 0 0;overflow:clip;touch-action:none}
 .months>.pane{position:absolute;inset:0;background:var(--bg);overflow:clip}
-.months .roll{position:absolute;inset:0;padding:6px 14px 0}
+.months .pane>.roll{position:absolute;inset:0;padding:6px 14px 0}
 .months>.pane.overY{box-shadow:0 0 46px rgb(0 0 0/.5),0 0 0 1px var(--hair);z-index:2}
 .pad .months{inset:100px 0 0 88px}
-.pad .months .roll{padding:0 34px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pad .months .jc{margin-bottom:16px}
+.pad .months .jc:last-child{margin-bottom:0}
 .col{position:relative}
 .jc{position:relative;margin-bottom:14px;border-radius:28px;padding:20px 20px 18px;color:#fff;overflow:hidden;transform-origin:50% 0;background:radial-gradient(ellipse 90% 80% at 90% 0,var(--c1),transparent),radial-gradient(ellipse 90% 90% at 10% 110%,var(--c2),transparent),var(--c0);box-shadow:0 -10px 22px -10px var(--drop),inset 0 1px 0 #ffffff3d,inset 0 0 0 1px #ffffff1a}
 .jc::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none}
@@ -510,7 +517,6 @@
 .pad .device:not([data-tab=library]) .library .tools,.device.pad:not([data-tab=library]) .library .tools{visibility:hidden!important}
 .pad .pages>.page:not(.library){left:88px;top:30px;border-radius:28px 0 0 0;z-index:3;box-shadow:-18px 0 50px -8px rgb(0 0 0/.5),-1px 0 0 var(--rim)}
 .pad .page>.top{left:0;top:0}
-.pad .lists>.roll{inset:128px 0 0 0}
 .pad .months{inset:72px 0 0 0}
 .pad .wide>.front{top:30px;border-radius:28px 0 0 0}
 .pad .wide>.front>header{padding-top:0;height:78px}

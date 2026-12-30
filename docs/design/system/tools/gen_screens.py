@@ -941,30 +941,22 @@ def sitting_rows():
         for label, count in zip(labels, counts))
 
 
-journal_figures = f"""<div class="yb-ground" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:24px;align-items:start;max-width:1188px">
-  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#301b61,#131555,#171822);color:white">
-    <strong>Reading time</strong>
-    <div style="margin-top:16px;font-size:14px">Most of your reading was between 19:00 and 23:00.</div>
-  </div>
-  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#124d56,#12333f,#171822);color:white">
-    <strong>Days</strong>
-    <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:14px">
-      <span style="opacity:.82">In a row now</span><b>4 days · best 12</b>
-    </div>
-  </div>
-  <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#702044,#421533,#171822);color:white">
+journal_rhythm = f"""
+  <div style="position:relative;padding:20px;border-radius:24px;background:linear-gradient(145deg,#702044,#421533,#171822);color:white;box-shadow:0 -10px 22px -10px #0009">
     <strong style="font-size:22px">Your rhythm</strong>
     <div style="font-size:34px;font-weight:800;color:#ff9bd0;margin:8px 0 16px">Saturday nights</div>
     {heat_grid("#ff9bd0")}
     <div style="margin-top:16px;font-size:14px">Almost none of your reading is on weekday mornings.</div>
   </div>
+"""
+journal_sittings = f"""
   <div style="padding:20px;border-radius:24px;background:linear-gradient(145deg,#13634d,#0d4540,#171822);color:white">
     <strong style="font-size:22px">Sittings</strong>
     <div style="color:#72f9e1;font-weight:700;font-size:20px"><b style="font-size:54px">38 min</b> a typical sitting</div>
     <div style="display:grid;gap:8px;margin-top:16px">{sitting_rows()}</div>
     <div style="margin-top:16px;font-size:14px">Of 52 sittings, the longest was 2 h 40 min on Sunday 27 December.</div>
   </div>
-</div>"""
+"""
 
 
 def pace_line(values, labels, width=560, height=110):
@@ -1115,10 +1107,10 @@ Finished and Not finished actions, Read again, changing dates, adding, editing o
 </div>""", width=920, page=True)
 
 
-def days_header(phone):
+def journal_header(phone, view="Days"):
     arrows = "".join(f'<span class="yb-icon-btn" style="background:var(--surface-container);opacity:{alpha}">'
                      f'{ic("keyboard_arrow_" + side)}</span>' for side, alpha in [("left", 1), ("right", .38)])
-    switches = fitted_switches()
+    switches = fitted_switches(view)
     return f"""
     <div style="display:flex;align-items:center;gap:8px;min-height:48px">
       <b style="font-size:{28 if phone else 36}px;letter-spacing:-.045em;flex:{1 if phone else 0};white-space:nowrap">December
@@ -1128,8 +1120,10 @@ def days_header(phone):
     <div style="margin-top:8px;min-width:0">{place_tabs()}</div>"""
 
 
-def days_calendar():
+def days_calendar(overview=False):
     minutes = {14: 65, 27: 160, 28: 46, 29: 112}
+    if overview:
+        minutes.update({1: 30, 2: 15, 5: 80, 8: 60, 12: 91, 13: 40, 19: 108, 24: 41})
     cells = ['<i></i>']
     for day in range(1, 32):
         value = minutes.get(day, 0)
@@ -1141,7 +1135,7 @@ def days_calendar():
                      f'<b>{day} {"★" if day == 29 else ""}</b><span>{label}</span>{line}</div>')
     return f"""
     <div style="border-radius:24px;padding:20px;background:linear-gradient(145deg,#124d56,#12333f,#171822);color:white">
-      <b style="font-size:28px"><span style="font-size:52px;color:#72f9e1">4</span> days read</b>
+      <b style="font-size:28px"><span style="font-size:52px;color:#72f9e1">{len(minutes)}</span> days read</b>
       <div style="display:flex;justify-content:space-between;margin:8px 0 16px">Of 29 so far<span>★ Finished</span></div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:13px">
         {"".join(f'<b style="text-align:center">{d}</b>' for d in "MTWTFSS")}{"".join(cells)}</div>
@@ -1174,7 +1168,7 @@ def days_mock(phone):
     <div class="yb-device yb-ground" style="width:{393 if phone else 1280}px;height:{852 if phone else 900}px">
       {statusbar()}<div class="yb-device-body">{"" if phone else rail("Journal")}
         <div class="yb-pane" style="padding:8px {16 if phone else 24}px 0;display:flex;flex-direction:column">
-          {days_header(phone)}
+          {journal_header(phone)}
           <div style="display:grid;grid-template-columns:{"1fr" if phone else "1fr 1fr"};gap:16px;margin-top:16px;flex:1;grid-template-rows:minmax(0,1fr);min-height:0;align-items:start">
             <div style="overflow:auto;height:100%;padding-bottom:{100 if phone else 24}px">{rows}</div>
             {"" if phone else days_calendar()}
@@ -1183,6 +1177,31 @@ def days_mock(phone):
       </div>
     </div>"""
     return "\n".join(line for line in frame.splitlines() if line.strip())
+
+
+journal_overview = f"""
+<div class="yb-device yb-ground" style="width:1280px;height:800px">
+  {statusbar()}<div class="yb-device-body">{rail("Journal")}
+    <div class="yb-pane" style="padding:8px 24px 0">
+      {journal_header(False, "Overview").strip()}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:start;overflow:hidden">
+        <div style="position:relative;padding-top:8px">
+          <div aria-label="Reading time" style="position:absolute;inset:0 1.7% auto;height:96px;border-radius:24px;background:linear-gradient(145deg,#543691,#302798,#171822)"></div>
+          {journal_rhythm.strip()}
+          <div style="margin-top:16px;padding:20px;border-radius:24px;background:linear-gradient(145deg,#752435,#361621);color:white">
+            <strong style="font-size:22px">Ratings</strong>
+            <div style="font-size:36px;font-weight:800;color:#ffd483;margin-top:8px">4.0 ★</div>
+            <div style="display:flex;gap:6px;margin:12px 0 16px">
+              {"".join(f'<i style="height:16px;flex:1;background:{color};border-radius:4px"></i>' for color in
+                       ("#ff6262","#ff705c","#ff805c","#ff9057","#ff9f57","#ffb65c","#ffca62","#ffda6d","#ffffff21","#ffffff21"))}
+            </div><div style="width:76px">{cover(0, 76, 9)}</div>
+          </div>
+        </div>
+        <div style="display:grid;gap:16px">{days_calendar(overview=True)}{journal_sittings}</div>
+      </div>
+    </div>
+  </div>
+</div>"""
 
 
 comp("JournalScreen", "Screens", 4500, """
@@ -1217,9 +1236,10 @@ The Journal opens on Overview. The month or year and its arrows stay above the l
 
 - **Every panel has its own light**, the same in every theme except High Contrast: a dark ground with glows of one colour, and that colour for its figure. Reading time violet, days teal, ratings red to yellow, pages and Your rhythm rose, What you read blue, Finished copper, Most read and Sittings green with teal figures. The light carries dark text colours of its own, so in Paper the panels stay dark on the light page. Text on any point of a light keeps 4.5:1. High Contrast draws black panels with an outline, white bars and one blue.
 - **A figure says what the panel is about** and usually replaces a heading: "12 days read", "1,113 pages", "1 finished", with one line under it. Details, or See all, sits at the end of that line and opens a side sheet (a bottom sheet on phones).
-- **Two piles on a wide Android tablet.** The owner chose [K · Two piles](../../../../loop-system/polish/src/round4-journal-pile.html) on 28 December 2026. Use two equal columns when content is at least 880 dp wide, the window is at least 480 dp tall (`height != AppWindowHeight.Compact`) and text is at most 125%, as in `journalWide`. Both start together under the period. Read across in pairs — Reading time and Days, Your rhythm and Sittings, Ratings and What you read, Finished and Pages, Most read and Lists finished. In Year, Reading time by month comes just before Most read. Skip missing panels before pairing. Each card keeps its own height.
+- **Two piles on a wide Android tablet.** The owner chose [K · Two piles](../../../../loop-system/polish/src/round4-journal-pile.html) on 28 December 2026. Use two equal columns when content is at least 880 dp wide, the window is at least 480 dp tall (`height != AppWindowHeight.Compact`) and text is at most 125%, as in `journalWide`. Keep the same panels in the same columns as before. Take Reading time, Days, Your rhythm, Sittings, Ratings, What you read, Finished, Pages, Most read and Lists finished in that order. In Year, insert Reading time by month just before Most read. Skip missing panels, then deal alternately left and right. Each card keeps its own height. Panels can move out of line with their neighbours.
 - **One pile** below 880 dp of content width, in a window under 480 dp tall or with text above 125%. Read down through Reading time, Days, Your rhythm, Sittings, Ratings, Pages, What you read, Finished, Reading time by month in Year, Most read and Lists finished.
-- **One scroll position.** The period, its arrows and Month / Year stay at the top (the owner, 28 December 2026: "so I can scroll a card and still see the Month / Year toggle"); the panels pile up under that line. Each column of [AppCardPile](../AppCardPile/README.md) stops and covers its own cards at its own pace. The page ends when the last card of each column lies on top of its pile. Android's Remove animations leaves the layout in place and scrolls it plainly.
+- **Independent piles.** On 30 December 2026 the owner replaced the single scroll from 28 December and kept the fixed controls (“so I can scroll a card and still see the Month / Year toggle”). Keep the period, arrows, Overview / Days, Month / Year and server tabs in view. Below them each [AppCardPile](../AppCardPile/README.md) scrolls, covers cards and stops on its own, following [Columns on a tablet](../../layout.md#columns-on-a-tablet). Android's Remove animations leaves the layout in place and scrolls it plainly.
+- **Returning.** Start both columns at the top on the first visit to a month or year. Remember each leading card and offset for that period. Restore both when returning to the period, switching back from Days or closing a sheet.
 - **On iPhone** the [Journal motion study](../../../../loop-system/motion/index.html?idea=journal) led to a single pile on 27 December. Reduce Motion and High Contrast keep the overlap without shrinking or dimming. Accessibility text sizes, VoiceOver, Switch Control and the wide grid use plain scrolling. Sideways transitions between months remain a prototype.
 - **A panel with nothing in it steps aside.** A period with nothing at all, and a new journal, show one panel in the reading time's light: the outline of a day's hours, one line, and a button to the latest period that has reading or to the library.
 - **Reading time:** the total large, the pace per day read under it (from two days on), and the hours of the day on a round scale (4h, 2h, 0). The peak hour is yellow and named under the chart; a tap on a bar names that hour instead.
@@ -1232,7 +1252,7 @@ The Journal opens on Overview. The month or year and its arrows stay above the l
 - **Pages** and **Reading time by month** are curves that end today. Reconcile sessions and progress for each book on each counted day before adding them up. A finish stays on its date while its progress follows the sitting it closes. The highest point has a dot.
 - **What you read** and **Finished** stand covers side by side, as many as fit at a readable size; phones scroll them to the edge of the panel. Under a cover: title, author, time and days, or the date and the rating. The rest is behind See all, where the ones "opened for a minute or two" come last.
 - **Most read:** authors, genres, writers, artists and tags of what was finished, each name on a bar as long as its count. It needs two finished titles.
-- **A finger moving up or down always scrolls the page**, also from the hour chart and from the stars. Only a sideways move goes through the hours or picks a rating, so scrolling never rates a book.
+- **A vertical swipe scrolls only the column where it began**, even from the hour chart or the stars. Only a sideways move goes through the hours or picks a rating, so scrolling never rates a book.
 - **Numbers** are written out: "3 h 41 min", "1,113 pages", never 0:08:00.
 - **Motion.** The light drifts slowly and stands still with reduced motion. On Android a covered panel pauses its light and hourly bars.
 
@@ -1244,12 +1264,9 @@ Not built. These three were drawn before Loop and need a Loop mock first:
 - A book row in any of them opens the book page, where [Reading log](../ReadingLog/README.md) shows its sittings.
 """, f"""
 <div class="yb" style="padding:16px;display:flex;flex-direction:column;gap:24px">
+  <div><div class="yb-caption" style="margin-bottom:8px">Overview · landscape tablet</div>{journal_overview}</div>
   <div><div class="yb-caption" style="margin-bottom:8px">Days · phone</div>{days_mock(True)}</div>
   <div><div class="yb-caption" style="margin-bottom:8px">Days · landscape tablet</div>{days_mock(False)}</div>
-  <div><div class="yb-caption" style="margin-bottom:8px">Android Overview · the foot of Reading time and Days, then Your rhythm and Sittings</div>
-    {journal_figures}</div>
-  <div><div class="yb-caption" style="margin-bottom:8px">Before K · a month on a tablet, 1280 × 800</div>
-    <img src="month-tablet.jpg" alt="The journal's month on a tablet" style="width:1280px;border-radius:16px"></div>
   <div><div class="yb-caption" style="margin-bottom:8px">Earlier phone layout · before the new figures</div>
     <img src="phone.jpg" alt="The journal month on a phone" style="width:1280px;border-radius:16px"></div>
   <div><div class="yb-caption" style="margin-bottom:8px">Not built, drawn before Loop: Pace, Time to finish, Time by genre</div>
@@ -1302,8 +1319,16 @@ def bar(menu=False):
             f'<button class="yb-icon-btn">{ic("add")}</button><button class="yb-icon-btn">{ic("more_vert")}</button></div>')
 
 
-def folder_column(title, count, folders):
-    return f'<div style="min-width:0">{lists_heading(title, count)}<div style="margin-top:8px">{drawer(folders, pitch=132)}</div></div>'
+def folder_column(title, folders, covered=0):
+    # Once the heading scrolls away, each covered folder leaves an 8 px edge.
+    heading = "" if covered else lists_heading(title, len(folders))
+    cards = []
+    for i, f in enumerate(folders):
+        depth = max(0, covered - i)
+        pitch = None if i == len(folders) - 1 else 8 if depth else 132
+        style = f"transform-origin:top;transform:scale({1 - .034 * depth});filter:brightness({1 - .2 * depth})" if depth else ""
+        cards.append(folder(*f[:4], height=236, pitch=pitch, icon=f[4] if len(f) > 4 else None, style=style))
+    return f'<div style="min-width:0">{heading}<div style="margin-top:{0 if covered else 8}px">{"".join(cards)}</div></div>'
 
 
 def lists_bar():
@@ -1322,11 +1347,15 @@ lists = f"""
       {lists_bar()}
       <div class="yb-scroll">
         {lists_field}
-        {place_row("All")}
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start">
-          {folder_column("Your lists", 5, [("Want to read", "1 of 5 read", [1, 6, 0], "Slate blue"), ("Winter evenings", "1 of 9 read", [3, 2, 5], "Copper"), ("Short nights", "4 books · Smart list", [0, 4, 7], "Violet", "tune"), ("Later", "Empty", [], None), ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune")])}
-          {folder_column("Kavita", 3, [("Saga in order", "22 issues · Reading list", [4, 1, 3], "Copper", "keep"), ("Eisner winners", "9 series · Collection", [5, 0, 6], "Violet"), ("Black Tide", "24 issues · Reading list", [3, 5, 1], "Slate blue")])}
-          {folder_column("Grimmory", 2, [("Book club", "6 books · Shelf", [2, 7, 4], "Green"), ("Coastlines", "5 books · Shelf", [7, 1, 0], "Sage")])}
+        {place_row("All", (("All", None), ("Your lists", 5), ("Kavita", 3), ("Grimmory", 2)))}
+        <div class="yb-panel" style="display:flex;align-items:center;gap:16px;padding:8px 20px">
+          <div style="width:36px">{cover(5, 36, 6)}</div><span style="flex:1"><small>Continue · Saga in order</small><br><b>Star Courier #2</b></span>
+          <span class="yb-supporting">Book 3 of 22</span>{chev()}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;overflow:hidden">
+          {folder_column("Your lists", [("Want to read", "1 of 5 read", [1, 6, 0], "Slate blue"), ("Winter evenings", "1 of 9 read", [3, 2, 5], "Copper"), ("Short nights", "4 books · Smart list", [0, 4, 7], "Violet", "tune"), ("Later", "Empty", [], None), ("Finished", "13 titles · Fills itself", [6, 4, 2], "Green", "tune")], covered=2)}
+          {folder_column("Kavita", [("Saga in order", "22 issues · Reading list", [4, 1, 3], "Copper", "keep"), ("Eisner winners", "9 series · Collection", [5, 0, 6], "Violet"), ("Black Tide", "24 issues · Reading list", [3, 5, 1], "Slate blue")])}
+          {folder_column("Grimmory", [("Book club", "6 books · Shelf", [2, 7, 4], "Green"), ("Coastlines", "5 books · Shelf", [7, 1, 0], "Sage")])}
         </div>
       </div>
       <div class="yb-spec">{g(24)}<span class="t" style="left:28px;top:30px">24 gutter</span>{h(84)}<span class="t" style="left:520px;top:62px">84 content top</span></div>
@@ -1703,24 +1732,26 @@ Every list in one place, as folders in a drawer ([AppListFolder](../AppListFolde
 - **The place row** sits at the content top: `AppChip`s All, Your lists, then one per connected server that has lists (Kavita, Grimmory), each with the count of lists it shows (hidden ones aside); one is picked at a time and the pick is kept in the route's saved state. There is no Smart chip: smart lists and magic shelves are a kind inside their place. Back from a place returns to All; Back on All leaves Lists.
 - **All** holds every list that isn't hidden or read through:
   - **On a phone** they lie in one drawer: the pinned ones in the order they were pinned, then Want to read, Stalled while it holds a book, your lists and smart lists, the latest opened first, **Finished** after them (every book you have read to the end, from every source, the last one first), then each server's, the latest opened first and the rest by name. Every folder's line names its place, so there are no headings.
-  - **On a tablet** each place has a column under its heading, its pinned lists first. As many columns as fit with folders of at least 300, three at most; a spare column goes to the place with the most lists. Each column piles separately as the page scrolls. A short column holds its last folder in front until the longest column in its band catches up.
+  - **On a tablet** fit up to three columns with folders at least 300 wide. Give each place a column under its heading, pinned lists first. Start with Your lists, then the servers in rail order. Put each extra place under the shortest column with its own heading. With four places in three columns, the fourth stays there for the visit. A refresh never moves a place between columns while Lists is open.
+  - Give a spare column to the place with the most lists. Deal its folders across its two columns row by row. Each scrolls independently.
   - **The next book** of the reading order opened last is one slim row above them: a small cover, "Continue · Night Run", the book, "Book 3 of 5". Not shown when no order is under way, nor under a place.
   - A list you open keeps its place in the drawer until you leave Lists, so Back finds the folder where it was.
   - While lists are hidden, a caption closes the page: "11 lists hidden · What Lists shows" (the link opens the sheet).
-- **Scrolling.** As in the Journal’s Month view, the piles in a band leave together when the next section comes up. At the end of the drawer there is room to scroll until every column’s last folder is in front.
+- **Independent columns.** On 30 December 2026 the owner replaced the rule that short columns wait. Above a tablet’s columns keep Search, the places, Sort and the kinds in view. On All, keep Continue above the columns once when present. Each swipe or fling moves only its starting column, even across the gap. Each pile stops at its own end with its own bottom clearance. Build only what is near the screen in each column. See [Columns on a tablet](../../layout.md#columns-on-a-tablet).
+- **Returning.** Save each column’s leading folder and offset separately for All and for each place. Restore them when switching back or coming Back from a list or book. Use the folder’s identity so new folders above it cause no jump.
 - **A place** (its chip, or See all):
   - **The tool row** under the chips: the kinds as `AppTabPill`s with counts (Your lists: All, Smart while one exists; Kavita: All, Reading lists, Collections; Grimmory: All, Magic shelves, Shelves), then at the end the Sort chip (`swap_vert` and the sort: Name, Recently opened, Most books, and Year for Kavita, from the reading lists' first year). On Compact, Sort is an icon button and the kinds scroll.
-  - Every place shows folders, in one pile on a phone and row by row across the columns on a tablet. Each column makes its own pile, even when the last row is partly filled. Recent and the main section pile separately. Each place keeps its kind and sort on this device. There is no Show as.
-  - **Recent** first while the sort is not Recently opened: up to six of the place's lists you opened lately, newest first.
-  - Then every list that is not finished, in the sort's order, under a heading that names it ("A to Z 59", "Most books", "By year"). Finished stays last in every sort, after the letters and under none. By name, the `AppLetterStrip` runs down the end edge while the section holds more than 20 lists; a letter brings its first folder to the front.
-  - **Read through and Hidden** fold at the end, in one `AppPanel` of two `AppSettingsRow`s (`check`, `visibility_off`): "Read through 4" (the lists whose books are all read; not the list Finished, which never folds away) with the first names, "Hidden 5" with what they are; a tap opens their rows in place.
+  - Keep one pile on a phone. On a tablet deal the selected place’s main folders across the columns row by row. Each column scrolls and piles independently, even with a partial last row. Recent and the main section pile separately. Each place keeps its kind and sort on this device. There is no Show as.
+  - **Recent** is the first row group of the first column. Show up to six of the place’s lists you opened lately, newest first. Omit Recent when sorted by Recently opened.
+  - Then every list that is not finished, in the sort's order, under a heading that names it ("A to Z 59", "Most books", "By year"). Finished stays last in every sort, after the letters and under none. When sorted by name with more than 20 lists, show [AppLetterStrip](../AppLetterStrip/README.md) down the end edge. Tap a letter to jump only the column holding its first folder in sort order. The other columns stay put.
+  - **Read through and Hidden** are the last rows of the first column, below its folders. They span that column’s full width and open in place. Use one `AppPanel` with two `AppSettingsRow`s (`check`, `visibility_off`). “Read through 4” shows the first names of lists whose books are all read. Finished never folds away. “Hidden 5” says what is hidden.
 - **A list's menu** (`AppMenu`, from a long-press on a folder or a row, or ⋯ on its page): Pin to the top ("First on All and on Kavita"; Unpin with `keep_off` once pinned), Hide from Lists ("Stays on Kavita. Hidden brings it back."; Show again once hidden), Select several, then Edit, greyed with its reason when the list is someone else's ("Promoted by someone else: read-only"). A row takes `surface-container-highest` while its menu is open.
 - **Select several** turns the bar into the selection bar (`surface-container-high`): Close, "5 selected", Select all, then Pin (tonal) and Hide (filled). The lists become rows with an `AppRoundCheck` at their start and a picked one takes `primary-container`. Hide or Pin ends the selection; Hide's toast says "5 lists hidden" with Undo.
 - **Pinned, hidden, Recent and each place's choices live on this device only.** Nothing changes on Kavita or Grimmory, and a list hidden here still shows in their web apps.
 - **What Lists shows** (`AppSideSheet` from the bar's menu, `AppPanelHeader` with the line "On this device only. Nothing changes on the servers."): Kavita: Lists other people share (promoted by someone else), Collections. Grimmory: Public shelves of other people, Empty shelves. Everywhere: Lists you have read through (`AppSegmentedRow` At the end, Hide, With the rest). Hidden · N: a row per hidden list (its place, kind and size) with Show, the first five, then See all N hidden. A switch that is off takes that whole group out of All, the place and its chip's count.
 - **Search** looks through every list, whichever place is open (the owner, 28 December 2026). Pressed, the field goes to the top with Cancel beside it; the title, the places and Sort step aside, and the folders stay until the first letter. Then two sections: Lists (names that match, as `AppListRow`s with the match in `primary`), and Books in your lists (the book, its author or series, and the lists holding it: "In Blood Moon Rising, 2 of 18 · Night Run"). A book's row opens its book page, where In your lists opens a list. Hidden lists are left out, and the row What Lists shows is not among the results. The last row, "Search Kavita for “moon”", opens the Library's search with the same words. "No matches" keeps that row. See [AppSearchPanel](../AppSearchPanel/README.md).
 - The servers' lists show while that server is connected; the app reads them again when Lists opens (at most every five minutes) and keeps the last copy for offline. Captions name the kind on All and under a place's All: "Reading list · 32 issues", "Collection · 9 series", "Magic shelf · 44 books", "Shelf · 55 books".
-- **Opening.** The folder grows to fill the page (spring, stiffness 78, no bounce). Its three covers fly in low arcs to their matching grid tiles, starting 5% of the way apart. A cover with no visible tile fades. On a phone the name grows from 22 to 32 and lands in the header as the sheet rises from below. On a wide tablet the name comes in with the sheet. The rail and clock take the folder's colour when it reaches them. Back reverses the flight a little faster (125). A swipe back moves the page 60% of the way with the finger. Let go early and the page opens again. If the folder is off screen or the page has scrolled past its header, the page fades. With animations off it simply changes.
+- **Opening.** The folder grows from where it lies in its column to fill the page (spring, stiffness 78, no bounce). Its three covers fly in low arcs to their matching grid tiles, starting 5% of the way apart. A cover with no visible tile fades. On a phone the name grows from 22 to 32 and lands in the header as the sheet rises from below. On a wide tablet the name comes in with the sheet. The rail and clock take the folder's colour when it reaches them. Back reverses the flight a little faster (125). A swipe back moves the page 60% of the way with the finger. Let go early and the page opens again. If the folder is off screen or the page has scrolled past its header, the page fades. With animations off it simply changes.
 - **Finished** is worked out, never kept: nothing is added to it, it can't be edited, and a book's page doesn't name it. A Kavita comic series is one entry, once its last issue is read. On its page "12 books · 2 series" is the summary, no cover is faded or checked, and the line under a title starts with your stars ("4.5 ★ · Ursula K. Le Guin"). There is no Hide finished (decided 2026-12-26).
 - **A list's page** has the Library's two layers. The name is in the interface's face, ExtraBold.
   - **On a phone and an upright tablet** the colour of the list's first book lies at the back, up under the status bar, with the name (32, three lines at most), what it is and where it lives ("Your list · Kavita and Local", "Smart list · updates itself"), "**48 books** · 24 read", a smart list's filters as small pills ("Fantasy or Horror"), then one glass row with the book to go on with ("Read next · Neon Ronin 12", "Continue · Page 80 of 200") and Add books and Edit, or Change filters for a smart list. This header stands still. The sheet with the books (the page's ground, corner 26) goes up over it as you scroll, the header fades under it, the bar takes the list's name in the colour's ink, and the dock leaves as in the Library. "Books 48", Select books and the joined pair Filter and order stay at the sheet's top; from 1.3 times the text size they scroll away with the books.

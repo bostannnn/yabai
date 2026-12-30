@@ -152,6 +152,7 @@ const Chrome = {
     $('.pages').append(...this.pages)
     $('.root').append(this.bar)
     this.pages.forEach((p, n) => { p.hidden = n !== this.tab })
+    if (this.tab === 1 && Lists.stale) Lists.fill()
     this.mark()
   },
   mark() {
@@ -176,6 +177,7 @@ const Chrome = {
     this.mark()
     this.down.to(0)
     b.hidden = false
+    if (n === 1 && Lists.stale) Lists.fill()
     if (n === 2) Journal.seen()
     if (still) { a.hidden = true; return void fade(b, 0, 1) }
     b.classList.add('overY')

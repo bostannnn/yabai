@@ -488,8 +488,8 @@ The index down the end edge of a long list sorted by name, to jump to a letter: 
 
 - Kit: `AppLetterStrip(letters, current, onLetter)`. 18 wide, one letter per 17 (15 on Compact), 11 SemiBold `on-surface-variant`, over the gutter at the end edge, from the first letter group's top down.
 - A letter with no group is drawn at 38% and moves to the next letter that has one.
-- Tap or drag: the list jumps to that letter's group label, and a 60 bubble in `primary` shows the letter beside the finger while it is down. The letter of the group at the top of the window sits on `primary-container`.
-- Only while the section is sorted by name and holds more than 20 lists. On Lists it brings the letter's first folder to the front of the pile.
+- Tap or drag to jump to a letter. On a list with group labels, jump to the label. A 60 bubble in `primary` shows the letter beside the finger while it is down. The letter of the group at the top of the window sits on `primary-container`.
+- Only while the section is sorted by name and holds more than 20 lists. On Lists, jump only in the column holding the letter’s first folder in sort order. Bring it to the front and leave every other column where it was.
 - TalkBack: "Jump to a letter", each letter an action; the group labels are headings, so heading navigation does the same.
 """, f"""
 <div class="yb yb-ground" style="padding:24px;width:460px;height:470px;position:relative">
@@ -510,12 +510,13 @@ The index down the end edge of a long list sorted by name, to jump to a letter: 
 comp("AppCardPile", "Surfaces", 390, """
 # AppCardPile
 
-A short sequence of panels that cover one another as the page scrolls. [Journal](../JournalScreen/README.md) uses one pile on phones and two side by side in [version K](../../../../loop-system/polish/src/round4-journal-pile.html).
+A short sequence of panels that cover one another as their column scrolls. [Journal](../JournalScreen/README.md) uses one pile on phones and two side by side in [version K](../../../../loop-system/polish/src/round4-journal-pile.html).
 
-- **Layout.** Pass the cards in reading order, the column count, viewport height and distance scrolled past the first card. Columns share that distance. Each measures its own cards at equal width with the grid gap between them. The pile keeps room under its last card, so the page ends with the last card of every column on top of its pile (the owner, 28 December 2026); a shorter column holds its last card there until the longer one is done, and a lone card waits at the top. Only a page that goes on after the pile takes it off screen.
+- **Layout.** Give each [tablet column](../../layout.md#columns-on-a-tablet) its own pile, cards in order, viewport height and distance scrolled from its first card. Measure the cards in each column at equal width with the grid gap between them.
+- **The end.** Each pile stops independently with its last card on top. Reserve bottom clearance in that column alone. Only content that follows in the same column can push the pile away. A column that fits stays still.
 - **Motion.** Pin the first card at the top. Leave 8 dp of each earlier edge, up to four. A tall card scrolls far enough to show its bottom before it stops. Cover any part of an older card that would hang below a shorter one.
 - **Depth.** Interpolate between consecutive stops. Each step shrinks the card by 3.4% of its original size from the top centre, down to 83%, and adds 20% black up to 62%. Hide it past depth 4.6. Cast a 55% black shadow 10 dp up from a 10 dp inset with an 11 dp blur radius.
-- **Place.** With an anchor, the pile remembers which card leads the first column and how far the page is towards the next one. After a new layout (the tablet is turned, a card appears above, the screen is created again) it asks the page to scroll so the same card leads again. A change of height alone is not a new layout.
+- **Place.** Each column remembers its leading card and how far it has moved towards the next. After rotation, insertion above or recreation, restore each card and offset in its own column. If only one column remains, use the leading card from the last column touched. A change of height alone is not a new layout.
 - **Access.** Keep focus in reading order. At one full step the old card gives up focus, touch and animation until uncovered. High Contrast keeps the overlap without the shadow, shrink or tint. With Remove animations on Android, cards scroll in place without overlap.
 """, """
 <div class="yb yb-ground" style="padding:24px;display:flex;gap:16px">
@@ -762,14 +763,14 @@ A tab as a pill: 36 tall, 16 inside, text only until selected, then on `surface-
   <div style="display:flex;flex-direction:column;gap:8px"><div class="yb-tabs"><span class="yb-tab is-selected">Set in</span><span class="yb-tab">When</span><span class="yb-tab">About</span><span class="yb-tab">Genre</span></div><div class="yb-chip-row"><span class="yb-chip is-selected">Japan <span class="yb-count">96</span></span><span class="yb-chip">Tokyo <span class="yb-count">16</span></span><span class="yb-chip">Kyoto <span class="yb-count">2</span></span></div></div>
 </div>""", width=568)
 
-def fitted_switches():
+def fitted_switches(view="Days"):
     def track(first, last, selected):
         labels = "".join(
             f'<span style="flex:1;padding:0 3px;height:38px;border-radius:32px;font-weight:{800 if word == selected else 700};'
             + ('background:var(--primary);color:var(--on-primary)' if word == selected else '')
             + f'">{word}</span>' for word in (first, last))
         return f'<div class="yb-seg" style="flex:1;gap:3px;padding:3px;border-radius:32px">{labels}</div>'
-    return (f'<div style="display:flex;gap:8px;width:100%">{track("Overview", "Days", "Days")}'
+    return (f'<div style="display:flex;gap:8px;width:100%">{track("Overview", "Days", view)}'
             f'{track("Month", "Year", "Month")}</div>')
 
 
@@ -1049,7 +1050,7 @@ The numbers are `bookFilm` in tokens.json.
 </div>""")
 
 
-def folder(name, line, indices, tones, height=112, pitch=None, icon=None, style="", width=None):
+def folder(name, line, indices, tones, height=196, pitch=None, icon=None, style="", width=None):
     """An AppListFolder: the colour of the first book, name and line, three covers fanned out. [pitch] is what shows under the next one."""
     ink = "color:var(--on-surface)" if tones is None else "color:#fff"
     ground = "background:var(--surface-container)" if tones is None else tone_field(TONES[tones])
@@ -1059,11 +1060,11 @@ def folder(name, line, indices, tones, height=112, pitch=None, icon=None, style=
         + (f'<i style="position:absolute;inset:0;border-radius:5px;background:rgb(0 0 0/{.14 * i})"></i>' if indices else "") + "</span>"
         for i in (2, 1, 0))
     mark = f'<span style="display:inline-flex;vertical-align:-2px;margin-right:5px">{ic(icon, 14)}</span>' if icon else ""
-    shown = f"margin-bottom:{pitch - 196}px;" if pitch else ""
+    shown = f"margin-bottom:{pitch - height}px;" if pitch else ""
     size = f"width:{width}px;" if width else ""
-    return (f'<div style="position:relative;height:196px;{size}{shown}{ground};{ink};border-radius:26px;overflow:hidden;'
+    return (f'<div style="position:relative;height:{height}px;{size}{shown}{ground};{ink};border-radius:26px;overflow:hidden;'
             f'box-shadow:0 -10px 22px -10px rgb(0 0 0/.55),inset 0 1px 0 rgb(255 255 255/.24);{style}">{fan}'
-            f'<div style="position:absolute;left:20px;top:19px;right:154px"><b style="display:block;font:800 22px/1.1 var(--font-sans);letter-spacing:-1.1px">{name}</b>'
+            f'<div style="position:absolute;left:20px;top:19px;right:154px"><b style="display:block;font:800 {20 if height == 236 else 22}px/1.1 var(--font-sans);letter-spacing:-1.1px">{name}</b>'
             f'<span style="display:block;margin-top:6px;font:640 13px/17px var(--font-sans);opacity:.86">{mark}{line}</span></div></div>')
 
 
@@ -1082,9 +1083,10 @@ A list as a folder in a drawer. Loop's scene is Lists in the [motion prototype](
 - **Words.** The name 20 from the start and 19 from the top, 22 ExtraBold (20 on a tablet), two lines at most. Under it one line of 13: how much is in it or how far you are, then where it lives or what it is: "5 books · Your lists", "9 of 22 read · Kavita", "13 titles · Fills itself". A list with a series in it counts titles, because a series isn't a book. `keep` stands before the line of a pinned list, `tune` before one that fills itself.
 - **Covers.** The first three books, 76 wide, 18 from the end and 20 from the top, each 24 further in, 9 lower and 14% darker than the one before it. They load in the small size and only for folders near the screen. A press lifts them by 7.
 - **An empty list** is calm: the plain raised surface, "Empty", and the outlines of three books.
-- **In a drawer** (`AppFolderDrawerMetrics`) folders slide over each other as the page scrolls: 8 of a covered one stay in view, each sinks back by 3.4% and gets darker. Four edges stay at most, however many lists there are, so four hundred lists cost as much as ten and there is no second, plain layout for long places. The prototype lets the pile grow by 8 for each list.
+- **In a drawer** (`AppFolderDrawerMetrics`) folders slide over each other as their column scrolls. Leave 8 of each covered edge in view, up to four edges. Each covered folder sinks back by 3.4% and gets darker. In every column build only the folders near the screen, even for hundreds of lists.
 - The Journal's cards follow the same rule with heights of their own (`AppCardPile`).
-- **The end.** On a tablet each column piles like the Journal's Month cards. A shorter column holds its last folder and the edges beneath it while its neighbours catch up. The piles leave together when another section follows. A drawer that ends the page keeps room below it so every column ends with its last folder in front, including the single column on a phone (the owner, 28 December 2026).
+- **The end.** Each [tablet column](../../layout.md#columns-on-a-tablet) piles and stops on its own. Only the next section in that column can push the pile away. Give each drawer its own bottom clearance so its last folder can come to the front, as on a phone. A column that fits stays still. A tall folder can scroll to its bottom before the next covers it.
+- **Place.** Remember the leading folder by identity and its offset in each column. Open a folder from its current position in that column.
 - **High Contrast:** no colour and no shadow, an outline in the ink. A focused folder has an outline of 2.
 - **TalkBack** reads a folder as one button: "Winter evenings, Pinned, 1 of 9 read · Your lists". A long press, "More for this list", opens its menu.
 - With animations off nothing sinks or slides; the folders still lie over each other.

@@ -71,6 +71,17 @@ Decided 2026-12-27 for Android's tablet; windows with the dock or the drawer kee
 - **Animations off:** the new sheet, its edge and the mark are there at once.
 - **High Contrast** has no book colour: the back layer is the plain raised surface, and a line edges the sheet. The other themes keep the book's colour, and their pattern is on the sheets.
 
+## Columns on a tablet
+
+On 30 December 2026 the owner replaced the shared movement chosen on 28 December for Journal Overview and the rule that made short Lists columns wait. On a landscape tablet, wherever a screen shows several columns of piles, **each column is its own list under its own finger**.
+
+- Keep one sheet and one fixed header. Clip each column below the header, clear of the clock. Give each its own `content-bottom` above the navigation inset. Show the bar’s glass whenever any column is away from the top.
+- A swipe and its fling belong to the column where the swipe began, even across the gap. Each pile covers cards at its own pace, lets a tall card show its bottom and stops at its own end. No movement passes to a neighbour. A column that fits stays still.
+- Keep sideways gestures for the hour chart, stars, cover rows and Back. TalkBack reads the header, then each column from top to bottom, starting with the first.
+- Remember the leading item and offset in each column. If rotation, a narrower window or larger text leaves one column, open it at the card or folder that led in the last column touched.
+
+Phones and all one-column layouts stay as they are. The Library grid, book details, an opened list and search results each keep one scroll. Journal Days keeps one scrolling list beside its fixed calendar.
+
 ## Alignment
 
 - A heading sits on the left edge of the thing it heads: a section heading on the gutter line above a grid; a group label on the panel's edge, not indented. Text that sits outside a panel (a page's one-line intro, a footnote) sits on the same edge.
@@ -104,7 +115,7 @@ One row family, `AppSettingsRow`: leading icon (optional), title in `row-title`,
 - Write a padding, gap or width in dp that is not one of the tokens above.
 - Draw its own header row, close button, section label, divider, status pill, progress bar or book row: each has a kit component.
 - Indent a heading past the edge of what it heads.
-- Start lower or higher than content top, or show the bar's glass before anything is under it.
+- Start lower or higher than content top, or show the bar's glass before anything is under it. For clipped tablet columns, use the scroll state [above](#columns-on-a-tablet).
 
 ## Library controls · Loop, December 2026
 
