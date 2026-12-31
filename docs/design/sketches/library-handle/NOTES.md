@@ -1,8 +1,8 @@
 # A pull from the edge
 
-[Compare the drawings](index.html) · [A · Back to reading](resume.html) · [B · Change the view](view.html) · [C · Book in focus](focus.html)
+[Compare the drawings](index.html) · [A · Back to reading](resume.html) · [B · Change the view](view.html) · [C · Book in focus](focus.html) · [D · Back to all titles](titles.html)
 
-**Pick A.** A pull at the rail should reveal the book you can continue. Keep the results and their scroll position. In progress already shows every active book, so bring forward just one, with its place and reading action. Leave the full pile on the Library home.
+**The owner's pull · 31 December 2026.** “What about if I swipe the handle and it returns me to the library without any filters? That's what I am trying to do now in the app.” [D](titles.html) tries that gesture. The earlier recommendation, A, answers a different need, continuing a book while keeping the results in place.
 
 Android 0.65.6 · `02edd4c0` · 31 December 2026. This is a source reading and an offline design study. The owner's landscape report is the device observation. Phone and tablet below describe Android. The proposals share one design across platforms.
 
@@ -92,7 +92,32 @@ Line references below use [LibraryHome](../../system/project/components/LibraryH
 
 The covered tablet is largely doing what Home 60 specifies. Home 59 describes restoring navigation from Full, without spelling out Android's remembered return to Pane or Strip. Home 61 explicitly specifies the two-way tap for Lists. The code applies it to other covered pages too. The system does not promise a tap on the vertical mark. The proposals deliberately extend those rules.
 
-## Three pulls to try
+## D · Back to all titles
+
+Start with [In progress](titles.html), [two filters in Paper](titles.html?scene=filtered&mode=paper) or [a search for Lantern](titles.html?scene=search). Drag the grip on either drawing. **Mid-pull** holds the [release cue in Graphite](titles.html?pull=1) or [in Paper](titles.html?scene=filtered&mode=paper&pull=1) for inspection. Choose **Release** to finish or **Rail** / **Up** to cancel. With focus on the grip, press Right on tablet or Down on phone once to preview and again to release. Escape cancels. The drawings share the catalogue and keep separate scroll positions.
+
+| State | Landscape tablet | Phone and upright tablet |
+|---|---|---|
+| In progress from either entrance, On hold, Dropped, Not started or On this device | Tap at Rail for Full. Drag left for Full or right to uncover the reading pile. Release past halfway for All titles at Pane. | A tap does nothing. Pull the top grip down past halfway and release for All titles with the header open. Scrolling the results keeps the view. |
+| Applied filters, including zero matches or a heading that already says All titles | Same tap and drag. Keep chips and count on the moving sheet until release, then remove all picks together. | Same pull and release. A tap leaves every pick alone. |
+| Search | The same grip at Rail clears the query and any parked picks on release. Tap for Full. | The drawing shows the grid after Show all. Pull down to clear it. A tap does nothing. Live typing has no grip here and keeps Cancel and Back. |
+| Full window while narrowed | Tap or drag right to Rail only. Start a fresh pull there to clear the view. | No Full width. |
+| Partway through a return | The pile is a preview. Release short, pull back below halfway or cancel to keep the view at Rail. No Strip stop on this pull. | The same rule returns the sheet to 12 below the clock. Only the grip starts a return. |
+| All titles or a named library with its own pile | Ordinary four widths. Drag to resize. Only a tap at Full acts, restoring the last non-Full width. | Ordinary folding header. Tap on the mark does nothing. Drag to fold or reopen. |
+| No pile and no constraints to clear, series page, list, selection or editor | Keep today's gestures from the table above. No return cue. | Same. No clearing a list's rules or leaving a series by accident. |
+
+**When to let go.** On the 1280 × 800 tablet the edge travels from 88 to 488. On the 390 × 844 phone it travels from 12 to 432 below the status bar. The proposed **All titles** cue appears beside the grip after 200 or 210 units of travel respectively. It disappears on reversal. Speed alone never clears anything. Release while the cue is visible to show all 28 titles and the regular pile of seven on BookOrbit. Keep the source, sort, reading progress and front book. The safe top stays fixed.
+
+**Undo.** Use one inverse-surface snackbar on the sheet, 12 above the dock on phone. Its single Undo action restores the view, exact chips or query and scroll position in one tap. The heading menu alone can't reconstruct those choices. The sketch keeps it available until Undo or another scene choice so both sizes can be inspected.
+
+**Kit and size.** Reuse the Library sheet, rail and dock, LoopCoverField, AppCoverPile, AppProgressBar, joined controls, removable AppChip values, AppSearchField and the [snackbar with Undo](../../system/project/README.md). The new piece is the temporary **All titles** grip cue. The top mark gains a drag target. No extra pane or editor. **Medium** implementation effort for a reversible drag and a single saved view. The main risk is clearing several choices while trying to resize or scroll. Check the halfway distance with a thumb and make sure Undo restores the previous place even after the column count changes.
+
+**Open decisions**
+
+- Should the pull remove just the view, or filters and search too? D clears all three, even when the heading already says All titles. A remaining filter would keep the pile covered.
+- If a status or search covers a named library, should release restore that library's own pile or go to source-wide All titles? The drawing uses source-wide BookOrbit. A named library alone keeps its own pile today. If its scope survives the pull, put its name in the cue.
+
+## A–C · Three earlier pulls to try
 
 The drawings open **after** the pull for comparison. Tap Rail or Up to start from the owner's position. Drag the grip, tap it or focus it and use the arrow keys. The examples share the view and theme across both sizes. Grip positions can differ. The scenes use one sample BookOrbit catalogue, seven active books and four matches for Fantasy with 300–500 pages. No cross-server suggestions or merged counts.
 
@@ -134,7 +159,7 @@ For all three, an empty-state action is explicit. Pulling never starts a book, c
 - **B** uses AppGroupLabel, AppSettingsRow with ReadingStatusGlyph, one trailing count and removable AppChip values. The white-on-colour row treatment is new. Change the status facet alone, keep the others, dim unavailable zeros. The whole-view counts in the heading menu stay independent. Keep the full Filters editor in its sheet per LibraryFilters 6. Duplicating that editor would bring back the placement the owner replaced.
 - **C** reuses the book page's jacket, status picker, progress, Mark finished, Download, Add to list and reading action. The compact grouping on the back colour with previous and next is new. Hold a stable book ID until another choice or a new pull. Invalidate actions when it leaves the results. Respect the source's supported actions.
 
-**Why A wins.** At the reported dead end, it answers one question immediately. Where did I stop reading? It needs neither a second set of filter controls nor a second way to manage every book. The important test is the [filtered drawing](resume.html?scene=filtered&mode=paper). Read The Salt Orchard, then come back to the same four fantasy results.
+**Why A was the first pick.** It answers one question immediately. Where did I stop reading? The important test is the [filtered drawing](resume.html?scene=filtered&mode=paper). Read The Salt Orchard, then come back to the same four fantasy results.
 
 The drawings exercise the edge, width choices, theme, view, chip removal, status switches in B and book stepping in C. They illustrate the settled positions. Reader destinations are captions, server actions and toolbar icons are illustrative, and the sketches do not simulate native physics, persistence, full navigation or real paging.
 

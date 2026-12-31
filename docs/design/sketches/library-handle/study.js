@@ -73,7 +73,8 @@ const reading = books.filter(b=>b.state===1)
 const ideas = {
   resume:['A','Back to reading','Bring back just the front book. Continue without losing a search, a filter or a place in the grid.','The front book can be outside the results. Its source stays visible.','Try Fantasy. The Salt Orchard stays within reach, even though it isn’t fantasy.'],
   view:['B','Change the view','See what narrows the grid. Remove one choice or switch reading status and keep the other filters.','Fast for comparing counts. A second place to edit filters needs to stay in sync.','Choose Not started, or remove a value. The counts follow the remaining filters.'],
-  focus:['C','Book in focus','Pull for the first book in view. Check its place, read it or act on it without leaving the grid.','Useful for browsing. The target needs to stay put while columns change.','Use the arrows to compare books. Close the pane, scroll and pull again to change the starting book.']
+  focus:['C','Book in focus','Pull for the first book in view. Check its place, read it or act on it without leaving the grid.','Useful for browsing. The target needs to stay put while columns change.','Use the arrows to compare books. Close the pane, scroll and pull again to change the starting book.'],
+  titles:['D','Back to all titles','Pull right from the rail or down from the top grip. When “All titles” appears, let go to clear the view, filters and search. Pull back to keep your place.','Undo brings back the whole view, including the scroll position.','Tap the tablet grip to hide or show the rail. A tap on the phone grip leaves the view alone.']
 }
 const key = document.body.dataset.study
 const params = new URLSearchParams(location.search)
@@ -88,10 +89,11 @@ const entries = Object.entries(ideas)
 $('header').innerHTML=`<a class="word" href="index.html">yabai <span>/ &nbsp;Library handle</span></a><nav>${link('index','Compare')}${entries.map(([id,[letter,name]])=>link(id,letter+' · '+name)).join('')}</nav>`
 const root = $('#examples')
 let mode = params.get('mode')==='paper'?'paper':'graphite'
-let scene = ['filtered','all','progress'].includes(params.get('scene'))?params.get('scene'):'progress'
-let status, filters, focus, front, results, total, home
+let scene = params.get('scene') || 'progress'
+let query='', undo
+let status, filters, focus, front=0, results, total, home
 const choices = ['Fantasy','300–500 pages']
-const matches = b=>(!filters.has(0)||b.fantasy)&&(!filters.has(1)||(b.pages>=300&&b.pages<=500))
+const matches = b=>b.title.includes(query)&&(!filters.has(0)||b.fantasy)&&(!filters.has(1)||(b.pages>=300&&b.pages<=500))
 const count = i=>books.filter(b=>matches(b)&&(!i||b.state===i)).length
 const time = b=>Math.round(b.pages*b.pct/100)
 const readLabel = b=>b.state===5?'Read again':b.pct?'Continue':'Read'
@@ -109,14 +111,15 @@ function chip(i){
   const name = i===2?states[5]:choices[i]
   return cmd('remove'+i,name+icon('Close',15),'chip','Remove '+name)
 }
-function grid(wide){
+function grid(id,wide){
   const applied=[...filters,...(status===5?[2]:[])]
-  const title=status===5?states[0]:states[status]
+  const title=query?'Results':status===5?states[0]:states[status]
   const num=results.length+(applied.length?' of '+total:'')
   return `<div class="sheet catalog ${wide?'side':''}">
     ${cmd('grip','','grip','Close pane')}
-    ${wide?'':source}
-    <div class="commands"><div class="heading">${title} ${icon('Down',15)} <small>${num}</small></div>
+    ${id==='titles'&&!home?`<span class="cue" aria-hidden="true">${icon(wide?'Right':'Down',16)} All titles</span>`:''}
+    ${query?`<div class="query">${icon('Search')}${query}${cmd('all',icon('Close'),'','Clear search')}</div>`:wide?'':source}
+    <div class="commands"><div class="heading">${title} ${query?'':icon('Down',15)} <small>${num}</small></div>
       <span class="grow"></span>
       ${wide&&home?cmd('pane',icon('HidePane',18),'round','Toggle reading pane'):''}
       <div class="joined"><span>${icon('Search',18)}${wide?'Search':''}</span>
@@ -127,23 +130,24 @@ function grid(wide){
       ${cover(b,true)}<div class="line">${b.pct&&b.pct<100?progress(b):''}</div>
       <div class="caption"><span>${b.title}</span>${icon('More',17)}</div>
       <div class="by">${b.author}</div><div class="by">${[2,3].includes(b.state)?states[b.state]+' · ':''}${b.state===5?'Finished':b.pct?b.pct+'%':''}</div>
-    </div>`).join('')}</div></div></div>`
+    </div>`).join('')}</div></div>
+    ${undo?`<div class="notice" role="status">${undo.message}${cmd('undo','Undo')}</div>`:''}</div>`
 }
-function resume(wide){
+function resume(wide,withPile=home){
   const b=reading[front]
   const countButton=cmd('progress',icon('PileN')+reading.length+(wide?' in progress':''),'glass count','Show In progress')
   const label=results.includes(b)?'Reading now':'Outside this view'
-  const where=home?`${front+1} of ${reading.length}`:'BookOrbit · '+label
-  const top=wide?`<span>${where}</span>${home?countButton:''}`:
-    `<b>BookOrbit ${icon('Down',14)}</b><span class="grow"></span>${home?countButton:label}${tools}`
-  const pile=home?[-2,-1,0,1,2].map(offset=>{
+  const where=withPile?`${front+1} of ${reading.length}`:'BookOrbit · '+label
+  const top=wide?`<span>${where}</span>${withPile?countButton:''}`:
+    `<b>BookOrbit ${icon('Down',14)}</b><span class="grow"></span>${withPile?countButton:label}${tools}`
+  const pile=withPile?[-2,-1,0,1,2].map(offset=>{
     const item=reading[(front+offset+reading.length)%reading.length]
     return cmd(offset?'turn'+offset:'read',cover(item),'jacket',offset?'Bring '+item.title+' forward':'Continue '+item.title)
   }).join(''):cmd('read',cover(b),'jacket','Continue '+b.title)
   return `<div class="resume">${home&&!wide?cmd("read",cover(b)+"<span>"+b.title+progress(b)+"</span>","mini-book"):""}<div class="over">${top}</div><div class="pile">${pile}</div>
     <div class="facts"><div class="name ${b.title.length>17?"long":""}">${b.title} ${icon('More')}</div>${b.author}${progress(b)}
     <div class="place"><b>${b.pct}%</b><span>Page ${time(b)}</span><span>${Math.ceil((b.pages-time(b))/40)} hr left</span></div>
-    ${wide?cmd('read','Continue','glass go'):home?`<div class="position">${where}</div>`:''}</div></div>`
+    ${wide?cmd('read','Continue','glass go'):withPile?`<div class="position">${where}</div>`:''}</div></div>`
 }
 function changeView(){
   const rows=[4,1,5,2,3].map(i=>cmd('status'+i,icon(glyphs[i],24)+`<span>${states[i]}</span><b>${count(i)}</b>`,'setting','',`aria-pressed="${status===i}" ${!count(i)&&status!==i?'disabled':''}`)).join('')
@@ -162,24 +166,40 @@ function inspect(){
     ${cmd('read',readLabel(b)+(b.state===1?' · page '+time(b):''),'glass go')}</div>`
 }
 function back(id,wide){
-  const content=home||id==='resume'?resume(wide):id==='view'?changeView():inspect()
+  const content=home||id==='titles'?resume(wide,true):id==='resume'?resume(wide,false):id==='view'?changeView():inspect()
   const strip=wide&&home?`<div class="strip">${[...reading.slice(front),...reading.slice(0,front)].map(b=>`<div>${cover(b)}${progress(b)}</div>`).join('')}</div>`:''
   return `<section class="behind">${content}</section>${strip}`
 }
 
 function device(id,wide){
   return `<div class="frame"><div class="screen back-layer ${home?'home':''} ${wide?'tablet':'phone'}" data-id="${id}">
-    ${clock}<div class="safe">${wide?nav(true):''}${back(id,wide)}${grid(wide)}${wide?'':nav(false)}</div></div></div>`
+    ${clock}<div class="safe">${wide?nav(true):''}${back(id,wide)}${grid(id,wide)}${wide?'':nav(false)}</div></div></div>`
 }
 const wideOf = el=>el.classList.contains('tablet')
-const stops = el=>wideOf(el)?home?[0,88,196,488]:[0,88,488]:[home?59:12,!home&&el.dataset.id==='view'?472:432]
+const returning = el=>el.dataset.id==='titles'&&!home
+const covered = el=>wideOf(el)?88:12
+const preview = el=>wideOf(el)?408:312
+function stops(el){
+  if(returning(el))return wideOf(el)?[0,88]:[12]
+  if(wideOf(el))return home?[0,88,196,488]:[0,88,488]
+  return [home?59:12,!home&&el.dataset.id==='view'?472:432]
+}
 const last = arr=>arr[arr.length-1]
+function moveEdge(el,x){
+  el.style.setProperty('--sheet-edge',x+'px')
+  el.classList.toggle('full',wideOf(el)&&x===0)
+  if(returning(el)){
+    const distance=x-covered(el), ready=distance>(wideOf(el)?200:210)
+    el.classList.toggle('ready',ready)
+    el.classList.toggle('revealing',distance>0)
+    if(wideOf(el))$('.grid',el).style.gridTemplateColumns=`repeat(${ready?4:6},minmax(0,1fr))`
+  }
+}
 function position(el,x){
-  const wide=wideOf(el), open=x===last(stops(el))
-  el.style.setProperty('--edge',x+'px')
+  const wide=wideOf(el), open=!returning(el)&&x===last(stops(el))
+  moveEdge(el,x)
   el.dataset.edge=x
   el.classList.toggle('open',open)
-  el.classList.toggle('full',wide&&x===0)
   el.classList.toggle('narrow',wide&&x===196)
   $('.behind',el).inert=!open
   if(wide) $('.rail',el).inert=x===0
@@ -188,12 +208,20 @@ function position(el,x){
   const grip=$('.grip',el)
   grip.setAttribute('aria-label',wide&&!x?'Show navigation':(open?'Close ':'Show ')+label)
   grip.setAttribute('aria-expanded',open)
+  if(el.dataset.id==='titles'){
+    const tap=wide?x===0?'Show navigation':!home?'Full window':'Library width':'Reading header'
+    grip.setAttribute('aria-label',returning(el)&&x!==0?
+      (x>covered(el)?'Release for All titles or press Escape to cancel':tap+'. Pull '+(wide?'right':'down')+' for All titles'):tap)
+    grip.removeAttribute('aria-expanded')
+  }
   if(home&&!wide) $('.resume',el).classList.toggle('mini',!open)
   if(wide&&home) $('[data-do=pane]',el).setAttribute('aria-label',open?'Hide reading pane':'Show reading pane')
-  if(wide) $('.grid',el).style.gridTemplateColumns=`repeat(${x>342?4:x>142?5:6},minmax(0,1fr))`
+  if(wide&&!returning(el)) $('.grid',el).style.gridTemplateColumns=`repeat(${x>342?4:x>142?5:6},minmax(0,1fr))`
   if(key!=='index'){
-    const name=wide?({0:'Full window',88:'Rail',196:'Strip',488:'Pane'})[x]:open?'Open':'Up'
+    const name=returning(el)&&x>covered(el)?'Mid-pull':wide?({0:'Full window',88:'Rail',196:'Strip',488:'Pane'})[x]:open?'Open':'Up'
     all('[data-stop]',el.closest('article')).forEach(b=>b.setAttribute('aria-pressed',b.textContent===name))
+    const release=$('[data-do=release]',el.closest('article'))
+    if(release)release.disabled=x<=covered(el)
   }
 }
 function anchor(el){
@@ -206,54 +234,103 @@ function settle(el,x,i=anchor(el)){
     focus=i
     all('.behind').forEach(p=>p.innerHTML=inspect())
   }
+  if(key==='titles'&&home&&wideOf(el)&&+el.dataset.edge)el.dataset.previous=el.dataset.edge
   position(el,x)
   const area=$('.scroll',el)
   if(wideOf(el)&&area.scrollTop&&i) area.scrollTop=all('.tile',el)[i].offsetTop
 }
+// A frozen mid-pull is a drawing aid. It never becomes a saved width.
+function snapshot(forUndo=false){
+  return all('.screen').map(el=>{
+    const x=+el.dataset.edge
+    return [forUndo?Math.min(x,covered(el)):x,$('.scroll',el).scrollTop,el.dataset.previous]
+  })
+}
+function release(el){
+  if(!el.classList.contains('ready'))return position(el,covered(el))
+  const places=snapshot(true)
+  const message=query?'Search cleared':filters.size?'Filters cleared':states[status]+' closed'
+  undo={scene,status,filters,query,front,places,message}
+  scene='all';status=0;filters=new Set();query=''
+  redrawReturn(el)
+}
+function redrawReturn(el,places){
+  const size=wideOf(el)?'.tablet':'.phone'
+  const keyboard=document.activeElement.matches(':focus-visible')
+  const edges=all('.catalog').map(sheet=>sheet.closest('.tablet')?sheet.offsetLeft:sheet.offsetTop)
+  draw(places,edges)
+  if(keyboard)$(size+' .grip').focus({preventScroll:true})
+}
 function drag(el){
   const grip=$('.grip',el), wide=wideOf(el)
-  let start, moved=false, x, from, lastAt, before, v, initialBook
+  let start, moved=false, x, from, lastAt, before, v, initialBook, initialScroll, pulling
   const point=e=>(wide?e.clientX:e.clientY)/Number(el.dataset.scale)
   grip.onpointerdown=e=>{
     if(!e.isPrimary||e.button!==0)return
     grip.setPointerCapture(e.pointerId)
     initialBook=anchor(el)
+    initialScroll=$('.scroll',el).scrollTop
     before=start=point(e); lastAt=e.timeStamp
     from=x=+el.dataset.edge; moved=false; v=0
+    pulling=returning(el)&&from>covered(el)
   }
   grip.onpointermove=e=>{
     if(start===undefined||!grip.hasPointerCapture(e.pointerId))return
     const here=point(e), delta=here-start
     if(!moved&&Math.abs(delta)<4)return
     moved=true
-    const places=stops(el)
+    // A drag from Full only uncovers the rail. Reversing a pull stops there too.
+    if(returning(el)&&from&&delta>0)pulling=true
+    const places=pulling?[covered(el),wide?488:432]:stops(el)
     v=(here-before)*1000/Math.max(1,e.timeStamp-lastAt)
     before=here; lastAt=e.timeStamp
     x=Math.max(places[0],Math.min(last(places),from+delta))
     el.classList.add('dragging')
-    el.style.setProperty('--edge',x+'px')
-    el.classList.toggle('full',wide&&x===0)
+    moveEdge(el,x)
     if(!wide&&home) $('.resume',el).classList.remove('mini')
   }
-  grip.onpointerup=grip.onpointercancel=e=>{
+  grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=e=>{
     if(start===undefined)return
     start=undefined
     el.classList.remove('dragging')
     if(!moved)return
+    if(returning(el)){
+      $('.scroll',el).scrollTop=initialScroll
+      if(e.type!=='pointerup')return position(el,Math.min(from,covered(el)))
+      if(pulling||!wide)return release(el)
+    }
     const places=stops(el)
     let target=places.reduce((a,b)=>Math.abs(x-a)<=Math.abs(x-b)?a:b)
     if(e.timeStamp-lastAt<90&&Math.abs(v)>(wide?250:120))
       target=(v>0?places.find(s=>s>=x):places.findLast(s=>s<=x))??target
     else if(!wide) target=x>places[1]-.42*(places[1]-places[0])?places[1]:places[0]
-    settle(el,e.type==='pointercancel'?from:target,initialBook)
+    settle(el,e.type!=='pointerup'?from:target,initialBook)
   }
   grip.onclick=e=>{
     if(moved&&e.detail){moved=false;return}
+    if(key==='titles'){
+      if(!wide)return
+      if(!home)return position(el,+el.dataset.edge?0:88)
+      if(+el.dataset.edge===0)settle(el,Number(el.dataset.previous)||88)
+      return
+    }
     const places=stops(el)
     settle(el,wide&&+el.dataset.edge===0?88:el.classList.contains('open')?(wide?88:places[0]):last(places))
   }
   grip.onkeydown=e=>{
     const dir=wide?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown']
+    if(returning(el)&&+el.dataset.edge){
+      if(e.key==='Escape'||(e.key===dir[0]&&+el.dataset.edge>covered(el))){
+        start=undefined
+        el.classList.remove('dragging')
+        return position(el,covered(el))
+      }
+      if(e.key===dir[1]){
+        e.preventDefault()
+        if(e.repeat)return
+        return +el.dataset.edge===preview(el)?release(el):position(el,preview(el))
+      }
+    }
     if(!dir.includes(e.key))return
     e.preventDefault()
     const places=stops(el)
@@ -269,45 +346,65 @@ function fit(){
   })
 }
 function board(wide){
-  const labels=wide?(home?['Full window','Rail','Strip','Pane']:['Full window','Rail','Pane']):['Up','Open']
+  const demo=key==='titles'&&!home
+  const labels=demo?(wide?['Full window','Rail','Mid-pull']:['Up','Mid-pull']):
+    wide?(home?['Full window','Rail','Strip','Pane']:['Full window','Rail','Pane']):['Up','Open']
   return `<article><div class="bar"><strong>${wide?'Landscape tablet':'Phone'}</strong>
-    <div class="switch">${labels.map((t,i)=>cmd('stop',t,'','',`data-stop="${i}"`)).join('')}</div></div>
+    <div class="switch">${labels.map((t,i)=>cmd('stop',t,'','',`data-stop="${i}"`)).join('')}${demo?cmd('release','Release'):''}</div></div>
     ${device(key,wide)}</article>`
 }
-function draw(keep=false){
-  const old=keep?all('.screen').map(el=>[+el.dataset.edge,$('.scroll',el).scrollTop]):[]
+const scenes=[['progress','In progress'],['filtered','Fantasy · 300–500 pages'],['all','All titles']]
+if(key==='titles')scenes.splice(2,0,['search','Search · Lantern'])
+function draw(old=[],edges=[]){
   document.body.dataset.mode=mode
-  home=!status&&!filters.size
+  home=!status&&!filters.size&&!query
   total=books.filter(b=>!status||status===5||b.state===status).length
   results=books.filter(b=>matches(b)&&(!status||b.state===status))
   const themes=['graphite','paper'].map(m=>cmd(m,m==='graphite'?'Graphite':'Paper','','',`aria-pressed="${mode===m}"`)).join('')
-  const options=[['progress','In progress'],['filtered','Fantasy · 300–500 pages'],['all','All titles']].map(([i,t])=>cmd(i,t,'','',`aria-pressed="${i===scene}"`)).join('')
+  const options=scenes.map(([i,t])=>cmd(i,t,'','',`aria-pressed="${i===scene}"`)).join('')
   const control=`<div class="bar options"><div class="switch">${options}</div><div class="switch">${themes}</div></div>`
   if(key==='index'){
-    $('.lead').textContent='At the rail, pulling right does nothing in a filtered library. Here are three things the sheet could uncover. Choose a drawing to try the handle on both sizes.'
     root.innerHTML=control+`<div class="compare">${entries.map(([id,[letter,title,desc]])=>`<a href="${id}.html?mode=${mode}&scene=${scene}">
       <div class="board-title"><b>${letter}</b> ${title} ${icon('Next')}</div>
       <div inert>${device(id,false)}</div><p>${desc}</p></a>`).join('')}</div>
-      <p class="pick"><b>My pick · A</b> One familiar book and one way back to it. The filtered grid keeps its place.</p>`
+      <p class="pick"><b>A or D?</b> A keeps your results while you read. D clears them and brings the pile back. Undo restores your place.</p>`
   }else{
     $('.lead').textContent=ideas[key][2]
     root.innerHTML=control+`<div class="boards">${board(true)}${board(false)}</div>
-      <div class="help"><p><b>Try the handle</b> · Tap or drag the sheet’s grip. Use the stops above each drawing or arrow keys on the grip.</p>
-      <p>${home?'All three keep the regular pile here. Tap a neighbour or the number above the covers.':ideas[key][4]} <span role="status"></span></p></div>
+      <div class="help"><p><b>Try the handle</b> · ${key==='titles'&&!home?'Mid-pull pauses the gesture. Choose Release or return to Rail or Up. On the grip, press → or ↓ twice to preview and release. Esc cancels.':'Drag the sheet’s grip. Use the stops above each drawing or arrow keys on the grip.'}</p>
+      <p>${home?'Tap a neighbour or the number above the covers.':ideas[key][4]} <span role="status"></span></p></div>
       <p class="trade">${ideas[key][3]} The reader, toolbars and book actions are illustrations. No account is connected.</p>`
   }
   all('.screen').forEach((el,i)=>{
     const x=old[i]?.[0]
-    position(el,stops(el).includes(x)?x:last(stops(el)))
+    if(old[i]?.[2])el.dataset.previous=old[i][2]
+    if(edges.length){
+      moveEdge(el,edges[i])
+      void el.offsetWidth
+    }
+    const paused=returning(el)&&(key==='index'||x===preview(el))
+    position(el,paused?preview(el):stops(el).includes(x)?x:last(stops(el)))
     if(key!=='index')drag(el)
-    if(old[i])$('.scroll',el).scrollTop=old[i][1]
+    if(old[i]){
+      const area=$('.scroll',el)
+      area.scrollTop=old[i][1]
+      // The narrower first frame of Undo can fit every row and clamp scrollTop to zero.
+      if(edges.length&&area.scrollTop!==old[i][1]){
+        $('.catalog',el).addEventListener('transitionend',()=>{area.scrollTop=old[i][1]},{once:true})
+      }
+    }
   })
   fit()
 }
-function reset(s){
-  scene=s;status=s==='progress'?1:0;filters=new Set(s==='filtered'?[0,1]:[])
-  focus=front=0
+function reset(s,pause=false){
+  scene=scenes.some(([id])=>id===s)?s:'progress'
+  status=scene==='progress'?1:0;filters=new Set(scene==='filtered'?[0,1]:[])
+  query=scene==='search'?'Lantern':''
+  undo=null
+  focus=0
+  if(key!=='titles')front=0
   draw()
+  if(pause)all('.screen').filter(returning).forEach(el=>position(el,preview(el)))
 }
 root.onclick=e=>{
   const button=e.target.closest('button')
@@ -316,17 +413,25 @@ root.onclick=e=>{
   if(action==='grip')return
   if(action==='stop'){
     const el=$('.screen',button.closest('article'))
+    if(returning(el))return position(el,stops(el)[+button.dataset.stop]??preview(el))
     return settle(el,stops(el)[+button.dataset.stop])
+  }
+  if(action==='release')return release($('.screen',button.closest('article')))
+  if(action==='undo'){
+    const {places}=undo
+    ;({scene,status,filters,query,front}=undo)
+    undo=null
+    return redrawReturn(button.closest('.screen'),places)
   }
   if(action==='pane'){
     const el=button.closest('.screen')
     return settle(el,+el.dataset.edge===488?196:488)
   }
-  if(['graphite','paper'].includes(action)){mode=action;return draw(true)}
-  if(['filtered','all','progress'].includes(action))return reset(action)
+  if(['graphite','paper'].includes(action)){mode=action;return draw(snapshot())}
+  if(scenes.some(([id])=>id===action))return reset(action)
   if(action==='read'){
     const b=key==='focus'&&!home?results[focus]:reading[front]
-    $('[role=status]').textContent=`Reader destination · ${b.title}, page ${b.state===1?time(b):1}.`
+    $('.help [role=status]').textContent=`Reader destination · ${b.title}, page ${b.state===1?time(b):1}.`
     return
   }
   if(action.startsWith('turn'))front=(front+Number(action.slice(4))+reading.length)%reading.length
@@ -339,8 +444,8 @@ root.onclick=e=>{
     focus=0;scene=status===1&&!filters.size?'progress':!status&&!filters.size?'all':'custom'
     return draw()
   }
-  draw(true)
+  draw(snapshot())
 }
 window.addEventListener('resize',fit)
-reset(scene)
+reset(scene,params.get('pull')==='1')
 
