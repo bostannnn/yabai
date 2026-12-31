@@ -130,7 +130,7 @@ function drag(node, { axis = 'x', can = () => true, begin, move, end }) {
       if (!live) return
       swallow = performance.now()
       if (m.timeStamp - time > 80) speed = 0
-      end(last - a[k], speed)
+      end(last - a[k], speed, m.type === 'pointercancel')
     }
     addEventListener('pointermove', go)
     addEventListener('pointerup', stop)

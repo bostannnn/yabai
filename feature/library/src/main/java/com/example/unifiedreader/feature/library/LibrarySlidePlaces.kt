@@ -50,8 +50,13 @@ internal data class LibrarySlidePlaces(
     fun middleShift(edge: Dp): Dp = (pane - edge) / 2
 
     /** The widths a finger can bring the list to. On a [bare] page no books lie beside it. */
-    fun reach(bare: Boolean): List<LibraryWidth> = LibraryWidth.entries.filter { width ->
-        (width != LibraryWidth.Full || rail > 0.dp) && (!bare || width <= LibraryWidth.Rail)
+    fun reach(bare: Boolean, returning: Boolean = false): List<LibraryWidth> = LibraryWidth.entries.filter { width ->
+        when (width) {
+            LibraryWidth.Full -> rail > 0.dp
+            LibraryWidth.Rail -> true
+            LibraryWidth.Strip -> !bare
+            LibraryWidth.Pane -> !bare || returning
+        }
     }
 }
 

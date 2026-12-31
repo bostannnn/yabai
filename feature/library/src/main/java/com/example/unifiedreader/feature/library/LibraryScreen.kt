@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -352,33 +351,22 @@ fun LibraryScreen(
         sanitized.toSet()
     } else emptySet()
     val leadingContentItemCount = if (behind != null) 2 else 1
-    val contextPicks = remember { LibraryContextPicks() }
-    val readingHeader = LocalHeader.current
-    val picksChanged = remember(browseContextKey) { contextPicks.changedFor(browseContextKey, filterState) }
-    val foldStart = remember { LibraryFoldStart() }
-    foldStart.startsUp = libraryStartsWithListUp() || alone
-    val startPosition = remember(browseContextKey, initialScrollPosition, leadingContentItemCount) {
-        if (behind != null) foldStart.position(initialScrollPosition, spread?.pending != null) else libraryStartScrollPosition(
-            saved = initialScrollPosition,
-            picksChanged = picksChanged,
-            // The joined toolbar holds the heading, and nothing stands above the covers under it.
-            resultsRowIndex = if (readingHeader.holdsLibraryHeading()) 0 else leadingContentItemCount - 1,
-        )
-    }
-    // The paged grid reloads from scratch on every sort or filter change, so it has nothing to
-    // move and keeps a grid per browse context.
+    val visit = rememberHandleVisit(selectedSource)
+    val arrival = remember(browseContextKey) { visit.start(filterState, searchQuery) }
+    // Paging reloads for each browse context. The in-memory grid can keep its identity across changes.
     val gridStateKey = if (isPaged || gridIdentityKey == null) browseContextKey else gridIdentityKey
-    val gridState = remember(gridStateKey) {
-        LazyGridState(
-            firstVisibleItemIndex = startPosition.index,
-            firstVisibleItemScrollOffset = startPosition.offset,
-            prefetchStrategy = LibraryGridScrollPrefetchStrategy,
-        )
-    }
-    SideEffect {
-        contextPicks.record(browseContextKey, filterState)
-        foldStart.record(gridState)
-    }
+    val (gridState, startPosition, picksChanged) = rememberLibraryGridStart(
+        browseContextKey, gridStateKey, filterState, initialScrollPosition, arrival, leadingContentItemCount,
+        folded = behind != null, alone = alone, spreads = spread?.pending != null,
+    )
+    val editing = filterListMode != null || isFilterSheetOpen || selectAnyItem
+    val blocked = editing || isDownloadSelectionMode || search != null
+    val cards = if (spread == null) 0 else reading?.bookCount ?: 0
+    BindLibraryReturn(
+        visit, cover, filterState.handleReturn(selectedSource, searchQuery, pile?.scope, cards, blocked),
+        selectedSource, libraryTitlesById, gridState,
+        LibraryHandleChanges(onFilterStateChanged, onClearFilters, onClearSearch, rememberQuerySetter(visit, searchQuery)),
+    )
     val change = rememberSpreadChange(spread, gridState, browseContextKey, filterState, held || search != null, startPosition)
     val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
     val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
@@ -665,7 +653,7 @@ fun LibraryScreen(
                     )
                 },
                 state = gridState,
-                modifier = Modifier.fillMaxSize().libraryListOver(page, hangs)
+                modifier = Modifier.fillMaxSize().libraryTopPull(page).libraryListOver(page, hangs)
                     .librarySpreadGrid(spread, browseContextKey, renderedItems, page, frame.slide)
                     .observeLibraryDock(dockScroll),
                 flingBehavior = page?.fling ?: ScrollableDefaults.flingBehavior(),
@@ -763,7 +751,10 @@ fun LibraryScreen(
                 }
             }
             // Over a list alone it would take the touches of the row there.
-            if (page != null && !page.sheet.cover.isThere) LibraryFoldBar(page)
+            if (page != null) {
+                if (!page.sheet.cover.isThere && !page.sheet.cover.preview) LibraryFoldBar(page)
+                LibraryTopHandle(page)
+            }
             if (tools != null) {
                 Box(
                     Modifier.onSizeChanged { commandHeight = with(density) { it.height.toDp() } }

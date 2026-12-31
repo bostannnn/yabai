@@ -86,6 +86,29 @@ class LibrarySheetCoverTest {
         assertEquals(Offset(200f, 5f), alone.at(Density(1f)))
     }
 
+    @Test
+    fun undoCanTurnTheSheetBackBeforeTheClearedGridArrives() {
+        val cover = LibrarySheetCover(covers = true)
+        cover.pull(300f, 400f)
+        assertTrue(cover.release(cancelled = false))
+        cover.undoPull()
+        assertTrue(cover.returning)
+        assertFalse(cover.ready)
+    }
+
+    @Test
+    fun cancelledPullSpringsBackWithoutChangingTheUnderlyingWidth() = runTest {
+        withContext(Frames()) {
+            val cover = LibrarySheetCover(covers = true)
+            cover.pull(300f, 400f)
+            assertFalse(cover.release(cancelled = true))
+            cover.go(over = true, phone = false)
+            assertTrue(cover.isThere)
+            assertFalse(cover.preview)
+            assertTrue(cover.covers)
+        }
+    }
+
     private class Frames : MonotonicFrameClock {
         private var now = 0L
         override suspend fun <R> withFrameNanos(onFrame: (Long) -> R): R {

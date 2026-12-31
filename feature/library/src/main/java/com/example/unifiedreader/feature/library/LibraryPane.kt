@@ -93,7 +93,7 @@ internal fun LibraryPane(slide: LibrarySlide, metrics: LibraryPaneMetrics, conte
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) { PaneBooks(slide, metrics, content, touch) }
             LibraryStripColumn(slide, content, column, books)
-            if (!slide.cover.covers && !content.setAside) PaneTouches(slide, metrics, content, touch)
+            if (!slide.cover.covers && !slide.cover.preview && !content.setAside) PaneTouches(slide, metrics, content, touch)
         }
     }
 }

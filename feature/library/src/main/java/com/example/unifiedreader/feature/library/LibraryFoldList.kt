@@ -20,7 +20,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
@@ -48,38 +48,6 @@ import kotlinx.coroutines.flow.filterNotNull
  * The library's list as the sheet over the books: its heading, the room below a short list, and where a new list opens.
  */
 
-/** The window's row and the heading's. The covers start after them. */
-private const val WindowRow = 0
-internal const val LibraryFoldListRow = 1
-
-/** Where a list opens over the books: a change of view, order or library neither opens nor closes the header. */
-internal class LibraryFoldStart {
-    private var shown: LazyGridState? = null
-    var startsUp = false
-
-    /** A pile that [spreads] brings the list up under its covers, so it starts where it lies now, not where it was left. */
-    fun position(saved: LibraryScrollPosition, spreads: Boolean = false): LibraryScrollPosition {
-        val before = shown
-        return when {
-            !spreads && saved.index >= LibraryFoldListRow -> saved
-            before != null -> Snapshot.withoutReadObservation {
-                if (before.firstVisibleItemIndex > WindowRow) Up else LibraryScrollPosition(WindowRow, before.firstVisibleItemScrollOffset)
-            }
-            startsUp -> Up
-            else -> saved
-        }
-    }
-
-    /** Called after each drawn frame with the list on screen. */
-    fun record(grid: LazyGridState) {
-        shown = grid
-    }
-
-    private companion object {
-        val Up = LibraryScrollPosition(LibraryFoldListRow, 0)
-    }
-}
-
 /** The list as it lies over one page: what its heading, its end and its letters have to know. */
 @Stable
 internal class LibraryFoldSheet(
@@ -88,6 +56,7 @@ internal class LibraryFoldSheet(
     /** How high the room below a short list has to be; null for a list that needs none. */
     val room: (() -> Int)?,
     val touch: LibraryPileTouch,
+    val cover: LibrarySheetCover,
     private val density: Density,
 ) {
     var heading by mutableIntStateOf(0)
@@ -115,7 +84,7 @@ internal fun rememberLibraryFoldSheet(
         rememberLibraryFoldRoom(grid, contextKey, last, view, AppLayout.gridGap.roundToPx())
     }
     val stays = sticky && !page.metrics.startsUp && density.fontScale <= LargeFoldText
-    return remember(stays, room, density) { LibraryFoldSheet(stays, room, touch, density) }
+    return remember(stays, room, density, page.sheet.cover) { LibraryFoldSheet(stays, room, touch, page.sheet.cover, density) }
 }
 
 /**
@@ -143,6 +112,7 @@ internal fun Modifier.libraryListOver(page: LibraryFoldPage?, hangs: Dp): Modifi
 internal fun libraryListHangs(page: LibraryFoldPage?): Dp {
     if (page == null) return 0.dp
     val cover = page.sheet.cover
+    if (cover.preview && cover.covers) return page.rise
     val onTheWay = !cover.isAway && !cover.isThere && !LocalAppScreenLeaving.current
     return page.rise + if (onTheWay) page.metrics.range else 0.dp
 }
@@ -162,7 +132,12 @@ internal fun LazyGridScope.libraryHeadingItem(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val heading: @Composable () -> Unit = {
-        Column { if (grabber) LibraryFoldHeading(start, end, onHeight = { sheet?.heading = it }, content = content) else content() }
+        Column {
+            if (grabber) {
+                val pinned = sheet?.cover?.let { it.covers && it.handle != null } == true
+                LibraryFoldHeading(start, end, onHeight = { sheet?.heading = it }, grip = !pinned, content = content)
+            } else content()
+        }
     }
     if (sheet?.sticky == true || sheet == null && grabber) {
         stickyHeader(key = HeadingKey, contentType = LibraryScreenContentTypes.FilterSummary) { heading() }
@@ -215,12 +190,12 @@ internal fun LibraryFoldHeading(
     start: Dp,
     end: Dp,
     onHeight: (Int) -> Unit,
+    grip: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalLoopColors.current
     val ground = colors.background
-    val grab = colors.onBackground.copy(alpha = GrabAlpha)
     val report by rememberUpdatedState(onHeight)
     Column(
         modifier.fillMaxWidth().testTag(LibraryListTopTag)
@@ -233,8 +208,7 @@ internal fun LibraryFoldHeading(
                     Brush.verticalGradient(listOf(ground, Color.Transparent), startY = size.height, endY = size.height + soft),
                     Offset(left, size.height), Size(wide, soft),
                 )
-                val grabber = Size(GrabWidth.toPx(), GrabHeight.toPx())
-                drawRoundRect(grab, Offset(left + (wide - grabber.width) / 2, GrabTop.toPx()), grabber, CornerRadius(grabber.height / 2))
+                if (grip) drawLibraryGrip(colors.onBackground, left + wide / 2)
             }
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
@@ -298,6 +272,13 @@ private const val FewBooks = 60
 
 private val SoftEdge = 10.dp
 private val HeadingTuck = 10.dp
+/** The same painted mark stays on the sheet when a large heading scrolls away. */
+internal fun DrawScope.drawLibraryGrip(ink: Color, middle: Float) {
+    val grabber = Size(GrabWidth.toPx(), GrabHeight.toPx())
+    val at = Offset(middle - grabber.width / 2, GrabTop.toPx())
+    drawRoundRect(ink.copy(alpha = GrabAlpha), at, grabber, CornerRadius(grabber.height / 2))
+}
+
 private val GrabWidth = 36.dp
 private val GrabHeight = 4.dp
 private val GrabTop = 7.dp

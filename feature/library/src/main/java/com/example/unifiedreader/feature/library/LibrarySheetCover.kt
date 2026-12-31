@@ -47,6 +47,32 @@ internal class LibrarySheetCover(covers: Boolean, share: Float = if (covers) 1f 
         internal set
     val share: Float get() = next?.share ?: own
     private var speed = 0f
+    var handle by mutableStateOf<LibraryReturnHandle?>(null)
+    private var phase by mutableStateOf(PullPhase.Idle)
+    val preview: Boolean get() = phase != PullPhase.Idle
+    val dragging: Boolean get() = phase == PullPhase.Drag
+    val returning: Boolean get() = phase == PullPhase.Back
+    val ready by derivedStateOf { dragging && own <= Halfway }
+
+    /** The grid stays at its current scroll position until a committed change of view. */
+    fun pull(distance: Float, travel: Float) {
+        phase = PullPhase.Drag
+        speed = 0f
+        own = 1f - (distance / travel).coerceIn(0f, 1f)
+    }
+
+    fun release(cancelled: Boolean): Boolean {
+        val commit = ready && !cancelled
+        phase = if (commit) PullPhase.Open else PullPhase.Back
+        return commit
+    }
+
+    /** Undo can arrive before the first frame with the new filters. */
+    fun undoPull() {
+        if (phase == PullPhase.Open && covers) phase = PullPhase.Back
+    }
+
+    private enum class PullPhase { Idle, Drag, Back, Open }
 
     /** The sheet is nowhere over the books. */
     val isAway: Boolean by derivedStateOf { this.share == 0f }
@@ -71,9 +97,11 @@ internal class LibrarySheetCover(covers: Boolean, share: Float = if (covers) 1f 
         }
         // Not reached when it is turned round on the way.
         speed = 0f
+        phase = PullPhase.Idle
     }
 
     companion object {
+        private const val Halfway = 0.5f
         /** A thousandth of the way is less than a pixel. */
         const val Landed = 0.001f
     }
@@ -114,7 +142,9 @@ internal fun rememberLibrarySheetCover(covers: Boolean, waits: Boolean, phone: B
     if (cover.covers != covers) cover.covers = covers
     val leaves = change != null && LocalAppScreenLeaving.current
     cover.follow(if (leaves) header?.listSheet?.cover else null)
-    LaunchedEffect(cover, covers, waits, leaves) { if (!waits && !leaves) cover.go(covers, phone) }
+    LaunchedEffect(cover, covers, waits, leaves, cover.returning) {
+        if (!waits && !leaves) cover.go(covers, phone)
+    }
     return cover
 }
 

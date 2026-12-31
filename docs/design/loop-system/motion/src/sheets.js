@@ -55,13 +55,19 @@ const SHEETS = {
           : (names.length ? '<h4>Lists</h4>' + names.map(l => pick(l.name, counted(l.ids) + ' · ' + (l.place || 'Your lists'), 'back')).join('') : '')
           + (inside.length ? '<h4>Books in your lists</h4>' + inside.map(i => bookRow(i, B(i).author + ' · ' + LISTS.filter(l => l.ids.includes(i)).map(l => l.name).join(', '))).join('') : '')
       } else {
-        const found = q ? books.filter(b => !b.parent).sort((a, b) => (onKavita(b.id) - onKavita(a.id)) * (Library.source ? 1 : -1)).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => has(t, q))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, pad() ? 7 : 3)
+        const found = q ? Library.shown.all().map(B).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => has(t, q))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, pad() ? 7 : 3)
         hits.innerHTML = '<h4>' + (q ? found.length ? count(found.length, 'title') : 'No matches' : 'Recently read') + '</h4>'
           + (q ? found.map(i => bookRow(i, B(i).author + ' · ' + (B(i).percent ? percentOf(i) + '% read' : SOURCES[+onKavita(i)].name))).join('')
             : '<div class="recent">' + found.map(i => '<button data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '">' + cover(i) + '<b>' + B(i).title + '</b><small>' + percentOf(i) + '% read</small></button>').join('') + '</div>')
+        if (q && found.length) {
+          const show = el('<button class="go plain">Show all ' + found.length + '</button>')
+          show.onclick = () => { Library.shown.search = { query: input.value, ids: found }; s.hide(); Library.deal() }
+          hits.append(show)
+        }
       }
       s.roller.y = 0
     }
+    if (!lists) input.value = Library.shown.search?.query || ''
     input.addEventListener('input', s.update)
     s.settled = () => input.focus({ preventScroll: true })
     s.update()

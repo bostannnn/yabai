@@ -42,7 +42,7 @@ internal class LibrarySlide(
     var places by mutableStateOf(places)
         internal set
 
-    val x: Dp get() = position.x(places)
+    val x: Dp get() = if (cover.preview) places.pane else position.x(places)
 
     /** Where the list begins now. */
     val edge: Dp get() = places.edge(x, cover.share)
@@ -140,7 +140,7 @@ internal fun LibrarySlideRows(
     }
 }
 
-private fun LazyGridState.position() = LibraryScrollPosition(firstVisibleItemIndex, firstVisibleItemScrollOffset)
+internal fun LazyGridState.position() = LibraryScrollPosition(firstVisibleItemIndex, firstVisibleItemScrollOffset)
 
 /** The list, pushed as one layer. Its place without the push is over the books and the rail. */
 @Composable

@@ -68,9 +68,14 @@ internal class LibraryListPosition(width: LibraryWidth, beside: LibraryWidth, pr
 
     fun x(places: LibrarySlidePlaces): Dp = way ?: places.edge(rests)
 
-    fun choose(width: LibraryWidth) {
+    fun choose(width: LibraryWidth, uncovered: Boolean = false) {
         this.width = width
         if (width != LibraryWidth.Full) beside = width
+        // A return from Rail travels with the sheet cover. Avoid a second slide underneath it.
+        if (uncovered) {
+            travel?.cancel()
+            land(width)
+        }
     }
 
     suspend fun go(goal: LibraryWidth) {

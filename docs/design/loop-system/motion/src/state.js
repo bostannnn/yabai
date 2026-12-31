@@ -99,6 +99,7 @@ const VIEWS = {
 /** What one grid shows: which books, in what order, and which filters are on. */
 class Shown {
   constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, scope: 'All titles' }) }
+  get library() { return ['Books', 'Comics', 'Manga'].includes(this.scope) ? this.scope : 'All titles' }
   get status() {
     const picks = this.on['Reading status'] || []
     return this.shortcuts && picks.length === 1 && this.shortcuts.includes(picks[0]) ? picks[0] : null
@@ -108,7 +109,7 @@ class Shown {
     if (this.status) delete this.on['Reading status']
     if (this.shortcuts.includes(name)) {
       this.on['Reading status'] = [name]
-      this.scope = 'All titles'
+      this.scope = this.library
     } else this.scope = name
   }
   get extra() { return this.count - (this.status ? 1 : 0) }
@@ -116,7 +117,7 @@ class Shown {
   base() { return this.all().filter(VIEWS[this.view]) }
   matches(i, but) { return Object.entries(this.on).every(([k, v]) => k === but || !v.length || FACETS[k](i).some(x => v.includes(x))) }
   /** The books, filtered and sorted. */
-  ids() { const a = this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
+  ids() { const a = this.search ? [...this.search.ids] : this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
   get count() { return Object.values(this.on).flat().length }
   toggle(k, v) { const a = this.on[k] ??= [], at = a.indexOf(v); at < 0 ? a.push(v) : a.splice(at, 1) }
   clear() { this.on = {} }
@@ -159,10 +160,15 @@ function dealt(host, tiles, change) {
 }
 
 /** A short line at the bottom, for what happened out of sight or is not part of this page. */
-function hint(text) {
+function hint(text, undo) {
   $('.toast', device())?.remove()
   const n = el('<p class="toast" role="status">' + text + '</p>')
+  if (undo) {
+    const action = el('<button>Undo</button>')
+    action.onclick = () => { n.remove(); undo() }
+    n.append(action)
+  }
   device().append(n)
   fade(n, 0, 1, 140)
-  after(2300, () => fade(n, 1, 0, 220).then(() => n.remove()))
+  after(undo ? 6000 : 2300, () => fade(n, 1, 0, 220).then(() => n.remove()))
 }

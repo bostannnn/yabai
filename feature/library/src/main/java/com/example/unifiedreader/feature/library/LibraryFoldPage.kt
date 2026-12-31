@@ -43,10 +43,15 @@ internal class LibraryFoldPage(
 ) {
     /** From the bar to the top of a list alone. */
     val rise: Dp get() = LibraryFoldBar - sheet.top
+    val pilePose: Float get() = if (sheet.cover.preview) 0f else fold.pose
 
     /** How far the sheet is drawn from where the grid's scroll has put it, in pixels. */
     fun lift(density: Density): Float = with(density) { sheet.at(this).y - LibraryFoldBar.toPx() - fold.listTop }
 }
+
+/** A grip pull reveals the open header even if the results have scrolled several screens. */
+internal fun Density.foldRest(cover: LibrarySheetCover, range: Int, listTop: Int) =
+    Offset(0f, LibraryFoldBar.toPx() + if (cover.preview) range else listTop)
 
 /** The viewport's bottom in grid coordinates. Undo the extra measured height and the sheet's translation. */
 internal fun libraryFoldContentBottom(height: Float, hangs: Int, lift: Float): Float = height - hangs - lift
@@ -138,7 +143,9 @@ internal fun rememberLibraryFoldPage(
     val fold = rememberLibraryFold(grid, metrics.range, busy, cover)
     val fling = rememberLibraryFoldFling(fold)
     val top = librarySheetTop()
-    val sheet = remember(fold, cover, top) { LibraryListSheet(cover, top) { Offset(0f, LibraryFoldBar.toPx() + fold.listTop) } }
+    val sheet = remember(fold, cover, top) {
+        LibraryListSheet(cover, top) { foldRest(cover, fold.range, fold.listTop) }
+    }
     LendListSheet(sheet)
     val waitingForGrid = gridLoading && reading.isEmpty
     return remember(fold, fling, metrics, reading, sheet, waitingForGrid) {

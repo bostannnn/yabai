@@ -66,10 +66,10 @@ internal fun LibraryPileLayer(
             compositingStrategy = CompositingStrategy.ModulateAlpha
         }) {
             val place = Modifier.padding(top = metrics.coverTop).fillMaxWidth().height(metrics.cover.height)
-                .libraryFoldedCover(metrics, { page.fold.pose }, metrics::coverAt)
+                .libraryFoldedCover(metrics, { page.pilePose }, metrics::coverAt)
             when {
                 reading.books.isNotEmpty() -> {
-                    PiledBooks(reading, metrics, touch, { page.fold.pose }, place)
+                    PiledBooks(reading, metrics, touch, { page.pilePose }, place)
                     PileWordsLayer(page) { SweptWords(reading, metrics) }
                 }
                 reading.isLoading -> {
@@ -128,7 +128,7 @@ private fun Modifier.listShade(page: LibraryFoldPage): Modifier = drawBehind {
     val edge = page.sheet.at(this).y
     val from = edge - ShadeReach.toPx()
     val to = edge + LibraryListRadius.toPx()
-    val shade = Color.Black.copy(alpha = ShadeOpen + (ShadeUp - ShadeOpen) * page.fold.pose)
+    val shade = Color.Black.copy(alpha = ShadeOpen + (ShadeUp - ShadeOpen) * page.pilePose)
     drawRect(Brush.verticalGradient(listOf(Color.Transparent, shade), from, to), Offset(0f, from), Size(size.width, to - from))
 }
 

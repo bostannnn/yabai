@@ -2,7 +2,8 @@
 const back = () => {
   if (Reading.now) return Reading.shut()
   if (topLayer()) return topLayer().hide()
-  if (Chrome.tab === 0) Library.view('All titles')
+  if (Chrome.tab === 0 && Library.shown.search) return ACTS.endsearch()
+  if (Chrome.tab === 0) Library.view(Library.shown.beforePile || 'All titles')
 }
 function read(i, source) {
   // A series on a list stands for the issue that comes next.
@@ -27,11 +28,12 @@ const ACTS = {
   },
   front: () => { const at = topLayer(); read((at?.fold || Library.fold).reel.id, at?.source()) },
   read: b => read(+b.dataset.id, topLayer()?.source()),
-  // Phone: the pile spreads out over the page. Tablet: the sheet beside it shows the same books.
   seeall: () => {
-    if (pad()) return Library.view(Library.shown.view === 'In progress' ? 'All titles' : 'In progress')
-    new ListPage({ name: 'In progress', ids: SOURCES[Library.source].ids(), shelf: true, note: 'What you are reading', sort: 'Last read' }, fromPile()).show(PAGE)
+    const from = Library.shown.library
+    Library.view('In progress')
+    Library.shown.beforePile = from
   },
+  endsearch: () => { Library.shown.search = null; Library.deal() },
   view: b => SHEETS.view(b, Library.shown).show(MENU),
   viewed: b => { if (topLayer()) back(); Library.view(b.dataset.v) },
   series: b => new ListPage(seriesPage(+b.dataset.id), fromStack(b)).show(PAGE),

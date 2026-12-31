@@ -39,6 +39,8 @@ internal class HeaderState(
     val position: LibraryListPosition,
 ) {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
+    /** The applied search field lends its existing query setter to Undo. */
+    var setQuery by mutableStateOf<((String) -> Unit)?>(null)
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
     var paneToggle by mutableStateOf<ReadingPaneAction?>(null)

@@ -142,7 +142,7 @@ internal fun rememberLibraryFold(grid: LazyGridState, range: Dp, busy: Boolean, 
     val fold = remember(grid) { LibraryFoldState(grid, pixels) }
     val held = busy || cover.covers
     val free = animateFloatAsState(if (busy) 0f else 1f, AppMotion.effects(), label = "pile")
-    val presence = remember(free, cover) { { free.value * (1f - cover.share) } }
+    val presence = remember(free, cover) { { if (cover.preview) 1f else free.value * (1f - cover.share) } }
     SideEffect {
         fold.range = pixels
         fold.held = held

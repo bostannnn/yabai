@@ -81,7 +81,7 @@ class Back {
       const [F, R, W, M] = [fields, reel, words, mini].map(n => n.children[k]), ids = s.ids()
       const each = ids.length ? ids : [0]
       F.innerHTML = each.map(i => field(i || s.tone || 5)).join('')
-      W.innerHTML = each.map(i => '<div class="say">' + (i || s.tone ? s.say(i) : '<div class="bare">' + s.none + '</div>') + '</div>').join('')
+      W.innerHTML = each.map((i, index) => '<div class="say">' + (i || s.tone ? s.say(i, index, ids.length) : '<div class="bare">' + s.none + '</div>') + '</div>').join('')
       M.innerHTML = each.map(i => '<div class="tell">' + (i || s.tone ? s.tell(i) : '') + '</div>').join('')
       if (!ids.length) return null
       const r = new Reel(R, ids, this.at, this.mini)
@@ -196,7 +196,7 @@ class Fold {
     front.style.clipPath = 'inset(' + px(cut) + ' 0 -60px 0 round 28px 28px 0 0)'
     lip.style.transform = 'translateY(' + px(e + away) + ')'
     lip.style.setProperty('--deep', mix(.55, 1, p).toFixed(3))
-    const q = still ? (p < .5 ? 0 : 1) : p, near = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
+    const q = this.preview ? 0 : still ? (p < .5 ? 0 : 1) : p, near = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
     words.style.transform = 'translateY(' + px(still ? 0 : -q * this.range * .42 - o * 30) + ')'
     words.style.opacity = near
     const inn = ramp(q, .62, .96) * (1 - ramp(o, 0, .4))
@@ -207,7 +207,7 @@ class Fold {
     tools.style.opacity = 1 - ramp(o, 0, .5)
     tools.style.transform = o ? 'translateY(' + px(-50 * o) + ')' : ''
     tools.classList.toggle('foldedY', q > .5)
-    const al = unit(this.al?.x || 0)
+    const al = unit(this.al?.x || 0) * (1 - (this.preview || 0))
     if (al) {
       // The sheet alone: no books and no small bar, and the library's name stays, on the sheet.
       words.style.opacity = near * (1 - al)
@@ -216,7 +216,8 @@ class Fold {
       if (al > .5) tools.classList.remove('foldedY')
     }
     this.parts.reel.style.opacity = 1 - al
-    this.back.draw(p, o)
+    if (this.preview) tools.style.transform = 'translateY(' + px(away) + ')'
+    this.back.draw(this.preview ? 0 : p, o)
     this.drawn?.(p, o, e + away)
   }
 }
@@ -225,7 +226,7 @@ class Fold {
  * Landscape tablet. The same two layers, side by side: the sheet slides left over the pane, which
  * folds into a narrow strip. The books move to their new places instead of jumping there.
  */
-const PANE = { open: 496, strip: 196 }, WIDE = { z: 1, k: 110 }
+const PANE = { open: 488, strip: 196 }, WIDE = { z: 1, k: 110 }
 class Split {
   constructor(o) {
     Object.assign(this, { out: 0, cols: [4, 6], inside: inTile, foot: 72 }, o)
@@ -241,7 +242,7 @@ class Split {
     this.back.swipes($('.back', this.node), (this.cover?.w || 1) * .8)
     let from = 0
     swipe(this.parts.front, {
-      can: () => !still && !this.a.goal,
+      can: () => !still && !this.a.goal && !this.returnable,
       begin: () => { from = this.q.x; this.look() },
       move: d => { const q = from - d / (PANE.open - PANE.strip); this.q.set(q < 0 ? q * .16 : q > 1 ? 1 + (q - 1) * .16 : q) },
       end: (d, v) => this.go(Math.abs(v) > 350 ? (v < 0 ? 1 : 0) : this.q.x > .5 ? 1 : 0, Math.max(-9, Math.min(9, -v / (PANE.open - PANE.strip))))
@@ -278,7 +279,7 @@ class Split {
     if (quick || still) { moving.delete(this.a); this.a.x = this.a.goal = +yes; this.draw() } else this.a.to(+yes, { spec: WIDE })
   }
   get p() { return unit(this.q.x) }
-  get edge() { return mix(mix(PANE.open, PANE.strip, this.q.x), RAIL, this.a.x) }
+  get edge() { return mix(mix(PANE.open, PANE.strip, this.q.x), RAIL, this.a.x) - RAIL * (this.full?.x || 0) }
   draw() {
     const { front, words, mini, tools } = this.parts, q = this.q.x, p = unit(q), o = this.out, x = this.edge
     front.style.transform = 'translateX(' + px(x + (1280 - x + 60) * o) + ')'

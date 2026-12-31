@@ -7,21 +7,29 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
+import com.example.unifiedreader.ui.components.LoopCoverLabel
+import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * The place of the list's handle, which the sheet draws. The finger's way is [librarySlideDrag]'s; here TalkBack finds
@@ -30,7 +38,8 @@ import com.example.unifiedreader.ui.components.AppLayout
  */
 @Composable
 internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryWidth) -> Unit) {
-    val reach = slide.places.reach(slide.cover.covers)
+    val handle = slide.returnHandle()
+    val reach = slide.places.reach(slide.cover.covers, returning = handle != null)
     if (reach.size < 2) return
     val choose by rememberUpdatedState(onChoose)
     val whole = slide.laid == LibraryWidth.Full
@@ -52,10 +61,53 @@ internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryW
             contentDescription = "Width of the list"
             stateDescription = slide.laid.label
             customActions = reach.filter { it != slide.laid }.map { width ->
-                CustomAccessibilityAction(width.label) { choose(width); true }
+                if (width == LibraryWidth.Pane && handle != null) handle.action(slide.position)
+                else CustomAccessibilityAction(width.label) { choose(width); true }
             }
         },
     )
+    if (handle != null && slide.cover.ready) {
+        val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
+        LoopCoverLabel(
+            handle.label, handle.label,
+            Modifier.align(Alignment.CenterStart).clearAndSetSemantics {}.widthIn(max = slide.places.pane / 2)
+                .graphicsLayer {
+                    translationX = direction * (size.width + AppLayout.gridGap.toPx())
+                },
+        )
+    }
+}
+
+internal fun LibrarySlide.returnHandle(): LibraryReturnHandle? {
+    val handle = cover.handle ?: return null
+    return handle.takeIf { canPullFrom(laid, cover.covers) && (cover.isThere || cover.dragging) }
+}
+
+private fun LibraryReturnHandle.action(position: LibraryListPosition? = null) = CustomAccessibilityAction("All titles") {
+    open(position)
+    true
+}
+
+@Composable
+internal fun BoxScope.LibraryTopHandle(page: LibraryFoldPage) {
+    val cover = page.sheet.cover
+    val handle = cover.handle ?: return
+    if (!cover.covers) return
+    val ink = LocalLoopColors.current.onBackground
+    Box(
+        Modifier.align(Alignment.TopCenter).graphicsLayer { translationY = page.sheet.at(this).y }
+            .size(HandleTouch).drawBehind { drawLibraryGrip(ink, size.width / 2) }.semantics {
+                contentDescription = "Library handle"
+                if (!cover.preview) customActions = listOf(handle.action())
+            },
+    )
+    if (cover.ready) {
+        LoopCoverLabel(
+            handle.label, handle.label,
+            Modifier.align(Alignment.TopCenter).clearAndSetSemantics {}
+                .graphicsLayer { translationY = (page.sheet.at(this).y - size.height - AppLayout.gridGap.toPx()).coerceAtLeast(0f) },
+        )
+    }
 }
 
 internal fun LibrarySlide.handleTap(): LibraryWidth? = when {

@@ -56,8 +56,8 @@ import kotlin.math.abs
 internal fun PileWordsLayer(page: LibraryFoldPage, content: @Composable BoxScope.() -> Unit) {
     Box(
         Modifier.fillMaxWidth().padding(top = page.metrics.wordsTop).graphicsLayer {
-            alpha = 1f - pileRamp(page.fold.pose, WordsLeave, WordsGone)
-            translationY = if (ValueAnimator.areAnimatorsEnabled()) -page.fold.scrolled * WordsRise else 0f
+            alpha = 1f - pileRamp(page.pilePose, WordsLeave, WordsGone)
+            translationY = if (!page.sheet.cover.preview && ValueAnimator.areAnimatorsEnabled()) -page.fold.scrolled * WordsRise else 0f
             compositingStrategy = CompositingStrategy.ModulateAlpha
         },
         contentAlignment = Alignment.TopCenter,

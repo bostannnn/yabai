@@ -32,6 +32,8 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A top bar | [`AppTopBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppTopBar.kt) | `core:ui-components` |
 | A search field | [`AppSearchField`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSearchField.kt) | `core:ui-components` |
 | A panel | [`AppPanel`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppPanel.kt) | `core:ui-components` |
+| An announced notice with Undo | [`LocalAppToastState`, `AppToastMessage`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppToast.kt) | `core:ui-components` |
+| Return to the Library pile from either grip (internal) | [`LibraryReturnHandle`, `BindLibraryReturn`](../feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReturnHandle.kt) | `feature:library` |
 | A confirmation dialog | [`AppDialog`, `AppDialogConfirmButton`, `AppDialogDismissButton`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppDialog.kt) | `core:ui-components` |
 | A button, icon button or busy indicator | [`AppButton`, `AppIconButton`, `AppButtonSpinner`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppButtons.kt) | `core:ui-components` |
 | An icon | [`AppIcons`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppIcons.kt) | `core:ui-components` |

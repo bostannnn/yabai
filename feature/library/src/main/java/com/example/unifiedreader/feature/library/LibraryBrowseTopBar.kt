@@ -42,6 +42,8 @@ fun LibraryBrowseTopBarSearchField(
     trailingContent: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val header = LocalHeader.current
+    if (header != null && onClick != null && query.isNotBlank()) LendWhileShown(header::setQuery, onQueryChanged)
     AppSearchField(
         query = query,
         onQueryChange = onQueryChanged,

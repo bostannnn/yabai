@@ -111,21 +111,6 @@ const fromStack = card => ({
   box: () => box($('.heap', card) || $('.cov', card)), covers: () => $$('.cov', card).reverse(), title: $('b', card), size: parseFloat(getComputedStyle($('b', card)).fontSize) / (pad() ? 24 : 32), stack: true,
   hide: yes => { for (const n of $$('.cov', card)) n.classList.toggle('gone', yes) }, here: () => card.isConnected && card.getClientRects().length > 0
 })
-/** The pile at the back of the Library spreads out: its sheet leaves, a new one brings the grid. */
-const fromPile = () => {
-  const { fold, source } = Library, ids = String(SOURCES[source].ids())
-  return {
-    box: () => ({ x: 0, y: 0, w: screen().w, h: fold.edge }), covers: () => fold.reel.nodes.filter(n => n.style.visibility !== 'hidden').sort((a, b) => b.style.zIndex - a.style.zIndex),
-    hide: yes => { for (const n of fold.reel?.nodes || []) n.classList.toggle('gone', yes) }, here: () => String(SOURCES[source].ids()) === ids,
-    /** Everything above the sheet that is leaving belongs to the new page. */
-    window(p) {
-      const o = ramp(p, 0, .6)
-      fold.out = o
-      fold.draw()
-      return { x: 0, y: 0, w: screen().w, h: Math.min(screen().h, fold.edge + (screen().h - fold.edge + 40) * o) }
-    }
-  }
-}
 /** A series as a page: what is left comes first. */
 const seriesPage = id => ({
   name: B(id).title, note: B(id).author, series: id, ids: unreadFirst(id), sort: 'Unread first',

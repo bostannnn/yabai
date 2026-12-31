@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppWindowWidth
@@ -111,7 +110,8 @@ internal fun LibraryListBesidePane(
     val margins = appGutter() * 2
     val tools = joinedPaneTools(joinTools)
     // Not while books are picked, nor while the sheet is on its way over the books.
-    val held = !picking && !(over.covers && !over.isThere)
+    val stable = !over.covers || over.isThere || over.dragging
+    val held = !picking && stable
     val grip = animateFloatAsState(if (held) 1f else 0f, AppMotion.effects(), label = "grip")
     Box(
         Modifier.fillMaxSize().startingAtRail(places.rail)

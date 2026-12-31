@@ -73,13 +73,14 @@ internal fun LibraryCoveringBar(sheet: LibraryListSheet, modifier: Modifier = Mo
     val cover = sheet.cover
     val tools = LocalHeader.current?.tools ?: return
     if (cover.isAway && !cover.covers) return
+    val share = { if (cover.preview && cover.covers) 1f else cover.share }
     LibrarySheetRow(
         tools,
         modifier.clipToBounds().layout { measurable, constraints ->
             val row = measurable.measure(constraints)
             sheet.row = row.height
-            layout(row.width, (row.height * cover.share).roundToInt()) { row.place(0, 0) }
-        }.graphicsLayer { alpha = cover.share },
+            layout(row.width, (row.height * share()).roundToInt()) { row.place(0, 0) }
+        }.graphicsLayer { alpha = share() },
         name = tools.name,
     )
 }

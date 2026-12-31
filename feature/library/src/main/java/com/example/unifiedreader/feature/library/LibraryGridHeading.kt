@@ -136,7 +136,7 @@ private fun libraryViewChoices(
     }
 }
 
-private fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<String, String>): String = when (this) {
+internal fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<String, String>): String = when (this) {
     LibraryView.All -> when (kind) {
         LibraryCatalogKind.Books -> "All books"
         LibraryCatalogKind.Comics -> "All comics"

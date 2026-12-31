@@ -586,6 +586,24 @@
 .stick{gap:8px}
 .stick h2{flex:1;min-width:0;overflow:hidden}
 
+/* The grip follows the sheet. The results keep their own scroll gesture. */
+.returnGrip{position:absolute;top:0;left:50%;margin-left:-24px;width:48px;height:48px;z-index:8;touch-action:none;cursor:ns-resize}
+.wide .returnGrip{left:0;top:50%;margin:-80px 0 0 0;width:20px;height:160px;cursor:ew-resize}
+.canReturn:not(.wide) .stick::before{display:block}
+.returnGrip span{display:none;position:absolute;left:calc(100% + 10px);top:1px;color:var(--action);font:800 13px/1.3 Manrope;white-space:nowrap;pointer-events:none}
+.wide .returnGrip span{left:auto;right:calc(100% + 16px);top:12px;padding:8px 14px;border-radius:22px;background:var(--fg);color:var(--bg)}
+.returnGrip.ready span{display:block}
+.toast button{pointer-events:auto;font-weight:800;text-decoration:underline;padding:6px 0 6px 16px}
+.returnGrip[hidden]{display:none}
+.library .wide.whole>.front{border-radius:0}
+.device.pad[data-tab=library]:has(.library .whole) .status{background:var(--bg);color:var(--fg)!important}
+.device.pad[data-tab=library]:has(.library .whole) .status::after{color:var(--fg)!important}
+.library .wide.canReturn .grip{pointer-events:none}
+.library .wide.canReturn [data-act=pane],.library .canReturn .pileY{display:none!important}
+.library .wide.canReturn>.tools{visibility:hidden!important}
+.library .canReturn:not(.wide)>.tools{pointer-events:none}
+.library .canReturn:not(.wide)>.tools button{pointer-events:auto}
+
 /* ---- The page around the device ---- */
 html,body{margin:0;height:100%;background:#17171b}
 body{display:grid;grid-template-columns:272px minmax(0,1fr);color:#eceaf0;font:520 14px/1.5 Manrope,sans-serif}
@@ -827,7 +845,7 @@ function drag(node, { axis = 'x', can = () => true, begin, move, end }) {
       if (!live) return
       swallow = performance.now()
       if (m.timeStamp - time > 80) speed = 0
-      end(last - a[k], speed)
+      end(last - a[k], speed, m.type === 'pointercancel')
     }
     addEventListener('pointermove', go)
     addEventListener('pointerup', stop)
@@ -1452,6 +1470,7 @@ const VIEWS = {
 /** What one grid shows: which books, in what order, and which filters are on. */
 class Shown {
   constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, scope: 'All titles' }) }
+  get library() { return ['Books', 'Comics', 'Manga'].includes(this.scope) ? this.scope : 'All titles' }
   get status() {
     const picks = this.on['Reading status'] || []
     return this.shortcuts && picks.length === 1 && this.shortcuts.includes(picks[0]) ? picks[0] : null
@@ -1461,7 +1480,7 @@ class Shown {
     if (this.status) delete this.on['Reading status']
     if (this.shortcuts.includes(name)) {
       this.on['Reading status'] = [name]
-      this.scope = 'All titles'
+      this.scope = this.library
     } else this.scope = name
   }
   get extra() { return this.count - (this.status ? 1 : 0) }
@@ -1469,7 +1488,7 @@ class Shown {
   base() { return this.all().filter(VIEWS[this.view]) }
   matches(i, but) { return Object.entries(this.on).every(([k, v]) => k === but || !v.length || FACETS[k](i).some(x => v.includes(x))) }
   /** The books, filtered and sorted. */
-  ids() { const a = this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
+  ids() { const a = this.search ? [...this.search.ids] : this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
   get count() { return Object.values(this.on).flat().length }
   toggle(k, v) { const a = this.on[k] ??= [], at = a.indexOf(v); at < 0 ? a.push(v) : a.splice(at, 1) }
   clear() { this.on = {} }
@@ -1512,12 +1531,17 @@ function dealt(host, tiles, change) {
 }
 
 /** A short line at the bottom, for what happened out of sight or is not part of this page. */
-function hint(text) {
+function hint(text, undo) {
   $('.toast', device())?.remove()
   const n = el('<p class="toast" role="status">' + text + '</p>')
+  if (undo) {
+    const action = el('<button>Undo</button>')
+    action.onclick = () => { n.remove(); undo() }
+    n.append(action)
+  }
   device().append(n)
   fade(n, 0, 1, 140)
-  after(2300, () => fade(n, 1, 0, 220).then(() => n.remove()))
+  after(undo ? 6000 : 2300, () => fade(n, 1, 0, 220).then(() => n.remove()))
 }
 
 // ---- The covers at the back --------------------------------------------------------------------
@@ -1718,7 +1742,7 @@ class Fold {
     front.style.clipPath = 'inset(' + px(cut) + ' 0 -60px 0 round 28px 28px 0 0)'
     lip.style.transform = 'translateY(' + px(e + away) + ')'
     lip.style.setProperty('--deep', mix(.55, 1, p).toFixed(3))
-    const q = still ? (p < .5 ? 0 : 1) : p, near = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
+    const q = this.preview ? 0 : still ? (p < .5 ? 0 : 1) : p, near = (1 - ramp(q, .03, .34)) * (1 - ramp(o, 0, .55))
     words.style.transform = 'translateY(' + px(still ? 0 : -q * this.range * .42 - o * 30) + ')'
     words.style.opacity = near
     const inn = ramp(q, .62, .96) * (1 - ramp(o, 0, .4))
@@ -1729,7 +1753,7 @@ class Fold {
     tools.style.opacity = 1 - ramp(o, 0, .5)
     tools.style.transform = o ? 'translateY(' + px(-50 * o) + ')' : ''
     tools.classList.toggle('foldedY', q > .5)
-    const al = unit(this.al?.x || 0)
+    const al = unit(this.al?.x || 0) * (1 - (this.preview || 0))
     if (al) {
       // The sheet alone: no books and no small bar, and the library's name stays, on the sheet.
       words.style.opacity = near * (1 - al)
@@ -1738,7 +1762,8 @@ class Fold {
       if (al > .5) tools.classList.remove('foldedY')
     }
     this.parts.reel.style.opacity = 1 - al
-    this.back.draw(p, o)
+    if (this.preview) tools.style.transform = 'translateY(' + px(away) + ')'
+    this.back.draw(this.preview ? 0 : p, o)
     this.drawn?.(p, o, e + away)
   }
 }
@@ -1747,7 +1772,7 @@ class Fold {
  * Landscape tablet. The same two layers, side by side: the sheet slides left over the pane, which
  * folds into a narrow strip. The books move to their new places instead of jumping there.
  */
-const PANE = { open: 496, strip: 196 }, WIDE = { z: 1, k: 110 }
+const PANE = { open: 488, strip: 196 }, WIDE = { z: 1, k: 110 }
 class Split {
   constructor(o) {
     Object.assign(this, { out: 0, cols: [4, 6], inside: inTile, foot: 72 }, o)
@@ -1763,7 +1788,7 @@ class Split {
     this.back.swipes($('.back', this.node), (this.cover?.w || 1) * .8)
     let from = 0
     swipe(this.parts.front, {
-      can: () => !still && !this.a.goal,
+      can: () => !still && !this.a.goal && !this.returnable,
       begin: () => { from = this.q.x; this.look() },
       move: d => { const q = from - d / (PANE.open - PANE.strip); this.q.set(q < 0 ? q * .16 : q > 1 ? 1 + (q - 1) * .16 : q) },
       end: (d, v) => this.go(Math.abs(v) > 350 ? (v < 0 ? 1 : 0) : this.q.x > .5 ? 1 : 0, Math.max(-9, Math.min(9, -v / (PANE.open - PANE.strip))))
@@ -1800,7 +1825,7 @@ class Split {
     if (quick || still) { moving.delete(this.a); this.a.x = this.a.goal = +yes; this.draw() } else this.a.to(+yes, { spec: WIDE })
   }
   get p() { return unit(this.q.x) }
-  get edge() { return mix(mix(PANE.open, PANE.strip, this.q.x), RAIL, this.a.x) }
+  get edge() { return mix(mix(PANE.open, PANE.strip, this.q.x), RAIL, this.a.x) - RAIL * (this.full?.x || 0) }
   draw() {
     const { front, words, mini, tools } = this.parts, q = this.q.x, p = unit(q), o = this.out, x = this.edge
     front.style.transform = 'translateX(' + px(x + (1280 - x + 60) * o) + ')'
@@ -2231,7 +2256,7 @@ const say = (i, index, count) => {
 }
 const tell = i => pad() ? '<b>' + (B(i).percent ? percentOf(i) + '%' : '#' + B(i).part) + '</b>' + line(percentOf(i)) : '<b>' + B(i).title + '</b>' + line(percentOf(i))
 const when = i => State.today.has(i) ? 'Finished today' : FINISHED.includes(i) ? 'Finished in ' + MONTHS[FINISHED.indexOf(i)] : 'Finished'
-const SOURCES = ['Grimmory', 'Kavita'].map((name, k) => ({ name, ids: () => State.pile(k), say, tell, none: '<h1>Nothing in progress</h1><p>Open anything below to start</p>' }))
+const SOURCES = ['Grimmory', 'Kavita'].map((name, k) => ({ name, ids: () => State.pile(k).filter(i => VIEWS[Library.each[k].library](entry(i))), say, tell, none: '<h1>Nothing in progress</h1><p>Open anything below to start</p>' }))
 const pill = (first, filter = true) => '<div class="pill">' + (filter ? '<button data-act="search" aria-label="Search">' + icon('search', 17) + (pad() ? 'Search' : '') + '</button><i></i><button data-act="filter" aria-label="Filter"><u>' + icon('filter', 17) + '</u>' + (pad() ? 'Filter' : '') + '</button><i></i>' : '') + '<button data-act="sort" aria-label="Order">' + icon('sort', 17) + '<span class="sortname">' + first + '</span></button></div>'
 
 const Library = {
@@ -2258,8 +2283,19 @@ const Library = {
       $('.grid', this.fold.node).append(...ids.map(i => this.card(i)))
       hideDock(this.fold.roller)
     }
-    this.fold.drawn = (p, o) => Chrome.away(o)
-    if (this.source) { this.fold.back.turnTo(this.source, true); warm(this.fold.reel.id) }
+    this.installReturn()
+    this.fold.drawn = (p, o, edge) => {
+      const full = this.fold.full?.x || 0
+      Chrome.away(Math.max(o, full))
+      if (pad()) {
+        this.fold.parts.front.style.width = px(1280 - RAIL * (1 - full))
+        this.fold.parts.front.style.setProperty('--right', px(RAIL * (1 - full) - edge))
+        this.fold.node.classList.toggle('whole', full > .5)
+      }
+      this.handle.style.transform = pad() ? 'translateX(' + px(edge) + ')' : 'translateY(' + px(edge) + ')'
+    }
+    this.fold.draw()
+    if (this.source) { this.fold.back.turnTo(this.source, true); if (this.fold.reel) warm(this.fold.reel.id) }
     this.fold.back.draw()
     node.append(this.fold.node)
     this.head()
@@ -2288,8 +2324,96 @@ const Library = {
     p.setAttribute('aria-label', reading + ' in progress, show in this library')
     p.hidden = reading < 2
     if (pad()) p.setAttribute('aria-pressed', shown.view === 'In progress')
-    // This demo shows the pile only in All titles. In the app, Books, Comics and Manga each keep their own pile.
-    this.fold.alone(!!on || shown.view !== 'All titles')
+    if (shown.search) {
+      const field = el('<button class="viewY" data-act="endsearch"></button>')
+      field.textContent = shown.search.query + ' ×'
+      $('h2', this.node).replaceChildren(field)
+    }
+    const narrowed = !!shown.search || !!on || shown.view !== shown.library
+    const fold = this.fold
+    if (String(fold.reel?.ids || []) !== String(SOURCES[source].ids())) fold.back.fill()
+    fold.returnable = narrowed && !!reading
+    if (fold.full && !fold.returnable && fold.full.goal) fold.full.set(0)
+    this.handle.hidden = !fold.returnable
+    this.handle.firstChild.textContent = shown.library
+    fold.node.classList.toggle('canReturn', fold.returnable)
+    $('.back', fold.node).inert = narrowed
+    fold.alone(narrowed || pad() && !reading)
+  },
+  installReturn() {
+    const fold = this.fold, wide = pad()
+    const grip = this.handle = el('<button class="returnGrip" hidden aria-label="All titles"><span></span></button>')
+    fold.node.append(grip)
+    const length = wide ? PANE.open - RAIL : fold.hero - 62
+    const full = fold.full = new Spring(0, () => fold.draw(), WIDE)
+    const navigation = goal => still ? full.set(goal) : full.to(goal)
+    if (wide) grip.onclick = () => navigation(1 - full.goal)
+    let fromFull, resizing, strip
+    const preview = new Spring(0, p => {
+      if (wide) fold.a.set(1 - p)
+      else { fold.preview = p; fold.lift = length * p; fold.draw() }
+    }, wide ? WIDE : FOLD)
+    const release = commit => {
+      grip.classList.remove('ready')
+      if (!commit || !fold.returnable) {
+        const reset = () => { if (wide && fold.returnable) fold.q.set(strip) }
+        if (still) { preview.set(0); reset() } else preview.to(0, { done: reset })
+        return
+      }
+      const list = this.shown, y = fold.roller.y, previousStrip = strip
+      const saved = { scope: list.scope, on: list.on, search: list.search, beforePile: list.beforePile }
+      const message = list.search ? 'Search cleared' : list.extra ? 'Filters cleared' : list.view + ' closed'
+      if (!wide) {
+        fold.lift = fold.preview = 0
+        fold.roller.y = 0
+        fold.al.set(1 - preview.x)
+      }
+      moving.delete(preview)
+      preview.x = preview.goal = 0
+      list.scope = list.library
+      list.search = list.beforePile = null
+      list.clear()
+      this.deal()
+      fold.roller.y = 0
+      hint(message, () => {
+        if (this.shown !== list || Chrome.tab !== 0) return
+        Object.assign(list, saved)
+        this.deal()
+        if (wide) { fold.a.set(1); fold.q.set(previousStrip) } else fold.al.set(1)
+        fold.roller.y = y
+      })
+    }
+    const start = () => {
+      fold.roller.halt()
+      fromFull = full.goal
+      resizing = !!fromFull
+      if (wide) { strip = fold.q.goal; fold.q.set(0) }
+    }
+    drag(grip, {
+      axis: wide ? 'x' : 'y',
+      can: () => fold.returnable && !moving.has(full) && !moving.has(preview) && !moving.has(wide ? fold.a : fold.al),
+      begin: start,
+      move: d => {
+        if (wide && (fromFull || d < 0)) resizing = true
+        if (resizing) full.set(unit(fromFull - d / RAIL))
+        preview.set(resizing ? 0 : unit(d / length))
+        grip.classList.toggle('ready', preview.x >= .5)
+      },
+      end: (d, v, cancelled) => {
+        if (resizing) {
+          fold.q.set(strip)
+          navigation(cancelled ? fromFull : +(Math.abs(v) > 250 ? v < 0 : full.x > .5))
+        } else release(!cancelled && preview.x >= .5)
+      }
+    })
+    grip.onkeydown = e => {
+      if (e.key === (wide ? 'ArrowRight' : 'ArrowDown') || e.key === 'Enter') {
+        e.preventDefault()
+        if (full.goal) return navigation(0)
+        start()
+        release(true)
+      }
+    }
   },
   deal() {
     const { fold, shown } = this, ids = shown.ids(), on = shown.extra
@@ -2312,10 +2436,11 @@ const Library = {
   },
   /** Another view of the same library. On the phone the list comes up: it is what you asked for. */
   view(name) {
-    if (name === this.shown.view) return
+    if (name === this.shown.view && !this.shown.search) return
+    this.shown.search = this.shown.beforePile = null
     this.shown.view = name
     this.deal()
-    if (!pad() && name !== 'All titles') this.fold.roller.to(this.fold.range)
+    if (!pad() && name !== this.shown.library) this.fold.roller.y = 1
   },
   /** Another library: its pile pushes the old one out, and the grid is dealt again. */
   to(k, quick) {
@@ -2610,13 +2735,19 @@ const SHEETS = {
           : (names.length ? '<h4>Lists</h4>' + names.map(l => pick(l.name, counted(l.ids) + ' · ' + (l.place || 'Your lists'), 'back')).join('') : '')
           + (inside.length ? '<h4>Books in your lists</h4>' + inside.map(i => bookRow(i, B(i).author + ' · ' + LISTS.filter(l => l.ids.includes(i)).map(l => l.name).join(', '))).join('') : '')
       } else {
-        const found = q ? books.filter(b => !b.parent).sort((a, b) => (onKavita(b.id) - onKavita(a.id)) * (Library.source ? 1 : -1)).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => has(t, q))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, pad() ? 7 : 3)
+        const found = q ? Library.shown.all().map(B).filter(b => [b.title, b.author, b.series || '', ...b.genres].some(t => has(t, q))).map(b => b.id) : SOURCES[Library.source].ids().slice(0, pad() ? 7 : 3)
         hits.innerHTML = '<h4>' + (q ? found.length ? count(found.length, 'title') : 'No matches' : 'Recently read') + '</h4>'
           + (q ? found.map(i => bookRow(i, B(i).author + ' · ' + (B(i).percent ? percentOf(i) + '% read' : SOURCES[+onKavita(i)].name))).join('')
             : '<div class="recent">' + found.map(i => '<button data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '">' + cover(i) + '<b>' + B(i).title + '</b><small>' + percentOf(i) + '% read</small></button>').join('') + '</div>')
+        if (q && found.length) {
+          const show = el('<button class="go plain">Show all ' + found.length + '</button>')
+          show.onclick = () => { Library.shown.search = { query: input.value, ids: found }; s.hide(); Library.deal() }
+          hits.append(show)
+        }
       }
       s.roller.y = 0
     }
+    if (!lists) input.value = Library.shown.search?.query || ''
     input.addEventListener('input', s.update)
     s.settled = () => input.focus({ preventScroll: true })
     s.update()
@@ -2772,21 +2903,6 @@ const fromStack = card => ({
   box: () => box($('.heap', card) || $('.cov', card)), covers: () => $$('.cov', card).reverse(), title: $('b', card), size: parseFloat(getComputedStyle($('b', card)).fontSize) / (pad() ? 24 : 32), stack: true,
   hide: yes => { for (const n of $$('.cov', card)) n.classList.toggle('gone', yes) }, here: () => card.isConnected && card.getClientRects().length > 0
 })
-/** The pile at the back of the Library spreads out: its sheet leaves, a new one brings the grid. */
-const fromPile = () => {
-  const { fold, source } = Library, ids = String(SOURCES[source].ids())
-  return {
-    box: () => ({ x: 0, y: 0, w: screen().w, h: fold.edge }), covers: () => fold.reel.nodes.filter(n => n.style.visibility !== 'hidden').sort((a, b) => b.style.zIndex - a.style.zIndex),
-    hide: yes => { for (const n of fold.reel?.nodes || []) n.classList.toggle('gone', yes) }, here: () => String(SOURCES[source].ids()) === ids,
-    /** Everything above the sheet that is leaving belongs to the new page. */
-    window(p) {
-      const o = ramp(p, 0, .6)
-      fold.out = o
-      fold.draw()
-      return { x: 0, y: 0, w: screen().w, h: Math.min(screen().h, fold.edge + (screen().h - fold.edge + 40) * o) }
-    }
-  }
-}
 /** A series as a page: what is left comes first. */
 const seriesPage = id => ({
   name: B(id).title, note: B(id).author, series: id, ids: unreadFirst(id), sort: 'Unread first',
@@ -3090,8 +3206,8 @@ const NOTES = {
   },
   over: {
     what: 'Scroll, and the list comes up over your book. The book does not disappear: it gets small and becomes the bar, so the way back to reading is always there. On the tablet the Library slides sideways over the reading pane, which stays as a narrow strip.',
-    try: 'Phone: scroll the list slowly and stop half way, then throw it as fast as you can. Tablet: drag the sheet by its left edge, or press the first button beside All titles.',
-    values: 'Phone: header 480 → bar 106 units, pile cover 142 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 496 → 196, 4 → 6 columns, stiffness 110. Colour, the same in Graphite and Paper: the strongest hue of the cover at 22 % lightness with a glow of 40 %, both made darker until white text has a contrast of 8 and 5.8, and 13 % at the lower edge. Yellow and orange turn 12° towards copper.',
+    try: 'Phone: scroll the list slowly and stop half way, then throw it as fast as you can. Choose In progress. Pull down by the top grip or right by the tablet grip. Release at the halfway cue, then try Undo. A tablet tap switches Rail and Full.',
+    values: 'Phone: header 480 → bar 106 units, pile cover 142 → 34 wide. The words are gone after a third of the way, the small title comes in the last third. It never stops half way: from 42 % it goes on, a critically damped spring, stiffness 190. Tablet: pane 488 → 196, 4 → 6 columns, stiffness 110. Colour, the same in Graphite and Paper: the strongest hue of the cover at 22 % lightness with a glow of 40 %, both made darker until white text has a contrast of 8 and 5.8, and 13 % at the lower edge. Yellow and orange turn 12° towards copper.',
     android: 'The colour, cover and words become one layer behind the grid in <code>LibraryScreen.kt</code>, moved by the grid’s own scroll position inside <code>graphicsLayer</code>, so nothing recomposes while you scroll and the header is drawn in the same frame as the grid. The bar must never follow a frame later: that is what tore this page apart in a fast scroll before. On the tablet <code>ParallelLibraryBody.kt</code> moves the sheet as a layer and changes the column count once, half way, while the lower rows are faded out.',
     ios: '<code>visualEffect</code> moves everything that touches the sheet’s edge, because it is drawn together with the scroll. <code>onScrollGeometryChange</code> is only for what switches on or off. <code>ReadingHeader.swift</code> already holds the parts.',
     risk: 'Low on the phone. Medium on the tablet: the change of columns lays the grid out again and needs a measurement with your real library.',
@@ -3177,14 +3293,15 @@ const BUILD = '<h2>Where this stands</h2><p>The table records Android 0.64.2 and
   + '<h3>30 December 2026 · Independent columns</h3><p>The owner replaced shared scrolling in Journal Overview and Lists. On the tablet, wheel or drag over either Journal pile or any of the three Lists columns. Only that pile moves, even if the drag crosses the gap. The month and arrows or the Lists header and Search stay put. Return to a month to find both positions. This is a prototype change. The table above describes the earlier releases.</p>'
   + '<p>The samples omit Overview / Days, Month / Year, server tabs and the full panel sequence. Lists shows three places on All. It omits place controls, Sort, kinds, Continue, a fourth place, the single-place drawer and letter jumps. These small fixtures do not model lazy loading, live refresh, TalkBack or changing to one column. See <code>JournalScreen</code>, <code>ListsScreen</code> and <code>layout.md</code>.</p>'
   + '<h3>Decided by the owner on 29 December 2026</h3><ul><li>Where the two apps differed, Android’s way is the look, and the iPhone’s difference is work to do: the sheet alone, the colour behind the clock, the tablet Library, piles in every column.</li><li>The three movements belong to the look: the book that opens, the pile that spreads, the cover that slips into its details.</li><li>This page is the prototype for the frame, the Library, Lists and the Journal. Loop 1.0 (<code>screens/Yabai.html</code>) stays the drawing only for the readers, book details, Settings, Filters and the sheets.</li></ul>'
-  + '<h3>Not drawn here yet</h3><p>Follow the system page named.</p><ul><li>The Library’s fourth width, the full window, and its status bar band (<code>LibraryHome</code>, Four widths).</li><li>Search and Filter in the heading of a series and of a list on a tablet, and Download inside the ••• menu there (<code>LibraryHome</code>, The issue browser).</li><li>Sort as a menu at its button on a tablet (<code>LibraryHome</code>, <code>LoopMenu</code>).</li><li>Search’s “Filter by” pills, the marked letters and “Show all” (<code>AppSearchPanel</code>).</li><li>Lists’ menu (<code>ListsScreen</code>).</li><li>The Journal’s drifting lights, interactive hours and ratings, Days list and detail sheets (<code>JournalScreen</code>).</li><li>The Read pill 12 above the dock: a series’ page here has no dock, so the pill stands at the foot (<code>AppReadPill</code>).</li><li>Settings, the readers, Filters and book details in full: see Loop 1.0.</li></ul>'
+  + '<h3>Not drawn here yet</h3><p>Follow the system page named.</p><ul><li>Full outside the narrowed Library (<code>LibraryHome</code>, Four widths).</li><li>Search and Filter in the heading of a series and of a list on a tablet, and Download inside the ••• menu there (<code>LibraryHome</code>, The issue browser).</li><li>Sort as a menu at its button on a tablet (<code>LibraryHome</code>, <code>LoopMenu</code>).</li><li>Search’s “Filter by” pills and marked letters (<code>AppSearchPanel</code>).</li><li>Lists’ menu (<code>ListsScreen</code>).</li><li>The Journal’s drifting lights, interactive hours and ratings, Days list and detail sheets (<code>JournalScreen</code>).</li><li>The Read pill 12 above the dock: a series’ page here has no dock, so the pill stands at the foot (<code>AppReadPill</code>).</li><li>Settings, the readers, Filters and book details in full: see Loop 1.0.</li></ul>'
   + '<h3>What this page cannot show</h3><ul><li>If a tablet keeps up with a library of real size and real covers. The comics here are drawn for this page, except Star Courier and Night Ferry.</li><li>How the drags feel under a finger. Speed and feel are judged on the owner’s devices.</li></ul>'
 
 // ---- Actions in the device ---------------------------------------------------------------------
 const back = () => {
   if (Reading.now) return Reading.shut()
   if (topLayer()) return topLayer().hide()
-  if (Chrome.tab === 0) Library.view('All titles')
+  if (Chrome.tab === 0 && Library.shown.search) return ACTS.endsearch()
+  if (Chrome.tab === 0) Library.view(Library.shown.beforePile || 'All titles')
 }
 function read(i, source) {
   // A series on a list stands for the issue that comes next.
@@ -3209,11 +3326,12 @@ const ACTS = {
   },
   front: () => { const at = topLayer(); read((at?.fold || Library.fold).reel.id, at?.source()) },
   read: b => read(+b.dataset.id, topLayer()?.source()),
-  // Phone: the pile spreads out over the page. Tablet: the sheet beside it shows the same books.
   seeall: () => {
-    if (pad()) return Library.view(Library.shown.view === 'In progress' ? 'All titles' : 'In progress')
-    new ListPage({ name: 'In progress', ids: SOURCES[Library.source].ids(), shelf: true, note: 'What you are reading', sort: 'Last read' }, fromPile()).show(PAGE)
+    const from = Library.shown.library
+    Library.view('In progress')
+    Library.shown.beforePile = from
   },
+  endsearch: () => { Library.shown.search = null; Library.deal() },
   view: b => SHEETS.view(b, Library.shown).show(MENU),
   viewed: b => { if (topLayer()) back(); Library.view(b.dataset.v) },
   series: b => new ListPage(seriesPage(+b.dataset.id), fromStack(b)).show(PAGE),
