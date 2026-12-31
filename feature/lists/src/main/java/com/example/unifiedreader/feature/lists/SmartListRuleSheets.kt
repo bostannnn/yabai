@@ -35,6 +35,7 @@ import com.example.unifiedreader.core.model.ListRuleTimeUnit
 import com.example.unifiedreader.core.model.ListRuleValues
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel as modelBookCountLabel
 import com.example.unifiedreader.core.model.label
 import com.example.unifiedreader.core.model.matches
 import com.example.unifiedreader.core.model.namesOf
@@ -282,7 +283,7 @@ private fun NamesValues(
                 AppSettingsRow(
                     title = field.valueLabel(value),
                     modifier = Modifier.toggleable(on, role = Role.Checkbox) { toggle(value) },
-                    value = if (count == 1) "1 book" else "$count books",
+                    value = modelBookCountLabel(count),
                     leading = if (item == null) null else { { cover(item, Modifier.size(28.dp, 42.dp)) } },
                     trailing = { AppRoundCheck(checked = on) },
                 )

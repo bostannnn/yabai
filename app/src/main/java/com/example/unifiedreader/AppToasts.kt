@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
@@ -25,7 +26,7 @@ internal object AppToasts {
 
     fun readStatus(markedAsRead: Boolean, count: Int = 1): AppToastMessage {
         val status = if (markedAsRead) "finished" else "unread"
-        val text = if (count == 1) "Marked as $status" else "$count books marked as $status"
+        val text = if (count == 1) "Marked as $status" else "${bookCountLabel(count)} marked as $status"
         return AppToastMessage(text = text, icon = if (markedAsRead) AppToastIcon.Done else AppToastIcon.Unread)
     }
 

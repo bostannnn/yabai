@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.LibraryFilterPanel
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.authorFacetKey
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.core.model.holdsName
 import com.example.unifiedreader.ui.components.appCount
 
@@ -278,7 +279,7 @@ internal fun libraryFilterShowingLabel(shownCount: Int, totalCount: Int?): Strin
 
 /** The sheet's closing button: "Show 14 books". */
 internal fun libraryFilterShowButtonLabel(shownCount: Int): String =
-    if (shownCount == 1) "Show 1 book" else "Show ${appCount(shownCount)} books"
+    "Show ${bookCountLabel(shownCount, ::appCount)}"
 
 private fun facetLetter(key: String): String {
     val first = key.trim().firstOrNull() ?: return OtherLetterTitle

@@ -1,7 +1,9 @@
 package com.example.unifiedreader.feature.journal
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.clockLabel
 import java.text.SimpleDateFormat
+import java.time.ZoneId
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -39,9 +41,10 @@ internal fun formatShortDate(
     epochMillis: Long,
 ): String = SimpleDateFormat("d MMM", Locale.US).format(Date(epochMillis))
 
-internal fun formatDateTime(
-    epochMillis: Long,
-): String = SimpleDateFormat("MMM d, h:mm a", Locale.US).format(Date(epochMillis))
+internal fun formatDateTime(epochMillis: Long): String {
+    val date = SimpleDateFormat("MMM d", Locale.US).format(Date(epochMillis))
+    return "$date, ${clockLabel(epochMillis, ZoneId.systemDefault(), withAmPm = true)}"
+}
 
 internal fun localDateKey(
     epochMillis: Long,

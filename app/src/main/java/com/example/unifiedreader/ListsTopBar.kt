@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListsRouteState
 import com.example.unifiedreader.feature.lists.NewListMenuButton
@@ -208,7 +209,7 @@ internal fun ListBooksSelection(
         if (list == null || current.isEmpty()) return
         val undo = onChangeBooks(list, current, remove)
         state.bookSelection = null
-        val count = if (current.size == 1) "1 book" else "${current.size} books"
+        val count = bookCountLabel(current.size)
         toasts?.show(
             AppToastMessage(
                 text = if (remove) "$count removed" else "$count moved to the top",

@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.downloads
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.clockLabel
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
@@ -9,8 +10,6 @@ import com.example.unifiedreader.core.model.shortDayLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /** The sheet's sections, top to bottom. */
 internal enum class DownloadsSheetSection(val title: String) {
@@ -87,7 +86,7 @@ internal fun downloadFinishedTimeLabel(
     val then = Instant.ofEpochMilli(epochMillis).atZone(zone)
     val today = localDateOf(nowEpochMillis, zone)
     return if (!then.toLocalDate().isBefore(today.minusDays(1))) {
-        then.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+        clockLabel(then.toLocalTime())
     } else {
         shortDayLabel(then.toLocalDate(), today)
     }

@@ -1,9 +1,9 @@
 package com.example.unifiedreader.feature.settings
 
+import com.example.unifiedreader.core.model.clockLabel
 import com.example.unifiedreader.core.model.shortDayLabel
-import java.text.SimpleDateFormat
+import java.time.ZoneId
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 /** "today at 10:42", "yesterday at 21:10", "20 Oct at 09:14", or "20 Oct 2025" in another year. */
@@ -13,7 +13,7 @@ fun formatSettingsMoment(
 ): String {
     val then = Calendar.getInstance(Locale.US).apply { timeInMillis = epochMillis }
     val now = Calendar.getInstance(Locale.US).apply { timeInMillis = nowEpochMillis }
-    val time = SimpleDateFormat("HH:mm", Locale.US).format(Date(epochMillis))
+    val time = clockLabel(epochMillis, ZoneId.systemDefault())
     val sameYear = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
     val dayDifference = now.get(Calendar.DAY_OF_YEAR) - then.get(Calendar.DAY_OF_YEAR)
     return when {
@@ -34,7 +34,7 @@ fun formatSettingsShortMoment(
     val sameYear = then.get(Calendar.YEAR) == now.get(Calendar.YEAR)
     val dayDifference = now.get(Calendar.DAY_OF_YEAR) - then.get(Calendar.DAY_OF_YEAR)
     return when {
-        sameYear && dayDifference == 0 -> SimpleDateFormat("HH:mm", Locale.US).format(Date(epochMillis))
+        sameYear && dayDifference == 0 -> clockLabel(epochMillis, ZoneId.systemDefault())
         sameYear && dayDifference == 1 -> "yesterday"
         else -> shortDayLabel(epochMillis, nowEpochMillis)
     }

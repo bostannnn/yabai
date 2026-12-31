@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.core.model.volumeNumber
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppWindowWidth
@@ -32,7 +33,13 @@ enum class LibrarySeriesOrder(val mode: LibrarySortMode) {
 enum class LibrarySeriesKind(val plural: String, val singular: String) {
     Issues("Issues", "issue"),
     Volumes("Volumes", "volume"),
-    Books("Books", "book"),
+    Books("Books", "book");
+
+    internal fun countNoun(count: Int): String = when {
+        this == Books -> bookCountLabel(count, formatNumber = null)
+        count == 1 -> singular
+        else -> plural.lowercase()
+    }
 }
 
 fun librarySeriesKind(issues: List<ReadableItem>): LibrarySeriesKind = when {

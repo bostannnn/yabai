@@ -10,6 +10,7 @@ import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryTagSorting
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel as modelBookCountLabel
 import com.example.unifiedreader.core.model.libraryEraSlot
 import com.example.unifiedreader.core.model.libraryTagEntries
 
@@ -89,4 +90,4 @@ fun libraryTagsSummary(items: List<ReadableItem>, sortingBySource: Map<SourceTyp
 internal const val NewRowLimit = 10
 
 /** "1 book", "1,474 books". */
-internal fun bookCountLabel(count: Int): String = if (count == 1) "1 book" else "${appCount(count)} books"
+internal fun bookCountLabel(count: Int): String = modelBookCountLabel(count, ::appCount)

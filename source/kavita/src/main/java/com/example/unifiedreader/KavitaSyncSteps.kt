@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.ui.components.appCount
 
 /**
@@ -22,7 +23,7 @@ internal object KavitaSyncSteps {
     )
 
     fun readingProgress(loaded: Int, total: Int) = KavitaSyncProgress(
-        message = "Reading progress · ${appCount(loaded)} of ${appCount(total)} ${if (total == 1) "book" else "books"}",
+        message = "Reading progress · ${appCount(loaded)} of ${bookCountLabel(total, ::appCount)}",
         fraction = BOOK_DETAILS_SHARE + READING_PROGRESS_SHARE * shareOf(loaded, total),
     )
 

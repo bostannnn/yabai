@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.bookCountLabel as modelBookCountLabel
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
@@ -76,8 +77,8 @@ internal fun UserList.folderBooks(itemsById: Map<String, ReadableItem>): List<Re
 
 /** A series isn't a book, so a list with one in it counts titles: "5 books", "13 titles". */
 internal fun UserList.countLabel(count: Int = entries.size): String {
-    val noun = if (entries.any { it.asReadableItem().isSeriesContainer() }) "title" else "book"
-    return "${appCount(count)} $noun" + if (count == 1) "" else "s"
+    if (entries.none { it.asReadableItem().isSeriesContainer() }) return modelBookCountLabel(count, ::appCount)
+    return if (count == 1) "1 title" else "${appCount(count)} titles"
 }
 
 internal val UserList.folderCount: Int?

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.ui.components.appCount
 
 /**
@@ -25,7 +26,7 @@ internal object GrimmorySyncSteps {
         message = if (total <= 0) {
             "Reading history"
         } else {
-            "Reading history · ${appCount(loaded)} of ${appCount(total)} ${if (total == 1) "book" else "books"}"
+            "Reading history · ${appCount(loaded)} of ${bookCountLabel(total, ::appCount)}"
         },
         fraction = READING_HISTORY_START +
             READING_HISTORY_SHARE * if (total <= 0) 0f else (loaded.toFloat() / total).coerceIn(0f, 1f),

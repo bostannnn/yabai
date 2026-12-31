@@ -1,10 +1,10 @@
 package com.example.unifiedreader.feature.journal
 
+import com.example.unifiedreader.core.model.clockLabel
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Calendar
-import java.util.Date
 import java.util.Locale
 
 /*
@@ -138,7 +138,7 @@ internal fun JournalDayEntry.line(): String = listOfNotNull(
 ).joinToString(" · ")
 
 internal fun formatJournalTime(epochMillis: Long): String =
-    SimpleDateFormat("HH:mm", Locale.US).format(Date(epochMillis))
+    clockLabel(epochMillis, ZoneId.systemDefault())
 
 /** "4 min", "1 h 12 min". */
 internal fun formatJournalMinutes(millis: Long): String = formatJournalMinutes(millis, compact = false)

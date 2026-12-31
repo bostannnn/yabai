@@ -35,8 +35,6 @@ fun comicCountLabel(count: Int, volumes: Boolean): String {
     return if (count == 1) "1 $one" else "$count ${one}s"
 }
 
-internal fun bookCountLabel(count: Int) = if (count == 1) "1 book" else "$count books"
-
 /** What a series tile stands for: "12 issues", or "4 volumes" for a manga; null for a book or an issue. */
 fun ReadableItem.seriesCountLabel(): String? = issueCount?.let { count ->
     // The tile has no issues to look at. It keeps the words it was made with.

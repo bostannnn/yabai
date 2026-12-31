@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.bookCountLabel as modelBookCountLabel
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.feature.library.ItemProgressSummary
@@ -141,11 +142,8 @@ fun orderedForScreen(
 }
 
 /** "9 books", "1 book", "No books yet". */
-fun bookCountLabel(count: Int): String = when (count) {
-    0 -> "No books yet"
-    1 -> "1 book"
-    else -> "${appCount(count)} books"
-}
+fun bookCountLabel(count: Int): String =
+    if (count == 0) "No books yet" else modelBookCountLabel(count, ::appCount)
 
 /** A list tile's line: "6 of 14 read", "9 books", "Updates itself · 4", "Shelf · 5 books", "Reading list · 32 issues". */
 fun UserList.tileCaption(progressByItemId: Map<String, ItemProgressSummary>): String {

@@ -180,7 +180,7 @@ private fun String.isShortTotal() = count { it == ' ' } <= 1
 @Composable
 private fun enlargedText(): Boolean = LocalDensity.current.fontScale > LargeFontScale
 
-private fun JournalTimeBucket.hourRange(): String = "$label:00–${(key + 1).toString().padStart(2, '0')}:00"
+private fun JournalTimeBucket.hourRange(): String = "${hourLabel(key)}–${hourLabel(key + 1)}"
 
 internal const val LargeFontScale = 1.25f
 private const val LongTotal = 12

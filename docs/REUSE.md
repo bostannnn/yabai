@@ -42,6 +42,8 @@ Keep internal helpers in their module and fixtures in their test source set.
 | I need | Use | Module |
 |---|---|---|
 | A short day with the year when needed | [`shortDayLabel`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ShortDayLabel.kt) | `core:model` |
+| A book count (plain, grouped via `::appCount`, or noun only) | [`bookCountLabel`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/BookCountLabels.kt) | `core:model` |
+| A time of day in an explicit zone | [`clockLabel`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ClockLabel.kt) | `core:model` |
 | A Journal clock or duration (internal) | [`formatJournalTime`, `formatJournalMinutes`](../feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalOverviewModel.kt) | `feature:journal` |
 | A Settings date and time or short clock label | [`formatSettingsMoment`, `formatSettingsShortMoment`](../feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SettingsFormatting.kt) | `feature:settings` |
 | A grouped count without a noun | [`appCount`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppTabPill.kt) | `core:ui-components` |

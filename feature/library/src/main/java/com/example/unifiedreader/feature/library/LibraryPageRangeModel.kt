@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.LibraryPageRange
 import com.example.unifiedreader.core.model.LibraryPageStops
+import com.example.unifiedreader.core.model.bookCountLabel
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -112,7 +113,8 @@ private fun libraryPageRangeBoundsLabel(range: LibraryPageRange): String = build
 
 /** The unknown-length row's supporting line: "114 books have no page count". */
 internal fun libraryUnknownLengthText(count: Int): String =
-    if (count == 1) "1 book has no page count" else "${formatPageCount(count)} books have no page count"
+    if (count == 1) "${bookCountLabel(count)} has no page count"
+    else "${bookCountLabel(count, ::formatPageCount)} have no page count"
 
 private fun formatPageCount(count: Int): String = "%,d".format(count)
 

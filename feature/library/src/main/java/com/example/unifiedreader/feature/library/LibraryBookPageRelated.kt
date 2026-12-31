@@ -19,7 +19,7 @@ internal data class LibraryBookPageRelated(
 ) {
     fun partialDownloadLabel(available: Set<String>): String? {
         val count = issueIds.count(available::contains)
-        return if (count in 1 until issueIds.size) "$count of ${issueIds.size} ${kind.plural.lowercase()} on device" else null
+        return if (count in 1 until issueIds.size) "$count of ${issueIds.size} ${kind.countNoun(issueIds.size)} on device" else null
     }
 }
 
