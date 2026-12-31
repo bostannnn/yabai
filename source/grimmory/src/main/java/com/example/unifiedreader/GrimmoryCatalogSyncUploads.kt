@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
@@ -43,6 +44,7 @@ internal class GrimmoryCatalogSyncUploads(
     private val readerSessionStore: ReaderSessionStore?,
     private val journalRepository: JournalRepository?,
     private val journalUploadLocks: JournalUploadLocks,
+    private val statuses: ReadingStatusDao?,
 ) {
     suspend fun run(
         request: GrimmoryCatalogSyncRequest,
@@ -112,10 +114,10 @@ internal class GrimmoryCatalogSyncUploads(
         )
         return pushDirtyGrimmoryProgress(
             api = api,
-            initialAccessToken = tokens.accessToken,
-            initialRefreshToken = tokens.refreshToken,
+            initial = tokens,
             items = items,
             readerSessionStore = store,
+            statuses = statuses,
         )
     }
 

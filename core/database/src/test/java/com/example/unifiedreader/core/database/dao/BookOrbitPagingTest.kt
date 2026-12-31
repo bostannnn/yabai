@@ -10,6 +10,7 @@ import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
@@ -31,6 +32,31 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitPagingTest {
+    @Test
+    fun changingStatusUpdatesEveryCatalogProjectionAndLeavesThePlaceAlone() = runBlocking {
+        val db = database()
+        try {
+            val dao = db.remoteCatalogDao()
+            val book = item(1, "a", null, "EPUB")
+            dao.replaceSourceCatalog(source.name, emptyList(), listOf(book.toEntity(1)))
+            val saved = progress(book.id, 100)
+            db.readingProgressDao().insertOrReplace(saved)
+            for (status in listOf(LibraryReadingStatus.DROPPED, LibraryReadingStatus.ON_HOLD, null)) {
+                db.readingStatusDao().setAside(listOf(book.id), status)
+                val copies = listOf(
+                    dao.getItems().single().toDomainOrNull(),
+                    dao.getLibraryItems().single().toDomainOrNull(),
+                    dao.getGridRootsForSourceType(source.name).single().toDomainOrNull(),
+                    dao.getMemberBadgeProjectionsForRoots(source.name, listOf(book.id)).single().toDomainOrNull(),
+                )
+                assertTrue(copies.all { it?.remoteFileType == "EPUB" && it.setAside == status })
+                assertEquals(saved, db.readingProgressDao().getAll().single())
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     private val source = SourceType.BOOKORBIT
     private val queries = CopyOnWriteArrayList<String>()
     private fun database() = Room.inMemoryDatabaseBuilder(

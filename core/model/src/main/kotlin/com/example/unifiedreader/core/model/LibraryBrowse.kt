@@ -56,4 +56,6 @@ val LibraryReadingStatus.libraryBrowseLabel: String
         LibraryReadingStatus.NOT_STARTED -> "Not started"
         LibraryReadingStatus.IN_PROGRESS -> "In progress"
         LibraryReadingStatus.FINISHED -> "Finished"
+        LibraryReadingStatus.ON_HOLD -> "On hold"
+        LibraryReadingStatus.DROPPED -> "Dropped"
     }

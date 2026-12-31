@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
@@ -11,6 +12,7 @@ class GrimmoryProgressSyncService @Inject constructor(
     private val grimmoryCredentialStore: GrimmoryCredentialStore,
     private val readerSessionStore: ReaderSessionStore,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+    private val statuses: ReadingStatusDao? = null,
 ) : SourceProgressSync {
     override val sourceType: SourceType = SourceType.GRIMMORY
 
@@ -42,6 +44,7 @@ class GrimmoryProgressSyncService @Inject constructor(
             }
         }
         if (entry != null) {
+            if (entry.item.setAside != item.setAside) statuses?.setAside(listOf(item.id), entry.item.setAside)
             applyRemoteProgressSyncDecision(
                 store = progressSyncStore,
                 item = entry.item,
@@ -70,10 +73,10 @@ class GrimmoryProgressSyncService @Inject constructor(
         ) { api, activeSession ->
             val result = pushDirtyGrimmoryProgress(
                 api = api,
-                initialAccessToken = activeSession.accessToken,
-                initialRefreshToken = activeSession.refreshToken,
+                initial = GrimmorySyncTokens(activeSession.accessToken, activeSession.refreshToken, null),
                 items = grimmoryItems,
                 readerSessionStore = readerSessionStore,
+                statuses = statuses,
             )
             result.refreshedSession?.let { refreshedSession ->
                 grimmoryCredentialStore.save(

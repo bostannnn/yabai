@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.model.toServerEpochMillisOrNull
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitApiException
@@ -10,6 +11,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitProgressWrite
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadingProgress
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
+import com.example.unifiedreader.data.bookorbit.setAsideStatus
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.journal.JournalReadingEvent
@@ -84,6 +86,7 @@ class BookOrbitProgressUploads @Inject constructor(
             if (remote != null) api.reading.deleteProgress(item.fileId)
             if (status?.status != BookOrbitStatus.UNREAD.value) api.reading.updateStatus(item.bookId, BookOrbitStatus.UNREAD)
             reader.replaceProgressIfCurrent(local, null)
+            if (item.setAside != null) rows.database.readingStatusDao().setAside(listOf(item.id), null)
         }
     }
 
@@ -187,6 +190,7 @@ class BookOrbitProgressUploads @Inject constructor(
         val status = if (needsPatch && reader.getProgress(upload.item) == upload.local) {
             api.finishStatus(upload.item.bookId, upload.finish, upload.journal, upload.local.updatedAtEpochMillis)
         } else observed
+        if (saved && book.hasReadStatus) rows.resumeIfNeeded(api, upload, status)
         wanted?.observe(checkNotNull(queue.session), upload.item, status)
         return status ?: BookOrbitReadStatus().takeIf { book.hasReadStatus }
     }
@@ -250,4 +254,17 @@ private suspend fun ReaderSessionStore.acknowledge(
 ): ReaderProgressSnapshot? {
     val clean = local.copy(isFinished = finished, syncState = SyncState.CLEAN, updatedAtEpochMillis = stamp ?: local.updatedAtEpochMillis)
     return if (replaceProgressIfCurrent(local, clean)) clean else null
+}
+
+// The PUT may already have resumed or finished the book. Never undo a later manual hold.
+private suspend fun BookOrbitJournalStore.resumeIfNeeded(
+    api: BookOrbitApi, upload: OrbitPositionUpload, status: BookOrbitReadStatus?,
+) {
+    val held = status.setAsideStatus() != null
+    if (!held && upload.item.setAside == null) return
+    if (held && (upload.finishing || status.newerThan(upload.local.updatedAtEpochMillis))) return
+    runSuspendCatching {
+        if (held) api.reading.updateStatus(upload.item.bookId, BookOrbitStatus.READING)
+        database.readingStatusDao().setAside(listOf(upload.item.id), null)
+    }
 }

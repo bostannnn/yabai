@@ -101,6 +101,7 @@ fun ReadableItem.toEntity(
 
 fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
@@ -109,7 +110,8 @@ fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(series),
+        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
+        setAside = status,
         remoteSeries = series,
         title = title,
         format = format.toFormatType(),
@@ -127,6 +129,7 @@ fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
 
 fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
@@ -135,7 +138,8 @@ fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(series),
+        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
+        setAside = status,
         remoteSeries = series,
         title = title,
         format = format.toFormatType(),
@@ -205,6 +209,7 @@ fun ReadableItem.toRootFacetEntities(): List<LibraryRootFacetEntity> =
 
 fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
@@ -213,7 +218,8 @@ fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(series),
+        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
+        setAside = status,
         remoteSeries = series,
         title = title,
         format = format.toFormatType(),
@@ -237,6 +243,7 @@ fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
  */
 fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
+    val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
@@ -246,7 +253,8 @@ fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
         // Part of the downloaded-file name ({id}-{remoteFileId}.{ext}); required so the window's download
         // scan finds members' downloaded files (else container download status lags to the full-catalog scan).
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.fileType(series),
+        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
+        setAside = status,
         remoteSeries = series,
         title = title,
         format = format.toFormatType(),

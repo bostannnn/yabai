@@ -102,6 +102,9 @@ interface GrimmoryApi {
         progress: GrimmoryProgressUpdate,
     ): Unit = error("Updating Grimmory progress is not implemented.")
 
+    suspend fun updateBookStatus(accessToken: String, bookIds: List<Long>, status: String): Unit =
+        error("Updating Grimmory reading status is not implemented.")
+
     suspend fun resetBookProgress(
         accessToken: String,
         bookId: String,
@@ -411,6 +414,9 @@ class KtorGrimmoryApi(
             }
         }
     }
+
+    override suspend fun updateBookStatus(accessToken: String, bookIds: List<Long>, status: String) =
+        httpClient.postBookStatus(normalizedBaseUrl, accessToken, GrimmoryReadingStatus(bookIds, status))
 
     override suspend fun resetBookProgress(
         accessToken: String,

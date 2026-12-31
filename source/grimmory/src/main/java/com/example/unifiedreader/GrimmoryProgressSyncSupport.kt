@@ -1,22 +1,25 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryProgressUpdate
+import com.example.unifiedreader.data.grimmory.grimmorySetAside
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 
 internal suspend fun pushDirtyGrimmoryProgress(
     api: GrimmoryApi,
-    initialAccessToken: String,
-    initialRefreshToken: String?,
+    initial: GrimmorySyncTokens,
     items: List<ReadableItem>,
     readerSessionStore: ReaderSessionStore,
+    statuses: ReadingStatusDao? = null,
 ): GrimmoryTokenRefreshResult<List<Throwable>> {
-    val tokens = RefreshingTokens(initialAccessToken, initialRefreshToken, api.tokenRenewal)
+    val tokens = RefreshingTokens(initial.accessToken, initial.refreshToken, api.tokenRenewal)
     val itemsById = items.associateBy(ReadableItem::id)
     val failures = pushDirtyProgress(readerSessionStore) { progress ->
         val item = itemsById[progress.itemId] ?: return@pushDirtyProgress ProgressPushPlan.Leave
@@ -32,9 +35,8 @@ internal suspend fun pushDirtyGrimmoryProgress(
         ProgressPushPlan.Push(
             push = { isCurrent ->
                 tokens.run { token ->
-                    val serverCopy = progress.newerServerCopy(
-                        remote = api.getBookEntry(accessToken = token, bookId = remoteItemId)?.progress,
-                    )
+                    val entry = api.getBookEntry(accessToken = token, bookId = remoteItemId)
+                    val serverCopy = progress.newerServerCopy(remote = entry?.progress)
                     if (serverCopy != null) return@run PendingProgressPush.ServerNewer(serverCopy)
                     if (!isCurrent()) return@run PendingProgressPush.Skipped
                     if (update == null) {
@@ -42,12 +44,31 @@ internal suspend fun pushDirtyGrimmoryProgress(
                     } else {
                         api.updateProgress(accessToken = token, progress = update)
                     }
+                    api.resumeIfNeeded(token, item, entry?.readStatus, update, statuses)
                     PendingProgressPush.Pushed
                 }
             },
         )
     }
     return tokens.result(failures)
+}
+
+// A failed status request must not retry the already accepted position.
+private suspend fun GrimmoryApi.resumeIfNeeded(
+    token: String,
+    item: ReadableItem,
+    remoteStatus: String?,
+    update: GrimmoryProgressUpdate?,
+    statuses: ReadingStatusDao?,
+) {
+    val held = remoteStatus?.let { it.grimmorySetAside() != null } ?: (item.setAside != null)
+    if (!held && item.setAside == null) return
+    runSuspendCatching {
+        if (held && update?.isFinished == false) {
+            updateBookStatus(token, listOf(update.bookId.toLong()), "READING")
+        }
+        statuses?.setAside(listOf(item.id), null)
+    }
 }
 
 internal fun ReaderProgressSnapshot.toReaderLocator(): ReaderLocator = ReaderLocator(

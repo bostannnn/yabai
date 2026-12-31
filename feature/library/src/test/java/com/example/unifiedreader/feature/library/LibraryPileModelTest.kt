@@ -24,6 +24,16 @@ import org.junit.Test
 
 class LibraryPileModelTest {
     @Test
+    fun readingOrderDoesNotReinsertADroppedBook() {
+        val dropped = ItemProgressSummary("", 0.5f, setAside = LibraryReadingStatus.DROPPED)
+        val shown = libraryPileOf(emptyList(), order("one").copy(progress = dropped))
+        assertEquals(0, shown.books.size)
+        assertEquals(0, shown.inProgress)
+        val withoutPlace = order("two").copy(item = book("two").copy(setAside = LibraryReadingStatus.ON_HOLD))
+        assertEquals(0, libraryPileOf(emptyList(), withoutPlace).books.size)
+    }
+
+    @Test
     fun ratingAndProgressUpdatesAndResolvingCardsDoNotRescanSessionsOnMain() = runTest {
         val caller = Thread.currentThread()
         val rows = List(20) { session(book("$it"), 6 * Minute).copy(fromPercent = 0.1, toPercent = 0.3) }

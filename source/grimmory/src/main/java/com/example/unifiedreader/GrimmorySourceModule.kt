@@ -27,6 +27,11 @@ abstract class GrimmorySourceModule {
     @Binds
     @IntoMap
     @RemoteSourceKey(SourceType.GRIMMORY)
+    abstract fun readingStatus(source: GrimmoryReadingStatusWriter): ReadingStatusWriter
+
+    @Binds
+    @IntoMap
+    @RemoteSourceKey(SourceType.GRIMMORY)
     abstract fun grimmory(source: AppGrimmoryRemoteSource): RemoteSource
 
     @Binds
@@ -115,12 +120,15 @@ abstract class GrimmorySourceModule {
             grimmoryApiFactory: GrimmoryApiFactory,
             remoteCatalogWriter: RemoteCatalogWriter,
             readerSessionStore: ReaderSessionStore,
+            database: UnifiedReaderDatabase,
             journal: CatalogJournal,
         ): GrimmoryCatalogSyncer = GrimmoryCatalogSyncService(
             grimmoryApiFactory = grimmoryApiFactory,
             remoteCatalogWriter = remoteCatalogWriter,
             readerSessionStore = readerSessionStore,
-            journal = journal,
+            syncUploads = GrimmoryCatalogSyncUploads(
+                grimmoryApiFactory, readerSessionStore, journal.repository, journal.locks, database.readingStatusDao(),
+            ),
         )
 
         @Provides
@@ -160,10 +168,12 @@ abstract class GrimmorySourceModule {
             grimmoryApiFactory: GrimmoryApiFactory,
             grimmoryCredentialStore: GrimmoryCredentialStore,
             readerSessionStore: ReaderSessionStore,
+            database: UnifiedReaderDatabase,
         ): GrimmoryProgressSyncService = GrimmoryProgressSyncService(
             grimmoryApiFactory = grimmoryApiFactory,
             grimmoryCredentialStore = grimmoryCredentialStore,
             readerSessionStore = readerSessionStore,
+            statuses = database.readingStatusDao(),
         )
 
         @Provides

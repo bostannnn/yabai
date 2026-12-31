@@ -50,5 +50,8 @@ abstract class EmptyRemoteSourceContributionsModule {
 
         @Multibinds
         abstract fun serverLists(): Map<SourceType, List<ServerShelfStore>>
+
+        @Multibinds
+        abstract fun readingStatusWriters(): Map<SourceType, ReadingStatusWriter>
     }
 }

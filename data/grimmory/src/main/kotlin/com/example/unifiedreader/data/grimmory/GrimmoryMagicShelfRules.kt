@@ -122,7 +122,9 @@ private val GrimmoryArrayFields = setOf(
 /** Grimmory's reading statuses for each of the app's; UNSET is a book never given one. */
 private val GrimmoryReadStatuses = mapOf(
     LibraryReadingStatus.NOT_STARTED to listOf("UNREAD", "UNSET"),
-    LibraryReadingStatus.IN_PROGRESS to listOf("READING", "RE_READING", "PARTIALLY_READ", "PAUSED"),
+    LibraryReadingStatus.IN_PROGRESS to listOf("READING", "RE_READING", "PARTIALLY_READ"),
+    LibraryReadingStatus.ON_HOLD to listOf("PAUSED"),
+    LibraryReadingStatus.DROPPED to listOf("ABANDONED"),
     LibraryReadingStatus.FINISHED to listOf("READ"),
 )
 

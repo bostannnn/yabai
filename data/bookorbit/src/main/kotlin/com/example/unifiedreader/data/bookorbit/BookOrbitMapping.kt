@@ -2,6 +2,7 @@ package com.example.unifiedreader.data.bookorbit
 
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.isComicReaderFormat
 import com.example.unifiedreader.core.model.FormatType
@@ -75,6 +76,7 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         remoteId = bookId.toString(),
         remoteFileId = fileId.toString(),
         remoteFileType = type,
+        setAside = readStatus.setAsideStatus(),
         remoteSeries = (details.id)?.let {
             RemoteSeries(it, index?.toDoubleOrNull()?.takeIf(Double::isFinite), grouped = comic)
         },
@@ -112,6 +114,12 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         primarySize = file.sizeBytes,
         hasPersonalNote = notePresent(),
     )
+}
+
+fun BookOrbitReadStatus?.setAsideStatus(): LibraryReadingStatus? = when (this?.status) {
+    BookOrbitStatus.ON_HOLD.value -> LibraryReadingStatus.ON_HOLD
+    BookOrbitStatus.ABANDONED.value -> LibraryReadingStatus.DROPPED
+    else -> null
 }
 
 private fun BookOrbitBook.versionedCover(bookId: Long, thumbnailUrl: (Long) -> String): String? =

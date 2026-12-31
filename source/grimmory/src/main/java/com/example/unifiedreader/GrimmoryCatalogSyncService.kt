@@ -42,17 +42,28 @@ interface GrimmoryCatalogSyncer {
     ): GrimmoryCatalogSyncResult = sync(request, onProgress)
 }
 
-class GrimmoryCatalogSyncService(
+class GrimmoryCatalogSyncService internal constructor(
     private val grimmoryApiFactory: GrimmoryApiFactory,
     private val remoteCatalogWriter: RemoteCatalogWriter,
-    private val readerSessionStore: ReaderSessionStore? = null,
-    journal: CatalogJournal = CatalogJournal(null),
+    private val readerSessionStore: ReaderSessionStore?,
+    private val syncUploads: GrimmoryCatalogSyncUploads,
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
     // Decoding the book list (2,000 books, megabytes of JSON), comparing it with the saved library and the
     // uploads run here, not on the caller's (main) thread, which froze the app and its bar for seconds.
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : GrimmoryCatalogSyncer {
-    private val syncUploads = GrimmoryCatalogSyncUploads(grimmoryApiFactory, readerSessionStore, journal.repository, journal.locks)
+    constructor(
+        grimmoryApiFactory: GrimmoryApiFactory,
+        remoteCatalogWriter: RemoteCatalogWriter,
+        readerSessionStore: ReaderSessionStore? = null,
+        journal: CatalogJournal = CatalogJournal(null),
+        nowEpochMillis: () -> Long = System::currentTimeMillis,
+        workDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ) : this(
+        grimmoryApiFactory, remoteCatalogWriter, readerSessionStore,
+        GrimmoryCatalogSyncUploads(grimmoryApiFactory, readerSessionStore, journal.repository, journal.locks, null),
+        nowEpochMillis, workDispatcher,
+    )
 
     override suspend fun connect(
         request: GrimmoryCatalogSyncRequest,

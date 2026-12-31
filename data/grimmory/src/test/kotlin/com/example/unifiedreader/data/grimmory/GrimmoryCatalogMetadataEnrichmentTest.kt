@@ -1,7 +1,9 @@
 package com.example.unifiedreader.data.grimmory
 
+import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
@@ -10,6 +12,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GrimmoryCatalogMetadataEnrichmentTest {
+    @Test
+    fun metadataOnlyDetailsPreserveTheCatalogHold() = runTest {
+        val item = readableItem("7").copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val card = GrimmoryBookCatalogEntry(item, null, personalRating = 8, readStatus = "PAUSED")
+        val detail = item.copy(setAside = null, bookMetadata = BookMetadata(genres = listOf("Fantasy")))
+        val api = object : GrimmoryApi by RecordingGrimmoryApi() {
+            override suspend fun getBookEntry(accessToken: String, bookId: String) = GrimmoryBookCatalogEntry(detail, null)
+        }
+        val enriched = enrichGrimmoryJournalCatalogMetadata(api, "", listOf(card)).single()
+        assertEquals(detail.bookMetadata, enriched.item.bookMetadata)
+        assertEquals(item.setAside, enriched.item.setAside)
+    }
+
     @Test
     fun `journal metadata enrichment limits detail request attempts`() = runTest {
         val entries = (0 until 300).map { index ->

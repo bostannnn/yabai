@@ -31,7 +31,7 @@ import com.example.unifiedreader.core.model.deriveGridRootsWithMembers
 import com.example.unifiedreader.core.model.profile
 import kotlinx.coroutines.flow.Flow
 
-private const val SQLITE_BIND_SAFE_CHUNK_SIZE = 900
+internal const val SQLITE_BIND_SAFE_CHUNK_SIZE = 900
 
 @Dao
 abstract class RemoteCatalogDao {

@@ -20,6 +20,19 @@ import org.junit.Test
 
 class AppProgressSummariesTest {
     @Test
+    fun aServerStatusSurvivesWithoutAPlaceAndNeverReplacesThePlace() {
+        for (status in listOf(LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED)) {
+            val item = book.copy(sourceType = SourceType.GRIMMORY, setAside = status)
+            val empty = buildProgressSummaries(listOf(item), emptyMap(), emptyMap()) { 0 }
+            assertEquals(status, empty[item.id].readingStatus())
+            val place = ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.4)
+            assertEquals(status, summary(item, place).readingStatus())
+            assertEquals(0.4f, summary(item, place).fraction, 0f)
+            assertEquals(LibraryReadingStatus.IN_PROGRESS, summary(item.copy(setAside = null), place).readingStatus())
+        }
+    }
+
+    @Test
     fun kavitaSpinePositionUsesServerPercentWithoutInventingAReaderPage() {
         val spine = ReaderProgressSnapshot(book.id, LocatorType.PAGE, page = 4, percent = 0.4)
         val moved = serverSummary(SourceType.KAVITA, spine)

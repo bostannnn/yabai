@@ -8,6 +8,17 @@ import org.junit.Test
 
 class LibraryProgressTest {
     @Test
+    fun activeIssueWinsThenHoldThenDroppedEvenBesideFinishedAndUntouchedIssues() {
+        val place = ItemProgressSummary("", 0.45f)
+        val held = place.copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val dropped = place.copy(setAside = LibraryReadingStatus.DROPPED)
+        val mixed = listOf(null, place.copy(isFinished = true), dropped)
+        assertEquals(LibraryReadingStatus.DROPPED, seriesReadingStatus(mixed))
+        assertEquals(LibraryReadingStatus.ON_HOLD, seriesReadingStatus(mixed + held))
+        assertEquals(LibraryReadingStatus.IN_PROGRESS, seriesReadingStatus(mixed + held + place))
+    }
+
+    @Test
     fun `percentages round as the readers do`() {
         // Page 78 of 202 is 38.6%: the comic reader says 39%, so the card does too.
         assertEquals("39%", ItemProgressSummary(label = "", fraction = 78f / 202f).percentLabel)

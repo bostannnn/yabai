@@ -245,10 +245,8 @@ fun ListRuleOperator.label(field: ListRuleField): String = when (this) {
 /** The value of a names rule as people read it: a status by its name, a format and source as shown. */
 fun ListRuleField.valueLabel(value: String): String = when (this) {
     ListRuleField.Status -> when (value) {
-        LibraryReadingStatus.NOT_STARTED.name -> "Not started"
         LibraryReadingStatus.IN_PROGRESS.name -> "Reading"
-        LibraryReadingStatus.FINISHED.name -> "Finished"
-        else -> value
+        else -> LibraryReadingStatus.entries.firstOrNull { it.name == value }?.libraryBrowseLabel ?: value
     }
     ListRuleField.Source -> SourceType.entries.firstOrNull { it.name == value }?.displayName() ?: value
     else -> value

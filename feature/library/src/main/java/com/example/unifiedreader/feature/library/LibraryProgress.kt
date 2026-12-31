@@ -9,20 +9,26 @@ internal val ItemProgressSummary.hasStarted: Boolean
     get() = fraction > 0f || (pageWithoutCount && !isJustStarted)
 
 /**
- * Not started, in progress or finished: the one answer for the reading shelf, the library's heading and
+ * The one answer for the reading shelf, the library's heading and
  * Filters, a list's Filters, smart lists and the list Finished. A book that was only opened
  * ([ItemProgressSummary.isJustStarted]) is not started yet.
  */
-fun ItemProgressSummary?.readingStatus(): LibraryReadingStatus = when {
+fun ItemProgressSummary?.readingStatus(): LibraryReadingStatus = this?.setAside ?: progressStatus()
+
+/** Series actions apply only to started, unfinished places, including those currently set aside. */
+fun ItemProgressSummary?.progressStatus(): LibraryReadingStatus = when {
     this == null || isJustStarted -> LibraryReadingStatus.NOT_STARTED
     isComplete -> LibraryReadingStatus.FINISHED
     else -> LibraryReadingStatus.IN_PROGRESS
 }
 
-/** The same for a series shown as one title, from its [issues]: in progress once one of them is begun or read. */
+/** A live issue keeps the series active. Otherwise a hold or drop takes precedence over unopened successors. */
 fun seriesReadingStatus(issues: List<ItemProgressSummary?>): LibraryReadingStatus {
     val statuses = issues.map { progress -> progress.readingStatus() }
     return when {
+        LibraryReadingStatus.IN_PROGRESS in statuses -> LibraryReadingStatus.IN_PROGRESS
+        LibraryReadingStatus.ON_HOLD in statuses -> LibraryReadingStatus.ON_HOLD
+        LibraryReadingStatus.DROPPED in statuses -> LibraryReadingStatus.DROPPED
         statuses.all { status -> status == LibraryReadingStatus.FINISHED } -> LibraryReadingStatus.FINISHED
         statuses.all { status -> status == LibraryReadingStatus.NOT_STARTED } -> LibraryReadingStatus.NOT_STARTED
         else -> LibraryReadingStatus.IN_PROGRESS

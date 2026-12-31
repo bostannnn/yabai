@@ -13,6 +13,7 @@ import com.example.unifiedreader.core.database.dao.ItemDetailsDao
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.database.dao.LibraryTagChoiceDao
 import com.example.unifiedreader.core.database.dao.ReadingProgressDao
+import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.database.dao.ReaderSessionStateDao
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
 import com.example.unifiedreader.core.database.dao.ListPreferenceDao
@@ -78,6 +79,7 @@ abstract class UnifiedReaderDatabase : RoomDatabase() {
     abstract fun downloadQueueDao(): DownloadQueueDao
     abstract fun itemDetailsDao(): ItemDetailsDao
     abstract fun journalDao(): JournalDao
+    abstract fun readingStatusDao(): ReadingStatusDao
     abstract fun readingProgressDao(): ReadingProgressDao
     abstract fun readerSessionStateDao(): ReaderSessionStateDao
     abstract fun remoteCatalogDao(): RemoteCatalogDao

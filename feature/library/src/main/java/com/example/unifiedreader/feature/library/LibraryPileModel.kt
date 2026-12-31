@@ -100,7 +100,7 @@ internal fun orderedLibraryPileOf(
     scope: LibraryView.Library? = null,
     detail: ((LibraryPileEntry) -> LibraryPileBook)? = null,
 ): LibraryPile {
-    val order = readingOrder?.takeIf { scope.includes(it.item) }
+    val order = readingOrder?.takeIf { scope.includes(it.item) && it.item.setAside == null && it.progress?.setAside == null }
     val next = order?.item?.id
     val known = next?.let { id ->
         sorted.firstOrNull { it.item.id == id || it.series?.itemIds?.contains(id) == true }

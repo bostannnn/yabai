@@ -35,7 +35,9 @@ class GrimmoryProgressRaceTest {
         store,
     )
 
-    private suspend fun catalogPush() = pushDirtyGrimmoryProgress(paused, "test", null, listOf(item), store)
+    private val tokens = GrimmorySyncTokens("test", null, null)
+
+    private suspend fun catalogPush() = pushDirtyGrimmoryProgress(paused, tokens, listOf(item), store)
 
     @Test
     fun `concurrent retries share a rejection and a later attempt can succeed`() = runTest {
@@ -49,7 +51,7 @@ class GrimmoryProgressRaceTest {
                 throw error
             }
         }
-        suspend fun retry() = pushDirtyGrimmoryProgress(failing, "test", null, listOf(item), store)
+        suspend fun retry() = pushDirtyGrimmoryProgress(failing, tokens, listOf(item), store)
         val catalog = async(start = CoroutineStart.UNDISPATCHED) { retry() }
         val exit = async(start = CoroutineStart.UNDISPATCHED) { retry() }
         release.complete(Unit)

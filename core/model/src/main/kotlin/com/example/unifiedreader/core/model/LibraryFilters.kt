@@ -102,6 +102,8 @@ enum class LibraryReadingStatus {
     NOT_STARTED,
     IN_PROGRESS,
     FINISHED,
+    ON_HOLD,
+    DROPPED,
 }
 
 enum class LibrarySortMode {

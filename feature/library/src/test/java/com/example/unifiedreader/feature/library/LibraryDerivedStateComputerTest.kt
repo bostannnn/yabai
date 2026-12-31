@@ -364,7 +364,10 @@ class LibraryDerivedStateComputerTest {
             val shown = compute(LibraryFilterState().withView(view, SourceType.KAVITA))
             assertEquals("$view", views[view], shown.visibleItems.size)
             // Filters' tag sections count from this map, which knows a series by its issues.
-            assertEquals(LibraryReadingStatus.entries.toSet(), shown.readingStatusByItemId.values.toSet())
+            assertEquals(
+                setOf(LibraryReadingStatus.NOT_STARTED, LibraryReadingStatus.IN_PROGRESS, LibraryReadingStatus.FINISHED),
+                shown.readingStatusByItemId.values.toSet(),
+            )
         }
     }
 

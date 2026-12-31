@@ -9,6 +9,7 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.comicVolumeLabel
 import com.example.unifiedreader.core.model.isGeneratedComicVolumeTitle
 import com.example.unifiedreader.core.model.libraryAlphabetKey
+import com.example.unifiedreader.core.model.libraryBrowseLabel
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.ownIssueTitle
@@ -30,6 +31,7 @@ data class ItemProgressSummary(
     val chapterStarts: List<Float> = emptyList(),
     val pageWithoutCount: Boolean = false,
     val inferFinishFromFraction: Boolean = true,
+    val setAside: LibraryReadingStatus? = null,
 ) {
     /** Rounded, as the readers' own percentages are, so the card and the reader agree. */
     val percentLabel: String
@@ -171,11 +173,7 @@ internal val LibraryFileLocation.label: String
     }
 
 internal val LibraryReadingStatus.label: String
-    get() = when (this) {
-        LibraryReadingStatus.NOT_STARTED -> "Not started"
-        LibraryReadingStatus.IN_PROGRESS -> "In progress"
-        LibraryReadingStatus.FINISHED -> "Finished"
-    }
+    get() = libraryBrowseLabel
 
 internal fun ReadableItem.sortFilterLetter(
     sortMode: LibrarySortMode,

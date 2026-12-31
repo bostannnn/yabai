@@ -18,6 +18,18 @@ import org.junit.Test
 
 /** The heading's menu, the grid it opens, Filters, a list saved from them and Finished all say the same number. */
 class LibraryCountsAgreeTest {
+    @Test
+    fun eachStatusHasItsOwnFilterAndCount() {
+        for (status in LibraryReadingStatus.entries) {
+            val filter = LibraryFilterState(readingStatuses = setOf(status))
+            val shown = library(filter)
+            val count = shown.selectedLibraryFilterFacets.counts.readingStatuses.getValue(status)
+            assertTrue(count > 0)
+            assertEquals(count, shown.visibleItems.size)
+            assertEquals(count, savedList(filter).entries.size)
+        }
+    }
+
     private val items = List(97) { index ->
         ReadableItem(
             id = "grimmory:$index",
@@ -30,7 +42,9 @@ class LibraryCountsAgreeTest {
 
     // Never opened, only opened, on page one, begun, read to the last screen, marked read.
     private val progress = items.mapIndexedNotNull { index, item ->
-        val summary = when (index % 7) {
+        val summary = when (index % 9) {
+            7 -> ItemProgressSummary("", 0.4f, setAside = LibraryReadingStatus.ON_HOLD)
+            8 -> ItemProgressSummary("", 0.4f, setAside = LibraryReadingStatus.DROPPED)
             0, 1 -> null
             2 -> ItemProgressSummary(label = "", fraction = 0.004f, lastReadAtEpochMillis = 1)
             3 -> ItemProgressSummary(label = "", fraction = 0.125f, currentPage = 1, pageCount = 8, lastReadAtEpochMillis = 1)

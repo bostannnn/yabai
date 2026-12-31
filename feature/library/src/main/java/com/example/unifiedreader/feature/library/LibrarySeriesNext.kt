@@ -24,7 +24,8 @@ fun librarySeriesNextIssue(
         ?.let { reading -> return LibrarySeriesNext(reading, inProgress = true) }
     val lastFinished = issues.indexOfLast { issue -> progressByItemId[issue.id]?.isComplete == true }
     val next = when {
-        lastFinished < 0 -> null
+        // A finished predecessor must not put a set-aside series back as "next".
+        lastFinished < 0 || issues.any { progressByItemId[it.id]?.setAside != null } -> null
         lastFinished < issues.lastIndex -> issues[lastFinished + 1]
         else -> issues.firstOrNull { progressByItemId[it.id]?.isComplete != true }
     }

@@ -14,6 +14,15 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class GrimmoryMagicShelfRulesTest {
+    @Test
+    fun pausedAndAbandonedRoundTripSeparatelyFromReading() {
+        val rule = ListRule(ListRuleField.Status, ListRuleOperator.AnyOf, listOf("ON_HOLD", "DROPPED"))
+        val rules = ListRules(matchAll = true, rules = listOf(rule))
+        val json = rules.toGrimmoryFilterJson(shelfIdByName)
+        assertTrue(json.contains("""["PAUSED","ABANDONED"]"""))
+        assertEquals(rules, read(json))
+    }
+
     private val shelfIds = mapOf("Book club" to "3", "Holiday" to "8")
     private val shelfIdByName: (String) -> String? = shelfIds::get
     private val shelfNameById: (String) -> String? = { id -> shelfIds.entries.firstOrNull { it.value == id }?.key }
@@ -98,7 +107,7 @@ class GrimmoryMagicShelfRulesTest {
             Json.parseToJsonElement(
                 """{"type":"group","join":"or","rules":[
                   {"field":"publishedDate","operator":"in_between","valueStart":"1850-01-01","valueEnd":"1900-12-31"},
-                  {"field":"readStatus","operator":"excludes_all","value":["UNREAD","UNSET","READING","RE_READING","PARTIALLY_READ","PAUSED"]},
+                  {"field":"readStatus","operator":"excludes_all","value":["UNREAD","UNSET","READING","RE_READING","PARTIALLY_READ"]},
                   {"field":"addedOn","operator":"within_last","value":2,"valueEnd":"weeks"},
                   {"field":"shelf","operator":"includes_any","value":[3]},
                   {"field":"fileType","operator":"includes_any","value":["cbz"]}]}""",

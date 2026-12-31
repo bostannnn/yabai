@@ -1,6 +1,7 @@
 package com.example.unifiedreader.data.bookorbit
 
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import java.time.Instant
@@ -54,6 +55,17 @@ class BookOrbitMappingTest {
             assertNull(pdf.copy(files = files).toCatalogEntry { error("Unexpected cover") })
         }
         assertNull(pdf.copy(files = emptyList()).toCatalogEntry { error("Unexpected cover") })
+    }
+
+    @Test
+    fun setAsideStatusesKeepTheServerPercentage() {
+        for ((raw, status) in mapOf("on_hold" to LibraryReadingStatus.ON_HOLD, "abandoned" to LibraryReadingStatus.DROPPED)) {
+            val book = pdf.copy(readStatus = BookOrbitReadStatus(raw), readingProgress = 40.0)
+            val card = checkNotNull(book.toCatalogEntry { "" })
+            assertEquals(status, card.item.setAside)
+            assertEquals(0.4, card.progress?.percent)
+        }
+        assertNull(pdf.toCatalogEntry { "" }?.item?.setAside)
     }
 
     @Test

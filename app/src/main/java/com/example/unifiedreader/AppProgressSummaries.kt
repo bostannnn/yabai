@@ -20,8 +20,8 @@ internal fun buildProgressSummaries(
     sessionByItemId: Map<String, ReaderSessionSnapshot>,
     localPageCountProvider: (ReadableItem) -> Int,
 ): Map<String, ItemProgressSummary> = items.associateNotNull { item ->
-    val progress = progressByItemId[item.id] ?: return@associateNotNull null
-    if (progress.isExplicitUnreadReset) return@associateNotNull null
+    val progress = progressByItemId[item.id]?.takeUnless { it.isExplicitUnreadReset }
+        ?: return@associateNotNull item.statusWithoutPosition()
     val sessionPageCount = sessionByItemId[item.id]?.pageCount?.takeIf { it > 0 }
     val comic = item.format.isComicReaderFormat()
     val finished = progress.isFinished || item.serverComicComplete(progress)
@@ -44,11 +44,15 @@ internal fun buildProgressSummaries(
             isFinished = finished,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
         )
-    } ?: return@associateNotNull null
-    val status = if (item.sourceType == SourceType.BOOKORBIT) summary.copy(inferFinishFromFraction = false) else summary
+    } ?: return@associateNotNull item.statusWithoutPosition()
+    val status = if (item.sourceType == SourceType.BOOKORBIT || item.setAside != null) {
+        summary.copy(inferFinishFromFraction = item.sourceType != SourceType.BOOKORBIT, setAside = item.setAside)
+    } else summary
     val chapter = sessionByItemId[item.id]?.chapterPosition
     item.id to status.withChapter(chapter, item.sourceType, progress)
 }
+
+private fun ReadableItem.statusWithoutPosition() = setAside?.let { id to ItemProgressSummary("", 0f, setAside = it) }
 
 private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): Boolean =
     sourceType !in statusOnlySources && progress.percent == 1.0 && format.isComicReaderFormat()

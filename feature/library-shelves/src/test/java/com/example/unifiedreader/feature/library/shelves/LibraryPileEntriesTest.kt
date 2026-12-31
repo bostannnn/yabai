@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library.shelves
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.RemoteSeries
@@ -22,6 +23,22 @@ import org.junit.Test
 
 /** What lies on the pile, from the books and the progress of a whole library. */
 class LibraryPileEntriesTest {
+    @Test
+    fun setAsideBooksAndSeriesLeaveThePileUntilAnIssueResumes() {
+        val issues = splitSeries(mangaIssue = 3)
+        val novel = book("novel").copy(sourceType = SourceType.BOOKORBIT)
+        val progress = mutableMapOf(
+            issues.first().id to progress(1f, 1),
+            issues[1].id to progress(0.3f, 2).copy(setAside = LibraryReadingStatus.ON_HOLD),
+            novel.id to progress(0.4f, 3).copy(setAside = LibraryReadingStatus.DROPPED),
+        )
+        fun shown() = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver())
+            .compute(LibraryShelvesInput(SourceType.BOOKORBIT, issues + novel, progress)).pile
+        assertEquals(0, libraryPileOf(shown(), null).inProgress)
+        progress[issues.last().id] = progress(0.2f, 4)
+        assertEquals(issues.last(), shown().single().item)
+    }
+
     @Test
     fun `a newer Manga issue cannot hide the series from the Comics pile and chip`() = runTest {
         val source = SourceType.BOOKORBIT

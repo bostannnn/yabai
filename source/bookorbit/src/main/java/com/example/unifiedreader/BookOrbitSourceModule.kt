@@ -96,6 +96,11 @@ abstract class BookOrbitSourceModule {
         @Provides
         @IntoMap
         @RemoteSourceKey(SourceType.BOOKORBIT)
+        fun readingStatus(source: BookOrbitReadingStatusWriter): ReadingStatusWriter = source
+
+        @Provides
+        @IntoMap
+        @RemoteSourceKey(SourceType.BOOKORBIT)
         fun provideAddressPreference(store: BookOrbitCredentialStore): RemoteServerAddressPreference =
             SourceSessionServerAddressPreference(store) { it.copy(activeBaseUrl = null) }
 

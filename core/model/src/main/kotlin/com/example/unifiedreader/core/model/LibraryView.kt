@@ -99,7 +99,7 @@ internal class LibraryViewTally {
         when (status) {
             LibraryReadingStatus.IN_PROGRESS -> inProgress++
             LibraryReadingStatus.NOT_STARTED -> notStarted++
-            LibraryReadingStatus.FINISHED, null -> Unit
+            LibraryReadingStatus.FINISHED, LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED, null -> Unit
         }
         if (location == LibraryFileLocation.LOCAL) onThisDevice++
     }

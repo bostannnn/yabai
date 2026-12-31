@@ -30,6 +30,8 @@ class LibraryFilterFacetCountsTest {
                 LibraryReadingStatus.NOT_STARTED to 0,
                 LibraryReadingStatus.IN_PROGRESS to 2,
                 LibraryReadingStatus.FINISHED to 1,
+                LibraryReadingStatus.ON_HOLD to 0,
+                LibraryReadingStatus.DROPPED to 0,
             ),
             counts.readingStatuses,
         )

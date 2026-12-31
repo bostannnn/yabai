@@ -16,7 +16,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -328,6 +327,7 @@ internal fun GrimmoryBookDto.toCatalogEntry(
         sourceType = SourceType.GRIMMORY,
         libraryId = SourceType.GRIMMORY.remoteLibraryId(libraryId),
         remoteId = bookId,
+        setAside = readStatus.grimmorySetAside(),
         remoteFileId = primaryFile?.id?.toString(),
         remoteFileType = primaryFile?.bookType?.takeIf(String::isNotBlank) ?: format.name,
         title = itemTitle,
@@ -357,7 +357,7 @@ internal fun GrimmoryBookDto.toCatalogEntry(
     return GrimmoryBookCatalogEntry(
         item = item,
         progress = progress,
-        isExplicitUnreadReset = progressStateIncluded && progress == null,
+        isExplicitUnreadReset = progressStateIncluded && progress == null && item.setAside == null,
         personalRating = personalRating,
         readStatus = readStatus,
         dateFinished = dateFinished ?: dateFinishedSnake,

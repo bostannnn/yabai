@@ -46,8 +46,10 @@ class BookOrbitProgressSyncService @Inject constructor(
                 queue.forBook(item) {
                     val remote = api.reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
                     val before = wanted?.generation
-                    val status = api.catalog.getBook(item.bookId).readStatus
+                    val book = api.catalog.getBook(item.bookId)
+                    val status = book.readStatus
                     queue.checkCurrent(session)
+                    rows.observeReadingStatus(item, book)
                     wanted?.observe(session, item, status, before)
                     progress.acceptOrbitPosition(
                         item, rows.forReading(item.bookId, status), remote, echo = session.progressEchoes[item.fileId],

@@ -122,7 +122,7 @@ class LibraryFilterSheetModelTest {
     }
 
     @Test
-    fun `reading status chips are always the three statuses`() {
+    fun `reading status chips follow the status model`() {
         val options = libraryFilterChipOptions(
             LibraryFilterPanel.ReadingStatus,
             LibraryFilterState(),

@@ -85,6 +85,7 @@ class BookOrbitJournalPull @Inject constructor(
         val book = catalog.getBook(card.item.bookId)
         requireOrbit(book.id == card.item.bookId)
         val status = if (book.hasReadStatus) book.readStatus else card.readStatus
+        rows.observeReadingStatus(card.item, book)
         val active = history.active(card, previous) ||
             status?.status?.let { it != BookOrbitStatus.UNREAD.value } == true
         val sessions = sessionsFor(card.item, active, history, previous)

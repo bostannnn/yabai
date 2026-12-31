@@ -1,6 +1,7 @@
 package com.example.unifiedreader.data.grimmory
 
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
@@ -19,6 +20,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GrimmoryDtosTest {
+    @Test
+    fun pausedAndAbandonedAreNotResetsAndWontReadIsUnmapped() {
+        val book = GrimmoryBookDto(id = 1, libraryId = 2, primaryFile = GrimmoryBookFileDto(bookType = "EPUB"))
+        fun card(raw: String) = checkNotNull(book.copy(readStatus = raw).toCatalogEntry(""))
+        assertEquals(LibraryReadingStatus.ON_HOLD, card("PAUSED").item.setAside)
+        assertEquals(LibraryReadingStatus.DROPPED, card("ABANDONED").item.setAside)
+        assertEquals(false, card("PAUSED").isExplicitUnreadReset)
+        assertNull(card("WONT_READ").item.setAside)
+        assertNull(card("READING").item.setAside)
+    }
+
     @Test
     fun mapsLoginResponseToSession() {
         val session = Json.decodeFromString<JsonObject>(
