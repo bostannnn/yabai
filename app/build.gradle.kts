@@ -11,8 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.example.unifiedreader"
         targetSdk = 35
-        versionCode = 77
-        versionName = "0.65.3"
+        versionCode = 78
+        versionName = "0.65.4"
         vectorDrawables.useSupportLibrary = true
     }
 
