@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library
 
+import com.example.unifiedreader.IdentityBox
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterState
@@ -567,16 +568,6 @@ private data class LibraryDerivedStateCacheKey(
         downloadingRemoteItemIds = IdentityBox(downloadingRemoteItemIds),
         pagedGridActive = pagedGridActive,
     )
-}
-
-private class IdentityBox<T : Any?>(
-    private val value: T,
-) {
-    override fun equals(
-        other: Any?,
-    ): Boolean = other is IdentityBox<*> && value === other.value
-
-    override fun hashCode(): Int = System.identityHashCode(value)
 }
 
 private const val DERIVED_STATE_CACHE_LIMIT = 24

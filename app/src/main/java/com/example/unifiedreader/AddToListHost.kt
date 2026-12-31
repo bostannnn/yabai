@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.libraryBookTitle
@@ -70,7 +71,8 @@ internal fun AddToListHost(
         onBack = onBack,
     )
     if (isNewListOpen) {
-        val goesIn = items.singleOrNull()?.let { item -> "${item.libraryBookTitle()} goes into it" } ?: "${items.size} books go into it"
+        val goesIn = items.singleOrNull()?.let { item -> "${item.libraryBookTitle()} goes into it" }
+            ?: "${bookCountLabel(items.size)} go into it"
         NewListDialog(
             subtitle = if (server != null) "$goesIn." else "$goesIn, in your order.",
             onCreate = { name, chosen ->

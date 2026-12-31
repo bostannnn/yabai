@@ -1,5 +1,7 @@
 package com.example.unifiedreader.feature.settings
 
+import com.example.unifiedreader.core.model.bookCountLabel
+
 /** The hub stays source-wide even when the adjacent page belongs to just one server. */
 internal fun SyncSettingsUiState.forSyncPage(page: SettingsPage): SyncSettingsUiState {
     if (page !is SettingsPage.SourceDetail) return this
@@ -29,6 +31,6 @@ fun SyncSettingsUiState.keepReadingAction(page: SettingsPage?, keep: (Set<String
 internal fun List<SyncSettingsGoneItem>.keepLabel(): String {
     val books = distinctBy { it.bookKey }
     val servers = books.map { it.sourceLabel }.distinct().joinToString(" and ")
-    val count = if (books.size == 1) "1 book" else "${books.size} books"
+    val count = bookCountLabel(books.size)
     return "Keep on this device · $count from $servers"
 }

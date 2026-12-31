@@ -1,15 +1,18 @@
 package com.example.unifiedreader.feature.journal
 
+import com.example.unifiedreader.core.model.clockLabel
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 internal const val FullHour = 3_600_000L
 internal const val HoursPerDay = 24
 
-internal fun hourLabel(hour: Int): String = String.format(Locale.US, "%02d:00", hour)
+/** The chart ends at 24:00, distinct from its first tick at midnight. */
+internal fun hourLabel(hour: Int): String =
+    if (hour == HoursPerDay) "24:00" else clockLabel(LocalTime.of(hour, 0))
 
 internal fun List<JournalSitting>.forEachReadingHour(
     zone: ZoneId = ZoneId.systemDefault(),

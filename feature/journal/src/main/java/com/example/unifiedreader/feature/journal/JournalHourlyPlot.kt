@@ -101,13 +101,11 @@ internal fun JournalHourlyPlot(buckets: List<JournalTimeBucket>, peak: Long, sel
 private fun JournalHourAxis() {
     val stride = if (LocalDensity.current.fontScale > LargeFontScale) 12 else 6
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        for (index in 0..HoursInDay step stride) {
+        for (index in 0..HoursPerDay step stride) {
             Text(
-                "${index.toString().padStart(2, '0')}:00",
+                hourLabel(index),
                 style = MaterialTheme.typography.labelSmall, color = LocalLoopColors.current.muted,
             )
         }
     }
 }
-
-private const val HoursInDay = 24

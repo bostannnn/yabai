@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.journal.JournalSnapshot
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
@@ -327,13 +328,12 @@ internal fun SyncSettingsUiState.summaryLabel(): String = when {
     pendingCount > 1 -> "$pendingCount items waiting to upload"
     additional?.highlights?.any { it.unavailable } == true -> choiceLabel(goneBookCount)
     unavailableSource() != null -> {
-        val unit = if (goneBookCount == 1) "book" else "books"
+        val books = bookCountLabel(goneBookCount)
         if (goneItems.all { it.bookKey in additional?.goneIds.orEmpty() }) {
-            "$goneBookCount $unit not available on ${unavailableSource()} now"
-        } else "$goneBookCount $unit unavailable now"
+            "$books not available on ${unavailableSource()} now"
+        } else "$books unavailable now"
     }
-    goneBookCount == 1 -> "1 book no longer in your library"
-    goneBookCount > 1 -> "$goneBookCount books no longer in your library"
+    goneBookCount > 0 -> "${bookCountLabel(goneBookCount)} no longer in your library"
     additional?.warning != null -> "Uploads paused"
     else -> "Up to date"
 }

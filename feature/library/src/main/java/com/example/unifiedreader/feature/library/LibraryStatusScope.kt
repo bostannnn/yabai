@@ -16,8 +16,7 @@ class LibraryStatusScope(
     private val source = items.firstOrNull()?.sourceType?.takeIf { type -> items.all { it.sourceType == type } }
 
     val caption = seriesKind?.let {
-        val noun = if (items.size == 1) it.singular else it.plural.lowercase()
-        "${formatCount(items.size)} started, unfinished $noun"
+        "${formatCount(items.size)} started, unfinished ${it.countNoun(items.size)}"
     }
 
     private fun setAside(item: ReadableItem) = progress[item.id]?.setAside ?: item.setAside

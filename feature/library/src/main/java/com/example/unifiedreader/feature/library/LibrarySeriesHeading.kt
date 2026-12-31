@@ -49,8 +49,7 @@ internal fun SeriesTitle(heading: LibraryGridHeading, page: LibrarySeriesPage, m
 
 internal fun LibrarySeriesPage.titleDescription(heading: LibraryGridHeading): String {
     val count = heading.count ?: return heading.title
-    val noun = if (grid.size == 1) kind.singular else kind.plural.lowercase()
-    return "${heading.title}, $count $noun"
+    return "${heading.title}, $count ${kind.countNoun(grid.size)}"
 }
 
 @Composable

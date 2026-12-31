@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.settings
 
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.remoteItemSourceType
 
@@ -105,7 +106,7 @@ internal fun SyncSettingsUiState.uploadLabel(source: SourceType): String? {
     ).joinToString(" · ").ifEmpty { null }
 }
 
-internal fun choiceLabel(count: Int) = if (count == 1) "1 book needs your choice" else "$count books need your choice"
+internal fun choiceLabel(count: Int) = "${bookCountLabel(count)} ${if (count == 1) "needs" else "need"} your choice"
 
 private fun listChangeLabel(count: Int, status: String): String? = when (count) {
     0 -> null

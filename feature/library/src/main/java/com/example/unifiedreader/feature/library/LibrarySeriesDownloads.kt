@@ -88,9 +88,8 @@ private fun rememberDownloadCommand(batch: LibrarySeriesDownloads, kind: Library
     val count = formatCount(items.size)
     val label = "Download $count"
     if (confirming) {
-        val noun = if (items.size == 1) kind.singular else kind.plural.lowercase()
         SeriesDownloadDialog(
-            title = "$label $noun?",
+            title = "$label ${kind.countNoun(items.size)}?",
             batch = batch,
             dismiss = { confirming = false },
             confirm = {

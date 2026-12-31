@@ -368,14 +368,3 @@ private val AppUiState.shouldShowLibraryShelvesLoading: Boolean
     get() = shouldReserveLibraryShelvesSlot &&
         !isSelectedSourceHydrated &&
         !libraryShelvesState.hasContent
-
-internal class IdentityBox<T : Any?>(
-    private val value: T,
-) {
-    override fun equals(
-        other: Any?,
-    ): Boolean = other is IdentityBox<*> && value === other.value
-
-    override fun hashCode(): Int = System.identityHashCode(value)
-}
-

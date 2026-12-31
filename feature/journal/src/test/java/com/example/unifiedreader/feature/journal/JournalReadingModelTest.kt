@@ -3,8 +3,13 @@ package com.example.unifiedreader.feature.journal
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.journal.JournalTestData.epochMillis
+import com.example.unifiedreader.feature.journal.JournalTestData.event
+import com.example.unifiedreader.feature.journal.JournalTestData.overview
+import com.example.unifiedreader.feature.journal.JournalTestData.row
+import com.example.unifiedreader.feature.journal.JournalTestData.session
+import com.example.unifiedreader.feature.journal.JournalTestData.summary
 import java.util.Calendar
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -230,60 +235,13 @@ class JournalReadingModelTest {
     }
 
     private fun mostRead(label: String, vararg ids: String) =
-        JournalMostReadRow(row = JournalFacetRow(label = label, itemIds = ids.toList()), books = ids.size, comics = 0)
+        JournalMostReadRow(row = row(label, *ids), books = ids.size, comics = 0)
 
     private fun day(
         dayOfMonth: Int,
         month: Int = Calendar.OCTOBER,
         minutes: Long = 5,
-    ) = JournalActivityDay(
-        localDayKey = localDateKey(epochMillis(2026, month, dayOfMonth)),
-        year = 2026,
-        month = month,
-        dayOfMonth = dayOfMonth,
-        pagesRead = 0,
-        eventCount = 1,
-        finishedBooks = 0,
-        finishedComics = 0,
-        readingMillis = minutes * 60_000L,
-    )
-
-    private fun overview(
-        period: JournalPeriod = JournalPeriod.MONTH,
-        days: List<JournalActivityDay> = emptyList(),
-        finished: List<JournalItemSummary> = emptyList(),
-        active: List<JournalItemSummary> = emptyList(),
-    ): JournalPeriodOverview {
-        val (start, end) = periodBounds(period, epochMillis(2026, Calendar.OCTOBER, 10))
-        return JournalPeriodOverview(
-            period = period,
-            periodStartEpochMillis = start,
-            periodEndEpochMillis = end,
-            stats = JournalStats(),
-            activityDays = days,
-            finishedItems = finished,
-            activeItems = active,
-        )
-    }
-
-    private fun summary(
-        id: String,
-        events: List<JournalReadingEvent> = emptyList(),
-        sessions: List<JournalReadingSession> = emptyList(),
-    ) = JournalItemSummary(
-        item = JournalItemRef(
-            itemId = id,
-            sourceType = SourceType.LOCAL,
-            libraryId = "library",
-            itemTitle = id,
-            coverUrl = null,
-            itemKind = ReadableItemKind.BOOK,
-            format = FormatType.EPUB,
-        ),
-        events = events,
-        sessions = sessions,
-        entry = null,
-    )
+    ) = JournalTestData.day(dayOfMonth, month, pages = 0).copy(readingMillis = minutes * 60_000L)
 
     private fun entry(id: String, rating: Int) = ItemJournalEntry(
         itemId = id,
@@ -298,54 +256,4 @@ class JournalReadingModelTest {
         reviewedAtEpochMillis = null,
         updatedAtEpochMillis = 0L,
     )
-
-    private fun event(
-        id: String,
-        at: Long,
-        type: JournalReadingEventType,
-        from: Int? = null,
-        to: Int? = null,
-    ) = JournalReadingEvent(
-        id = "$id:$at",
-        itemId = id,
-        sourceType = SourceType.LOCAL,
-        libraryId = "library",
-        itemTitle = id,
-        coverUrl = null,
-        itemKind = ReadableItemKind.BOOK,
-        format = FormatType.EPUB,
-        eventType = type,
-        fromPercent = null,
-        toPercent = null,
-        fromPage = from,
-        toPage = to,
-        pageCount = 100,
-        occurredAtEpochMillis = at,
-    )
-
-    private fun session(id: String, endedAt: Long, minutes: Long) = JournalReadingSession(
-        id = "$id:session:$endedAt",
-        itemId = id,
-        sourceType = SourceType.LOCAL,
-        libraryId = "library",
-        itemTitle = id,
-        coverUrl = null,
-        itemKind = ReadableItemKind.BOOK,
-        format = FormatType.EPUB,
-        mediaType = JournalMediaType.BOOK,
-        startedAtEpochMillis = endedAt - minutes * 60_000L,
-        endedAtEpochMillis = endedAt,
-        durationMillis = minutes * 60_000L,
-        fromPercent = null,
-        toPercent = null,
-        fromPage = null,
-        toPage = null,
-        pageCount = null,
-    )
-
-    private fun epochMillis(year: Int, month: Int, day: Int, hour: Int = 12): Long =
-        Calendar.getInstance(Locale.US).apply {
-            clear()
-            set(year, month, day, hour, 0)
-        }.timeInMillis
 }

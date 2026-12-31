@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel as modelBookCountLabel
 import com.example.unifiedreader.feature.library.LibraryListSelection
 
 /** Navigation, editing, search and selection shared by Lists and its bar. */
@@ -294,13 +295,12 @@ class UnsavedListPicks(val list: UserList, val mode: ListLibraryMode.AddBooks) {
     /** "2 books added, 1 removed". */
     val summary: String
         get() {
-            fun books(count: Int) = if (count == 1) "1 book" else "$count books"
             val added = mode.selection.added.size
             val removed = mode.selection.removed.size
             return when {
-                removed == 0 -> "${books(added)} added"
-                added == 0 -> "${books(removed)} removed"
-                else -> "${books(added)} added, $removed removed"
+                removed == 0 -> "${modelBookCountLabel(added)} added"
+                added == 0 -> "${modelBookCountLabel(removed)} removed"
+                else -> "${modelBookCountLabel(added)} added, $removed removed"
             }
         }
 }

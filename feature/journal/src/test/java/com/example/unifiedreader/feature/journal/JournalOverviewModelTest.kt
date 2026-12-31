@@ -1,10 +1,13 @@
 package com.example.unifiedreader.feature.journal
 
-import com.example.unifiedreader.core.model.FormatType
-import com.example.unifiedreader.core.model.ReadableItemKind
-import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.journal.JournalTestData.day
+import com.example.unifiedreader.feature.journal.JournalTestData.epochMillis
+import com.example.unifiedreader.feature.journal.JournalTestData.event
+import com.example.unifiedreader.feature.journal.JournalTestData.overview
+import com.example.unifiedreader.feature.journal.JournalTestData.row
+import com.example.unifiedreader.feature.journal.JournalTestData.session
+import com.example.unifiedreader.feature.journal.JournalTestData.summary
 import java.util.Calendar
-import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -54,7 +57,7 @@ class JournalOverviewModelTest {
         val read = summary(
             "read",
             events = listOf(event("read", oct17 + 3_600_000L, JournalReadingEventType.CONTINUED, from = 1, to = 5)),
-            sessions = listOf(session("read", oct17 + 3_000_000L, minutes = 4)),
+            sessions = listOf(session("read", oct17 + 3_000_000L, minutes = 4, sessionId = "read:session")),
         )
         val otherDay = summary("other", events = listOf(event("other", oct17 + 86_400_000L, JournalReadingEventType.CONTINUED)))
         val overview = overview(finished = listOf(finished), active = listOf(read, otherDay, finished))
@@ -70,7 +73,7 @@ class JournalOverviewModelTest {
     @Test
     fun `one session crossing midnight reconciles with the calendar on each day`() {
         val midnight = epochMillis(2026, Calendar.OCTOBER, 18, hour = 0)
-        val session = session("night", midnight + 300_000L, 15).copy(fromPage = 1, toPage = 11)
+        val session = session("night", midnight + 300_000L, 15, sessionId = "night:session").copy(fromPage = 1, toPage = 11)
         val journal = overview(active = listOf(summary("night", sessions = listOf(session))))
         val first = journal.dayEntries(day(17)).single()
         assertEquals(0, journal.dayEntries(day(18)).size)
@@ -125,110 +128,4 @@ class JournalOverviewModelTest {
         assertEquals(4, journalYearMonthColumns(compact = false))
         assertEquals(3, journalYearMonthColumns(compact = true))
     }
-
-    private fun day(
-        dayOfMonth: Int,
-        month: Int = Calendar.OCTOBER,
-        pages: Int = 5,
-        events: Int = 1,
-        finished: Int = 0,
-    ) = JournalActivityDay(
-        localDayKey = localDateKey(epochMillis(2026, month, dayOfMonth)),
-        year = 2026,
-        month = month,
-        dayOfMonth = dayOfMonth,
-        pagesRead = pages,
-        eventCount = events,
-        finishedBooks = finished,
-        finishedComics = 0,
-    )
-
-    private fun overview(
-        period: JournalPeriod = JournalPeriod.MONTH,
-        days: List<JournalActivityDay> = emptyList(),
-        finished: List<JournalItemSummary> = emptyList(),
-        active: List<JournalItemSummary> = emptyList(),
-    ): JournalPeriodOverview {
-        val (start, end) = periodBounds(period, epochMillis(2026, Calendar.OCTOBER, 10))
-        return JournalPeriodOverview(
-            period = period,
-            periodStartEpochMillis = start,
-            periodEndEpochMillis = end,
-            stats = JournalStats(),
-            activityDays = days,
-            finishedItems = finished,
-            activeItems = active,
-        )
-    }
-
-    private fun row(label: String, vararg ids: String) = JournalFacetRow(label = label, itemIds = ids.toList())
-
-    private fun summary(
-        id: String,
-        events: List<JournalReadingEvent> = emptyList(),
-        sessions: List<JournalReadingSession> = emptyList(),
-    ) = JournalItemSummary(
-        item = JournalItemRef(
-            itemId = id,
-            sourceType = SourceType.LOCAL,
-            libraryId = "library",
-            itemTitle = id,
-            coverUrl = null,
-            itemKind = ReadableItemKind.BOOK,
-            format = FormatType.EPUB,
-        ),
-        events = events,
-        sessions = sessions,
-        entry = null,
-    )
-
-    private fun event(
-        id: String,
-        at: Long,
-        type: JournalReadingEventType,
-        from: Int? = null,
-        to: Int? = null,
-    ) = JournalReadingEvent(
-        id = "$id:$at",
-        itemId = id,
-        sourceType = SourceType.LOCAL,
-        libraryId = "library",
-        itemTitle = id,
-        coverUrl = null,
-        itemKind = ReadableItemKind.BOOK,
-        format = FormatType.EPUB,
-        eventType = type,
-        fromPercent = null,
-        toPercent = null,
-        fromPage = from,
-        toPage = to,
-        pageCount = 100,
-        occurredAtEpochMillis = at,
-    )
-
-    private fun session(id: String, endedAt: Long, minutes: Long) = JournalReadingSession(
-        id = "$id:session",
-        itemId = id,
-        sourceType = SourceType.LOCAL,
-        libraryId = "library",
-        itemTitle = id,
-        coverUrl = null,
-        itemKind = ReadableItemKind.BOOK,
-        format = FormatType.EPUB,
-        mediaType = JournalMediaType.BOOK,
-        startedAtEpochMillis = endedAt - minutes * 60_000L,
-        endedAtEpochMillis = endedAt,
-        durationMillis = minutes * 60_000L,
-        fromPercent = null,
-        toPercent = null,
-        fromPage = null,
-        toPage = null,
-        pageCount = null,
-    )
-
-    private fun epochMillis(year: Int, month: Int, day: Int, hour: Int = 12): Long =
-        Calendar.getInstance(Locale.US).apply {
-            clear()
-            set(year, month, day, hour, 0)
-        }.timeInMillis
 }

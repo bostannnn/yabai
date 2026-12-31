@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.library.shelves
 
+import com.example.unifiedreader.IdentityBox
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
@@ -166,14 +167,4 @@ private data class LibraryShelvesStateCacheKey(
         itemCount = items.size,
         progressCount = progressByItemId.size,
     )
-}
-
-private class IdentityBox<T : Any?>(
-    private val value: T,
-) {
-    override fun equals(
-        other: Any?,
-    ): Boolean = other is IdentityBox<*> && value === other.value
-
-    override fun hashCode(): Int = System.identityHashCode(value)
 }

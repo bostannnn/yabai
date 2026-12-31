@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.common.mapNotNullValues
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.comicSeriesPreferenceKey
 import com.example.unifiedreader.core.model.isSeriesContainer
@@ -119,13 +120,4 @@ class AppComicReaderModeController @Inject constructor(
                 preferences = currentPreferences,
             )
         }
-}
-
-private inline fun <K, V, R : Any> Map<K, V>.mapNotNullValues(
-    transform: (K, V) -> R?,
-): Map<K, R> = buildMap {
-    for ((key, value) in this@mapNotNullValues) {
-        val nextValue = transform(key, value) ?: continue
-        put(key, nextValue)
-    }
 }

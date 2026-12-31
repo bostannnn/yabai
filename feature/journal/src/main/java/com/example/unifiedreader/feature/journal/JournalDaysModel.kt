@@ -1,10 +1,9 @@
 package com.example.unifiedreader.feature.journal
 
 import com.example.unifiedreader.core.model.ReadableItemKind
+import com.example.unifiedreader.core.model.clockLabel
 import com.example.unifiedreader.core.model.libraryDisplayLabel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 internal class JournalDatedMark(val at: Long, val row: JournalDaysRow.Mark)
@@ -38,9 +37,9 @@ internal sealed interface JournalDaysRow {
     class Sitting(
         val summary: JournalItemSummary,
         sitting: JournalSitting,
-        clock: SimpleDateFormat,
+        zone: ZoneId,
     ) : JournalDaysRow {
-        val time = clock.format(Date(sitting.startedAtEpochMillis))
+        val time = clockLabel(sitting.startedAtEpochMillis, zone)
         override val key = "sitting:${sitting.startedKey}"
         val title = summary.daysTitle()
         val line = sitting.supportingLine(summary.catalogItem?.pageCount)
@@ -79,7 +78,7 @@ internal fun journalDays(
     reading: JournalCountedReading = countedReading(snapshot.events, snapshot.sessions),
 ): List<JournalDaysRow> {
     if (snapshot.booksLoading) return emptyList()
-    val clock = SimpleDateFormat("HH:mm", Locale.US)
+    val zone = ZoneId.systemDefault()
     val today = localDate(now).toEpochDay()
     val year = overview.period == JournalPeriod.YEAR
     val books = snapshot.itemSummaries.associateBy { it.item.itemId }
@@ -108,7 +107,7 @@ internal fun journalDays(
             }
             if (year && day.month != newer?.month) add(JournalDaysRow.Month(longMonthName(day.month), day.year, day.month))
             add(JournalDaysRow.Day(day, day.heading(today, year)))
-            appendDay(visits, dayMarks, positions, books, clock)
+            appendDay(visits, dayMarks, positions, books, zone)
             newer = day
         }
     }
@@ -124,13 +123,13 @@ private fun MutableList<JournalDaysRow>.appendDay(
     marks: List<JournalDatedMark>,
     positions: List<JournalDaysRow.Trace>,
     books: Map<String, JournalItemSummary>,
-    clock: SimpleDateFormat,
+    zone: ZoneId,
 ) {
     val grouped = marks.bySitting(visits)
     grouped[null].orEmpty().mapTo(this) { it.withoutSitting(books) }
     addAll(positions)
     for (visit in visits) {
-        add(JournalDaysRow.Sitting(books.getValue(visit.item.itemId), visit, clock))
+        add(JournalDaysRow.Sitting(books.getValue(visit.item.itemId), visit, zone))
         addAll(grouped[visit.startedKey].orEmpty())
     }
 }

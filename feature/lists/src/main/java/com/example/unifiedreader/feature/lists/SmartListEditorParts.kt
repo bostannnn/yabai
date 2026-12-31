@@ -29,6 +29,7 @@ import com.example.unifiedreader.core.model.ListRuleValues
 import com.example.unifiedreader.core.model.ListRules
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.bookCountLabel as modelBookCountLabel
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.summary
 import com.example.unifiedreader.core.model.valueLabel
@@ -218,7 +219,7 @@ private fun RuleRow(
     val unfit = onServer != null && rule.field.onDeviceOnly
     val line = when {
         unfit -> "${rule.phrase()} · lists on this device only"
-        count != null -> "${rule.phrase()} · ${appCount(count)} ${if (count == 1) "book" else "books"}"
+        count != null -> "${rule.phrase()} · ${modelBookCountLabel(count, ::appCount)}"
         else -> rule.phrase()
     }
     AppSettingsRow(
@@ -298,7 +299,7 @@ internal fun SmartListMatches(
             matches.isEmpty() -> MatchesNote(
                 title = "No matching books",
                 line = emptiedBy?.let { (rule, count) ->
-                    "Without “${rule.field.label}: ${rule.phrase()}”, ${appCount(count)} ${if (count == 1) "book" else "books"} would match."
+                    "Without “${rule.field.label}: ${rule.phrase()}”, ${modelBookCountLabel(count, ::appCount)} would match."
                 } ?: "Try changing a rule or removing a group.",
             )
             else -> {

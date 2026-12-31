@@ -1,5 +1,6 @@
 package com.example.unifiedreader.feature.reader.comics
 
+import com.example.unifiedreader.core.common.mapNotNullValues
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -356,13 +357,4 @@ private fun com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot?
             preferences = directionPreferences,
         ),
     )
-}
-
-private inline fun <K, V, R : Any> Map<K, V>.mapNotNullValues(
-    transform: (K, V) -> R?,
-): Map<K, R> = buildMap {
-    for ((key, value) in this@mapNotNullValues) {
-        val nextValue = transform(key, value) ?: continue
-        put(key, nextValue)
-    }
 }

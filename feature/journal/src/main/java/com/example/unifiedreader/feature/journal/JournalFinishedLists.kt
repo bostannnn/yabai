@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.bookCountLabel
 import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIcons
@@ -162,14 +163,14 @@ fun JournalListFinishedDialog(
 
 /** "14 books · 4 series · 9 h 20 min read". */
 internal fun JournalFinishedList.figuresLine(): String = listOfNotNull(
-    if (bookCount == 1) "1 book" else "$bookCount books",
+    bookCountLabel(bookCount),
     seriesCount.takeIf { it > 0 }?.let { if (it == 1) "1 series" else "$it series" },
     readMillis.takeIf { it > 0 }?.let { "${formatJournalReadingTime(it)} read" },
 ).joinToString(" · ")
 
 /** The card's four figures: books, series, time read and days, value over label. */
 internal fun JournalFinishedList.figures(): List<Pair<String, String>> = listOf(
-    bookCount.toString() to if (bookCount == 1) "book" else "books",
+    bookCount.toString() to bookCountLabel(bookCount, formatNumber = null),
     seriesCount.toString() to "series",
     (if (readMillis < 60_000L) "–" else formatJournalReadingTime(readMillis)) to "read",
     days().toString() to if (days() == 1L) "day" else "days",

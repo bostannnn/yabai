@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.journal
 
 import java.text.SimpleDateFormat
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
@@ -81,17 +82,17 @@ internal fun logRows(
     reads: List<JournalRead>,
     today: LocalDate,
 ): List<JournalDaysRow> = buildList {
-    val clock = SimpleDateFormat("HH:mm", Locale.US)
+    val zone = ZoneId.systemDefault()
     for ((index, read) in reads.withIndex()) {
         if (index > 0) add(read.earlierHeading())
         val mark = read.finish?.logMark(summary.entry?.rating?.takeIf { index == 0 })
-        addAll(read.datedRows(summary, clock, today, index, mark))
+        addAll(read.datedRows(summary, zone, today, index, mark))
     }
 }
 
 private fun JournalRead.datedRows(
     summary: JournalItemSummary,
-    clock: SimpleDateFormat,
+    zone: ZoneId,
     today: LocalDate,
     index: Int,
     mark: JournalDaysRow.Mark?,
@@ -111,7 +112,7 @@ private fun JournalRead.datedRows(
         if (trace != null) add(JournalDaysRow.Trace(summary, trace))
         for (visit in day) {
             val last = mark != null && visit === visits.last()
-            add(JournalDaysRow.Sitting(summary, visit, clock))
+            add(JournalDaysRow.Sitting(summary, visit, zone))
             if (last) add(checkNotNull(mark))
         }
     }
