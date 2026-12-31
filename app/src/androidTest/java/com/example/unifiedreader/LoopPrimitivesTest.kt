@@ -166,9 +166,9 @@ class LoopPrimitivesTest {
         rule.runOnIdle { assertTrue(opened) }
         rule.onNodeWithContentDescription("Downloads, 1 downloading").assert(hasStateDescription("62% complete"))
         rule.onNodeWithContentDescription("Downloads, a download failed").assertHasClickAction()
-        rule.onNodeWithContentDescription("Downloaded").assertExists()
-        rule.onNodeWithContentDescription("Read").assertExists()
-        rule.onNodeWithContentDescription("Read, Rated 5.0").assertExists()
+        rule.onNodeWithContentDescription("Downloaded, Not started").assertExists()
+        rule.onNodeWithContentDescription("Finished").assertExists()
+        rule.onNodeWithContentDescription("Finished, Rated 5.0").assertExists()
         rule.onNodeWithContentDescription("More options").performClick()
         rule.onNodeWithText("Import a file").assertIsDisplayed()
     }
