@@ -5,12 +5,10 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterFacets
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
-import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildContextualLibraryFilterFacets
-import com.example.unifiedreader.core.model.isSeriesContainer
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.seriesContainerId
 import java.util.Base64
 import javax.inject.Inject
@@ -66,87 +64,7 @@ class LibraryDerivedStateComputer @Inject constructor() {
             return cached
         }
 
-        val sourceItems = sourceIndex.sourceItems(input)
-        val displayProgressByItemId = buildDisplayProgressByItemId(
-            input = input,
-            sourceIndex = sourceIndex,
-        )
-        val readingStatusByItemId = buildReadingStatusByItemId(
-            input = input,
-            sourceIndex = sourceIndex,
-            sourceItems = sourceItems,
-            progressByItemId = displayProgressByItemId,
-        )
-        val pageCountByItemId = LibraryPerfLog.section("derived.pageCounts") {
-            buildPageCountByItemId(input, sourceIndex, sourceItems, displayProgressByItemId)
-        }
-        val displayRatingByItemId = buildDisplayRatingByItemId(
-            input = input,
-            sourceIndex = sourceIndex,
-            progressByItemId = displayProgressByItemId,
-        )
-        val activeDownloadingItemIds = buildActiveDownloadingItemIds(
-            downloadingItemIds = input.downloadingRemoteItemIds,
-            sourceIndex = sourceIndex,
-        )
-        val downloadActionSourceItems = (sourceItems + sourceIndex.rawSourceItems(input.selectedSource))
-            .distinctBy(ReadableItem::id)
-        val remoteDownloadActionAvailability =
-            LibraryPerfLog.section("derived.downloadAvailability[roots=${downloadActionSourceItems.size}]") {
-                buildRemoteDownloadActionAvailability(
-                    sourceItems = downloadActionSourceItems,
-                    downloadedItemIds = input.downloadedRemoteItemIds,
-                    activeDownloadingItemIds = activeDownloadingItemIds,
-                    actionItemsProvider = sourceIndex::resolveDownloadActionItems,
-                )
-            }
-        val visibleItems = if (input.pagedGridActive) {
-            // Room paging serves (and sorts) the grid, so the in-memory last-read/date-added sort is
-            // redundant. Leave the source set unsorted — same membership (paging implies no
-            // filters/search) — and skip the per-progress-update re-sort + last-read map build.
-            sourceItems
-        } else {
-            LibraryPerfLog.section("derived.visibleItems.sort[${input.selectedLibrarySortMode}]") {
-                buildVisibleLibraryItems(
-                    sourceItems = sourceItems,
-                    filterState = input.selectedLibraryFilters,
-                    searchQuery = input.selectedLibrarySearchQuery,
-                    sortMode = input.selectedLibrarySortMode,
-                    sortReversed = input.selectedLibrarySortReversed,
-                    downloadedRemoteItemIds = input.locallyAvailableRemoteItemIds,
-                    lastReadAtEpochMillisByItemId = lastReadAtEpochMillisByItemId(
-                        input = input,
-                        sourceIndex = sourceIndex,
-                        progressByItemId = displayProgressByItemId,
-                    ),
-                    readingStatusByItemId = readingStatusByItemId,
-                    pageCountByItemId = pageCountByItemId,
-                    forceSeriesIssueOrder = input.isSeriesBrowseActive,
-                    preserveInputOrder = input.orderedItemScope != null,
-                )
-            }
-        }
-        val selectedLibraryFilterFacets = LibraryPerfLog.section("derived.facets") {
-            cachedFilterFacets(
-                input = input,
-                sourceItems = sourceItems,
-                readingStatusByItemId = readingStatusByItemId,
-                pageCountByItemId = pageCountByItemId,
-            )
-        }
-        return LibraryDerivedState(
-            sourceItems = sourceItems,
-            orderedGridSearchCatalog = input.searchCatalogForOrderedGrid(sourceIndex),
-            selectedLibraryFilterFacets = selectedLibraryFilterFacets,
-            selectedSourceLibraryTitlesById = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource),
-            displayProgressByItemId = displayProgressByItemId,
-            displayRatingByItemId = displayRatingByItemId,
-            pageCountByItemId = pageCountByItemId,
-            readingStatusByItemId = readingStatusByItemId,
-            remoteDownloadActionAvailability = remoteDownloadActionAvailability,
-            visibleItems = visibleItems,
-            libraryBrowseContextKey = buildLibraryBrowseContextKey(input),
-        ).also { derivedState ->
+        return project(input, sourceIndex, fullPass = true).also { derivedState ->
             derivedStateCache[cacheKey] = derivedState
             LibraryPerfLog.logSince(
                 "derived.compute MISS [${input.selectedSource} sort=${input.selectedLibrarySortMode} paged=${input.pagedGridActive}]",
@@ -157,63 +75,75 @@ class LibraryDerivedStateComputer @Inject constructor() {
 
     fun computeQuick(
         input: LibraryDerivedStateInput,
+    ): LibraryDerivedState = project(input, sourceIndexFor(input), fullPass = false)
+
+    private fun project(
+        input: LibraryDerivedStateInput,
+        sourceIndex: LibrarySourceIndex,
+        fullPass: Boolean,
     ): LibraryDerivedState {
-        val sourceIndex = sourceIndexFor(input)
-        val sourceItems = sourceIndex.sourceItems(input)
-        val displayProgressByItemId = buildDisplayProgressByItemId(
-            input = input,
-            sourceIndex = sourceIndex,
-        )
-        val readingStatusByItemId = buildReadingStatusByItemId(
-            input = input,
-            sourceIndex = sourceIndex,
-            sourceItems = sourceItems,
-            progressByItemId = displayProgressByItemId,
-        )
-        val pageCountByItemId = buildPageCountByItemId(input, sourceIndex, sourceItems, displayProgressByItemId)
+        val projection = LibraryVisibleProjection(input, sourceIndex, fullPass)
+        fun ratings() = buildDisplayRatingByItemId(input, sourceIndex, projection.displayProgressByItemId)
+        fun facets() = cachedFilterFacets(input, projection.sourceItems, projection.readingStatusByItemId, projection.pageCountByItemId)
+
+        // Keep the two passes' evaluation order, including the full pass's timing boundaries.
+        val ratingsById: Map<String, LibraryRatingBadgeState>
+        val downloads: RemoteDownloadActionAvailability
+        val visibleItems: List<ReadableItem>
+        val filterFacets: LibraryFilterFacets
+        val searchCatalog: LibrarySearchCatalog?
+        val titles: Map<String, String>
+        if (fullPass) {
+            ratingsById = ratings()
+            downloads = downloadAvailability(input, sourceIndex, projection.sourceItems)
+            visibleItems = projection.visibleItems()
+            filterFacets = LibraryPerfLog.section("derived.facets") { facets() }
+            searchCatalog = input.searchCatalogForOrderedGrid(sourceIndex)
+            titles = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource)
+        } else {
+            searchCatalog = input.searchCatalogForOrderedGrid(sourceIndex)
+            filterFacets = facets()
+            titles = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource)
+            ratingsById = ratings()
+            downloads = RemoteDownloadActionAvailability()
+            visibleItems = projection.visibleItems()
+        }
         return LibraryDerivedState(
-            sourceItems = sourceItems,
-            orderedGridSearchCatalog = input.searchCatalogForOrderedGrid(sourceIndex),
-            selectedLibraryFilterFacets = cachedFilterFacets(
-                input = input,
-                sourceItems = sourceItems,
-                readingStatusByItemId = readingStatusByItemId,
-                pageCountByItemId = pageCountByItemId,
-            ),
-            selectedSourceLibraryTitlesById = sourceIndex.selectedSourceLibraryTitlesById(input.selectedSource),
-            displayProgressByItemId = displayProgressByItemId,
-            pageCountByItemId = pageCountByItemId,
-            readingStatusByItemId = readingStatusByItemId,
-            displayRatingByItemId = buildDisplayRatingByItemId(
-                input = input,
-                sourceIndex = sourceIndex,
-                progressByItemId = displayProgressByItemId,
-            ),
-            remoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
-            hasAllBadges = false,
-            visibleItems = if (input.pagedGridActive) {
-                sourceItems
-            } else {
-                buildVisibleLibraryItems(
-                    sourceItems = sourceItems,
-                    filterState = input.selectedLibraryFilters,
-                    searchQuery = input.selectedLibrarySearchQuery,
-                    sortMode = input.selectedLibrarySortMode,
-                    sortReversed = input.selectedLibrarySortReversed,
-                    downloadedRemoteItemIds = input.locallyAvailableRemoteItemIds,
-                    lastReadAtEpochMillisByItemId = lastReadAtEpochMillisByItemId(
-                        input = input,
-                        sourceIndex = sourceIndex,
-                        progressByItemId = displayProgressByItemId,
-                    ),
-                    readingStatusByItemId = readingStatusByItemId,
-                    pageCountByItemId = pageCountByItemId,
-                    forceSeriesIssueOrder = input.isSeriesBrowseActive,
-                    preserveInputOrder = input.orderedItemScope != null,
-                )
-            },
+            sourceItems = projection.sourceItems,
+            orderedGridSearchCatalog = searchCatalog,
+            selectedLibraryFilterFacets = filterFacets,
+            selectedSourceLibraryTitlesById = titles,
+            displayProgressByItemId = projection.displayProgressByItemId,
+            pageCountByItemId = projection.pageCountByItemId,
+            readingStatusByItemId = projection.readingStatusByItemId,
+            displayRatingByItemId = ratingsById,
+            remoteDownloadActionAvailability = downloads,
+            hasAllBadges = fullPass,
+            visibleItems = visibleItems,
             libraryBrowseContextKey = buildLibraryBrowseContextKey(input),
         )
+    }
+
+    private fun downloadAvailability(
+        input: LibraryDerivedStateInput,
+        sourceIndex: LibrarySourceIndex,
+        sourceItems: List<ReadableItem>,
+    ): RemoteDownloadActionAvailability {
+        val activeDownloadingItemIds = buildActiveDownloadingItemIds(
+            downloadingItemIds = input.downloadingRemoteItemIds,
+            itemById = sourceIndex::itemById,
+            trackedIds = sourceIndex::trackedRemoteDownloadItemIds,
+        )
+        val downloadActionSourceItems = (sourceItems + sourceIndex.rawSourceItems(input.selectedSource))
+            .distinctBy(ReadableItem::id)
+        return LibraryPerfLog.section("derived.downloadAvailability[roots=${downloadActionSourceItems.size}]") {
+            buildRemoteDownloadActionAvailability(
+                sourceItems = downloadActionSourceItems,
+                downloadedItemIds = input.downloadedRemoteItemIds,
+                activeDownloadingItemIds = activeDownloadingItemIds,
+                actionItemsProvider = sourceIndex::resolveDownloadActionItems,
+            )
+        }
     }
 
     private fun sourceIndexFor(
@@ -262,50 +192,6 @@ class LibraryDerivedStateComputer @Inject constructor() {
             pageCountProvider = { item -> pageCountByItemId[item.id] },
         ).also { facets -> filterFacetsCache[key] = facets }
     }
-
-    private fun buildDisplayProgressByItemId(
-        input: LibraryDerivedStateInput,
-        sourceIndex: LibrarySourceIndex,
-    ): Map<String, ItemProgressSummary> {
-        if (input.isSeriesBrowseActive) return input.progressByItemId
-        val rootSeriesProgressByItemId = if (input.selectedSource.profile.seriesGrouping == null) {
-            emptyMap()
-        } else {
-            buildCompletedRootSeriesProgressByItemId(
-                issuesBySeriesKey = sourceIndex.issueGroupsFor(input.selectedSource),
-                progressByItemId = input.progressByItemId,
-                seriesContainerId = { key -> seriesContainerId(input.selectedSource, key) },
-            )
-        }
-        if (rootSeriesProgressByItemId.isEmpty()) return input.progressByItemId
-        return input.progressByItemId + rootSeriesProgressByItemId
-    }
-
-    private fun buildActiveDownloadingItemIds(
-        downloadingItemIds: Set<String>,
-        sourceIndex: LibrarySourceIndex,
-    ): Set<String> = buildSet {
-        addAll(downloadingItemIds)
-        downloadingItemIds.forEach { downloadingItemId ->
-            val downloadingItem = sourceIndex.itemById(downloadingItemId) ?: return@forEach
-            addAll(sourceIndex.trackedRemoteDownloadItemIds(downloadingItem))
-        }
-    }
-}
-
-private fun LibrarySourceIndex.sourceItems(
-    input: LibraryDerivedStateInput,
-): List<ReadableItem> {
-    input.orderedItemScope?.let { scope ->
-        return scope.itemIds
-            .mapNotNull(::itemById)
-            .filter { item -> item.sourceType == input.selectedSource }
-            .distinctBy(ReadableItem::id)
-    }
-    return sourceItems(
-        selectedSource = input.selectedSource,
-        selectedSeriesKeys = input.selectedSeriesKeys,
-    )
 }
 
 private fun buildDisplayRatingByItemId(
@@ -326,35 +212,6 @@ private fun buildDisplayRatingByItemId(
             seriesContainerId = { key -> seriesContainerId(input.selectedSource, key) },
         )
     }
-}
-
-private fun buildReadingStatusByItemId(
-    input: LibraryDerivedStateInput,
-    sourceIndex: LibrarySourceIndex,
-    sourceItems: List<ReadableItem>,
-    progressByItemId: Map<String, ItemProgressSummary>,
-): Map<String, LibraryReadingStatus> = sourceItems.associate { item ->
-    item.id to item.libraryReadingStatus(
-        input = input,
-        sourceIndex = sourceIndex,
-        progressByItemId = progressByItemId,
-    )
-}
-
-private fun ReadableItem.libraryReadingStatus(
-    input: LibraryDerivedStateInput,
-    sourceIndex: LibrarySourceIndex,
-    progressByItemId: Map<String, ItemProgressSummary>,
-): LibraryReadingStatus {
-    if (!input.isSeriesBrowseActive) {
-        val seriesIssueProgress = if (isSeriesContainer()) {
-            remoteId?.let { seriesKey -> sourceIndex.issueGroupsFor(sourceType)[seriesKey] }
-        } else {
-            null
-        }?.map { issue -> progressByItemId[issue.id] }
-        if (!seriesIssueProgress.isNullOrEmpty()) return seriesReadingStatus(seriesIssueProgress)
-    }
-    return progressByItemId[id].readingStatus()
 }
 
 internal fun MutableMap<String, LibraryRatingBadgeState>.putSeriesAverageRatings(
@@ -453,43 +310,6 @@ private fun LibraryFilterState.keyFragment(): String = buildString {
 private fun String.keyComponent(): String = Base64.getUrlEncoder()
     .withoutPadding()
     .encodeToString(toByteArray(Charsets.UTF_8))
-
-private fun lastReadAtEpochMillisByItemId(
-    input: LibraryDerivedStateInput,
-    sourceIndex: LibrarySourceIndex,
-    progressByItemId: Map<String, ItemProgressSummary>,
-): Map<String, Long> {
-    if (input.selectedLibrarySortMode != LibrarySortMode.LAST_READ || progressByItemId.isEmpty()) {
-        return emptyMap()
-    }
-    val itemLastReadAt = progressByItemId.mapValues { (_, progress) -> progress.lastReadAtEpochMillis }
-    if (input.isSeriesBrowseActive) {
-        return itemLastReadAt
-    }
-    val rootSeriesLastReadAt = if (input.selectedSource.profile.seriesGrouping == null) {
-        emptyMap()
-    } else {
-        buildRootSeriesLastReadAtEpochMillisByItemId(
-            issuesBySeriesKey = sourceIndex.issueGroupsFor(input.selectedSource),
-            progressByItemId = progressByItemId,
-            seriesContainerId = { key -> seriesContainerId(input.selectedSource, key) },
-        )
-    }
-    return itemLastReadAt + rootSeriesLastReadAt
-}
-
-private fun buildRootSeriesLastReadAtEpochMillisByItemId(
-    issuesBySeriesKey: Map<String, List<ReadableItem>>,
-    progressByItemId: Map<String, ItemProgressSummary>,
-    seriesContainerId: (String) -> String,
-): Map<String, Long> = issuesBySeriesKey.mapNotNull { (seriesKey, issues) ->
-    val lastReadAtEpochMillis = issues.maxOfOrNull { issue ->
-        progressByItemId[issue.id]?.lastReadAtEpochMillis ?: Long.MIN_VALUE
-    } ?: Long.MIN_VALUE
-    lastReadAtEpochMillis
-        .takeIf { it > 0L }
-        ?.let { seriesContainerId(seriesKey) to it }
-}.toMap()
 
 private data class SourceIndexCacheKey(
     val libraries: IdentityBox<List<*>>,

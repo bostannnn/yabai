@@ -14,6 +14,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryBookCatalogEntry
 import com.example.unifiedreader.data.grimmory.GrimmoryNotebookEntryDto
@@ -39,12 +40,21 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GrimmoryCatalogSyncServiceTest {
+    private val progressRequest = GrimmoryCatalogSyncRequest(
+        displayName = "Grimmory",
+        baseUrl = "https://grimmory.example/",
+        username = "user",
+        accessToken = "saved-access-token",
+    )
+
     @Test
     fun `connect validates Grimmory access without writing the catalog`() = runBlocking {
         val writer = RecordingRemoteCatalogWriter()
@@ -528,6 +538,51 @@ class GrimmoryCatalogSyncServiceTest {
         assertTrue(api.bookListThread != null && api.bookListThread === workerThread)
         assertTrue(stepThreads.isNotEmpty() && stepThreads.all { thread -> thread === callerThread })
         assertEquals("Uploading journal changes", steps.last())
+    }
+
+    @Test
+    fun `refresh delivers both saves and the final upload in order before returning`() = runTest {
+        val service = GrimmoryCatalogSyncService(
+            grimmoryApiFactory = GrimmoryApiFactory { FakeGrimmoryApi(listOf(grimmoryLibrary("g-books")), emptyList()) },
+            remoteCatalogWriter = RecordingRemoteCatalogWriter(),
+            workDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val steps = mutableListOf<GrimmorySyncProgress>()
+        val result = service.refresh(progressRequest, onProgress = steps::add)
+
+        assertEquals(
+            listOf(
+                GrimmorySyncSteps.connecting,
+                GrimmorySyncSteps.bookList,
+                GrimmorySyncSteps.saving(0f),
+                GrimmorySyncSteps.saving(1f),
+                GrimmorySyncSteps.uploadingProgress,
+                GrimmorySyncSteps.readingHistory(loaded = 0, total = 0),
+                GrimmorySyncSteps.uploadingJournal,
+            ),
+            steps,
+        )
+        assertEquals(1, result.libraryCount)
+    }
+
+    @Test
+    fun `sync propagates a failure in the final progress callback`() {
+        val dispatcher = StandardTestDispatcher()
+        val service = GrimmoryCatalogSyncService(
+            grimmoryApiFactory = GrimmoryApiFactory { FakeGrimmoryApi(emptyList(), emptyList()) },
+            remoteCatalogWriter = RecordingRemoteCatalogWriter(),
+            workDispatcher = dispatcher,
+        )
+        runTest(dispatcher) {
+            val failure = runSuspendCatching {
+                service.sync(progressRequest) { step ->
+                    if (step == GrimmorySyncSteps.uploadingJournal) error("progress failed")
+                }
+            }.exceptionOrNull()
+
+            assertTrue(failure is IllegalStateException)
+            assertEquals("progress failed", failure?.message)
+        }
     }
 
     @Test

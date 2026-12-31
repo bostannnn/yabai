@@ -19,10 +19,11 @@ fun buildRemoteDownloadActionAvailability(
     downloadedItemIds: Set<String>,
     downloadingItemIds: Set<String>,
 ): RemoteDownloadActionAvailability {
+    val knownItemsById = (sourceItems + allItems).associateBy(ReadableItem::id)
     val activeDownloadingItemIds = buildActiveDownloadingItemIds(
-        sourceItems = sourceItems,
-        allItems = allItems,
         downloadingItemIds = downloadingItemIds,
+        itemById = knownItemsById::get,
+        trackedIds = { item -> trackedRemoteDownloadItemIds(item, allItems) },
     )
     return buildRemoteDownloadActionAvailability(
         sourceItems = sourceItems,
@@ -63,19 +64,15 @@ internal fun buildRemoteDownloadActionAvailability(
     )
 }
 
-private fun buildActiveDownloadingItemIds(
-    sourceItems: List<ReadableItem>,
-    allItems: List<ReadableItem>,
+internal fun buildActiveDownloadingItemIds(
     downloadingItemIds: Set<String>,
-): Set<String> {
-    val knownItemsById = (sourceItems + allItems)
-        .associateBy(ReadableItem::id)
-    return buildSet {
-        addAll(downloadingItemIds)
-        downloadingItemIds.forEach { downloadingItemId ->
-            val downloadingItem = knownItemsById[downloadingItemId] ?: return@forEach
-            addAll(trackedRemoteDownloadItemIds(downloadingItem, allItems))
-        }
+    itemById: (String) -> ReadableItem?,
+    trackedIds: (ReadableItem) -> Set<String>,
+): Set<String> = buildSet {
+    addAll(downloadingItemIds)
+    downloadingItemIds.forEach { id ->
+        val item = itemById(id) ?: return@forEach
+        addAll(trackedIds(item))
     }
 }
 

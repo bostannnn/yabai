@@ -1,18 +1,15 @@
 package com.example.unifiedreader
 
 import android.net.Uri
-import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -68,7 +65,7 @@ class AppCatalogImportOrderTest {
         val documents: FakeLocalDocumentRepository,
     ) {
         private val snapshotWorker = HeldDispatcher()
-        private val serverBooks = FakeReadableItemRepository(items = emptyList())
+        private val harness = AppCatalogTestHarness(testScope, items = emptyList(), withRemoteCovers = false)
         private val published = mutableListOf<AppUiState>()
         private var state = AppUiState()
         private val updateState: AppUiStateUpdater = { reducer ->
@@ -79,7 +76,7 @@ class AppCatalogImportOrderTest {
 
         /** The snapshot has taken its books, the server's among them, and waits on the worker to be built. */
         fun readSnapshotAndHoldIt() {
-            serverBooks.emitItems(listOf(remoteBook))
+            harness.repository.emitItems(listOf(remoteBook))
             coordinator.observeCatalog(testScope.backgroundScope, { state }, updateState)
             testScope.runCurrent()
             assertEquals(1, snapshotWorker.heldCount)
@@ -111,43 +108,16 @@ class AppCatalogImportOrderTest {
         }
 
         private fun createCoordinator(): AppCatalogStateCoordinator {
-            val dispatcher = StandardTestDispatcher(testScope.testScheduler)
-            val appDispatchers = AppDispatchers(io = dispatcher, default = dispatcher)
-            val libraryRepository = FakeLibraryRepository(libraries = emptyList())
             val readerSessionStore = FakeReaderSessionStore(
                 initialProgress = listOf(remoteBook, importedBook).associate { book ->
                     book.id to ReaderProgressSnapshot(book.id, locatorType = LocatorType.PERCENT, percent = 0.5)
                 },
             )
-            val assembler = AppLibraryStateAssembler(
-                localDocumentRepository = documents,
-                remoteDownloadDataSources = emptyList(),
-            )
-            return AppCatalogStateCoordinator(
-                appDispatchers = appDispatchers,
-                libraryRepository = libraryRepository,
-                readableItemRepository = serverBooks,
-                localDocumentRepository = documents,
-                libraryStateAssembler = assembler,
-                observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                    settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                    libraryRepository = libraryRepository,
-                    readableItemRepository = serverBooks,
-                    remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                    localDocumentRepository = documents,
-                    readerSessionStore = readerSessionStore,
-                    libraryStateAssembler = assembler,
-                    appDispatchers = AppDispatchers(io = dispatcher, default = snapshotWorker),
-                ),
-                readerSessionStore = readerSessionStore,
-                remoteCoverController = RemoteCoverController(
-                    coverDataSources = emptyMap(),
-                    coverAccess = emptyMap(),
-                    remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                    visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                    appDispatchers = appDispatchers,
-                    applicationScope = testScope.backgroundScope,
-                ),
+            return harness.coordinator(
+                downloads = emptyList(),
+                documents = documents,
+                reader = readerSessionStore,
+                snapshotDispatchers = harness.dispatchers.copy(default = snapshotWorker),
             )
         }
     }

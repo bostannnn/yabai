@@ -22,7 +22,7 @@ import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.LoopProgress
 
 @Composable
@@ -73,11 +73,10 @@ fun TranslationSettingsPanel(
                 onDismissRequest = { pickingTarget = false },
             )
         }
-        AppSettingsRow(
+        AppSwitchRow(
             title = TranslationCopy.OpenOnSelect,
+            checked = state.preferences.openOnSelect,
             onClick = { onPreferences { it.copy(openOnSelect = !it.openOnSelect) } },
-            showChevron = false,
-            trailing = { AppSwitch(checked = state.preferences.openOnSelect, onCheckedChange = null) },
         )
         AppSettingsRowDivider()
         if (onEditKey != null) ProviderSettings(state, onPreferences, onEditKey)

@@ -33,10 +33,9 @@ import com.example.unifiedreader.ui.components.AppHistogram
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppRangeSlider
-import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetSectionEnd
 import com.example.unifiedreader.ui.components.AppSliderScale
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopNumberField
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -159,14 +158,13 @@ private fun ExactLength(
 @Composable
 private fun UnknownLengthRow(range: LibraryPageRange?, unknown: Int, onRangeChanged: (LibraryPageRange?) -> Unit) {
     val included = range?.includeUnknown == true
-    AppSettingsRow(
+    AppSwitchRow(
         title = "Include unknown length",
         supporting = libraryUnknownLengthText(unknown),
+        checked = included,
         // Nothing is left out while every length is in.
         enabled = range != null,
         onClick = { range?.let { onRangeChanged(it.copy(includeUnknown = !included)) } },
-        showChevron = false,
-        trailing = { AppSwitch(checked = included, onCheckedChange = null, enabled = range != null) },
     )
 }
 

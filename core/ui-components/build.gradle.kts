@@ -16,6 +16,12 @@ dependencies {
     implementation(libs.haze)
 
     testImplementation(libs.junit4)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.activity.compose)
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 // The rule tests (FeatureMaterialImportRuleTest, AppLayoutRuleTest, DesignSystemRuleTest) scan

@@ -44,7 +44,7 @@ import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopCatalogCommands
 import com.example.unifiedreader.ui.components.LoopDetailSheet
@@ -189,10 +189,11 @@ private fun ListOrderCommand(
                         trailing = { AppRoundCheck(checked = checked) },
                     )
                 }
-                AppSettingsRow(
-                    title = "Hide finished", showChevron = false,
+                AppSwitchRow(
+                    title = "Hide finished",
+                    checked = list.hideFinished,
                     onClick = { onSetHideFinished(!list.hideFinished) },
-                    trailing = { AppSwitch(checked = list.hideFinished, onCheckedChange = onSetHideFinished) },
+                    onCheckedChange = onSetHideFinished,
                 )
             }
             AppButton(

@@ -765,7 +765,7 @@ class LibraryDerivedStateComputerTest {
     }
 }
 
-private fun issue(
+internal fun issue(
     id: String,
     sourceType: SourceType,
     libraryId: String,

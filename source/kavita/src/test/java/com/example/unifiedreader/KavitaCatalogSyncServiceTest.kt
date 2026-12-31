@@ -13,6 +13,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.kavita.KavitaApi
 import com.example.unifiedreader.data.kavita.KavitaChapterCatalogEntry
 import com.example.unifiedreader.data.kavita.KavitaChapterInfoDto
@@ -43,11 +44,16 @@ import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -169,6 +175,76 @@ class KavitaCatalogSyncServiceTest {
         // Every step reached the caller before the sync returned, in order.
         assertEquals("Connecting", progressMessages.first())
         assertEquals("Uploading journal changes", progressMessages.last())
+    }
+
+    @Test
+    fun `fast sync drains queued steps in order before returning`() {
+        val dispatcher = StandardTestDispatcher()
+        val service = KavitaCatalogSyncService(
+            kavitaApiFactory = KavitaApiFactory { FakeKavitaApi(listOf(kavitaLibrary("5")), emptyList()) },
+            remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
+            workDispatcher = dispatcher,
+        )
+        // On the same dispatcher the worker can finish before the progress collector even starts.
+        runTest(dispatcher) {
+            val steps = mutableListOf<KavitaSyncProgress>()
+            val result = service.fastSync(savedSessionRequest(), onProgress = steps::add)
+
+            assertEquals(
+                listOf(
+                    KavitaSyncSteps.connecting,
+                    KavitaSyncSteps.checkingChanges,
+                    KavitaSyncSteps.saving(0f),
+                    KavitaSyncSteps.saving(1f),
+                    KavitaSyncSteps.uploadingJournal,
+                ),
+                steps,
+            )
+            assertEquals(1, result.libraryCount)
+        }
+    }
+
+    @Test
+    fun `sync propagates a worker failure to the caller`() = runTest {
+        val service = KavitaCatalogSyncService(
+            kavitaApiFactory = KavitaApiFactory { throw IOException("catalog unavailable") },
+            remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
+            workDispatcher = StandardTestDispatcher(testScheduler),
+        )
+
+        val failure = runSuspendCatching { service.sync(savedSessionRequest()) }.exceptionOrNull()
+        assertTrue(failure is IOException)
+        assertEquals("catalog unavailable", failure?.message)
+    }
+
+    @Test
+    fun `cancelling sync stops the suspended request and its progress collector`() = runTest {
+        var requestStopped = false
+        val api = object : KavitaApi by FakeKavitaApi(emptyList(), emptyList()) {
+            override suspend fun getLibraries(accessToken: String): List<Library> {
+                try {
+                    awaitCancellation()
+                } finally {
+                    requestStopped = true
+                }
+            }
+        }
+        val service = KavitaCatalogSyncService(
+            kavitaApiFactory = KavitaApiFactory { api },
+            remoteCatalogWriter = RecordingKavitaRemoteCatalogWriter(),
+            workDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val steps = mutableListOf<KavitaSyncProgress>()
+        val sync = launch {
+            service.sync(savedSessionRequest(), onProgress = steps::add)
+            fail("Cancelled sync returned a result")
+        }
+        testScheduler.runCurrent()
+        sync.cancelAndJoin()
+
+        assertTrue(requestStopped)
+        assertTrue(sync.isCancelled)
+        assertEquals(listOf(KavitaSyncSteps.connecting), steps)
     }
 
     @Test

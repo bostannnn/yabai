@@ -10,7 +10,8 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A book cover | [`BookCover`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/BookCover.kt) | `feature:library-covers` |
 | Cover prefetch for a grid | [`rememberBookCoverViewport`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/LibraryVisibleCoverPrefetcher.kt) | `feature:library-covers` |
 | A row with a cover (put BookCover in the cover slot) | [`AppBookRow`, `AppBookRowLine`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppBookRow.kt) | `core:ui-components` |
-| A setting with a switch in the trailing slot | [`AppSettingsRow`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
+| A settings row (icon, title, supporting line, one trailing thing) | [`AppSettingsRow`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
+| A setting with a switch (pass onCheckedChange only when the switch has its own action) | [`AppSwitchRow`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSwitchRow.kt) | `core:ui-components` |
 | The switch (pass null for onCheckedChange when the row handles taps) | [`AppSwitch`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppControls.kt) | `core:ui-components` |
 | A sheet | [`AppAdaptiveSheet`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSideSheet.kt) | `core:ui-components` |
 | A detail sheet that opens from a cover | [`LoopDetailSheet`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopBookControls.kt) | `core:ui-components` |
@@ -70,6 +71,8 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A BookOrbit book mapper | [`BookOrbitBook.toCatalogEntry`](../data/bookorbit/src/main/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMapping.kt) | `data:bookorbit` |
 | To parse a server timestamp | [`toServerEpochMillisOrNull`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ServerTimestamps.kt) | `core:model` |
 | To catch failures while preserving coroutine cancellation | [`runSuspendCatching`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/SuspendCatching.kt) | `core:model` |
+| Run catalog work off the caller's thread and deliver ordered progress before returning | [`CatalogWork`](../source/core/src/main/java/com/example/unifiedreader/CatalogWork.kt) | `source:core` |
+| Quick and full library grid membership and ordering (internal) | [`LibraryVisibleProjection`](../feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryVisibleProjection.kt) | `feature:library` |
 | A cache key using reference equality and identity hashing | [`IdentityBox`](../core/common/src/main/kotlin/com/example/unifiedreader/IdentityBox.kt) | `core:common` |
 | Transform map values, dropping null results while preserving key order | [`mapNotNullValues`](../core/common/src/main/kotlin/com/example/unifiedreader/core/common/MapValues.kt) | `core:common` |
 | Download waiting and scheduling states (internal) | [`WaitingDownloadStatuses`, `SchedulableDownloadStatuses`](../feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadStatusPolicy.kt) | `feature:downloads` |
@@ -84,6 +87,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | I need | Use | Module |
 |---|---|---|
 | A test book in shared app tests (supply format) | [`sampleItem`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
+| A catalog coordinator in app unit tests with configurable downloads, hydration and snapshot dispatchers | [`AppCatalogTestHarness`](../app/src/test/java/com/example/unifiedreader/AppCatalogTestHarness.kt) | `app` |
 | A ViewModel in shared app tests (clear before resetting Main) | [`createViewModel`, `clearViewModel`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
 | Kavita and Grimmory servers in app unit tests | [`RemoteSourceTestFixture`](../app/src/test/java/com/example/unifiedreader/RemoteSourceTestFixture.kt) | `app` |
 | A fake catalog sync in shared app tests | [`FakeKavitaCatalogSyncer`, `FakeGrimmoryCatalogSyncer`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |

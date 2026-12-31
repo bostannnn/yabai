@@ -28,7 +28,7 @@ import com.example.unifiedreader.ui.components.AppSettingsRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
 import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.LoopDetailSheet
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.AppTextButton
 
 /** How many hidden lists the sheet names before See all. */
@@ -69,31 +69,36 @@ fun WhatListsShowsSheet(
                 val lists = catalog.listsOf(ListsFilter.Server(source))
                 val others = lists.count { it.server?.isOwned == false }
                 if (others > 0) {
-                    SwitchRow(
+                    val shown = source !in showing.hideOthers
+                    AppSwitchRow(
                         title = source.profile.sharedListsTitle,
                         supporting = if (source.profile.sharedListsUsePromotedCount) {
                             "$others promoted by someone else"
                         } else {
                             countLabel(others, "shelf", "shelves")
                         },
-                        checked = source !in showing.hideOthers,
-                    ) { shown -> onShowingChange(showing.copy(hideOthers = showing.hideOthers.toggled(source, hidden = !shown))) }
+                        checked = shown,
+                        onClick = { onShowingChange(showing.copy(hideOthers = showing.hideOthers.toggled(source, hidden = shown))) },
+                    )
                 }
                 val collections = lists.count { it.kind == UserListKind.ServerCollection }
                 if (collections > 0) {
-                    SwitchRow(
+                    AppSwitchRow(
                         title = "Collections",
                         supporting = countLabel(collections, "group of series", "groups of series"),
                         checked = !showing.hideCollections,
-                    ) { shown -> onShowingChange(showing.copy(hideCollections = !shown)) }
+                        onClick = { onShowingChange(showing.copy(hideCollections = !showing.hideCollections)) },
+                    )
                 }
                 val empty = lists.count { it.isEmptyFolder }
                 if (empty > 0) {
-                    SwitchRow(
+                    val shown = source !in showing.hideEmpty
+                    AppSwitchRow(
                         title = source.profile.emptyListsTitle,
                         supporting = if (empty == 1) "1 holds no books" else "$empty hold no books",
-                        checked = source !in showing.hideEmpty,
-                    ) { shown -> onShowingChange(showing.copy(hideEmpty = showing.hideEmpty.toggled(source, hidden = !shown))) }
+                        checked = shown,
+                        onClick = { onShowingChange(showing.copy(hideEmpty = showing.hideEmpty.toggled(source, hidden = shown))) },
+                    )
                 }
                 AppSheetDivider()
             }
@@ -137,17 +142,6 @@ fun WhatListsShowsSheet(
         }
         ListsDoneButton { dismiss() }
     }
-}
-
-@Composable
-private fun SwitchRow(title: String, supporting: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    AppSettingsRow(
-        title = title,
-        supporting = supporting,
-        onClick = { onChange(!checked) },
-        showChevron = false,
-        trailing = { AppSwitch(checked = checked, onCheckedChange = null) },
-    )
 }
 
 private fun countLabel(count: Int, one: String, many: String): String = if (count == 1) "1 $one" else "$count $many"

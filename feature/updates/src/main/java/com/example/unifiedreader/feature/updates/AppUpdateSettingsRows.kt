@@ -17,7 +17,7 @@ import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppProgressBar
 import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.AppTonalButton
 
 /**
@@ -88,24 +88,17 @@ fun AppUpdateAutoCheckRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AppSettingsRow(
+    AppSwitchRow(
         title = "Check for updates daily",
         supporting = if (state.isDebugBuild) {
             "Off on debug builds. You can still check manually."
         } else {
             "When yabai opens"
         },
+        checked = state.autoCheck && !state.isDebugBuild,
         onClick = { onCheckedChange(!state.autoCheck) },
         enabled = !state.isDebugBuild,
-        showChevron = false,
         modifier = modifier,
-        trailing = {
-            AppSwitch(
-                checked = state.autoCheck && !state.isDebugBuild,
-                onCheckedChange = null,
-                enabled = !state.isDebugBuild,
-            )
-        },
     )
 }
 

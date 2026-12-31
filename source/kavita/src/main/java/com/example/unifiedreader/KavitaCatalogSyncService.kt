@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.CatalogWork.runCatalogWorkWithProgress
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.FormatType
@@ -24,12 +25,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
 
 fun interface KavitaApiFactory {
     fun create(
@@ -95,7 +93,7 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogSyncResult = offCallerThread(onProgress) { progress ->
+    ): KavitaCatalogSyncResult = runCatalogWorkWithProgress(workDispatcher, onProgress) { progress ->
         syncCatalog(request, progress, onSessionRenewed)
     }
 
@@ -103,25 +101,8 @@ class KavitaCatalogSyncService(
         request: KavitaCatalogSyncRequest,
         onProgress: (KavitaSyncProgress) -> Unit,
         onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogSyncResult = offCallerThread(onProgress) { progress ->
+    ): KavitaCatalogSyncResult = runCatalogWorkWithProgress(workDispatcher, onProgress) { progress ->
         fastSyncCatalog(request, progress, onSessionRenewed)
-    }
-
-    /**
-     * Runs [work] on [workDispatcher] and relays its progress to [onProgress] in the caller's context, in
-     * order and all of it before returning, so the caller's state is only ever touched on its own thread.
-     */
-    private suspend fun <T> offCallerThread(
-        onProgress: (KavitaSyncProgress) -> Unit,
-        work: suspend (onProgress: (KavitaSyncProgress) -> Unit) -> T,
-    ): T = coroutineScope {
-        val steps = Channel<KavitaSyncProgress>(Channel.UNLIMITED)
-        launch { for (step in steps) onProgress(step) }
-        try {
-            withContext(workDispatcher) { work { step -> steps.trySend(step) } }
-        } finally {
-            steps.close()
-        }
     }
 
     private suspend fun syncCatalog(

@@ -1,7 +1,6 @@
 package com.example.unifiedreader
 
 import android.net.Uri
-import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -11,12 +10,10 @@ import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.feature.downloads.RemoteDownloadQueueController
 import com.example.unifiedreader.feature.downloads.RemoteDownloadWorkerRunner
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
-import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import com.example.unifiedreader.ui.components.AppToastMessage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -292,32 +289,23 @@ class AppCatalogDownloadRaceTest {
             }
         }
         private val sources = listOfNotNull(downloads, otherSource)
-        private val dispatcher = StandardTestDispatcher(scope.testScheduler)
-        private val dispatchers = AppDispatchers(io = dispatcher, default = dispatcher)
+        private val harness = AppCatalogTestHarness(scope, shown.items, withRemoteCovers = false)
         private val documents = FakeLocalDocumentRepository()
         private val reader = FakeReaderSessionStore()
-        val policy = RemoteSourceConnectivityPolicy()
+        val policy = harness.policy
         val network = FakeAppNetworkConnectivityMonitor(initialAvailable = true)
         private val connections = AppNetworkChangeCoordinator(network, StoredSessionServerAddressPreference(emptyMap()))
         val queue = TestDownloadQueueStore()
         val toasts = mutableListOf<AppToastMessage>()
-        private val covers = RemoteCoverController(
-            coverDataSources = emptyMap(),
-            coverAccess = emptyMap(),
-            remoteSourceConnectivityPolicy = policy,
-            visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-            appDispatchers = dispatchers,
-            applicationScope = scope.backgroundScope,
-        )
-        private val coordinator = createCoordinator()
+        private val coordinator = harness.coordinator(sources, documents, reader, cache)
 
         private val controller by lazy {
             AppRemoteDownloadController(
                 libraryActionsCoordinator = AppLibraryActionsCoordinator(
                     ImportDocumentUseCase(documents),
                     DeleteImportedItemUseCase(DefaultImportedItemDeletionService(documents, reader)),
-                    DeleteRemoteLocalFileUseCase(sources, dispatchers),
-                    covers,
+                    DeleteRemoteLocalFileUseCase(sources, harness.dispatchers),
+                    harness.covers,
                 ),
                 catalogStateCoordinator = coordinator,
                 remoteDownloadQueueController = RemoteDownloadQueueController(
@@ -326,7 +314,7 @@ class AppCatalogDownloadRaceTest {
                         runner = RemoteDownloadWorkerRunner(queue, sources, emptyList())
                     },
                     sources,
-                    ioDispatcher = dispatcher,
+                    ioDispatcher = harness.dispatchers.io,
                 ),
                 readableItemLookup = object : ReadableItemLookup {
                     override suspend fun getItemById(itemId: String): ReadableItem? = null
@@ -376,22 +364,6 @@ class AppCatalogDownloadRaceTest {
             assertTrue(state.isRemoteItemLocalStateKnown)
             assertFalse(state.isRemoteItemLocalStateRefreshing)
             assertEquals(ids, cache.load(state.items)?.downloadedItemIds)
-        }
-
-        private fun createCoordinator(): AppCatalogStateCoordinator {
-            val libraries = FakeLibraryRepository()
-            val repository = FakeReadableItemRepository(items = shown.items)
-            val assembler = AppLibraryStateAssembler(documents, sources, cache)
-            return AppCatalogStateCoordinator(
-                libraries, repository, documents, assembler,
-                ObserveAppCatalogSnapshotsUseCase(
-                    FakeSettingsPreferencesStore(), libraries, repository, FakeRemoteCatalogReadiness(),
-                    documents, reader, assembler, dispatchers,
-                ),
-                reader,
-                covers,
-                dispatchers,
-            )
         }
     }
 }

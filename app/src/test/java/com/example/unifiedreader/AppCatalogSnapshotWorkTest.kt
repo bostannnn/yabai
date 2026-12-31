@@ -1,15 +1,12 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
-import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.settings.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -25,33 +22,13 @@ import org.robolectric.RobolectricTestRunner
 class AppCatalogSnapshotWorkTest {
     @Test
     fun `theme and readiness keep the same books without another catalog pass`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val dispatchers = AppDispatchers(io = dispatcher, default = dispatcher)
-        val settings = FakeSettingsPreferencesStore()
-        val readiness = FakeRemoteCatalogReadiness(initialHydrated = false)
         val books = CountingBooks(List(20) { sampleItem(id = "book-$it", format = FormatType.EPUB) })
-        val repository = FakeReadableItemRepository(books)
-        val libraries = FakeLibraryRepository()
-        val documents = FakeLocalDocumentRepository()
+        val harness = AppCatalogTestHarness(this, books, initialHydrated = false, withRemoteCovers = false)
         val progress = CountingProgress()
-        val reader = FakeReaderSessionStore(initialProgress = progress)
         val downloads = CountingDownloads()
-        val assembler = AppLibraryStateAssembler(documents, listOf(downloads))
-        val coordinator = AppCatalogStateCoordinator(
-            libraries, repository, documents, assembler,
-            ObserveAppCatalogSnapshotsUseCase(
-                settings, libraries, repository, readiness, documents, reader, assembler, dispatchers,
-            ),
-            reader,
-            RemoteCoverController(
-                coverDataSources = emptyMap(),
-                coverAccess = emptyMap(),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = dispatchers,
-                applicationScope = backgroundScope,
-            ),
-            dispatchers,
+        val coordinator = harness.coordinator(
+            downloads = listOf(downloads),
+            reader = FakeReaderSessionStore(initialProgress = progress),
         )
         var state = AppUiState()
         coordinator.observeCatalog(backgroundScope, { state }) { reducer -> state = reducer(state) }
@@ -64,11 +41,11 @@ class AppCatalogSnapshotWorkTest {
         books.reads = 0
         progress.lookups = 0
 
-        settings.setThemeMode(ThemeMode.Paper)
+        harness.settings.setThemeMode(ThemeMode.Paper)
         runCurrent()
         assertEquals(ThemeMode.Paper, state.themeMode)
         assertSame(first.items, state.items)
-        readiness.emit(true)
+        harness.readiness.emit(true)
         runCurrent()
         assertTrue(SourceType.KAVITA in state.hydratedSources)
         assertSame(first.items, state.items)
@@ -76,7 +53,7 @@ class AppCatalogSnapshotWorkTest {
         assertEquals(0, progress.lookups)
         assertEquals(1, downloads.scans)
 
-        repository.emitItems(listOf(books.first().copy(title = "Changed")))
+        harness.repository.emitItems(listOf(books.first().copy(title = "Changed")))
         runCurrent()
         assertNotSame(first.items, state.items)
         assertEquals("Changed", state.items.single().title)
@@ -84,33 +61,13 @@ class AppCatalogSnapshotWorkTest {
     }
     @Test
     fun `a snapshot that only carries a setting tries a failed scan again`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val dispatchers = AppDispatchers(io = dispatcher, default = dispatcher)
-        val settings = FakeSettingsPreferencesStore()
-        val readiness = FakeRemoteCatalogReadiness(initialHydrated = false)
         val books = CountingBooks(List(20) { sampleItem(id = "book-$it", format = FormatType.EPUB) })
-        val repository = FakeReadableItemRepository(books)
-        val libraries = FakeLibraryRepository()
-        val documents = FakeLocalDocumentRepository()
+        val harness = AppCatalogTestHarness(this, books, initialHydrated = false, withRemoteCovers = false)
         val progress = CountingProgress()
-        val reader = FakeReaderSessionStore(initialProgress = progress)
         val downloads = CountingDownloads()
-        val assembler = AppLibraryStateAssembler(documents, listOf(downloads))
-        val coordinator = AppCatalogStateCoordinator(
-            libraries, repository, documents, assembler,
-            ObserveAppCatalogSnapshotsUseCase(
-                settings, libraries, repository, readiness, documents, reader, assembler, dispatchers,
-            ),
-            reader,
-            RemoteCoverController(
-                coverDataSources = emptyMap(),
-                coverAccess = emptyMap(),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = dispatchers,
-                applicationScope = backgroundScope,
-            ),
-            dispatchers,
+        val coordinator = harness.coordinator(
+            downloads = listOf(downloads),
+            reader = FakeReaderSessionStore(initialProgress = progress),
         )
         downloads.failNext = true
         var state = AppUiState()
@@ -119,7 +76,7 @@ class AppCatalogSnapshotWorkTest {
         assertEquals(1, downloads.scans)
         assertTrue(!state.isRemoteItemLocalStateKnown && !state.isRemoteItemLocalStateRefreshing)
 
-        settings.setThemeMode(ThemeMode.Paper)
+        harness.settings.setThemeMode(ThemeMode.Paper)
         runCurrent()
         assertEquals(2, downloads.scans)
         assertTrue(state.isRemoteItemLocalStateKnown)

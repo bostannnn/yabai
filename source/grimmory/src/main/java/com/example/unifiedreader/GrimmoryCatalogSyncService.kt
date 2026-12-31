@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.CatalogWork.runCatalogWorkWithProgress
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
@@ -10,10 +11,6 @@ import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 fun interface GrimmoryApiFactory {
     fun create(
@@ -101,32 +98,15 @@ class GrimmoryCatalogSyncService internal constructor(
     override suspend fun sync(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
-    ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress ->
+    ): GrimmoryCatalogSyncResult = runCatalogWorkWithProgress(workDispatcher, onProgress) { progress ->
         syncCatalog(request, progress, refresh = false)
     }
 
     override suspend fun refresh(
         request: GrimmoryCatalogSyncRequest,
         onProgress: (GrimmorySyncProgress) -> Unit,
-    ): GrimmoryCatalogSyncResult = offCallerThread(onProgress) { progress ->
+    ): GrimmoryCatalogSyncResult = runCatalogWorkWithProgress(workDispatcher, onProgress) { progress ->
         syncCatalog(request, progress, refresh = true)
-    }
-
-    /**
-     * Runs [work] on [workDispatcher] and relays its progress to [onProgress] in the caller's context, in
-     * order and all of it before returning, so the caller's state is only ever touched on its own thread.
-     */
-    private suspend fun <T> offCallerThread(
-        onProgress: (GrimmorySyncProgress) -> Unit,
-        work: suspend (onProgress: (GrimmorySyncProgress) -> Unit) -> T,
-    ): T = coroutineScope {
-        val steps = Channel<GrimmorySyncProgress>(Channel.UNLIMITED)
-        launch { for (step in steps) onProgress(step) }
-        try {
-            withContext(workDispatcher) { work { step -> steps.trySend(step) } }
-        } finally {
-            steps.close()
-        }
     }
 
     private suspend fun syncCatalog(

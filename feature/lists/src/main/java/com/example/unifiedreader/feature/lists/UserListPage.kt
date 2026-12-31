@@ -29,8 +29,7 @@ import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.LocalLibraryEdges
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppPanel
-import com.example.unifiedreader.ui.components.AppSettingsRow
-import com.example.unifiedreader.ui.components.AppSwitch
+import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.loopCoverTones
 import com.example.unifiedreader.ui.theme.AppMotion
 import kotlin.math.roundToInt
@@ -168,13 +167,13 @@ internal class ListPicking(
 @Composable
 private fun KeepDownloadedRow(list: UserList, line: String, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     AppPanel(modifier = modifier.fillMaxWidth()) {
-        AppSettingsRow(
+        AppSwitchRow(
             title = "Keep the next $KeepDownloadedCount downloaded",
             supporting = line,
             icon = AppIcons.Download,
+            checked = list.keepNextDownloaded,
             onClick = { onChange(!list.keepNextDownloaded) },
-            showChevron = false,
-            trailing = { AppSwitch(checked = list.keepNextDownloaded, onCheckedChange = onChange) },
+            onCheckedChange = onChange,
         )
     }
 }

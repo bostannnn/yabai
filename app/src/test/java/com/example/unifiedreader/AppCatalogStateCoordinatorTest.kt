@@ -1,7 +1,6 @@
 package com.example.unifiedreader
 
 import android.net.Uri
-import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
@@ -10,17 +9,12 @@ import com.example.unifiedreader.core.model.LibraryFileLocation
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
-import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
-import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
-import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
-import com.example.unifiedreader.feature.library.covers.VisibleLibraryCoverRegistry
-import com.example.unifiedreader.feature.library.shelves.LibraryShelvesStateComputer
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -31,15 +25,15 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppCatalogStateCoordinatorTest {
+    private val localFilters = mapOf(
+        SourceType.KAVITA to LibraryFilterState(fileLocations = setOf(LibraryFileLocation.LOCAL)),
+    )
+
     @Test
     fun `local filter is pending only while remote local availability is unknown`() {
         val state = AppUiState(
             selectedSource = SourceType.KAVITA,
-            libraryFiltersBySource = mapOf(
-                SourceType.KAVITA to LibraryFilterState(
-                    fileLocations = setOf(LibraryFileLocation.LOCAL),
-                ),
-            ),
+            libraryFiltersBySource = localFilters,
         )
 
         assertTrue(state.isSelectedLibraryLocalAvailabilityPending)
@@ -55,78 +49,12 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `catalog snapshot preserves known series container local availability`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val libraryId = SourceType.KAVITA.remoteLibraryId("k-comics")
-        val issue = ReadableItem(
-            id = "issue-1",
-            sourceType = SourceType.KAVITA,
-            libraryId = libraryId,
-            remoteId = "issue-1",
-            remoteFileType = "series-7",
-            title = "Akira 1",
-            format = FormatType.CBZ,
-            comicMetadata = ComicMetadata(
-                series = "Akira",
-                issueTitle = "Issue 1",
-            ),
-        )
+        val issue = seriesIssue("series-7")
         val seriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(issue.seriesGroupKey()))
-        val libraries = listOf(
-            Library(
-                id = libraryId,
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.COMICS,
-            ),
-        )
-        val readableItemRepository = FakeReadableItemRepository(items = listOf(issue))
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = emptySet(),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = readableItemRepository,
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = readableItemRepository,
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
+        val libraries = catalogLibraries(LibraryContentType.COMICS)
+        val harness = AppCatalogTestHarness(this, listOf(issue), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, emptySet())
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
         var state = AppUiState(
             items = listOf(issue),
             downloadedRemoteItemIds = emptySet(),
@@ -162,11 +90,6 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `catalog scope change without local state marks local filter availability pending`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
         val oldItem = sampleItem(
             id = "old-book",
             title = "Old Book",
@@ -177,75 +100,16 @@ class AppCatalogStateCoordinatorTest {
             title = "New Book",
             format = FormatType.EPUB,
         )
-        val libraries = listOf(
-            Library(
-                id = SourceType.KAVITA.remoteLibraryId("k-comics"),
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.BOOKS,
-            ),
-        )
-        val readableItemRepository = FakeReadableItemRepository(items = listOf(newItem))
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = emptySet(),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = readableItemRepository,
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = readableItemRepository,
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val libraries = catalogLibraries(LibraryContentType.BOOKS)
+        val harness = AppCatalogTestHarness(this, listOf(newItem), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, emptySet())
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 libraries = libraries,
                 items = listOf(oldItem),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 remoteItemLocalStateItemIds = setOf(oldItem.id),
                 remoteItemLocalAvailabilityScopeIds = setOf(oldItem.id),
                 isRemoteItemLocalStateKnown = true,
@@ -254,16 +118,9 @@ class AppCatalogStateCoordinatorTest {
         )
         val publishedStates = mutableListOf<AppUiState>()
         val pendingAvailabilityRefresh = downloadDataSource.pauseNextStoredDocumentItemIds()
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = backgroundScope,
-                publishState = { nextState ->
-                    state = nextState
-                    publishedStates += nextState
-                },
-            )
+        val updateState = harness.recomputingUpdater(backgroundScope, { state }) { nextState ->
+            state = nextState
+            publishedStates += nextState
         }
 
         catalogStateCoordinator.observeCatalog(
@@ -286,85 +143,17 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `catalog snapshot preserves known local filter results until availability refresh completes`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val item = sampleItem(
-            id = "book-1",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-        )
-        val libraries = listOf(
-            Library(
-                id = SourceType.KAVITA.remoteLibraryId("k-comics"),
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.BOOKS,
-            ),
-        )
-        val readableItemRepository = FakeReadableItemRepository(items = listOf(item))
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(item.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = readableItemRepository,
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = readableItemRepository,
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val item = sampleItem(id = "book-1", title = "Remote Book", format = FormatType.EPUB)
+        val libraries = catalogLibraries(LibraryContentType.BOOKS)
+        val harness = AppCatalogTestHarness(this, listOf(item), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(item.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 libraries = libraries,
                 items = listOf(item),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 downloadedRemoteItemIds = setOf(item.id),
                 locallyAvailableRemoteItemIds = setOf(item.id),
                 remoteItemLocalStateItemIds = setOf(item.id),
@@ -375,16 +164,9 @@ class AppCatalogStateCoordinatorTest {
         )
         val publishedStates = mutableListOf<AppUiState>()
         val pendingAvailabilityRefresh = downloadDataSource.pauseNextStoredDocumentItemIds()
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = backgroundScope,
-                publishState = { nextState ->
-                    state = nextState
-                    publishedStates += nextState
-                },
-            )
+        val updateState = harness.recomputingUpdater(backgroundScope, { state }) { nextState ->
+            state = nextState
+            publishedStates += nextState
         }
 
         catalogStateCoordinator.observeCatalog(
@@ -421,90 +203,22 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `known empty local filter renders while availability refresh discovers downloads`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val item = sampleItem(
-            id = "book-1",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-        )
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = emptySet(),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(),
-            readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(),
-                readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val item = sampleItem(id = "book-1", title = "Remote Book", format = FormatType.EPUB)
+        val harness = AppCatalogTestHarness(this, listOf(item))
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, emptySet())
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 items = listOf(item),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 remoteItemLocalStateItemIds = setOf(item.id),
                 remoteItemLocalAvailabilityScopeIds = setOf(item.id),
                 isRemoteItemLocalStateKnown = true,
                 hydratedSources = setOf(SourceType.KAVITA),
             ),
         )
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = this,
-                publishState = { nextState ->
-                    state = nextState
-                },
-            )
-        }
+        val updateState = harness.recomputingUpdater(this, { state }) { state = it }
         val pendingAvailabilityRefresh = downloadDataSource.pauseNextStoredDocumentItemIds(
             result = setOf(item.id),
         )
@@ -534,85 +248,17 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `catalog snapshot starts same scope availability refresh atomically`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val item = sampleItem(
-            id = "book-1",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-        )
-        val libraries = listOf(
-            Library(
-                id = SourceType.KAVITA.remoteLibraryId("k-comics"),
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.BOOKS,
-            ),
-        )
-        val readableItemRepository = FakeReadableItemRepository(items = listOf(item))
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = emptySet(),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = readableItemRepository,
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = readableItemRepository,
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val item = sampleItem(id = "book-1", title = "Remote Book", format = FormatType.EPUB)
+        val libraries = catalogLibraries(LibraryContentType.BOOKS)
+        val harness = AppCatalogTestHarness(this, listOf(item), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, emptySet())
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 libraries = libraries,
                 items = listOf(item),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 remoteItemLocalStateItemIds = setOf(item.id),
                 remoteItemLocalAvailabilityScopeIds = setOf(item.id),
                 isRemoteItemLocalStateKnown = true,
@@ -621,16 +267,9 @@ class AppCatalogStateCoordinatorTest {
         )
         val publishedStates = mutableListOf<AppUiState>()
         val pendingAvailabilityRefresh = downloadDataSource.pauseNextStoredDocumentItemIds()
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = backgroundScope,
-                publishState = { nextState ->
-                    state = nextState
-                    publishedStates += nextState
-                },
-            )
+        val updateState = harness.recomputingUpdater(backgroundScope, { state }) { nextState ->
+            state = nextState
+            publishedStates += nextState
         }
 
         catalogStateCoordinator.observeCatalog(
@@ -652,97 +291,20 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `series container scope change marks local availability pending`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val libraryId = SourceType.KAVITA.remoteLibraryId("k-comics")
-        val oldIssue = ReadableItem(
-            id = "issue-1",
-            sourceType = SourceType.KAVITA,
-            libraryId = libraryId,
-            remoteId = "issue-1",
-            remoteFileType = "series-old",
-            title = "Akira 1",
-            format = FormatType.CBZ,
-            comicMetadata = ComicMetadata(
-                series = "Akira",
-                issueTitle = "Issue 1",
-            ),
-        )
+        val oldIssue = seriesIssue("series-old")
         val newIssue = oldIssue.copy(remoteFileType = "series-new")
         val oldSeriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(oldIssue.seriesGroupKey()))
         val newSeriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(newIssue.seriesGroupKey()))
-        val libraries = listOf(
-            Library(
-                id = libraryId,
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.COMICS,
-            ),
-        )
-        val readableItemRepository = FakeReadableItemRepository(items = listOf(newIssue))
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(newIssue.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = readableItemRepository,
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = readableItemRepository,
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val libraries = catalogLibraries(LibraryContentType.COMICS)
+        val harness = AppCatalogTestHarness(this, listOf(newIssue), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(newIssue.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 libraries = libraries,
                 items = listOf(oldIssue),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 downloadedRemoteItemIds = setOf(oldIssue.id),
                 locallyAvailableRemoteItemIds = setOf(oldIssue.id, oldSeriesContainerId),
                 remoteItemLocalStateItemIds = setOf(oldIssue.id),
@@ -753,16 +315,9 @@ class AppCatalogStateCoordinatorTest {
         )
         val publishedStates = mutableListOf<AppUiState>()
         val pendingAvailabilityRefresh = downloadDataSource.pauseNextStoredDocumentItemIds()
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = backgroundScope,
-                publishState = { nextState ->
-                    state = nextState
-                    publishedStates += nextState
-                },
-            )
+        val updateState = harness.recomputingUpdater(backgroundScope, { state }) { nextState ->
+            state = nextState
+            publishedStates += nextState
         }
 
         catalogStateCoordinator.observeCatalog(
@@ -785,109 +340,24 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `availability refresh derives series container local availability`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val libraryId = SourceType.KAVITA.remoteLibraryId("k-comics")
-        val issue = ReadableItem(
-            id = "issue-1",
-            sourceType = SourceType.KAVITA,
-            libraryId = libraryId,
-            remoteId = "issue-1",
-            remoteFileType = "series-new",
-            title = "Akira 1",
-            format = FormatType.CBZ,
-            comicMetadata = ComicMetadata(
-                series = "Akira",
-                issueTitle = "Issue 1",
-            ),
-        )
+        val issue = seriesIssue("series-new")
         val seriesContainerId = seriesContainerId(SourceType.KAVITA, requireNotNull(issue.seriesGroupKey()))
-        val libraries = listOf(
-            Library(
-                id = libraryId,
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.COMICS,
-            ),
-        )
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(issue.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = FakeReadableItemRepository(items = listOf(issue)),
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = FakeReadableItemRepository(items = listOf(issue)),
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val libraries = catalogLibraries(LibraryContentType.COMICS)
+        val harness = AppCatalogTestHarness(this, listOf(issue), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(issue.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 libraries = libraries,
                 items = listOf(issue),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 remoteItemLocalStateItemIds = setOf(issue.id),
                 remoteItemLocalAvailabilityScopeIds = setOf(issue.id, seriesContainerId),
                 hydratedSources = setOf(SourceType.KAVITA),
             ),
         )
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = this,
-                publishState = { nextState ->
-                    state = nextState
-                },
-            )
-        }
+        val updateState = harness.recomputingUpdater(this, { state }) { state = it }
 
         catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
             scope = this,
@@ -906,71 +376,11 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `availability refresh lands while a library recompute holds the screen back`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val libraryId = SourceType.KAVITA.remoteLibraryId("k-comics")
-        val issue = ReadableItem(
-            id = "issue-1",
-            sourceType = SourceType.KAVITA,
-            libraryId = libraryId,
-            remoteId = "issue-1",
-            title = "Akira 1",
-            format = FormatType.CBZ,
-        )
-        val libraries = listOf(
-            Library(
-                id = libraryId,
-                sourceType = SourceType.KAVITA,
-                title = "Comics",
-                remoteId = "k-comics",
-                contentType = LibraryContentType.COMICS,
-            ),
-        )
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(issue.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(libraries = libraries),
-            readableItemRepository = FakeReadableItemRepository(items = listOf(issue)),
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(libraries = libraries),
-                readableItemRepository = FakeReadableItemRepository(items = listOf(issue)),
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
+        val issue = sampleItem(id = "issue-1", title = "Akira 1", format = FormatType.CBZ)
+        val libraries = catalogLibraries(LibraryContentType.COMICS)
+        val harness = AppCatalogTestHarness(this, listOf(issue), libraries)
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(issue.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
         var latestState = AppUiState(
             libraries = libraries,
             items = listOf(issue),
@@ -998,74 +408,15 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `availability refresh failure settles pending state with preserved known ids`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val item = sampleItem(
-            id = "book-1",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-        )
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(item.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(),
-            readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(),
-                readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val item = sampleItem(id = "book-1", title = "Remote Book", format = FormatType.EPUB)
+        val harness = AppCatalogTestHarness(this, listOf(item))
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(item.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 items = listOf(item),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 downloadedRemoteItemIds = setOf(item.id),
                 locallyAvailableRemoteItemIds = setOf(item.id),
                 remoteItemLocalStateItemIds = setOf(item.id),
@@ -1074,16 +425,7 @@ class AppCatalogStateCoordinatorTest {
                 hydratedSources = setOf(SourceType.KAVITA),
             ),
         )
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = this,
-                publishState = { nextState ->
-                    state = nextState
-                },
-            )
-        }
+        val updateState = harness.recomputingUpdater(this, { state }) { state = it }
         downloadDataSource.failNextStoredDocumentItemIds()
 
         catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
@@ -1103,66 +445,14 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `availability refresh failure keeps unknown availability pending`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val item = sampleItem(
-            id = "book-1",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-        )
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(item.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(),
-            readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(),
-                readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
+        val item = sampleItem(id = "book-1", title = "Remote Book", format = FormatType.EPUB)
+        val harness = AppCatalogTestHarness(this, listOf(item))
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(item.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
         var state = AppUiState(
             items = listOf(item),
             selectedSource = SourceType.KAVITA,
-            libraryFiltersBySource = mapOf(
-                SourceType.KAVITA to LibraryFilterState(
-                    fileLocations = setOf(LibraryFileLocation.LOCAL),
-                ),
-            ),
+            libraryFiltersBySource = localFilters,
             remoteItemLocalStateItemIds = setOf(item.id),
             remoteItemLocalAvailabilityScopeIds = setOf(item.id),
             hydratedSources = setOf(SourceType.KAVITA),
@@ -1187,74 +477,15 @@ class AppCatalogStateCoordinatorTest {
 
     @Test
     fun `stale availability refresh does not overwrite newer local state`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        val appDispatchers = AppDispatchers(
-            io = dispatcher,
-            default = dispatcher,
-        )
-        val item = sampleItem(
-            id = "book-1",
-            title = "Remote Book",
-            format = FormatType.EPUB,
-        )
-        val localDocumentRepository = FakeLocalDocumentRepository()
-        val readerSessionStore = FakeReaderSessionStore()
-        val downloadDataSource = ControlledRemoteDownloadDataSource(
-            sourceType = SourceType.KAVITA,
-            initialStoredItemIds = setOf(item.id),
-        )
-        val libraryStateAssembler = AppLibraryStateAssembler(
-            localDocumentRepository = localDocumentRepository,
-            remoteDownloadDataSources = listOf(downloadDataSource),
-        )
-        val catalogStateCoordinator = AppCatalogStateCoordinator(
-            appDispatchers = appDispatchers,
-            libraryRepository = FakeLibraryRepository(),
-            readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-            localDocumentRepository = localDocumentRepository,
-            libraryStateAssembler = libraryStateAssembler,
-            observeAppCatalogSnapshotsUseCase = ObserveAppCatalogSnapshotsUseCase(
-                settingsPreferencesStore = FakeSettingsPreferencesStore(),
-                libraryRepository = FakeLibraryRepository(),
-                readableItemRepository = FakeReadableItemRepository(items = listOf(item)),
-                remoteCatalogReadiness = FakeRemoteCatalogReadiness(),
-                localDocumentRepository = localDocumentRepository,
-                readerSessionStore = readerSessionStore,
-                libraryStateAssembler = libraryStateAssembler,
-                appDispatchers = appDispatchers,
-            ),
-            readerSessionStore = readerSessionStore,
-            remoteCoverController = RemoteCoverController(
-                coverDataSources = mapOf(
-                    SourceType.KAVITA to FakeKavitaCoverRepository(),
-                    SourceType.GRIMMORY to FakeGrimmoryCoverRepository(),
-                ),
-                coverAccess = mapOf(
-                    SourceType.KAVITA to KavitaCoverAccess(FakeKavitaCredentialStore()),
-                    SourceType.GRIMMORY to GrimmoryCoverAccess(FakeGrimmoryCredentialStore()),
-                ),
-                remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy(),
-                visibleLibraryCoverRegistry = VisibleLibraryCoverRegistry(),
-                appDispatchers = appDispatchers,
-                applicationScope = backgroundScope,
-            ),
-        )
-        val recomputeCoordinator = AppLibraryStateRecomputeCoordinator(
-            libraryDerivedStateComputer = LibraryDerivedStateComputer(),
-            libraryShelvesStateComputer = LibraryShelvesStateComputer(
-                seriesContinuationResolver = LibrarySeriesContinuationResolver(),
-            ),
-            appDispatchers = appDispatchers,
-        )
-        var state = recomputeCoordinator.initialize(
+        val item = sampleItem(id = "book-1", title = "Remote Book", format = FormatType.EPUB)
+        val harness = AppCatalogTestHarness(this, listOf(item))
+        val downloadDataSource = ControlledRemoteDownloadDataSource(SourceType.KAVITA, setOf(item.id))
+        val catalogStateCoordinator = harness.coordinator(listOf(downloadDataSource))
+        var state = harness.recomputeCoordinator.initialize(
             AppUiState(
                 items = listOf(item),
                 selectedSource = SourceType.KAVITA,
-                libraryFiltersBySource = mapOf(
-                    SourceType.KAVITA to LibraryFilterState(
-                        fileLocations = setOf(LibraryFileLocation.LOCAL),
-                    ),
-                ),
+                libraryFiltersBySource = localFilters,
                 downloadedRemoteItemIds = setOf(item.id),
                 locallyAvailableRemoteItemIds = setOf(item.id),
                 remoteItemLocalStateItemIds = setOf(item.id),
@@ -1263,16 +494,7 @@ class AppCatalogStateCoordinatorTest {
                 hydratedSources = setOf(SourceType.KAVITA),
             ),
         )
-        val updateState: AppUiStateUpdater = { reducer ->
-            recomputeCoordinator.updateState(
-                currentState = state,
-                transform = reducer,
-                scope = this,
-                publishState = { nextState ->
-                    state = nextState
-                },
-            )
-        }
+        val updateState = harness.recomputingUpdater(this, { state }) { state = it }
         val staleScan = downloadDataSource.pauseNextStoredDocumentItemIds(
             result = setOf(item.id),
         )
@@ -1298,6 +520,22 @@ class AppCatalogStateCoordinatorTest {
         assertEquals(emptySet<String>(), state.locallyAvailableRemoteItemIds)
         assertTrue(state.visibleItems.isEmpty())
     }
+
+    private fun catalogLibraries(contentType: LibraryContentType) = listOf(
+        Library(
+            id = SourceType.KAVITA.remoteLibraryId("k-comics"),
+            sourceType = SourceType.KAVITA,
+            title = "Comics",
+            remoteId = "k-comics",
+            contentType = contentType,
+        ),
+    )
+
+    private fun seriesIssue(remoteFileType: String) =
+        sampleItem(id = "issue-1", title = "Akira 1", format = FormatType.CBZ).copy(
+            remoteFileType = remoteFileType,
+            comicMetadata = ComicMetadata(series = "Akira", issueTitle = "Issue 1"),
+        )
 }
 
 private class ControlledRemoteDownloadDataSource(
