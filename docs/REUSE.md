@@ -27,6 +27,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A transfer progress bar (null while unknown) | [`AppProgressBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppProgress.kt) | `core:ui-components` |
 | Drag to reorder a short Column with stable keys | [`rememberAppReorderState`, `appReorderableItem`, `AppReorderHandleIcon`, `movedItem`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppReorder.kt) | `core:ui-components` |
 | Reader zoom and pan | [`ReaderZoomViewportState`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderZoomViewportState.kt) | `feature:reader-core` |
+| An onward swipe past the last page | [`ReaderEndSwipe`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderEndSwipe.kt) | `feature:reader-core` |
 | Page margins and insets | [`appGutter`, `AppLayout`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppLayout.kt) | `core:ui-components` |
 | A page section label | [`AppGroupLabel`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
 | A top bar | [`AppTopBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppTopBar.kt) | `core:ui-components` |
@@ -36,6 +37,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | Return to the Library pile from either grip (internal) | [`LibraryReturnHandle`, `BindLibraryReturn`](../feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryReturnHandle.kt) | `feature:library` |
 | Hand off Show all’s parked filters to the grip and Undo | [`BindLibrarySearchReturn`](../feature/library/src/main/java/com/example/unifiedreader/feature/library/ReadingHeader.kt) | `feature:library` |
 | A confirmation dialog | [`AppDialog`, `AppDialogConfirmButton`, `AppDialogDismissButton`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppDialog.kt) | `core:ui-components` |
+| Delete confirmation and trigger for a list editor (internal) | [`ListDeleteConfirmation`, `ListDeletePrompt`](../feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListDeleteConfirmation.kt) | `feature:lists` |
 | A button, icon button or busy indicator | [`AppButton`, `AppIconButton`, `AppButtonSpinner`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppButtons.kt) | `core:ui-components` |
 | An icon | [`AppIcons`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppIcons.kt) | `core:ui-components` |
 | A loading placeholder pulse | [`appSkeletonPulse`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSkeleton.kt) | `core:ui-components` |
@@ -54,6 +56,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A series, issue or volume count | [`seriesCountLabel`, `comicCountLabel`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ComicVolumeNames.kt) | `core:model` |
 | Reader dock progress (one-based position) or a page label (zero-based index) | [`readerDockProgress`, `readerPagePercentLabel`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderSlider.kt) | `feature:reader-core` |
 | Time left for one book from its journal sessions | [`readingTimeLeftMillis`](../core/model/src/main/kotlin/com/example/unifiedreader/journal/JournalReadingPace.kt) | `core:model` |
+| Time left for multiple books in one pass over journal sessions | [`ReadingPaceAccumulator`](../core/model/src/main/kotlin/com/example/unifiedreader/journal/ReadingPaceAccumulator.kt) | `core:model` |
 
 ## Data and servers
 
@@ -69,6 +72,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | To catch failures while preserving coroutine cancellation | [`runSuspendCatching`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/SuspendCatching.kt) | `core:model` |
 | A cache key using reference equality and identity hashing | [`IdentityBox`](../core/common/src/main/kotlin/com/example/unifiedreader/IdentityBox.kt) | `core:common` |
 | Transform map values, dropping null results while preserving key order | [`mapNotNullValues`](../core/common/src/main/kotlin/com/example/unifiedreader/core/common/MapValues.kt) | `core:common` |
+| Download waiting and scheduling states (internal) | [`WaitingDownloadStatuses`, `SchedulableDownloadStatuses`](../feature/downloads/src/main/java/com/example/unifiedreader/feature/downloads/DownloadStatusPolicy.kt) | `feature:downloads` |
 | The active session for an item's source | [`activeSessionFor`](../data/repository/src/main/kotlin/com/example/unifiedreader/SourceSessionContracts.kt) | `data:repository` |
 | Address failover for a stored session | [`runWithStoredSessionAddressFailover`](../data/repository/src/main/kotlin/com/example/unifiedreader/RemoteServerAddressFailover.kt) | `data:repository` |
 | A Kavita server request (internal) | [`KavitaStoredSessionRequestRunner`](../source/kavita/src/main/java/com/example/unifiedreader/KavitaAuthHelpers.kt) | `source:kavita` |

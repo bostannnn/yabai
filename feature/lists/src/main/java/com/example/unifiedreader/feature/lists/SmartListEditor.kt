@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.LibraryTagKind
@@ -31,12 +30,9 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.ItemProgressSummary
-import com.example.unifiedreader.ui.components.AppDialogCard
 import com.example.unifiedreader.ui.components.AppGroupLabel
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
-import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.LoopNameField
 import com.example.unifiedreader.ui.components.AppWindowWidth
 import com.example.unifiedreader.ui.components.appGutter
@@ -136,8 +132,8 @@ fun SmartListEditor(
     val focusManager = LocalFocusManager.current
     LaunchedEffect(slot != null) { if (slot != null) focusManager.clearFocus() }
     var pickedField by remember { mutableStateOf<ListRuleField?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
-    val noun = if (draft.onServer != null) "magic shelf" else "smart list"
+    val deletion = remember { ListDeleteConfirmation() }
+    val deletePrompt = if (canDelete) draft.deletePrompt() else null
     val gutter = appGutter()
     val expanded = currentAppWindowWidth() == AppWindowWidth.Expanded
     val hasRules = !draft.rules.isEmpty
@@ -201,11 +197,7 @@ fun SmartListEditor(
                 AppSettingsRowDivider(inset = 0.dp)
             }
             if (!expanded) matchesSection(false)
-            if (canDelete) {
-                AppTextButton(onClick = { confirmDelete = true }, modifier = Modifier.appTextButtonOnEdge()) {
-                    Text(text = "Delete $noun", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            deletion.Trigger(deletePrompt)
         }
     }
     Column(
@@ -265,24 +257,15 @@ fun SmartListEditor(
             )
         }
     }
-    if (canDelete && confirmDelete) {
-        AppDialogCard(
-            onDismissRequest = { confirmDelete = false },
-            title = "Delete “${draft.name}”?",
-            subtitle = draft.onServer?.let { server -> "The magic shelf goes from ${server.displayName()} too; its books stay in your library." }
-                ?: "The list goes; its books stay in your library.",
-            actions = {
-                ListDeleteActions(
-                    onDismiss = { confirmDelete = false },
-                    onDelete = {
-                        confirmDelete = false
-                        onDelete()
-                    },
-                )
-            },
-        )
-    }
+    deletion.Dialog(deletePrompt, onDelete)
 }
+
+internal fun SmartListDraft.deletePrompt() = ListDeletePrompt(
+    name = name,
+    noun = if (onServer != null) "magic shelf" else "smart list",
+    subtitle = onServer?.let { server -> "The magic shelf goes from ${server.displayName()} too; its books stay in your library." }
+        ?: "The list goes; its books stay in your library.",
+)
 
 object SmartListEditorDefaults {
     /** A group's All / Any switch. */

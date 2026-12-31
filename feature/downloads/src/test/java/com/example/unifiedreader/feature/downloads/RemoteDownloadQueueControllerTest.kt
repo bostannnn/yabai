@@ -1111,7 +1111,7 @@ class RemoteDownloadWorkerRunnerTest {
     }
 }
 
-private class InMemoryDownloadQueueStore(
+internal class InMemoryDownloadQueueStore(
     initialEntries: List<DownloadEntry> = emptyList(),
     private val onGetEntry: (suspend (entryId: String, callCount: Int, store: InMemoryDownloadQueueStore) -> Unit)? = null,
 ) : DownloadQueueStore {

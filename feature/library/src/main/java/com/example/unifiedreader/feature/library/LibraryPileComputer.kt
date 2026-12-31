@@ -7,7 +7,7 @@ import com.example.unifiedreader.core.model.libraryView
 import com.example.unifiedreader.journal.JournalReadingEvent
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
-import kotlin.math.roundToLong
+import com.example.unifiedreader.journal.ReadingPaceAccumulator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,11 +44,11 @@ class LibraryPileComputer {
         lock.withLock {
             val ordered = ordered(input.entries, journal)
             // Each published pile keeps its own index, even while the next one is being prepared.
-            val pace = byBook
+            val history = byBook
             orderedLibraryPileOf(ordered, input.order, scope = input.scope) { entry ->
                 val id = entry.item.id
                 val shown = progress[id] ?: entry.progress
-                LibraryPileBook(entry, shown, pages[id], shown?.let { pace[id]?.timeLeft(it.fraction) })
+                LibraryPileBook(entry, shown, pages[id], shown?.let { history[id]?.pace?.timeLeftMillis(it.fraction) })
             }
         }
     }
@@ -85,29 +85,14 @@ class LibraryPileComputer {
     }
 }
 
-/** The forward sessions and thresholds of JournalReadingPace, accumulated once, rounded only at the final fraction. */
+/** All sessions affect pile order, even those that contribute nothing to pace. */
 private class BookSessions {
     var lastRead = 0L
         private set
-    private var millis = 0L
-    private var share = 0.0
+    val pace = ReadingPaceAccumulator()
 
     fun add(session: JournalReadingSession) {
         lastRead = maxOf(lastRead, session.endedAtEpochMillis)
-        val from = session.fromPercent ?: return
-        val to = session.toPercent ?: return
-        if (session.durationMillis > 0L && to > from) {
-            millis += session.durationMillis
-            share += to - from
-        }
-    }
-
-    fun timeLeft(fraction: Float): Long? {
-        val left = 1.0 - fraction.coerceIn(0f, 1f)
-        if (left <= 0.0 || millis < MinPaceMillis || share < MinPaceShare) return null
-        return (millis * left / share).roundToLong()
+        pace.add(session)
     }
 }
-
-private const val MinPaceMillis = 5 * 60_000L
-private const val MinPaceShare = 0.02

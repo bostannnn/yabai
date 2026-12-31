@@ -37,11 +37,7 @@ class RemoteDownloadWorkerRunner(
         if (!canRunSource(entry.sourceType)) {
             store.updateStatusIfCurrentStatusIn(
                 entryId = entryId,
-                expectedStatuses = setOf(
-                    DownloadEntryStatus.Queued,
-                    DownloadEntryStatus.PausedConnectivity,
-                    DownloadEntryStatus.Running,
-                ),
+                expectedStatuses = SchedulableDownloadStatuses,
                 status = DownloadEntryStatus.PausedConnectivity,
                 currentItemId = entry.currentItemId,
                 currentItemTitle = entry.currentItemTitle,

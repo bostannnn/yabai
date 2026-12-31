@@ -39,6 +39,20 @@ class EpubEndSwipeTest {
     }
 
     @Test
+    fun rightwardSwipeMustExceedTheMinimumButMayExactlyMeetTheDiagonalRatio() {
+        assertFalse(swipe(EpubEndSwipe.Right, dx = 48f, dy = 0f))
+        assertTrue(swipe(EpubEndSwipe.Right, dx = 49f, dy = 0f))
+        assertTrue(swipe(EpubEndSwipe.Right, dx = 72f, dy = -60f))
+        assertFalse(swipe(EpubEndSwipe.Right, dx = 72f, dy = -61f))
+    }
+
+    @Test
+    fun aChangeOfDirectionBeforeReleaseCancelsTheSwipe() {
+        gesture.begin(500f, 500f, onward = EpubEndSwipe.Left)
+        assertFalse(gesture.end(300f, 500f, onward = EpubEndSwipe.Right))
+    }
+
+    @Test
     fun theSwipeThatReachesTheLastPageLeavesItOpen() {
         gesture.begin(500f, 500f, onward = null)
         assertFalse(gesture.end(300f, 500f, onward = EpubEndSwipe.Left))

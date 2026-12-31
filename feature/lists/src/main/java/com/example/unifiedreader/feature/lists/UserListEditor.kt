@@ -30,7 +30,6 @@ import com.example.unifiedreader.feature.library.libraryBookTitle
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppDialogCard
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -39,8 +38,6 @@ import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.AppPanel
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRowDivider
-import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.appTextButtonOnEdge
 import com.example.unifiedreader.ui.components.LoopNameField
 import com.example.unifiedreader.ui.components.AppTextField
 import com.example.unifiedreader.ui.components.currentAppWindowWidth
@@ -77,7 +74,6 @@ fun UserListEditor(
     showsBooks: Boolean = true,
 ) {
     val onServer = serverName != null
-    val noun = draft.editorNoun(onServer, canReorder)
     // The rows render from the draft held in the route's state; a drag that reports several moves
     // in one frame reads the latest draft through [currentDraft].
     var currentDraft by remember(draft.listId) { mutableStateOf(draft) }
@@ -89,7 +85,8 @@ fun UserListEditor(
     }
     fun move(from: Int, to: Int) = update { it.copy(itemIds = it.itemIds.movedItem(from, to), order = UserListOrder.Custom) }
     val reorderState = rememberAppReorderState(onMove = ::move)
-    var confirmDelete by remember(draft.listId) { mutableStateOf(false) }
+    val deletion = remember(draft.listId) { ListDeleteConfirmation() }
+    val deletePrompt = if (canDelete) draft.deletePrompt(serverName, canReorder) else null
     val gutter = appGutter()
     val expanded = currentAppWindowWidth() == AppWindowWidth.Expanded
     val form: @Composable () -> Unit = {
@@ -176,13 +173,6 @@ fun UserListEditor(
             }
         }
     }
-    val delete: @Composable () -> Unit = {
-        if (canDelete) {
-            AppTextButton(onClick = { confirmDelete = true }, modifier = Modifier.appTextButtonOnEdge()) {
-                Text(text = "Delete $noun", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -195,37 +185,31 @@ fun UserListEditor(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppLayout.sectionGap)) {
                     form()
                     order()
-                    delete()
+                    deletion.Trigger(deletePrompt)
                 }
                 Box(modifier = Modifier.weight(1f)) { books() }
             }
         } else {
             form()
             order()
-            delete()
+            deletion.Trigger(deletePrompt)
             if (showsBooks) books()
         }
     }
-    if (canDelete && confirmDelete) {
-        AppDialogCard(
-            onDismissRequest = { confirmDelete = false },
-            title = "Delete “${draft.name}”?",
-            subtitle = if (onServer) {
-                "This also deletes the $noun from $serverName. The books will stay in your library."
-            } else {
-                "The books will stay in your library."
-            },
-            actions = {
-                ListDeleteActions(
-                    onDismiss = { confirmDelete = false },
-                    onDelete = {
-                        confirmDelete = false
-                        onDelete()
-                    },
-                )
-            },
-        )
-    }
+    deletion.Dialog(deletePrompt, onDelete)
+}
+
+internal fun UserListDraft.deletePrompt(serverName: String?, canReorder: Boolean): ListDeletePrompt {
+    val noun = editorNoun(serverName != null, canReorder)
+    return ListDeletePrompt(
+        name = name,
+        noun = noun,
+        subtitle = if (serverName != null) {
+            "This also deletes the $noun from $serverName. The books will stay in your library."
+        } else {
+            "The books will stay in your library."
+        },
+    )
 }
 
 @Composable

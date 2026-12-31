@@ -84,6 +84,52 @@ class LibraryPileModelTest {
     }
 
     @Test
+    fun pilePaceRequiresFiveMinutesAndTwoPercentAcrossSessions() = runTest {
+        val computer = LibraryPileComputer()
+        val first = session(book("a"), 2 * Minute).copy(fromPercent = 0.0, toPercent = 0.01)
+        val second = session(book("a"), 3 * Minute).copy(fromPercent = 0.01, toPercent = 0.02)
+        suspend fun estimate(last: JournalReadingSession, fraction: Float = 0.5f): Long? {
+            val input = LibraryPileInput(listOf(entry("a", ItemProgressSummary("", fraction))), null)
+            val journal = JournalSnapshot(sessions = listOf(first, last))
+            return computer.compute(input, journal).books.single().resolved.timeLeftMillis
+        }
+
+        assertEquals(7_500_000L, estimate(second))
+        assertNull(estimate(second.copy(durationMillis = second.durationMillis - 1)))
+        assertNull(estimate(second.copy(toPercent = 0.019999)))
+        assertEquals(3_000_001L, estimate(second.copy(durationMillis = 8 * Minute), 0.9f))
+    }
+
+    @Test
+    fun unresolvedCardsKeepTheirPaceAfterHistoryChangesWithoutRescanning() = runTest {
+        val computer = LibraryPileComputer()
+        val input = LibraryPileInput(listOf(entry("a", progress(0.25f, 1, 4))), null)
+        val row = session(book("a"), 300_001L).copy(fromPercent = 0.0, toPercent = 0.5)
+        val rows = listOf(
+            row, row.copy(durationMillis = 0L), row.copy(durationMillis = -1L),
+            row.copy(toPercent = null), row.copy(toPercent = 0.0), row.copy(toPercent = Double.NaN),
+            session(book("a"), 600_000L),
+        )
+        var reads = 0
+        val tracked = object : AbstractList<JournalReadingSession>() {
+            override val size get() = rows.size
+            override fun get(index: Int) = rows[index].also { reads++ }
+        }
+        val journal = JournalSnapshot(sessions = tracked)
+        val first = computer.compute(input, journal)
+        val changed = computer.compute(input, journal, mapOf("a" to progress(-1f, 0, 4)))
+        val done = computer.compute(input, journal, mapOf("a" to progress(1f, 4, 4)))
+        val cleared = computer.compute(input, JournalSnapshot())
+
+        assertNull(cleared.books.single().resolved.timeLeftMillis)
+        assertNull(done.books.single().resolved.timeLeftMillis)
+        assertEquals(600_002L, changed.books.single().resolved.timeLeftMillis)
+        assertEquals(450_002L, first.books.single().resolved.timeLeftMillis)
+        assertEquals(600_000L, first.books.single().entry.lastReadAtEpochMillis)
+        assertEquals(rows.size, reads)
+    }
+
+    @Test
     fun unopenedReadingOrderSuccessorCannotInflateTheInProgressFilter() {
         val active = entry("a", progress(0.4f, 4, 10))
         val next = order("next")

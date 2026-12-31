@@ -195,7 +195,7 @@ class RemoteDownloadQueueController(
     ) {
         val canceledQueued = store.updateStatusIfCurrentStatusIn(
             entryId = entryId,
-            expectedStatuses = setOf(DownloadEntryStatus.Queued, DownloadEntryStatus.PausedConnectivity),
+            expectedStatuses = WaitingDownloadStatuses,
             status = DownloadEntryStatus.Canceled,
             completedAtEpochMillis = timeProvider(),
         )
@@ -367,17 +367,6 @@ class RemoteDownloadQueueController(
         }
     }
 }
-
-private val SchedulableDownloadStatuses = setOf(
-    DownloadEntryStatus.Queued,
-    DownloadEntryStatus.PausedConnectivity,
-    DownloadEntryStatus.Running,
-)
-
-internal val WaitingDownloadStatuses = setOf(
-    DownloadEntryStatus.Queued,
-    DownloadEntryStatus.PausedConnectivity,
-)
 
 private val ConnectivityPausableDownloadStatuses = setOf(
     DownloadEntryStatus.Queued,

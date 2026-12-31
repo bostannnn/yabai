@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class JournalReadingPaceTest {
@@ -39,6 +40,51 @@ class JournalReadingPaceTest {
         val snapshot = JournalSnapshot(sessions = listOf(session(minutes = 20, from = 0.0, to = 1.0)))
 
         assertNull(snapshot.readingTimeLeftMillis("book", fraction = 1f))
+    }
+
+    @Test
+    fun `five minutes and two percent are inclusive across sessions`() {
+        val first = session(minutes = 2, from = 0.0, to = 0.01)
+        val second = session(minutes = 3, from = 0.01, to = 0.02)
+        fun estimate(last: JournalReadingSession, fraction: Float = 0.5f) =
+            JournalSnapshot(sessions = listOf(first, last)).readingTimeLeftMillis("book", fraction)
+
+        assertEquals(7_500_000L, estimate(second))
+        assertNull(estimate(second.copy(durationMillis = second.durationMillis - 1)))
+        assertNull(estimate(second.copy(toPercent = 0.019999)))
+        // 0.9f is just below 90%. Keep the original Float value through the Double calculation.
+        assertEquals(3_000_001L, estimate(second.copy(durationMillis = 8 * Minute), 0.9f))
+    }
+
+    @Test
+    fun `only positive forward sessions count and half milliseconds round up at the end`() {
+        val row = session(minutes = 5, from = 0.0, to = 0.5).copy(durationMillis = 300_001L)
+        val snapshot = JournalSnapshot(
+            sessions = listOf(
+                row, row.copy(durationMillis = 0L), row.copy(durationMillis = -1L),
+                row.copy(toPercent = null), row.copy(toPercent = 0.0),
+            ),
+        )
+
+        assertEquals(450_002L, snapshot.readingTimeLeftMillis("book", 0.25f))
+        assertEquals(600_002L, snapshot.readingTimeLeftMillis("book", -1f))
+    }
+
+    @Test
+    fun `a finished book skips the session scan`() {
+        val unread = object : AbstractList<JournalReadingSession>() {
+            override val size = 1
+            override fun get(index: Int): JournalReadingSession = error("Unexpected session read")
+        }
+        val snapshot = JournalSnapshot(sessions = unread)
+        assertNull(snapshot.readingTimeLeftMillis("book", 1f))
+        assertNull(snapshot.readingTimeLeftMillis("book", 1.1f))
+    }
+
+    @Test
+    fun `a NaN position reaches rounding in the snapshot estimate`() {
+        val snapshot = JournalSnapshot(sessions = listOf(session(minutes = 5, from = 0.0, to = Double.NaN)))
+        assertThrows(IllegalArgumentException::class.java) { snapshot.readingTimeLeftMillis("book", 0.5f) }
     }
 
     private fun session(

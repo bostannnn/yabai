@@ -241,6 +241,14 @@ class ComicsReaderInteractionTest {
     }
 
     @Test
+    fun `end swipe must exceed the supplied minimum but may exactly meet the diagonal ratio`() {
+        assertFalse(goesOn(Offset(-72f, 0f), ComicEndSwipe.Left, minDistance = 72f))
+        assertTrue(goesOn(Offset(-73f, 0f), ComicEndSwipe.Left, minDistance = 72f))
+        assertTrue(goesOn(Offset(-60f, -72f), ComicEndSwipe.Up, minDistance = 48f))
+        assertFalse(goesOn(Offset(-61f, -72f), ComicEndSwipe.Up, minDistance = 48f))
+    }
+
+    @Test
     fun `a comic ends only with a released single-finger swipe that began on its last page`() {
         fun swipe(vararg moves: Pair<Int, Offset>, beganAtEnd: Boolean = true): Boolean {
             val gesture = ComicEndSwipeGesture(ComicEndSwipe.Left, beganAtEnd, minDistance = 72f)

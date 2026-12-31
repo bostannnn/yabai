@@ -2,10 +2,14 @@ package com.example.unifiedreader.feature.reader.epub
 
 import android.view.MotionEvent
 import android.view.ViewConfiguration
+import com.example.unifiedreader.feature.reader.core.ReaderEndSwipe
 import kotlin.math.abs
 
-/** Where a finger moves to go on from a page: against the reading direction, or up the strip in Scroll. */
-internal enum class EpubEndSwipe { Left, Right, Up }
+internal enum class EpubEndSwipe(val direction: ReaderEndSwipe) {
+    Left(ReaderEndSwipe.Left),
+    Right(ReaderEndSwipe.Right),
+    Up(ReaderEndSwipe.Up),
+}
 
 internal fun epubEndSwipe(continuous: Boolean, rightToLeft: Boolean): EpubEndSwipe = when {
     continuous -> EpubEndSwipe.Up
@@ -56,22 +60,11 @@ internal class EpubEndSwipeGesture(private val minDistance: Float) {
     fun end(x: Float, y: Float, onward: EpubEndSwipe?): Boolean {
         val swipe = from?.takeIf { it == onward }
         from = null
-        val dx = x - startX
-        val dy = y - startY
-        return when (swipe) {
-            null -> false
-            EpubEndSwipe.Left -> goesOn(-dx, across = dy)
-            EpubEndSwipe.Right -> goesOn(dx, across = dy)
-            EpubEndSwipe.Up -> goesOn(-dy, across = dx)
-        }
+        return swipe?.direction?.goesOn(x - startX, y - startY, minDistancePx = minDistance) == true
     }
 
-    private fun goesOn(along: Float, across: Float): Boolean =
-        along > minDistance && along >= abs(across) * DominanceRatio
-
     companion object {
-        const val MinDistanceDp = 48
-        private const val DominanceRatio = 1.2f
+        const val MinDistanceDp = ReaderEndSwipe.MinDistanceDp
         private const val SlopRatio = 0.25f
     }
 }

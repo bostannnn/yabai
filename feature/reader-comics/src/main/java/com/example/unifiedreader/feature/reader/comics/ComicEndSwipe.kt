@@ -11,13 +11,15 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
+import com.example.unifiedreader.feature.reader.core.ReaderEndSwipe
 
-private const val EndSwipeDominanceRatio = 1.2f
-private val EndSwipeMinDistance = 48.dp
+private val EndSwipeMinDistance = ReaderEndSwipe.MinDistanceDp.dp
 
-/** Where a finger moves to go on from a page: against the reading direction, or up the strip in Scroll. */
-internal enum class ComicEndSwipe { Left, Right, Up }
+internal enum class ComicEndSwipe(val direction: ReaderEndSwipe) {
+    Left(ReaderEndSwipe.Left),
+    Right(ReaderEndSwipe.Right),
+    Up(ReaderEndSwipe.Up),
+}
 
 internal fun comicEndSwipe(readingDirection: ComicReadingDirection): ComicEndSwipe = when (readingDirection) {
     ComicReadingDirection.LTR -> ComicEndSwipe.Left
@@ -78,11 +80,5 @@ internal class ComicEndSwipeGesture(
     fun goesOnAtRelease(): Boolean = beganAtEnd && !sawMultiplePointers && goesOn(drag, onward, minDistance)
 }
 
-internal fun goesOn(drag: Offset, onward: ComicEndSwipe, minDistance: Float): Boolean {
-    val (along, across) = when (onward) {
-        ComicEndSwipe.Left -> -drag.x to drag.y
-        ComicEndSwipe.Right -> drag.x to drag.y
-        ComicEndSwipe.Up -> -drag.y to drag.x
-    }
-    return along > minDistance && along >= abs(across) * EndSwipeDominanceRatio
-}
+internal fun goesOn(drag: Offset, onward: ComicEndSwipe, minDistance: Float): Boolean =
+    onward.direction.goesOn(drag.x, drag.y, minDistancePx = minDistance)
