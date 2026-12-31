@@ -5,6 +5,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.LibraryEntity
+import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
+import com.example.unifiedreader.core.database.entity.LibraryRootMemberEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.ReadingProgressEntity
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
@@ -184,6 +186,70 @@ class RemoteCatalogGridPagingTest {
         assertEquals(expected, (paged as PagingSource.LoadResult.Page).data.map { it.id })
         assertEquals(expected, dao.getGridRootIdsByLastRead(SourceType.KAVITA.name, limit = 10))
         assertEquals(expected, (filtered as PagingSource.LoadResult.Page).data.map { it.id })
+    }
+
+    @Test
+    fun `grid pages and root ids break date and last-read ties by title and ignore unread resets`() = runBlocking {
+        val source = SourceType.KAVITA.name
+        val reset = book("kavita:item:5", "alpha")
+        val never = book("kavita:item:4", "Beta")
+        val delta = book("kavita:item:3", "delta", addedAt = 3_000L)
+        val echo = book("kavita:item:2", "Echo", addedAt = 3_000L)
+        val recent = book("kavita:item:1", "Zulu", addedAt = 2_000L)
+        dao.replaceSourceCatalog(source, listOf(kavitaLibrary()), listOf(recent, echo, delta, never, reset))
+        val reads = database.readingProgressDao()
+        reads.insertOrReplace(progress(echo.id, 4_000L))
+        reads.insertOrReplace(progress(delta.id, 4_000L))
+        reads.insertOrReplace(progress(recent.id, 5_000L))
+        reads.insertOrReplace(progress(reset.id, 9_000L).copy(percent = null, isExplicitUnreadReset = true))
+
+        val added = listOf(delta.id, echo.id, recent.id, reset.id, never.id)
+        assertEquals(added, dao.pagingGridRootsByDateAdded(source).pageIds())
+        assertEquals(added, filteredIds(source, LibrarySortMode.DATE_ADDED))
+        assertEquals(added, dao.getGridRootIdsByDateAdded(source, limit = added.size))
+
+        val lastRead = listOf(recent.id, delta.id, echo.id, reset.id, never.id)
+        assertEquals(lastRead, dao.pagingGridRootsByLastRead(source).pageIds())
+        assertEquals(lastRead, filteredIds(source, LibrarySortMode.LAST_READ))
+        assertEquals(lastRead, dao.getGridRootIdsByLastRead(source, limit = lastRead.size))
+    }
+
+    @Test
+    fun `only unfiltered title paging uses the folded rail key`() = runBlocking {
+        val source = SourceType.KAVITA.name
+        val first = book("kavita:item:1", "азбука")
+        val last = book("kavita:item:2", "Яблоко")
+        dao.replaceSourceCatalog(source, listOf(kavitaLibrary()), listOf(first, last))
+
+        // SQLite NOCASE folds ASCII only, so uppercase Я precedes lowercase а.
+        assertEquals(listOf(first.id, last.id), dao.pagingGridRootsByTitle(source).pageIds())
+        assertEquals(listOf(last.id, first.id), filteredIds(source, LibrarySortMode.TITLE))
+        assertEquals(listOf(last.id, first.id), dao.getGridRootIdsByTitle(source, limit = 2))
+    }
+
+    @Test
+    fun `only filtered last-read paging restricts members to the requested source`() = runBlocking {
+        val source = SourceType.KAVITA.name
+        val a = book("kavita:item:a", "A")
+        val b = book("kavita:item:b", "B")
+        dao.replaceSourceCatalog(source, listOf(kavitaLibrary()), listOf(a, b))
+        val other = LibraryRootMemberEntity(b.id, "grimmory:item:b", SourceType.GRIMMORY.name, "libB")
+        dao.insertOrReplaceRootMembers(listOf(other))
+        database.readingProgressDao().insertOrReplace(progress(other.itemId, 5_000L))
+
+        assertEquals(listOf(a.id, b.id), filteredIds(source, LibrarySortMode.LAST_READ))
+        assertEquals(listOf(b.id, a.id), dao.pagingGridRootsByLastRead(source).pageIds())
+        assertEquals(listOf(b.id, a.id), dao.getGridRootIdsByLastRead(source, limit = 2))
+    }
+
+    private suspend fun filteredIds(source: String, mode: LibrarySortMode): List<String> {
+        val filters = LibraryFilterState(formats = setOf(FormatType.EPUB))
+        return dao.pagingGridRootsFiltered(dao.buildFilteredGridRootsQuery(source, mode, filters)).pageIds()
+    }
+
+    private suspend fun PagingSource<Int, LibraryGridRootEntity>.pageIds(): List<String> {
+        val page = load(PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false))
+        return (page as PagingSource.LoadResult.Page).data.map { it.id }
     }
 
     @Test

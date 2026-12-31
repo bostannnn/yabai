@@ -3,6 +3,7 @@ package com.example.unifiedreader.feature.reader.preferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -31,6 +32,33 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ComicReadingDirectionPreferencesStoreTest {
+    @Test
+    fun `existing direction keys and enum names survive reading and editing`() = runTest {
+        assertEquals("comic_reading_direction_preferences", COMIC_READING_DIRECTION_DATASTORE_NAME)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { File(context.cacheDir, "comic-direction-format.preferences_pb") },
+        )
+        val library = stringPreferencesKey("library_direction.YQ")
+        val series = stringPreferencesKey("series_direction.YTo644G-44KT44GM")
+        dataStore.edit {
+            it[library] = "RTL"
+            it[series] = "LTR"
+        }
+        val store = DataStoreComicReadingDirectionPreferencesStore(context, dataStore, backgroundScope)
+        store.isHydratedFlow.first { it }
+        assertTrue(store.isReadyForReaderFlow.value)
+        assertEquals(mapOf("a" to ComicReadingDirection.RTL), store.preferencesFlow.value.libraryDirectionsById)
+        assertEquals(mapOf("a::まんが" to ComicReadingDirection.LTR), store.preferencesFlow.value.seriesDirectionsByKey)
+
+        store.setLibraryDirection("a", ComicReadingDirection.LTR)
+        store.setSeriesDirectionOverride("a::まんが", ComicReadingDirection.RTL)
+        val saved = dataStore.data.first()
+        assertEquals("LTR", saved[library])
+        assertEquals("RTL", saved[series])
+    }
+
     @Test
     fun `store reports hydrated after first DataStore value`() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -63,9 +91,12 @@ class ComicReadingDirectionPreferencesStoreTest {
             scope = backgroundScope,
         )
 
+        assertFalse(store.isReadyForReaderFlow.value)
         runCurrent()
         assertEquals(1, attempts)
+        assertTrue(store.isReadyForReaderFlow.value)
         assertFalse(store.isHydratedFlow.value)
+        assertEquals(ComicReadingDirectionPreferences(), store.preferencesFlow.value)
 
         // Observe the value immediately when the controller would be allowed to start cleanup.
         val atHydration = async(UnconfinedTestDispatcher(testScheduler)) {
@@ -74,6 +105,7 @@ class ComicReadingDirectionPreferencesStoreTest {
         }
         advanceTimeBy(DATASTORE_IO_RETRY_DELAY_MILLIS)
         runCurrent()
+        assertTrue(store.isReadyForReaderFlow.value)
         assertTrue(store.isHydratedFlow.value)
         assertEquals(store.preferencesFlow.value, atHydration.await())
         assertEquals(ComicReadingDirection.RTL, store.preferencesFlow.value.libraryDirectionsById["library"])

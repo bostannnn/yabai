@@ -3,7 +3,9 @@ package com.example.unifiedreader.feature.reader.preferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
@@ -31,6 +33,38 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ComicReaderModePreferencesStoreTest {
+    @Test
+    fun `existing mode keys and enum names survive reading and editing`() = runTest {
+        assertEquals("comic_reader_mode_preferences", COMIC_READER_MODE_DATASTORE_NAME)
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { File(context.cacheDir, "comic-mode-format.preferences_pb") },
+        )
+        // Literal on-disk keys for "a" and "a::まんが", independent of the production codec.
+        val library = stringPreferencesKey("library_mode.YQ")
+        val series = stringPreferencesKey("series_mode.YTo644G-44KT44GM")
+        dataStore.edit {
+            it[library] = "VerticalScroll"
+            it[series] = "Paged"
+            it[stringPreferencesKey("library_mode.Yg")] = "paged"
+            it[stringPreferencesKey("series_mode.!")] = "Paged"
+            it[intPreferencesKey("series_mode.Yw")] = 1
+            it[stringPreferencesKey("other.YQ")] = "Paged"
+        }
+        val store = DataStoreComicReaderModePreferencesStore(context, dataStore, backgroundScope)
+        store.isHydratedFlow.first { it }
+        assertTrue(store.isReadyForReaderFlow.value)
+        assertEquals(mapOf("a" to ComicReaderMode.VerticalScroll), store.preferencesFlow.value.libraryModesById)
+        assertEquals(mapOf("a::まんが" to ComicReaderMode.Paged), store.preferencesFlow.value.seriesModesByKey)
+
+        store.setLibraryMode("a", ComicReaderMode.Paged)
+        store.setSeriesModeOverride("a::まんが", ComicReaderMode.VerticalScroll)
+        val saved = dataStore.data.first()
+        assertEquals("Paged", saved[library])
+        assertEquals("VerticalScroll", saved[series])
+    }
+
     @Test
     fun `store reports hydrated after first DataStore value`() = runTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -63,9 +97,12 @@ class ComicReaderModePreferencesStoreTest {
             scope = backgroundScope,
         )
 
+        assertFalse(store.isReadyForReaderFlow.value)
         runCurrent()
         assertEquals(1, attempts)
+        assertTrue(store.isReadyForReaderFlow.value)
         assertFalse(store.isHydratedFlow.value)
+        assertEquals(ComicReaderModePreferences(), store.preferencesFlow.value)
 
         // Observe the value immediately when the controller would be allowed to start cleanup.
         val atHydration = async(UnconfinedTestDispatcher(testScheduler)) {
@@ -74,6 +111,7 @@ class ComicReaderModePreferencesStoreTest {
         }
         advanceTimeBy(DATASTORE_IO_RETRY_DELAY_MILLIS)
         runCurrent()
+        assertTrue(store.isReadyForReaderFlow.value)
         assertTrue(store.isHydratedFlow.value)
         assertEquals(store.preferencesFlow.value, atHydration.await())
         assertEquals(ComicReaderMode.VerticalScroll, store.preferencesFlow.value.libraryModesById["library"])

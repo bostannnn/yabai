@@ -1,6 +1,5 @@
 package com.example.unifiedreader.core.database.entity
 
-import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
@@ -99,35 +98,48 @@ fun ReadableItem.toEntity(
     updatedAtEpochMillis = updatedAtEpochMillis,
 )
 
-fun ReadableItemEntity.toDomainOrNull(): ReadableItem? {
-    val source = sourceType.toSourceTypeOrNull() ?: return null
-    val status = remoteFileType.storedStatus(source)
-    val series = remoteFileType.storedSeries(source)
-    return ReadableItem(
-        id = id,
-        sourceType = source,
-        libraryId = libraryId,
-        remoteId = remoteId,
-        isLocalImport = isLocalImport,
-        remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
-        setAside = status,
-        remoteSeries = series,
-        title = title,
-        format = format.toFormatType(),
-        kind = kind.toReadableItemKind(),
-        pageCount = pageCount,
-        coverUrl = coverUrl,
-        seriesCoverUrl = seriesCoverUrl,
-        description = description,
-        addedAtEpochMillis = addedAtEpochMillis,
-        publishedYear = publishedYear,
-        bookMetadata = bookMetadataOrNull(),
-        comicMetadata = comicMetadataOrNull(),
-    )
-}
+// The library projection already has all the stored metadata columns. Only grid roots carry issueCount.
+fun ReadableItemEntity.toDomainOrNull(): ReadableItem? = ReadableItemLibraryEntity(
+    id = id,
+    sourceType = sourceType,
+    libraryId = libraryId,
+    remoteId = remoteId,
+    isLocalImport = isLocalImport,
+    remoteFileId = remoteFileId,
+    remoteFileType = remoteFileType,
+    title = title,
+    format = format,
+    kind = kind,
+    pageCount = pageCount,
+    coverUrl = coverUrl,
+    seriesCoverUrl = seriesCoverUrl,
+    description = description,
+    addedAtEpochMillis = addedAtEpochMillis,
+    publishedYear = publishedYear,
+    bookAuthor = bookAuthor,
+    bookAuthorsJson = bookAuthorsJson,
+    bookSeriesName = bookSeriesName,
+    bookPublishersJson = bookPublishersJson,
+    bookGenresJson = bookGenresJson,
+    bookTagsJson = bookTagsJson,
+    bookLanguagesJson = bookLanguagesJson,
+    bookMoodsJson = bookMoodsJson,
+    comicSeries = comicSeries,
+    comicIssueTitle = comicIssueTitle,
+    comicVolume = comicVolume,
+    comicIssueNumber = comicIssueNumber,
+    comicWritersJson = comicWritersJson,
+    comicPencillersJson = comicPencillersJson,
+    comicPublishersJson = comicPublishersJson,
+    comicGenresJson = comicGenresJson,
+    comicTagsJson = comicTagsJson,
+    comicLanguagesJson = comicLanguagesJson,
+    comicLocationsJson = comicLocationsJson,
+).toDomainOrNull()
 
-fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
+fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? = decodeItem(issueCount = null)
+
+private fun ReadableItemLibraryEntity.decodeItem(issueCount: Int?): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
     val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
@@ -150,8 +162,9 @@ fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? {
         description = description,
         addedAtEpochMillis = addedAtEpochMillis,
         publishedYear = publishedYear,
-        bookMetadata = bookMetadataOrNull(),
-        comicMetadata = comicMetadataOrNull(),
+        issueCount = issueCount,
+        bookMetadata = CatalogMetadataDecoder.book(this),
+        comicMetadata = CatalogMetadataDecoder.comic(this),
     )
 }
 
@@ -207,33 +220,40 @@ fun ReadableItem.toRootFacetEntities(): List<LibraryRootFacetEntity> =
         )
     }
 
-fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? {
-    val source = sourceType.toSourceTypeOrNull() ?: return null
-    val status = remoteFileType.storedStatus(source)
-    val series = remoteFileType.storedSeries(source)
-    return ReadableItem(
-        id = id,
-        sourceType = source,
-        libraryId = libraryId,
-        remoteId = remoteId,
-        isLocalImport = isLocalImport,
-        remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
-        setAside = status,
-        remoteSeries = series,
-        title = title,
-        format = format.toFormatType(),
-        kind = kind.toReadableItemKind(),
-        pageCount = pageCount,
-        coverUrl = coverUrl,
-        seriesCoverUrl = seriesCoverUrl,
-        description = description,
-        addedAtEpochMillis = addedAtEpochMillis,
-        issueCount = issueCount,
-        bookMetadata = bookMetadataOrNull(),
-        comicMetadata = comicMetadataOrNull(),
-    )
-}
+fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? = ReadableItemLibraryEntity(
+    id = id,
+    sourceType = sourceType,
+    libraryId = libraryId,
+    remoteId = remoteId,
+    isLocalImport = isLocalImport,
+    remoteFileId = remoteFileId,
+    remoteFileType = remoteFileType,
+    title = title,
+    format = format,
+    kind = kind,
+    pageCount = pageCount,
+    coverUrl = coverUrl,
+    seriesCoverUrl = seriesCoverUrl,
+    description = description,
+    addedAtEpochMillis = addedAtEpochMillis,
+    bookAuthor = bookAuthor,
+    bookAuthorsJson = bookAuthorsJson,
+    bookSeriesName = bookSeriesName,
+    bookPublishersJson = bookPublishersJson,
+    bookGenresJson = bookGenresJson,
+    bookTagsJson = bookTagsJson,
+    bookLanguagesJson = bookLanguagesJson,
+    comicSeries = comicSeries,
+    comicIssueTitle = comicIssueTitle,
+    comicVolume = comicVolume,
+    comicIssueNumber = comicIssueNumber,
+    comicWritersJson = comicWritersJson,
+    comicPencillersJson = comicPencillersJson,
+    comicPublishersJson = comicPublishersJson,
+    comicGenresJson = comicGenresJson,
+    comicTagsJson = comicTagsJson,
+    comicLanguagesJson = comicLanguagesJson,
+).decodeItem(issueCount)
 
 /**
  * Lightweight member item for paged-window badge rollups. Only the fields the rollups read are
@@ -282,170 +302,6 @@ private inline fun <reified T : Enum<T>> String.enumValueOfOrDefault(
     enumValueOf<T>(this)
 }.getOrDefault(defaultValue)
 
-private fun ReadableItemEntity.comicMetadataOrNull(): ComicMetadata? {
-    if (
-        comicSeries == null &&
-        comicIssueTitle == null &&
-        comicVolume == null &&
-        comicIssueNumber == null &&
-        comicWritersJson == null &&
-        comicPencillersJson == null &&
-        comicPublishersJson == null &&
-        comicGenresJson == null &&
-        comicTagsJson == null &&
-        comicLanguagesJson == null &&
-        comicLocationsJson == null
-    ) {
-        return null
-    }
-    return ComicMetadata(
-        series = comicSeries,
-        issueTitle = comicIssueTitle,
-        volume = comicVolume,
-        issueNumber = comicIssueNumber,
-        writers = decodeMetadataValues(comicWritersJson),
-        pencillers = decodeMetadataValues(comicPencillersJson),
-        publishers = decodeMetadataValues(comicPublishersJson),
-        genres = decodeMetadataValues(comicGenresJson),
-        tags = decodeMetadataValues(comicTagsJson),
-        languages = decodeMetadataValues(comicLanguagesJson),
-        locations = decodeMetadataValues(comicLocationsJson),
-    )
-}
-
-private fun ReadableItemLibraryEntity.comicMetadataOrNull(): ComicMetadata? {
-    if (
-        comicSeries == null &&
-        comicIssueTitle == null &&
-        comicVolume == null &&
-        comicIssueNumber == null &&
-        comicWritersJson == null &&
-        comicPencillersJson == null &&
-        comicPublishersJson == null &&
-        comicGenresJson == null &&
-        comicTagsJson == null &&
-        comicLanguagesJson == null &&
-        comicLocationsJson == null
-    ) {
-        return null
-    }
-    return ComicMetadata(
-        series = comicSeries,
-        issueTitle = comicIssueTitle,
-        volume = comicVolume,
-        issueNumber = comicIssueNumber,
-        writers = decodeMetadataValues(comicWritersJson),
-        pencillers = decodeMetadataValues(comicPencillersJson),
-        publishers = decodeMetadataValues(comicPublishersJson),
-        genres = decodeMetadataValues(comicGenresJson),
-        tags = decodeMetadataValues(comicTagsJson),
-        languages = decodeMetadataValues(comicLanguagesJson),
-        locations = decodeMetadataValues(comicLocationsJson),
-    )
-}
-
-private fun ReadableItemEntity.bookMetadataOrNull(): BookMetadata? {
-    if (
-        bookAuthor == null &&
-        bookAuthorsJson == null &&
-        bookSeriesName == null &&
-        bookPublishersJson == null &&
-        bookGenresJson == null &&
-        bookTagsJson == null &&
-        bookLanguagesJson == null &&
-        bookMoodsJson == null
-    ) {
-        return null
-    }
-    return BookMetadata(
-        author = bookAuthor,
-        authors = decodeMetadataValues(bookAuthorsJson),
-        seriesName = bookSeriesName,
-        publishers = decodeMetadataValues(bookPublishersJson),
-        genres = decodeMetadataValues(bookGenresJson),
-        tags = decodeMetadataValues(bookTagsJson),
-        languages = decodeMetadataValues(bookLanguagesJson),
-        moods = decodeMetadataValues(bookMoodsJson),
-    )
-}
-
-private fun ReadableItemLibraryEntity.bookMetadataOrNull(): BookMetadata? {
-    if (
-        bookAuthor == null &&
-        bookAuthorsJson == null &&
-        bookSeriesName == null &&
-        bookPublishersJson == null &&
-        bookGenresJson == null &&
-        bookTagsJson == null &&
-        bookLanguagesJson == null &&
-        bookMoodsJson == null
-    ) {
-        return null
-    }
-    return BookMetadata(
-        author = bookAuthor,
-        authors = decodeMetadataValues(bookAuthorsJson),
-        seriesName = bookSeriesName,
-        publishers = decodeMetadataValues(bookPublishersJson),
-        genres = decodeMetadataValues(bookGenresJson),
-        tags = decodeMetadataValues(bookTagsJson),
-        languages = decodeMetadataValues(bookLanguagesJson),
-        moods = decodeMetadataValues(bookMoodsJson),
-    )
-}
-
-private fun LibraryGridRootEntity.comicMetadataOrNull(): ComicMetadata? {
-    if (
-        comicSeries == null &&
-        comicIssueTitle == null &&
-        comicVolume == null &&
-        comicIssueNumber == null &&
-        comicWritersJson == null &&
-        comicPencillersJson == null &&
-        comicPublishersJson == null &&
-        comicGenresJson == null &&
-        comicTagsJson == null &&
-        comicLanguagesJson == null
-    ) {
-        return null
-    }
-    return ComicMetadata(
-        series = comicSeries,
-        issueTitle = comicIssueTitle,
-        volume = comicVolume,
-        issueNumber = comicIssueNumber,
-        writers = decodeMetadataValues(comicWritersJson),
-        pencillers = decodeMetadataValues(comicPencillersJson),
-        publishers = decodeMetadataValues(comicPublishersJson),
-        genres = decodeMetadataValues(comicGenresJson),
-        tags = decodeMetadataValues(comicTagsJson),
-        languages = decodeMetadataValues(comicLanguagesJson),
-    )
-}
-
-private fun LibraryGridRootEntity.bookMetadataOrNull(): BookMetadata? {
-    if (
-        bookAuthor == null &&
-        bookAuthorsJson == null &&
-        bookSeriesName == null &&
-        bookPublishersJson == null &&
-        bookGenresJson == null &&
-        bookTagsJson == null &&
-        bookLanguagesJson == null
-    ) {
-        return null
-    }
-    return BookMetadata(
-        author = bookAuthor,
-        authors = decodeMetadataValues(bookAuthorsJson),
-        seriesName = bookSeriesName,
-        publishers = decodeMetadataValues(bookPublishersJson),
-        genres = decodeMetadataValues(bookGenresJson),
-        tags = decodeMetadataValues(bookTagsJson),
-        languages = decodeMetadataValues(bookLanguagesJson),
-    )
-}
-
 private fun encodeMetadataValues(
     values: List<String>?,
 ): String? = values
@@ -455,13 +311,4 @@ private fun encodeMetadataValues(
     ?.takeIf(List<String>::isNotEmpty)
     ?.joinToString(METADATA_VALUES_DELIMITER)
 
-private fun decodeMetadataValues(
-    values: String?,
-): List<String> = values
-    ?.split(METADATA_VALUES_DELIMITER)
-    ?.map(String::trim)
-    ?.filter(String::isNotBlank)
-    ?.distinctBy(String::lowercase)
-    .orEmpty()
-
-private const val METADATA_VALUES_DELIMITER = "\u001F"
+internal const val METADATA_VALUES_DELIMITER = "\u001F"

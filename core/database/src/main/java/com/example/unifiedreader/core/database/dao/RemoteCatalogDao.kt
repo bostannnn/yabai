@@ -111,27 +111,18 @@ abstract class RemoteCatalogDao {
         rootIds: List<String>,
     ): List<LibraryMemberBadgeProjection>
 
-    @Query("SELECT * FROM library_grid_roots WHERE sourceType = :sourceType ORDER BY title COLLATE NOCASE ASC")
+    @Query("SELECT r.* ${LibraryGridSql.ROOTS} ORDER BY ${LibraryGridSql.TITLE}")
     abstract fun getGridRootsForSourceType(sourceType: String): List<LibraryGridRootEntity>
 
     // The three alphabet-rail sorts page by their precomputed case-folded key (see
     // ReadableItem.librarySortIndexKey), with the same `title` tie-break as the in-memory comparator.
-    @Query(
-        "SELECT * FROM library_grid_roots WHERE sourceType = :sourceType " +
-            "ORDER BY sortTitleKey ASC, title COLLATE NOCASE ASC",
-    )
+    @Query("SELECT r.* ${LibraryGridSql.ROOTS} ORDER BY r.sortTitleKey ASC, ${LibraryGridSql.TITLE}")
     abstract fun pagingGridRootsByTitle(sourceType: String): PagingSource<Int, LibraryGridRootEntity>
 
-    @Query(
-        "SELECT * FROM library_grid_roots WHERE sourceType = :sourceType " +
-            "ORDER BY sortAuthorKey ASC, title COLLATE NOCASE ASC",
-    )
+    @Query("SELECT r.* ${LibraryGridSql.ROOTS} ORDER BY r.sortAuthorKey ASC, ${LibraryGridSql.TITLE}")
     abstract fun pagingGridRootsByAuthor(sourceType: String): PagingSource<Int, LibraryGridRootEntity>
 
-    @Query(
-        "SELECT * FROM library_grid_roots WHERE sourceType = :sourceType " +
-            "ORDER BY sortSeriesKey ASC, title COLLATE NOCASE ASC",
-    )
+    @Query("SELECT r.* ${LibraryGridSql.ROOTS} ORDER BY r.sortSeriesKey ASC, ${LibraryGridSql.TITLE}")
     abstract fun pagingGridRootsBySeries(sourceType: String): PagingSource<Int, LibraryGridRootEntity>
 
     // Alphabet-rail buckets: how many roots share each first character of the sort key, in sort order.
@@ -158,26 +149,10 @@ abstract class RemoteCatalogDao {
     )
     abstract fun observeSeriesAlphabetBuckets(sourceType: String): Flow<List<LibraryAlphabetBucket>>
 
-    @Query(
-        "SELECT * FROM library_grid_roots WHERE sourceType = :sourceType " +
-            "ORDER BY addedAtEpochMillis DESC, title COLLATE NOCASE ASC",
-    )
+    @Query("SELECT r.* ${LibraryGridSql.ROOTS} ORDER BY ${LibraryGridSql.DATE_ADDED}")
     abstract fun pagingGridRootsByDateAdded(sourceType: String): PagingSource<Int, LibraryGridRootEntity>
 
-    @Query(
-        """
-        SELECT r.* FROM library_grid_roots r
-        LEFT JOIN (
-            SELECT m.rootId AS rootId, MAX(p.updatedAtEpochMillis) AS lastReadAt
-            FROM library_root_members m
-            INNER JOIN reading_progress p ON p.itemId = m.itemId
-            WHERE p.isExplicitUnreadReset = 0
-            GROUP BY m.rootId
-        ) lr ON lr.rootId = r.id
-        WHERE r.sourceType = :sourceType
-        ORDER BY lr.lastReadAt IS NULL, lr.lastReadAt DESC, r.title COLLATE NOCASE ASC
-        """,
-    )
+    @Query("SELECT r.* ${LibraryGridSql.ROOTS_WITH_LAST_READ} ORDER BY ${LibraryGridSql.LAST_READ}")
     abstract fun pagingGridRootsByLastRead(sourceType: String): PagingSource<Int, LibraryGridRootEntity>
 
     /**
@@ -196,36 +171,15 @@ abstract class RemoteCatalogDao {
     )
     abstract fun pagingGridRootsFiltered(query: SupportSQLiteQuery): PagingSource<Int, LibraryGridRootEntity>
 
-    // Bounded, non-paged siblings of the paging queries above: just the ordered root ids for the
-    // first [limit] roots, in the same order the matching paging source would yield. Used to record
-    // the paged view's order for cold-start restore without materializing the in-memory grid.
-    @Query(
-        "SELECT id FROM library_grid_roots WHERE sourceType = :sourceType " +
-            "ORDER BY title COLLATE NOCASE ASC LIMIT :limit",
-    )
+    // Cold-start restore needs just the first [limit] root ids. Date added and last read match
+    // paging. The title fallback uses NOCASE directly, without the alphabet rail's sortTitleKey.
+    @Query("SELECT r.id ${LibraryGridSql.ROOTS} ORDER BY ${LibraryGridSql.TITLE} LIMIT :limit")
     abstract fun getGridRootIdsByTitle(sourceType: String, limit: Int): List<String>
 
-    @Query(
-        "SELECT id FROM library_grid_roots WHERE sourceType = :sourceType " +
-            "ORDER BY addedAtEpochMillis DESC, title COLLATE NOCASE ASC LIMIT :limit",
-    )
+    @Query("SELECT r.id ${LibraryGridSql.ROOTS} ORDER BY ${LibraryGridSql.DATE_ADDED} LIMIT :limit")
     abstract fun getGridRootIdsByDateAdded(sourceType: String, limit: Int): List<String>
 
-    @Query(
-        """
-        SELECT r.id FROM library_grid_roots r
-        LEFT JOIN (
-            SELECT m.rootId AS rootId, MAX(p.updatedAtEpochMillis) AS lastReadAt
-            FROM library_root_members m
-            INNER JOIN reading_progress p ON p.itemId = m.itemId
-            WHERE p.isExplicitUnreadReset = 0
-            GROUP BY m.rootId
-        ) lr ON lr.rootId = r.id
-        WHERE r.sourceType = :sourceType
-        ORDER BY lr.lastReadAt IS NULL, lr.lastReadAt DESC, r.title COLLATE NOCASE ASC
-        LIMIT :limit
-        """,
-    )
+    @Query("SELECT r.id ${LibraryGridSql.ROOTS_WITH_LAST_READ} ORDER BY ${LibraryGridSql.LAST_READ} LIMIT :limit")
     abstract fun getGridRootIdsByLastRead(sourceType: String, limit: Int): List<String>
 
     @Query("SELECT COUNT(*) FROM library_grid_roots WHERE sourceType IN $KNOWN_CATALOG_SOURCE_TYPES_SQL")

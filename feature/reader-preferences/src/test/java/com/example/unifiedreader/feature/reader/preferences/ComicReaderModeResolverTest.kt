@@ -116,7 +116,7 @@ class ComicReaderModeResolverTest {
 
 private const val readerModeItemSeriesKey = "kavita:library:webtoons::Tower of God"
 
-private fun readerModeComicItem(): ReadableItem = ReadableItem(
+internal fun readerModeComicItem(): ReadableItem = ReadableItem(
     id = "kavita:item:tog-1",
     sourceType = SourceType.KAVITA,
     libraryId = "kavita:library:webtoons",
