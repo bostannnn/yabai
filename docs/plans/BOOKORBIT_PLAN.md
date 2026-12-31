@@ -1377,3 +1377,13 @@ Checks: all unit tests, detekt and lint; a Codex review of everything since 0.65
 
 Knowingly open: a status set during a running Grimmory refresh can be overwritten on the device until the next sync (finding 8); search can show Not started for an active or held series (11); after a restart a paused Grimmory book resumes only from the control, not by reading on; nothing was tried against the owner's Grimmory; Dropped, multi-select and a whole series were not seen running; on the tablet's Filters two labels wrap now that five bars share the row. Not built: Kavita through two collections; the iPhone.
 
+
+### After 0.65.5: four tablet findings, and 0.65.6 as the measuring build (31 December 2026)
+
+The owner's findings on 0.65.5 and the research (`research/0.65.5-tablet-findings.md`): On hold and Dropped were missing from the All titles menu; a status change took more than five seconds to show; sittings under a minute clutter the Journal; the Journal may be recomputed without need. The owner's decision: all four, in this order: the menu, hiding short sittings, timing lines, then the two speed fixes after measuring on the tablet.
+
+Built on `feat/after-0.65.5`: the menu reads All titles, In progress, On hold, Dropped, Not started, On this device, then the libraries (a zero count is dimmed); sittings under a minute leave the Days list while totals, the calendar and the streak still count them, and a positive total under a minute reads "<1 min"; timing lines under `LibraryPerf` and the new `JournalPerf` tag (counts and milliseconds only). All unit tests, detekt and lint pass; seen on the emulator against the owner's BookOrbit on a tablet and a phone. No Codex review of this change. Before the version: six app-test classes of the Library and the Journal (48 tests) and the walks "grid", "catalog" and "progress" pass. Released as **0.65.6** (versionCode 80, Room 39).
+
+Known in Days: the "Started ..." line of a hidden sitting stays; a start that came from the server with no sitting shows without a time.
+
+Next: the owner installs 0.65.6, puts one BookOrbit book on hold and back, switches the Journal's servers once in Overview and in Days; then `adb logcat -d -s JournalPerf LibraryPerf` over USB, and the two speed fixes with numbers before and after: (a) a status change shows when the server accepts it, with a pending sign and a bounded update of the book, the pile and the count, and a local failure no longer reads "server unavailable"; (b) the Journal computes only while visible, ignores status-only catalogue changes, counts once and keeps recent sources and periods.
