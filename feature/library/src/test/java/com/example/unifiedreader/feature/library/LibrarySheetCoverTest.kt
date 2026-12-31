@@ -20,6 +20,22 @@ class LibrarySheetCoverTest {
     private val whole = LibraryFilterState()
 
     @Test
+    fun returnCueStaysInsideTheSheetBeyondTheGripAndClearOfTheResults() {
+        for (edge in listOf(320.dp, 390.dp, 770.dp)) {
+            val room = libraryCueRoom(edge)
+            assertTrue(room > 0.dp)
+            assertTrue(HandleTouch / 2 + room <= edge / 2 - LibraryListRadius)
+        }
+        val cover = LibrarySheetCover(covers = true)
+        for (distance in 0..420) {
+            cover.pull(distance.toFloat(), 420f)
+            if (cover.ready) assertEquals(1f, cover.cueSpace, 0f)
+        }
+        cover.pull(0f, 420f)
+        assertEquals(0f, cover.cueSpace, 0f)
+    }
+
+    @Test
     fun `the folded grid stops at the selection bar with and without the handle`() {
         val viewport = 700f
         val rise = 47

@@ -84,6 +84,27 @@ class LibrarySearchPanelControllerTest {
     }
 
     @Test
+    fun `a committed pull consumes only this library's parked filters and Undo parks them again`() {
+        val controller = LibrarySearchPanelController()
+        val other = LibraryScreenKey(SourceType.KAVITA, null)
+        controller.setAside(library, fantasy)
+        controller.setAside(other, cbz)
+        var remembered = none
+        var shown = cbz
+
+        val undo = checkNotNull(controller.takeForReturn(source, { remembered = it }, { shown = it }))
+        assertNull(controller.filtersToRestore(library, "", none))
+        assertEquals(cbz, controller.filtersToRestore(other, "", none))
+
+        undo()
+        assertEquals(fantasy, remembered)
+        assertEquals(none, shown)
+        assertNull(controller.filtersToRestore(library, "salt", shown))
+        assertEquals(fantasy, controller.filtersToRestore(library, "", shown))
+        assertNull(controller.filtersToRestore(library, "", shown))
+    }
+
+    @Test
     fun `filters picked during the search win over the ones set aside`() {
         val controller = LibrarySearchPanelController()
         controller.setAside(library, fantasy)

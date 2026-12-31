@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,9 +14,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,7 +25,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LoopCoverLabel
@@ -67,14 +69,7 @@ internal fun BoxScope.LibraryListHandle(slide: LibrarySlide, onChoose: (LibraryW
         },
     )
     if (handle != null && slide.cover.ready) {
-        val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
-        LoopCoverLabel(
-            handle.label, handle.label,
-            Modifier.align(Alignment.CenterStart).clearAndSetSemantics {}.widthIn(max = slide.places.pane / 2)
-                .graphicsLayer {
-                    translationX = direction * (size.width + AppLayout.gridGap.toPx())
-                },
-        )
+        LoopCoverLabel(handle.label, handle.label, Modifier.libraryCue(side = true))
     }
 }
 
@@ -104,9 +99,38 @@ internal fun BoxScope.LibraryTopHandle(page: LibraryFoldPage) {
     if (cover.ready) {
         LoopCoverLabel(
             handle.label, handle.label,
-            Modifier.align(Alignment.TopCenter).clearAndSetSemantics {}
-                .graphicsLayer { translationY = (page.sheet.at(this).y - size.height - AppLayout.gridGap.toPx()).coerceAtLeast(0f) },
+            Modifier.graphicsLayer { translationY = page.sheet.at(this).y }.libraryCue(side = false),
         )
+    }
+}
+
+/** Leave the grip, its gap and the curved corner clear at either orientation. */
+internal fun libraryCueRoom(edge: Dp): Dp = edge / 2 - CueStart - LibraryListRadius
+
+internal fun Density.cueDepth(): Dp = LibraryListRadius * fontScale.coerceAtLeast(1f)
+
+/** The top cue reads towards the end edge. The side cue reads up the sheet's start gutter. */
+private fun Modifier.libraryCue(side: Boolean): Modifier = clearAndSetSemantics {}.layout { measurable, constraints ->
+    val edge = if (side) constraints.maxHeight else constraints.maxWidth
+    val space = libraryCueRoom(edge.toDp()).roundToPx().coerceAtLeast(0)
+    val depth = cueDepth().roundToPx()
+    val label = measurable.measure(Constraints(maxWidth = space, maxHeight = depth))
+    val start = CueStart.roundToPx()
+    if (side) {
+        val gutter = AppLayout.gutterWide.roundToPx()
+        val scale = minOf(1f, gutter.toFloat() / label.height.coerceAtLeast(1))
+        layout(gutter, edge) {
+            label.placeWithLayer(0, edge / 2 - start) {
+                transformOrigin = TransformOrigin(0f, 0f)
+                rotationZ = Upwards
+                scaleX = scale
+                scaleY = scale
+            }
+        }
+    } else {
+        layout(edge, depth) {
+            label.placeRelative(edge / 2 + start, (depth - label.height) / 2)
+        }
     }
 }
 
@@ -121,3 +145,5 @@ internal val HandleTouch = 48.dp
 
 /** Android gives an app 200 of an edge at most. */
 private val HandleReach = 160.dp
+private val CueStart = HandleTouch / 2 + AppLayout.headingGap
+private const val Upwards = -90f

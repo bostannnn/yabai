@@ -22,14 +22,16 @@ internal class LibraryReturnHandle(val label: String, private val commit: () -> 
 }
 
 /** One visit, scoped to the source page. A late toast must never pick filters in a different library. */
-internal class LibraryHandleVisit(private val toasts: AppToastState?) {
+internal class LibraryHandleVisit(
+    private val toasts: AppToastState?,
+    private val takeParked: () -> (() -> Unit)? = { null },
+) {
     private var notice: AppToastMessage? = null
     private var pending: LibraryHandleUndo? = null
 
     /** Feed the normal grid restore only when the matching presentation arrives. */
     fun start(filters: LibraryFilterState, query: String): LibraryScrollPosition? {
-        val saved = pending ?: return null
-        if (saved.filters != filters || saved.query != query) return null
+        val saved = pending?.takeIf { it.filters == filters && it.query == query } ?: return null
         pending = null
         return saved.place
     }
@@ -42,7 +44,8 @@ internal class LibraryHandleVisit(private val toasts: AppToastState?) {
         back: () -> Unit,
     ): AppToastMessage {
         pending = LibraryHandleUndo(action.target, "", LibraryScrollPosition())
-        val undo = action.apply(changes, place)
+        val repark = if (action.query.isNotBlank()) takeParked() else null
+        val undo = action.apply(changes, place, repark)
         lateinit var message: AppToastMessage
         message = AppToastMessage(
             text = action.explanation,
@@ -72,7 +75,10 @@ internal class LibraryHandleVisit(private val toasts: AppToastState?) {
 @Composable
 internal fun rememberHandleVisit(source: SourceType): LibraryHandleVisit {
     val toasts = LocalAppToastState.current
-    val visit = remember(source, toasts) { LibraryHandleVisit(toasts) }
+    val header = LocalHeader.current
+    val visit = remember(source, toasts, header) {
+        LibraryHandleVisit(toasts) { header?.takeParked?.invoke(source) }
+    }
     val leaving = LocalAppScreenLeaving.current
     DisposableEffect(visit, leaving) { onDispose { visit.leave() } }
     return visit

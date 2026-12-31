@@ -54,6 +54,9 @@ internal class LibrarySheetCover(covers: Boolean, share: Float = if (covers) 1f 
     val returning: Boolean get() = phase == PullPhase.Back
     val ready by derivedStateOf { dragging && own <= Halfway }
 
+    /** Make room for the label gradually. The line is fully free when the cue appears. */
+    val cueSpace: Float get() = ((1f - share) / Halfway).coerceIn(0f, 1f)
+
     /** The grid stays at its current scroll position until a committed change of view. */
     fun pull(distance: Float, travel: Float) {
         phase = PullPhase.Drag

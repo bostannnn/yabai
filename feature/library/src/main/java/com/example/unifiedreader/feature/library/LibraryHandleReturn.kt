@@ -14,10 +14,11 @@ internal data class LibraryHandleReturn(
     val target: LibraryFilterState,
     val explanation: String,
 ) {
-    fun apply(changes: LibraryHandleChanges, place: LibraryScrollPosition): LibraryHandleUndo {
-        if (target.isEmpty) changes.clearFilters() else changes.pick(target)
+    fun apply(changes: LibraryHandleChanges, place: LibraryScrollPosition, repark: (() -> Unit)? = null): LibraryHandleUndo {
+        // Clear all skips an already empty grid. Show all still has a saved choice to replace.
+        if (target.isEmpty && repark == null) changes.clearFilters() else changes.pick(target)
         if (query.isNotBlank()) changes.clearSearch?.invoke()
-        return LibraryHandleUndo(filters, query, place)
+        return LibraryHandleUndo(filters, query, place, repark)
     }
 }
 
@@ -32,10 +33,13 @@ internal class LibraryHandleUndo(
     val filters: LibraryFilterState,
     val query: String,
     val place: LibraryScrollPosition,
+    private val repark: (() -> Unit)? = null,
 ) {
     fun restore(changes: LibraryHandleChanges): LibraryScrollPosition {
         if (query.isNotBlank()) changes.setQuery?.invoke(query)
-        changes.pick(filters)
+        repark?.invoke()
+        // Show all normally has no active filters. A pick made again during the search stays active.
+        if (repark == null || !filters.isEmpty) changes.pick(filters)
         return place
     }
 }

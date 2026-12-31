@@ -102,6 +102,37 @@ class LibraryHandleReturnTest {
     }
 
     @Test
+    fun pullCannotReapplyShowAllPicksAndUndoKeepsThemOffTheResults() {
+        // A pick identical to the parked choice can also be active again during the search.
+        for (filters in listOf(all, books)) {
+            var parked = true
+            var query = "Lantern"
+            var now = filters
+            val visit = LibraryHandleVisit(AppToastState()) {
+                parked = false
+                val restore = {
+                    assertEquals("Lantern", query)
+                    parked = true
+                    now = all
+                }
+                restore
+            }
+            val changes = LibraryHandleChanges(
+                { now = it }, { error("the visible filters are already empty") },
+                { assertFalse(parked); query = "" }, { query = it },
+            )
+            val action = checkNotNull(returnFrom(filters, query))
+            val notice = visit.clear(action, changes, place, "All titles") {}
+            assertFalse(parked)
+            assertEquals("", query)
+            checkNotNull(notice.onAction).invoke()
+            assertTrue(parked)
+            assertEquals(filters, now)
+            assertEquals(place, visit.start(now, query))
+        }
+    }
+
+    @Test
     fun plainClearUsesClearAllAndLeavesSearchAlone() {
         var clears = 0
         val changes = LibraryHandleChanges({ error("unexpected pick") }, { clears++ }, { error("unexpected search") }, null)

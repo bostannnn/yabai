@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
@@ -41,6 +43,7 @@ internal class HeaderState(
     var tools by mutableStateOf<TabletLibraryTools?>(null)
     /** The applied search field lends its existing query setter to Undo. */
     var setQuery by mutableStateOf<((String) -> Unit)?>(null)
+    var takeParked: ((SourceType) -> (() -> Unit)?)? = null
     val toolsHosts = TabletToolsHosts()
     var bookOrigin: BookJacket? = null
     var paneToggle by mutableStateOf<ReadingPaneAction?>(null)
@@ -55,6 +58,15 @@ internal class HeaderState(
 }
 
 internal val LocalHeader = staticCompositionLocalOf<HeaderState?> { null }
+
+/** Keep the controller's callback on the shared header after Show all closes the search page.
+ * Taking the current source's picks returns the action that parks them again for Undo.
+ */
+@Composable
+fun BindLibrarySearchReturn(take: (SourceType) -> (() -> Unit)?) {
+    val header = LocalHeader.current ?: return
+    SideEffect { header.takeParked = take }
+}
 
 @Composable
 internal fun readingPaneAction(): ReadingPaneAction? = LocalHeader.current?.paneToggle

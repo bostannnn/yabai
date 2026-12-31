@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -31,11 +30,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppLayout
@@ -47,45 +45,6 @@ import kotlinx.coroutines.flow.filterNotNull
 /*
  * The library's list as the sheet over the books: its heading, the room below a short list, and where a new list opens.
  */
-
-/** The list as it lies over one page: what its heading, its end and its letters have to know. */
-@Stable
-internal class LibraryFoldSheet(
-    /** The heading stays at the top. Not with large text or in a low window: there it would take the covers' room. */
-    val sticky: Boolean,
-    /** How high the room below a short list has to be; null for a list that needs none. */
-    val room: (() -> Int)?,
-    val touch: LibraryPileTouch,
-    val cover: LibrarySheetCover,
-    private val density: Density,
-) {
-    var heading by mutableIntStateOf(0)
-
-    /** So much at the top of the list is not covers. */
-    fun pinned(): Int = if (sticky) heading else 0
-
-    fun lettersTop(): Dp = LibraryFoldBar + if (sticky) with(density) { heading.toDp() } else AppLayout.contentTop
-}
-
-/** The list of [page], which ends with item [last], in a library [height] high. */
-@Composable
-internal fun rememberLibraryFoldSheet(
-    page: LibraryFoldPage,
-    grid: LazyGridState,
-    contextKey: String,
-    last: Int,
-    height: Dp,
-    sticky: Boolean,
-): LibraryFoldSheet {
-    val density = LocalDensity.current
-    val touch = remember { LibraryPileTouch() }
-    val room = with(density) {
-        val view = (height - LibraryFoldBar).roundToPx()
-        rememberLibraryFoldRoom(grid, contextKey, last, view, AppLayout.gridGap.roundToPx())
-    }
-    val stays = sticky && !page.metrics.startsUp && density.fontScale <= LargeFoldText
-    return remember(stays, room, density, page.sheet.cover) { LibraryFoldSheet(stays, room, touch, page.sheet.cover, density) }
-}
 
 /**
  * The grid as a sheet that starts below the bar, lifted from there while the list is alone. So it is higher than the room
@@ -99,10 +58,21 @@ internal fun Modifier.libraryListOver(page: LibraryFoldPage?, hangs: Dp): Modifi
     return libraryPushedList {
         val sheet = padding(top = LibraryFoldBar).hangingBy(hangs).graphicsLayer { translationY = page.lift(this) }
             .libraryFoldSheet(page.fold, colors.background, colors.hair, LibraryListRadius)
-        // Only the paper continues behind the selection bar, even while the sheet is moving.
-        if (!picking) sheet else sheet.drawWithContent {
-            val bottom = libraryFoldContentBottom(size.height, hangs.roundToPx(), page.lift(this))
-            clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+        val cover = page.sheet.cover
+        when {
+            // Reserve a line even when the heading has scrolled away. Keep the grid's scroll anchor intact.
+            cover.preview && cover.covers -> sheet.drawWithContent {
+                val space = cueDepth().toPx() * cover.cueSpace
+                clipRect(top = page.fold.listTop + space) {
+                    translate(top = space) { this@drawWithContent.drawContent() }
+                }
+            }
+            // Only the paper continues behind the selection bar.
+            picking -> sheet.drawWithContent {
+                val bottom = libraryFoldContentBottom(size.height, hangs.roundToPx(), page.lift(this))
+                clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+            }
+            else -> sheet
         }
     }
 }
@@ -112,9 +82,9 @@ internal fun Modifier.libraryListOver(page: LibraryFoldPage?, hangs: Dp): Modifi
 internal fun libraryListHangs(page: LibraryFoldPage?): Dp {
     if (page == null) return 0.dp
     val cover = page.sheet.cover
-    if (cover.preview && cover.covers) return page.rise
+    val preview = cover.preview && cover.covers
     val onTheWay = !cover.isAway && !cover.isThere && !LocalAppScreenLeaving.current
-    return page.rise + if (onTheWay) page.metrics.range else 0.dp
+    return page.rise + if (onTheWay && !preview) page.metrics.range else 0.dp
 }
 
 private fun Modifier.hangingBy(room: Dp) = layout { measurable, constraints ->

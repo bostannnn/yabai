@@ -14,6 +14,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.core.model.filterPanel
 import com.example.unifiedreader.core.model.filteringBy
+import com.example.unifiedreader.feature.library.BindLibrarySearchReturn
 import com.example.unifiedreader.feature.library.LibraryPanelSearch
 import com.example.unifiedreader.feature.library.LibrarySearchCatalog
 import com.example.unifiedreader.feature.library.LibrarySearchFindings
@@ -45,6 +46,9 @@ internal fun librarySearchPage(
     val setAside: (LibraryFilterState) -> Unit = { viewModel.onLibraryFiltersChanged(it, persist = false) }
     RestoreFiltersAfterSearch(controller, uiState, libraryScreenKey(uiState), setAside)
     val page: LibrarySearchPage = { issues ->
+        BindLibrarySearchReturn { source ->
+            controller.takeForReturn(source, { viewModel.onLibraryFiltersChanged(it) }, setAside)
+        }
         LibrarySearchPanelHost(
             controller, uiState, viewModel::onLibrarySearchQueryChanged,
             { viewModel.onLibraryFiltersChanged(it, persist = persistFilters) }, viewModel::onItemSelected,
