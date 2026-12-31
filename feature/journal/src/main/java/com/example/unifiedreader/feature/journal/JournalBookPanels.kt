@@ -75,7 +75,8 @@ internal fun JournalWhatYouReadPanel(
 private fun ReadLine(item: JournalReadItem, longestMillis: Long, color: Color) {
     val figures = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val amount = @Composable { modifier: Modifier ->
-        Text(item.amount().orEmpty(), modifier, style = figures, color = color, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        val text = item.amount().orEmpty()
+        Text(text, modifier.journalTimeDescription(text), style = figures, color = color, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
     val days = @Composable {
         if (item.readingDays > 0) {
@@ -168,7 +169,8 @@ private fun OnlyFinished(item: JournalReadItem, covers: JournalCovers, onOpen: (
                 Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             JournalSourceLine(item.summary)
-            Text(item.browserLine(), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            val line = item.browserLine()
+            Text(line, Modifier.journalTimeDescription(line), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             val rating = item.summary.entry?.rating
             if (rating == null) {
                 AppButton(onClick = onOpen, modifier = Modifier.padding(top = AppLayout.headingGap)) { Text("Rate") }

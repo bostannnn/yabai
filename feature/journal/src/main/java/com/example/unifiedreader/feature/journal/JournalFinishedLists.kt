@@ -93,8 +93,9 @@ internal fun JournalFinishedListsPanel(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        val figures = list.figuresLine()
                         Text(
-                            text = list.figuresLine(),
+                            text = figures, modifier = Modifier.journalTimeDescription(figures),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

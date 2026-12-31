@@ -45,7 +45,7 @@ internal fun RhythmHeadline(headline: String, modifier: Modifier = Modifier) {
 internal fun JournalRhythm.heatRows(): List<AppHeatGridRow> = rows.mapIndexed { index, hours ->
     val weekday = Weekdays[index].journalName()
     val times = hours.mapIndexedNotNull { hour, millis ->
-        if (millis > 0) "${hourLabel(hour)}, ${journalOverviewDuration(millis)}" else null
+        if (millis > 0) "${hourLabel(hour)}, ${journalTotalDuration(millis).spokenJournalTime()}" else null
     }
     AppHeatGridRow(
         label = weekday.take(1),

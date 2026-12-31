@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.library.LibraryStatusActions
+import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
@@ -34,7 +35,7 @@ class AppLibraryReadStatusController @Inject constructor(
             when (status) {
                 LibraryReadingStatus.NOT_STARTED -> mark(books, false)
                 LibraryReadingStatus.FINISHED -> mark(books, true)
-                else -> scope.launch {
+                else -> scope.launch(LibraryStatusPerf.context) {
                     val message = if (online == null) ReadingStatusResult.UNSUPPORTED.statusFailure()
                     else online.applyStatus(books, status)
                     message?.let(show)
@@ -83,7 +84,7 @@ class AppLibraryReadStatusController @Inject constructor(
         // Ordinary marks still reserve their journal writes at the tap.
         val (held, ordinary) = items.partition { it.setAside != null }
         ordinary.forEach(::mark)
-        scope.launch {
+        scope.launch(LibraryStatusPerf.context) {
             val action = if (markAsRead) ReadingStatusAction.FINISH else ReadingStatusAction.RESET
             val failure = confirmMarks(held, action, ::mark)
             val results = updates.awaitAll()

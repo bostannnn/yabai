@@ -71,6 +71,8 @@ class LibraryCountsAgreeTest {
                 val counts = library(LibraryFilterState()).selectedLibraryFilterFacets.counts
                 val inFilters = when (view) {
                     LibraryView.InProgress -> counts.readingStatuses.getValue(LibraryReadingStatus.IN_PROGRESS)
+                    LibraryView.OnHold -> counts.readingStatuses.getValue(LibraryReadingStatus.ON_HOLD)
+                    LibraryView.Dropped -> counts.readingStatuses.getValue(LibraryReadingStatus.DROPPED)
                     LibraryView.NotStarted -> counts.readingStatuses.getValue(LibraryReadingStatus.NOT_STARTED)
                     else -> counts.fileLocations.getValue(LibraryFileLocation.LOCAL)
                 }

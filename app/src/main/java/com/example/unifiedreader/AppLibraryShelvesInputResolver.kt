@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesInput
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
@@ -27,7 +28,9 @@ class AppLibraryShelvesInputResolver @Inject constructor(
 ) : LibraryShelvesInputResolver {
     override suspend fun resolve(state: AppUiState): LibraryShelvesInput? {
         if (!state.selectedSource.profile.libraryShelvesFromDatabase) return null
+        val start = LibraryPerfLog.startNanos()
         val items = shelvesInputSource.shelvesInputItems(state.selectedSource)
+        AppCatalogPerf.of(state.items)?.line("shelfQueryMs=${LibraryPerfLog.elapsed(start)} rows=${items.size}")
         return LibraryShelvesInput(
             selectedSource = state.selectedSource,
             items = items,

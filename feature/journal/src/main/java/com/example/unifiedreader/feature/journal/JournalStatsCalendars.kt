@@ -343,9 +343,9 @@ private fun finishedDayColors(): Pair<Color, Color> {
     return if (colors.highContrast) colors.highlight to colors.background else LoopLight.finishedDay to LoopLight.onFinishedDay
 }
 
-private fun JournalActivityDay.cellDescription(): String = listOfNotNull(
+internal fun JournalActivityDay.cellDescription(): String = listOfNotNull(
     longLabel(),
-    readingMillis.takeIf { it > 0L }?.let(::formatJournalMinutes),
+    readingMillis.takeIf { it > 0L }?.let(::spokenDuration),
     finishedCount.takeIf { it > 0 }?.let { "$it finished" },
 ).joinToString(", ")
 

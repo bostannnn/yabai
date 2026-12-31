@@ -55,6 +55,10 @@ internal fun localDateKey(
 internal fun journalLongDate(epochMillis: Long): String =
     SimpleDateFormat("EEEE d MMMM", Locale.US).format(Date(epochMillis))
 
+/** Keep second precision for individual lengths and estimates. Totals share the Days labels. */
+internal fun journalTotalDuration(millis: Long): String =
+    if (millis in 1L until JournalMinuteMillis) ShortTimeLabel else journalOverviewDuration(millis)
+
 internal fun journalOverviewDuration(millis: Long): String {
     val seconds = java.time.Duration.ofMillis(millis).seconds
     return when {

@@ -36,7 +36,7 @@ internal class JournalRead(
     fun earlierHeading(): JournalDaysRow.EarlierRead {
         val event = checkNotNull(finish)
         val date = SimpleDateFormat("d MMMM yyyy", Locale.US).format(Date(event.occurredAtEpochMillis))
-        val time = millis.takeIf { it > 0 }?.let(::journalOverviewDuration)
+        val time = millis.takeIf { it > 0 }?.let(::journalTotalDuration)
         val text = listOfNotNull("Earlier read", "finished $date", days, time).joinToString(" · ")
         return JournalDaysRow.EarlierRead(text, event.id)
     }

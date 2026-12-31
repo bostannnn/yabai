@@ -21,6 +21,9 @@ const Library = {
   source: 0,
   make() {
     this.each = SOURCES.map((_, k) => new Shown('Last read', () => State.order(k), () => this.deal()))
+    this.each.forEach((list, k) => {
+      list.shortcuts = k ? ['In progress', 'Not started'] : ['In progress', 'On hold', 'Dropped', 'Not started']
+    })
     this.cards = new Map()
     const node = this.node = el('<div class="page library"></div>'), ids = this.shown.ids()
     const spread = '<button class="pileY" data-act="seeall">' + icon('pile', 20, 1.9) + '<b></b></button>'
@@ -57,7 +60,7 @@ const Library = {
   get tiles() { return pad() ? this.fold.cards : this.cards },
   /** The heading says what the grid shows and is the way to change it. */
   head() {
-    const { shown, source } = this, n = shown.ids().length, all = shown.base().length, on = shown.count, reading = SOURCES[source].ids().length
+    const { shown, source } = this, n = shown.ids().length, all = shown.base().length, on = shown.extra, reading = SOURCES[source].ids().length
     $('h2', this.node).innerHTML = '<button class="viewY" data-act="view" aria-haspopup="dialog">' + shown.view + ' <small>' + (on ? n + ' of ' + all : all) + '</small>' + icon('chevron', 16, 2.6) + '</button>'
     const b = $('[data-act=filter]', this.node), p = $('.pileY', this.node), name = $('.source span', this.node)
     $('u', b).innerHTML = on ? '<em>' + on + '</em>' : icon('filter', 17)
@@ -72,8 +75,8 @@ const Library = {
     this.fold.alone(!!on || shown.view !== 'All titles')
   },
   deal() {
-    const { fold, shown } = this, ids = shown.ids(), on = shown.count
-    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'Not started': 'You have started everything', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
+    const { fold, shown } = this, ids = shown.ids(), on = shown.extra
+    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'On hold': 'Nothing on hold', Dropped: 'Nothing dropped', 'Not started': 'You have started everything', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
     dealt(fold.roll, [...this.tiles.values()], () => {
       $('.nothing', this.node)?.remove()
       if (pad()) {

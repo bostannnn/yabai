@@ -6,6 +6,22 @@ import org.junit.Test
 
 class JournalSittingsTest {
     @Test
+    fun `two short sessions join before the Days cutoff and overlap counts only once`() {
+        val start = journalDate("2026-12-29", 9)
+        fun short(at: Long) = figureSession(at, 1).copy(endedAtEpochMillis = at + 35_000L, durationMillis = 35_000L)
+        val first = short(start)
+        fun rows(second: JournalReadingSession): List<JournalDaysRow.Sitting> {
+            val snapshot = JournalStateComputer { start }.snapshot(emptyList(), listOf(first, second), emptyList())
+            return journalDays(computePeriodOverview(snapshot, JournalPeriod.MONTH, start), snapshot, start)
+                .filterIsInstance<JournalDaysRow.Sitting>()
+        }
+        val later = short(start + 2 * TestMinute)
+        assertEquals(70_000L, journalSittings(listOf(first, later)).single().readingMillis)
+        assertEquals("1 min", rows(later).single().duration)
+        assertEquals(0, rows(short(start + 10_000L)).size)
+    }
+
+    @Test
     fun `nested sessions keep the furthest end and its position without double counting`() {
         val outer = figureSession(0, 60).copy(toPage = 90, toPercent = 0.9)
         val inner = figureSession(5 * TestMinute, 5)

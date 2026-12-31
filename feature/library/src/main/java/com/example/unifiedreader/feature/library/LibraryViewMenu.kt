@@ -54,6 +54,8 @@ internal fun LibraryViewHeading(
 internal fun emptyViewCopy(view: LibraryView): Pair<String, String>? = when (view) {
     LibraryView.All, is LibraryView.Library -> null
     LibraryView.InProgress -> "Nothing in progress" to "Open a book and read past its first page."
+    LibraryView.OnHold -> "Nothing on hold" to "Books you put on hold will show here."
+    LibraryView.Dropped -> "Nothing dropped" to "Books you drop will show here."
     LibraryView.NotStarted -> "You have started everything" to "New books will show here."
     LibraryView.OnThisDevice -> "Nothing on this device yet" to "Download a book to read it without a connection."
 }

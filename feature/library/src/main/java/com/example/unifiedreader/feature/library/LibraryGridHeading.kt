@@ -143,6 +143,8 @@ private fun LibraryView.title(kind: LibraryCatalogKind, libraryTitlesById: Map<S
         LibraryCatalogKind.Mixed -> "All titles"
     }
     LibraryView.InProgress -> LibraryReadingStatus.IN_PROGRESS.label
+    LibraryView.OnHold -> LibraryReadingStatus.ON_HOLD.label
+    LibraryView.Dropped -> LibraryReadingStatus.DROPPED.label
     LibraryView.NotStarted -> LibraryReadingStatus.NOT_STARTED.label
     LibraryView.OnThisDevice -> "On this device"
     // The server's own id says nothing to a reader.

@@ -86,7 +86,7 @@ internal fun JournalTimeByMonthPanel(
     val buckets = overview.averageReadingTimeBuckets
     val busiest = journalBusiestMonth(buckets) ?: return
     val most = buckets.first { it.key == busiest }.totalMillis
-    val line = "Most in ${longMonthName(busiest)} · ${journalOverviewDuration(most)}"
+    val line = "Most in ${longMonthName(busiest)} · ${journalTotalDuration(most)}"
     var details by remember(overview) { mutableStateOf(false) }
     JournalPanel(light = LoopLight.timeByMonth, modifier = modifier) {
         JournalPanelTitle("Time by month", line = line) {
@@ -96,7 +96,7 @@ internal fun JournalTimeByMonthPanel(
             values = buckets.map(JournalTimeBucket::totalMillis),
             last = overview.lastBar(nowEpochMillis),
             labels = buckets.map { it.label.take(1) },
-            description = "Reading time by month. $line",
+            description = "Reading time by month. ${line.spokenJournalTime()}",
             stretch = stretch,
         )
     }

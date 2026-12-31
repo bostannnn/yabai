@@ -107,6 +107,9 @@ fun JournalStatsContent(
     }
 }
 
+private fun JournalSelection.showsDays(page: JournalPage?, days: List<JournalDaysRow>?) =
+    !days.isNullOrEmpty() || (view == JournalView.DAYS && (page?.overview?.stats?.readingTimeMillis ?: 0L) > 0L)
+
 /** The page itself: the header, then the period's panels, or what an empty period or an empty journal says. */
 @Composable
 private fun JournalPageColumn(
@@ -125,7 +128,7 @@ private fun JournalPageColumn(
 ) {
     val overviewState = rememberJournalOverviewState(source)
     val daysState = key(selection.period, selection.start) { rememberLazyListState() }
-    val showDays = !days.isNullOrEmpty()
+    val showDays = selection.showsDays(page, days)
     val loading = page == null || days == null
     if (loading || showDays) SideEffect { overviewState.visible = emptyList() }
     val scrolled by remember(overviewState, daysState, showDays, loading) {
@@ -162,7 +165,7 @@ private fun JournalPageColumn(
         val centered = Modifier.align(Alignment.CenterHorizontally).padding(horizontal = sidePadding).widthIn(max = JournalMaxWidth)
         if (page == null || days == null) {
             JournalLoadingPanels(centered)
-        } else if (days.isEmpty()) {
+        } else if (!showDays) {
             JournalPanelsList(page, selection, now, overviewState, if (firstVisit) top else 0.dp, firstVisit, onOpenLibrary)
         } else {
             JournalDaysList(page, days, now, daysState, centered.weight(1f).fillMaxWidth().clipToBounds())

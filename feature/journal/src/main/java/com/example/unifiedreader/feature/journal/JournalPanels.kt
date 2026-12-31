@@ -156,7 +156,12 @@ internal fun JournalPanelTitle(
                     )
                 }
             }
-            line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LocalLoopColors.current.muted) }
+            line?.let {
+                Text(
+                    it, Modifier.journalTimeDescription(it),
+                    style = MaterialTheme.typography.bodyMedium, color = LocalLoopColors.current.muted,
+                )
+            }
         }
         trailing?.invoke()
     }

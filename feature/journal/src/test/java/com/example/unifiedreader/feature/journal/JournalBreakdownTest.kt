@@ -35,6 +35,18 @@ class JournalBreakdownTest {
     }
 
     @Test
+    fun positiveTotalsBelowAMinuteKeepTheirReadingTimeWithoutRoundingUp() {
+        for (millis in listOf(1L, 9_000L, 59_999L)) {
+            val data = JournalBreakdown(listOf(JournalValue("Morning", millis)))
+            assertEquals("<1 min", data.total)
+            assertEquals("<1 min", data.format(millis))
+            assertEquals("less than a minute", data.total.spokenJournalTime())
+        }
+        assertEquals("1 min", journalTotalDuration(119_999L))
+        assertEquals("2 min", journalTotalDuration(120_000L))
+    }
+
+    @Test
     fun durationsUseSecondsOnlyForShortSessions() {
         assertEquals("0 sec", journalOverviewDuration(0L))
         assertEquals("<1 sec", journalOverviewDuration(999L))

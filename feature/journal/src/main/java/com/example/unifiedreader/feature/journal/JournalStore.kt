@@ -56,17 +56,24 @@ class RoomJournalRepository(
         // Matching the journal to the whole library is heavy: never on the collector's main thread.
         .flowOn(Dispatchers.Default)
 
-    override fun observeWriteState(): Flow<JournalSnapshot> = combine(
-        journalDao.observeReadingEvents().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
-        journalDao.observeReadingSessions().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
-        journalDao.observeJournalEntries().map { entities -> entities.mapNotNull { it.toDomainOrNull() } },
+    override fun observeWriteState(): Flow<JournalSnapshot> = JournalPerfLog.collectors(combine(
+        journalDao.observeReadingEvents().map { entities ->
+            JournalPerfLog.map("events", entities.size) { entities.mapNotNull { it.toDomainOrNull() } }
+        },
+        journalDao.observeReadingSessions().map { entities ->
+            JournalPerfLog.map("sessions", entities.size) { entities.mapNotNull { it.toDomainOrNull() } }
+        },
+        journalDao.observeJournalEntries().map { entities ->
+            JournalPerfLog.map("entries", entities.size) { entities.mapNotNull { it.toDomainOrNull() } }
+        },
     ) { events, sessions, entries ->
+        val start = JournalPerfLog.start()
         JournalSnapshot(
             events = events.sortedByDescending(JournalReadingEvent::occurredAtEpochMillis),
             sessions = sessions.sortedByDescending(JournalReadingSession::endedAtEpochMillis),
             entries = entries.sortedByDescending(ItemJournalEntry::updatedAtEpochMillis),
-        )
-    }
+        ).also { if (JournalPerfLog.ENABLED) JournalPerfLog.sorted(start, events.size, sessions.size, entries.size) }
+    })
 
     override suspend fun recordReaderProgress(
         input: JournalProgressInput,

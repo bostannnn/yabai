@@ -144,11 +144,12 @@ internal fun formatJournalTime(epochMillis: Long): String =
 internal fun formatJournalMinutes(millis: Long): String = formatJournalMinutes(millis, compact = false)
 
 internal fun formatJournalMinutes(millis: Long, compact: Boolean): String {
-    val minutes = (millis / 60_000L).coerceAtLeast(1L)
+    if (millis in 1L until JournalMinuteMillis) return ShortTimeLabel
+    val minutes = (millis / JournalMinuteMillis).coerceAtLeast(1L)
     val hours = minutes / 60L
     val rest = minutes % 60L
     return when {
-        !compact -> if (hours > 0) "$hours h $rest min" else "$minutes min"
+        !compact || minutes == 1L -> if (hours > 0) "$hours h $rest min" else "$minutes min"
         hours == 0L -> "${minutes}m"
         rest == 0L -> "${hours}h"
         else -> "${hours}h ${rest.toString().padStart(2, '0')}"

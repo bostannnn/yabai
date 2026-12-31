@@ -21,6 +21,18 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JournalDisplayStoreTest {
+    @Test
+    fun `timings distinguish separate and coalesced inputs without printing their contents`() {
+        val inputs = JournalPerfInputs()
+        val first = JournalSnapshot()
+        val catalog = Any()
+        assertEquals("records+catalogue+source", inputs.trigger(first, catalog, grimmory))
+        assertEquals("source", inputs.trigger(first, catalog, orbit))
+        val next = Any()
+        assertEquals("catalogue", inputs.trigger(first, next, orbit))
+        assertEquals("records", inputs.trigger(JournalSnapshot(), next, orbit))
+    }
+
     private val raw = MutableSharedFlow<JournalSnapshot>(replay = 1)
     private val writes = mutableListOf<JournalSourceChoice>()
     private val grimmory = JournalSourceChoice(GRIMMORY)

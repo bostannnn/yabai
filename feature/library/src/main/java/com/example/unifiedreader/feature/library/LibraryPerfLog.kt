@@ -16,6 +16,7 @@ package com.example.unifiedreader.feature.library
 object LibraryPerfLog {
     const val ENABLED = true
     private const val TAG = "LibraryPerf"
+    private const val NanosPerMillis = 1_000_000.0
 
     inline fun <T> section(label: String, block: () -> T): T {
         if (!ENABLED) return block()
@@ -25,11 +26,23 @@ object LibraryPerfLog {
         return result
     }
 
-    fun startNanos(): Long = System.nanoTime()
+    fun startNanos(): Long = if (ENABLED) System.nanoTime() else 0L
+
+    fun elapsed(start: Long, end: Long = System.nanoTime()): Double = (end - start) / NanosPerMillis
+
+    fun nowMillis(): Double = System.nanoTime() / NanosPerMillis
+
+    inline fun status(operation: Long, fields: () -> String) {
+        if (ENABLED) write("status op=$operation ${fields()}")
+    }
+
+    fun write(message: String) {
+        runCatching { android.util.Log.d(TAG, message) }
+    }
 
     fun logSince(label: String, startNanos: Long) {
         if (!ENABLED) return
-        val ms = (System.nanoTime() - startNanos) / 1_000_000.0
+        val ms = elapsed(startNanos)
         runCatching { android.util.Log.d(TAG, "%s: %.2f ms".format(label, ms)) }
     }
 }

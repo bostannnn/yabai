@@ -100,7 +100,10 @@ class JournalReadingModelTest {
 
     @Test
     fun `times read short in a square and in the summary`() {
-        assertEquals("1m", formatJournalCellMinutes(20_000L))
+        assertEquals("<1 min", formatJournalCellMinutes(20_000L))
+        assertEquals("1 min", formatJournalCellMinutes(60_000L))
+        assertEquals("1 min", formatJournalCellMinutes(119_999L))
+        assertEquals("2m", formatJournalCellMinutes(120_000L))
         assertEquals("22m", formatJournalCellMinutes(22 * 60_000L))
         assertEquals("1h 27", formatJournalCellMinutes(87 * 60_000L))
         assertEquals("1h 05", formatJournalCellMinutes(65 * 60_000L))

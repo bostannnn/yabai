@@ -1443,24 +1443,39 @@ const FACETS = {
 
 /** What the heading of a library can show. Finished books are in Lists. The last three are Kavita's own libraries. */
 const VIEWS = {
-  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', 'On this device': i => State.has(i),
-  Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga', Books: i => !drawn(i)
+  'All titles': () => true, 'In progress': i => progress(i) === 'In progress',
+  'On hold': i => progress(i) === 'On hold', Dropped: i => progress(i) === 'Dropped',
+  'Not started': i => progress(i) === 'Not started', 'On this device': i => State.has(i),
+  Books: i => !drawn(i), Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga'
 }
 
 /** What one grid shows: which books, in what order, and which filters are on. */
 class Shown {
-  constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, view: 'All titles' }) }
+  constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, scope: 'All titles' }) }
+  get status() {
+    const picks = this.on['Reading status'] || []
+    return this.shortcuts && picks.length === 1 && this.shortcuts.includes(picks[0]) ? picks[0] : null
+  }
+  get view() { return this.status || this.scope }
+  set view(name) {
+    if (this.status) delete this.on['Reading status']
+    if (this.shortcuts.includes(name)) {
+      this.on['Reading status'] = [name]
+      this.scope = 'All titles'
+    } else this.scope = name
+  }
+  get extra() { return this.count - (this.status ? 1 : 0) }
   /** Everything in the view that is chosen, before the filters. */
   base() { return this.all().filter(VIEWS[this.view]) }
   matches(i, but) { return Object.entries(this.on).every(([k, v]) => k === but || !v.length || FACETS[k](i).some(x => v.includes(x))) }
   /** The books, filtered and sorted. */
-  ids() { const a = this.base().filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
+  ids() { const a = this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
   get count() { return Object.values(this.on).flat().length }
   toggle(k, v) { const a = this.on[k] ??= [], at = a.indexOf(v); at < 0 ? a.push(v) : a.splice(at, 1) }
   clear() { this.on = {} }
   /** Every value of one kind that would still leave a book, with how many. */
   values(k) {
-    const pool = this.base().filter(i => this.matches(i, k)), n = new Map()
+    const pool = this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i, k)), n = new Map()
     for (const i of pool) for (const v of FACETS[k](i)) n.set(v, (n.get(v) || 0) + 1)
     for (const v of this.on[k] || []) if (!n.has(v)) n.set(v, 0)
     return [...n].sort(([a], [b]) => k === 'Pages' ? LENGTHS.indexOf(a) - LENGTHS.indexOf(b) : k === 'Author' ? a.split(' ').at(-1).localeCompare(b.split(' ').at(-1)) : a.localeCompare(b))
@@ -2223,6 +2238,9 @@ const Library = {
   source: 0,
   make() {
     this.each = SOURCES.map((_, k) => new Shown('Last read', () => State.order(k), () => this.deal()))
+    this.each.forEach((list, k) => {
+      list.shortcuts = k ? ['In progress', 'Not started'] : ['In progress', 'On hold', 'Dropped', 'Not started']
+    })
     this.cards = new Map()
     const node = this.node = el('<div class="page library"></div>'), ids = this.shown.ids()
     const spread = '<button class="pileY" data-act="seeall">' + icon('pile', 20, 1.9) + '<b></b></button>'
@@ -2259,7 +2277,7 @@ const Library = {
   get tiles() { return pad() ? this.fold.cards : this.cards },
   /** The heading says what the grid shows and is the way to change it. */
   head() {
-    const { shown, source } = this, n = shown.ids().length, all = shown.base().length, on = shown.count, reading = SOURCES[source].ids().length
+    const { shown, source } = this, n = shown.ids().length, all = shown.base().length, on = shown.extra, reading = SOURCES[source].ids().length
     $('h2', this.node).innerHTML = '<button class="viewY" data-act="view" aria-haspopup="dialog">' + shown.view + ' <small>' + (on ? n + ' of ' + all : all) + '</small>' + icon('chevron', 16, 2.6) + '</button>'
     const b = $('[data-act=filter]', this.node), p = $('.pileY', this.node), name = $('.source span', this.node)
     $('u', b).innerHTML = on ? '<em>' + on + '</em>' : icon('filter', 17)
@@ -2274,8 +2292,8 @@ const Library = {
     this.fold.alone(!!on || shown.view !== 'All titles')
   },
   deal() {
-    const { fold, shown } = this, ids = shown.ids(), on = shown.count
-    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'Not started': 'You have started everything', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
+    const { fold, shown } = this, ids = shown.ids(), on = shown.extra
+    const none = '<div class="nothing"><b>' + (on ? 'Nothing matches these filters' : { 'In progress': 'Nothing in progress', 'On hold': 'Nothing on hold', Dropped: 'Nothing dropped', 'Not started': 'You have started everything', 'On this device': 'Nothing on this device yet' }[shown.view] || 'Nothing here yet') + '</b><button class="go plain" data-act="' + (on ? 'clear">Clear filters' : 'viewed" data-v="All titles">Show all titles') + '</button></div>'
     dealt(fold.roll, [...this.tiles.values()], () => {
       $('.nothing', this.node)?.remove()
       if (pad()) {
@@ -2576,8 +2594,9 @@ const SHEETS = {
   },
   /** What the heading shows, with how many wait behind each choice. */
   view(b, list) {
-    const row = v => { const n = list.all().filter(VIEWS[v]).length; return '<button data-act="viewed" data-v="' + v + '" aria-pressed="' + (list.view === v) + '"' + (n ? '' : ' disabled') + '><span>' + v + '<small>' + n + '</small></span>' + icon('check', 17, 2.4) + '</button>' }, all = Object.keys(VIEWS)
-    return new Menu(b, 'Show', all.slice(0, 4).map(row).join('') + (Library.source ? '<hr>' + all.slice(4).map(row).join('') : ''))
+    const row = v => { const n = list.all().filter(VIEWS[v]).length; return '<button data-act="viewed" data-v="' + v + '" aria-pressed="' + (list.view === v) + '"' + (n || list.view === v ? '' : ' disabled') + '><span>' + v + '<small>' + n + '</small></span>' + icon('check', 17, 2.4) + '</button>' }
+    const all = ['All titles', ...list.shortcuts, 'On this device']
+    return new Menu(b, 'Show', all.map(row).join('') + (Library.source ? '<hr>' + ['Books', 'Comics', 'Manga'].map(row).join('') : ''))
   },
   source: b => new Menu(b, 'Source', SOURCES.map((s, k) => '<button data-act="tosource" data-n="' + k + '" aria-pressed="' + (k === Library.source) + '">' + s.name + icon('check', 17, 2.4) + '</button>').join('') + '<button data-act="later" data-name="Local">Local files</button>'),
   search(lists) {

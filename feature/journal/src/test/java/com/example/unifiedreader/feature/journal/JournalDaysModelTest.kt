@@ -14,6 +14,59 @@ class JournalDaysModelTest {
     private val now = journalDate("2026-12-29", 23, 59)
 
     @Test
+    fun `Days uses active milliseconds and keeps the full time on a start or finish`() {
+        val start = now - FullHour
+        for (seconds in listOf(9, 10, 59, 60, 119, 120)) {
+            val millis = seconds * 1_000L
+            val visit = figureSession(start, 5).copy(durationMillis = millis)
+            val rows = days(listOf(visit))
+            val expected = if (seconds < 60) "<1 min" else "${seconds / 60} min"
+            val heading = rows.filterIsInstance<JournalDaysRow.Day>().single()
+            assertEquals(expected, heading.duration)
+            assertEquals("Started book", rows.filterIsInstance<JournalDaysRow.Mark>().single().label)
+            val visits = rows.filterIsInstance<JournalDaysRow.Sitting>()
+            if (seconds < 60) {
+                assertTrue(visits.isEmpty())
+                assertEquals("<1 min", formatJournalCellMinutes(millis))
+                assertTrue(heading.day.cellDescription().contains("less than a minute"))
+                val finish = figureEvent(visit.endedAtEpochMillis, JournalReadingEventType.FINISHED)
+                val finished = days(listOf(visit), listOf(finish))
+                assertEquals("Finished book", finished.filterIsInstance<JournalDaysRow.Finish>().single().description)
+            } else {
+                assertEquals(expected, visits.single().duration)
+            }
+        }
+    }
+
+    @Test
+    fun `hidden sitting suppresses its trace and empty month but calendar and log still open`() {
+        val start = journalDate("2026-12-28", 8)
+        val short = figureSession(start, 1).copy(durationMillis = 59_999L)
+        val prior = figureEvent(journalDate("2025-11-30"), JournalReadingEventType.STARTED)
+        val movement = figureEvent(start, JournalReadingEventType.CONTINUED).copy(toPercent = 0.02)
+        val events = listOf(prior, movement)
+        assertTrue(days(listOf(short), events, period = JournalPeriod.YEAR).isEmpty())
+        val snapshot = JournalStateComputer { now }.snapshot(events, listOf(short), emptyList())
+        val month = computePeriodOverview(snapshot, JournalPeriod.MONTH, now)
+        val day = checkNotNull(month.activityDays.single().calendarActivity())
+        val rows = journalDays(month, snapshot, now)
+        assertTrue(rows.isEmpty())
+        var opened: JournalActivityDay? = null
+        rows.dayIndices().selectDay(day, { opened = it }) { error("No row to scroll to") }
+        assertEquals(day, opened)
+        val sheet = checkNotNull(JournalSheetPage.Day(day.localDayKey).resolve(month))
+        assertEquals(59_999L, sheet.entries.single().readingMillis)
+        val log = checkNotNull(journalReadingLog(snapshot.itemSummaries.single(), now))
+        val row = log.rows.filterIsInstance<JournalDaysRow.Sitting>().single()
+        assertEquals("<1 min", log.facts.first().value)
+        assertEquals("<1 min", row.duration)
+        assertTrue(row.description.endsWith("less than a minute"))
+        val remote = movement.copy(id = "remote", itemId = "other", sourceType = SourceType.KAVITA, toPercent = 0.34)
+        val traces = days(listOf(short), events + remote).filterIsInstance<JournalDaysRow.Trace>()
+        assertEquals("Reached 34%", traces.single().line)
+    }
+
+    @Test
     fun `days and sittings run backwards with local dates and the whole daily total`() {
         val sessions = listOf(
             figureSession(journalDate("2026-12-28", 22), 46),
@@ -30,6 +83,15 @@ class JournalDaysModelTest {
         assertEquals(rows.size, rows.map { it.key }.distinct().size)
         assertEquals(rows.map { it.key }, days(sessions.reversed()).map { it.key })
         assertTrue(rows.none { it is JournalDaysRow.Month })
+    }
+
+    @Test
+    fun `a hidden overnight sitting cannot leave a trace or an empty heading across midnight`() {
+        val start = journalDate("2026-12-28", 23, 59)
+        val session = figureSession(start, 2).copy(durationMillis = 59_000L)
+        val prior = figureEvent(journalDate("2026-11-30"), JournalReadingEventType.STARTED)
+        val moved = figureEvent(start + TestMinute, JournalReadingEventType.CONTINUED).copy(toPercent = 0.02)
+        assertTrue(days(listOf(session), listOf(prior, moved)).isEmpty())
     }
 
     @Test

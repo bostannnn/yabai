@@ -37,7 +37,10 @@ internal fun LazyListScope.readingTimeRows(
     val all = reading.read + reading.opened
     val total = all.sumOf(JournalReadItem::readingMillis)
     if (total > 0L) {
-        item { Text(journalOverviewDuration(total), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold) }
+        item {
+            val time = journalTotalDuration(total)
+            Text(time, Modifier.journalTimeDescription(time), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        }
     }
     val rows = { titles: List<JournalReadItem> ->
         items(titles, key = { it.summary.item.itemId }) { title ->
@@ -67,7 +70,10 @@ private fun BrowserGroup(label: String, millis: Long, total: Long) {
     Column(Modifier.padding(vertical = AppLayout.gridGap), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            if (millis > 0L) Text(journalOverviewDuration(millis), style = MaterialTheme.typography.titleMedium)
+            if (millis > 0L) {
+                val time = journalTotalDuration(millis)
+                Text(time, Modifier.journalTimeDescription(time), style = MaterialTheme.typography.titleMedium)
+            }
         }
         if (millis > 0L) AppProgressBar(fraction = millis.toFloat() / total, modifier = Modifier.fillMaxWidth())
     }

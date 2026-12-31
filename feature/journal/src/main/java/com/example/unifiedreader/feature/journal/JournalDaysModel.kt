@@ -71,7 +71,7 @@ internal sealed interface JournalDaysRow {
     }
 }
 
-/** Each heading counts the full sittings listed under it, including time after midnight. */
+/** Each heading counts all sittings, even those too short to list, including time after midnight. */
 internal fun journalDays(
     overview: JournalPeriodOverview,
     snapshot: JournalSnapshot,
@@ -83,7 +83,8 @@ internal fun journalDays(
     val today = localDate(now).toEpochDay()
     val year = overview.period == JournalPeriod.YEAR
     val books = snapshot.itemSummaries.associateBy { it.item.itemId }
-    val byDay = reading.sittings.startingIn(overview).asReversed().filter { it.item.itemId in books }
+    val byDay = reading.sittings.startingIn(overview).asReversed()
+        .filter { it.readingMillis >= JournalMinuteMillis && it.item.itemId in books }
         .groupBy { localDateKey(it.startedAtEpochMillis) }
     val traces = untimedTraces(reading.sittings, reading.events)
     val marks = reading.daysMarks(overview, books).groupBy { localDateKey(it.at) }
@@ -93,27 +94,44 @@ internal fun journalDays(
         for (day in overview.activityDays.sortedByDescending(JournalActivityDay::epochDay)) {
             val visits = byDay[day.localDayKey].orEmpty()
             val dayMarks = marks[day.localDayKey].orEmpty()
-            if (day.heatValue == 0 && dayMarks.isEmpty()) continue
+            val positions = traces[day.localDayKey].orEmpty().mapNotNull { event ->
+                books[event.itemId]?.let { JournalDaysRow.Trace(it, event) }
+            }
+            if (visits.isEmpty() && dayMarks.isEmpty() && positions.isEmpty()) {
+                // A short-only day still interrupts a run of days without reading.
+                if (day.heatValue > 0) newerRead = null
+                continue
+            }
             if (day.heatValue > 0) {
-                val gap = newerRead?.let { it - day.epochDay - 1 } ?: 0L
-                if (gap >= MinimumGapDays) add(JournalDaysRow.Gap(gap, day.epochDay))
+                appendReadingGap(newerRead, day.epochDay)
                 newerRead = day.epochDay
             }
             if (year && day.month != newer?.month) add(JournalDaysRow.Month(longMonthName(day.month), day.year, day.month))
             add(JournalDaysRow.Day(day, day.heading(today, year)))
-            val grouped = dayMarks.bySitting(visits)
-            grouped[null].orEmpty().mapTo(this) { it.withoutSitting(books) }
-            traces[day.localDayKey].orEmpty().mapNotNullTo(this) { event ->
-                books[event.itemId]?.let { JournalDaysRow.Trace(it, event) }
-            }
-            for (visit in visits) {
-                val summary = books.getValue(visit.item.itemId)
-                val visitMarks = grouped[visit.startedKey].orEmpty()
-                add(JournalDaysRow.Sitting(summary, visit, clock))
-                addAll(visitMarks)
-            }
+            appendDay(visits, dayMarks, positions, books, clock)
             newer = day
         }
+    }
+}
+
+private fun MutableList<JournalDaysRow>.appendReadingGap(newerRead: Long?, epochDay: Long) {
+    val gap = newerRead?.let { it - epochDay - 1 } ?: 0L
+    if (gap >= MinimumGapDays) add(JournalDaysRow.Gap(gap, epochDay))
+}
+
+private fun MutableList<JournalDaysRow>.appendDay(
+    visits: List<JournalSitting>,
+    marks: List<JournalDatedMark>,
+    positions: List<JournalDaysRow.Trace>,
+    books: Map<String, JournalItemSummary>,
+    clock: SimpleDateFormat,
+) {
+    val grouped = marks.bySitting(visits)
+    grouped[null].orEmpty().mapTo(this) { it.withoutSitting(books) }
+    addAll(positions)
+    for (visit in visits) {
+        add(JournalDaysRow.Sitting(books.getValue(visit.item.itemId), visit, clock))
+        addAll(grouped[visit.startedKey].orEmpty())
     }
 }
 
@@ -177,18 +195,9 @@ private fun percentRange(from: Double, to: Double, finished: Boolean): String? {
     return if (first == last) null else "$first% to $last%"
 }
 
-private fun spokenDuration(millis: Long): String {
-    val minutes = (millis / MinuteMillis).coerceAtLeast(1L).toInt()
-    val hours = minutes / MinutesPerHour
-    val rest = minutes % MinutesPerHour
-    return listOfNotNull(
-        hours.takeIf { it > 0 }?.counted("hour"),
-        rest.takeIf { it > 0 }?.counted("minute"),
-    ).joinToString(" ")
-}
-
-private const val MinuteMillis = 60_000L
-private const val MinutesPerHour = 60
-private const val BriefReadMillis = 2 * MinuteMillis
+internal const val ShortTimeSpoken = "less than a minute"
+internal const val ShortTimeLabel = "<1 min"
+internal const val JournalMinuteMillis = 60_000L
+private const val BriefReadMillis = 2 * JournalMinuteMillis
 private const val MinimumGapDays = 3
 private const val PercentScale = 100

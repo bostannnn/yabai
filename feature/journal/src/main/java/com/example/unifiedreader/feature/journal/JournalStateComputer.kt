@@ -22,9 +22,11 @@ class JournalStateComputer(
         catalogItemsById: Map<String, ReadableItem> = emptyMap(),
         sourceOrder: List<SourceType> = SourceType.entries.toList(),
     ): JournalSnapshot {
-        val finishedOncePerRead = events.withFinishesOncePerRead()
+        val finishedOncePerRead = JournalPerfLog.measure("normalize", events.size) { events.withFinishesOncePerRead() }
         val reading = countedReading(finishedOncePerRead, sessions)
-        val summaries = computeItemSummaries(finishedOncePerRead, sessions, entries, catalogItemsById)
+        val summaries = JournalPerfLog.measure("summaries", catalogItemsById.size) {
+            computeItemSummaries(finishedOncePerRead, sessions, entries, catalogItemsById)
+        }
         val catalog = summaries.catalogByJournalId()
         val now = nowEpochMillis()
         fun stats(period: JournalPeriod): JournalStats {
@@ -37,8 +39,8 @@ class JournalStateComputer(
             sessions = sessions.sortedByDescending(JournalReadingSession::endedAtEpochMillis),
             entries = entries.sortedByDescending(ItemJournalEntry::updatedAtEpochMillis),
             itemSummaries = summaries,
-            monthStats = stats(JournalPeriod.MONTH),
-            yearStats = stats(JournalPeriod.YEAR),
+            monthStats = JournalPerfLog.measure("monthStats", reading.sittings.size) { stats(JournalPeriod.MONTH) },
+            yearStats = JournalPerfLog.measure("yearStats", reading.sittings.size) { stats(JournalPeriod.YEAR) },
         )
     }
 }
@@ -82,7 +84,7 @@ fun computeItemSummaries(
             catalogItem = catalogItem,
             entry = entry,
         )
-    }.sortedByDescending(JournalItemSummary::lastActivityAtEpochMillis)
+    }.sortedByDescending(JournalItemSummary::lastActivityAtEpochMillis).also { catalogLookup.report() }
 }
 
 private fun summaryItemRef(
@@ -379,14 +381,25 @@ private fun List<JournalItemSummary>.topFacetRows(
 private class JournalCatalogItemLookup(
     catalogItems: Collection<ReadableItem>,
 ) {
+    private val start = JournalPerfLog.start()
     private val byId = catalogItems.associateBy(ReadableItem::id)
+    private val built = JournalPerfLog.start()
+    private var unmatched = 0
+    private var fallbackMs: Double? = null
+
+    fun report() = JournalPerfLog.line {
+        "lookup rows=${byId.size} buildMs=${JournalPerfLog.millis(built - start)} unmatched=$unmatched " +
+            "fallback=${fallbackMs != null} fallbackMs=${fallbackMs ?: 0.0}"
+    }
 
     // Normalizes up to three titles of every book in the catalog, so it is built only when a journal
     // book isn't found by its id; most are.
     private val byKey by lazy(LazyThreadSafetyMode.NONE) {
+        val begin = JournalPerfLog.start()
         catalogItems
             .flatMap { item -> item.journalCatalogMatchKeys().map { key -> key to item } }
             .groupBy({ (key, _) -> key }, { (_, item) -> item })
+            .also { if (JournalPerfLog.ENABLED) fallbackMs = JournalPerfLog.elapsed(begin) }
     }
 
     fun find(
@@ -396,6 +409,7 @@ private class JournalCatalogItemLookup(
         entry: ItemJournalEntry?,
     ): ReadableItem? {
         byId[itemId]?.let { return it }
+        if (JournalPerfLog.ENABLED) unmatched++
         val keys = buildList {
             events.asReversed().forEach { event -> addAll(event.journalCatalogMatchKeys()) }
             sessions.asReversed().forEach { session -> addAll(session.journalCatalogMatchKeys()) }

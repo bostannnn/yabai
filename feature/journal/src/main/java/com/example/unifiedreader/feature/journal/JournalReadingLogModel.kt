@@ -17,7 +17,7 @@ internal fun readingLogLine(summary: JournalItemSummary, now: Long, reads: List<
         1L -> "yesterday"
         else -> formatShortDate(last)
     }
-    val total = journalOverviewDuration(visits.sumOf(JournalSitting::readingMillis))
+    val total = journalTotalDuration(visits.sumOf(JournalSitting::readingMillis))
     return "${visits.size.counted("sitting")} · $total · last read $date"
 }
 
@@ -45,7 +45,7 @@ internal class JournalReadingLogModel(
     val listCount = formatJournalCount(totalCount).takeIf { totalCount > 0 }
     val facts = buildList<AppFact> {
         if (visits.isEmpty()) return@buildList
-        add(AppFact(journalOverviewDuration(latest.millis), if (finished) "total" else "so far"))
+        add(AppFact(journalTotalDuration(latest.millis), if (finished) "total" else "so far"))
         add(AppFact(count, if (visits.size == 1) "sitting" else "sittings"))
         val pace = readingPace(visits, pages)
         if (pace != null) add(AppFact(pace.label, "pace"))

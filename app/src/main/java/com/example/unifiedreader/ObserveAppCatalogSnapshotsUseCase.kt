@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -73,7 +74,11 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         val previous = last.snapshot
         val imports = localObservation.importedItems
         val catalog = remoteObservation.catalogItems
-        val snapshot = if (previous != null && previous.catalogItems.sameBooks(catalog) && last.imports.sameBooks(imports)) {
+        val pass = AppCatalogPerf.of(catalog)
+        val start = LibraryPerfLog.startNanos()
+        val same = previous != null && previous.catalogItems.sameBooks(catalog) && last.imports.sameBooks(imports)
+        pass?.line("snapshotMs=${LibraryPerfLog.elapsed(start)} rows=${catalog.size} same=$same")
+        val snapshot = if (previous != null && same) {
             val summaries = if (last.progress === progress && last.sessions === sessions) {
                 previous.progressByItemId
             } else {
@@ -102,6 +107,7 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
                 includeRemoteItemLocalState = false,
             ).also { it.scopes }
         }
+        pass?.follow(snapshot.items)
         last.snapshot = snapshot
         last.imports = imports
         last.progress = progress

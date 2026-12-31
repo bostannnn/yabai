@@ -196,7 +196,7 @@ class RoomRemoteCatalogRepository(
         }
         scope.launch {
             remoteCatalogDao.observeLibraryItems().collect { items ->
-                itemsState.value = items.mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+                itemsState.value = AppCatalogPerf.map(items)
                 catalogItemsLoaded.value = true
             }
         }
@@ -559,7 +559,7 @@ class CompositeCatalogRepository(
         sampleCatalogRepository.observeItems(),
         remoteCatalogRepository.observeItems(),
     ) { sampleItems, remoteItems ->
-        sampleItems + remoteItems
+        (sampleItems + remoteItems).also { AppCatalogPerf.of(remoteItems)?.follow(it) }
     }
 }
 

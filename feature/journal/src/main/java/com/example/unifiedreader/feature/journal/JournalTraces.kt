@@ -35,8 +35,12 @@ internal fun List<JournalDaysRow>.dayIndices(): Map<Int, Int> = buildMap {
     this@dayIndices.forEachIndexed { index, row -> if (row is JournalDaysRow.Day) put(row.day.localDayKey, index) }
 }
 
-internal fun Map<Int, Int>.selectDay(day: JournalActivityDay, scroll: (Int) -> Unit) {
-    get(day.localDayKey)?.let(scroll)
+internal fun Map<Int, Int>.selectDay(
+    day: JournalActivityDay,
+    open: (JournalActivityDay) -> Unit = {},
+    scroll: (Int) -> Unit,
+) {
+    get(day.localDayKey)?.let(scroll) ?: open(day)
 }
 
 internal fun JournalDaysRow.Trace.openLog(open: (JournalSheetPage) -> Unit) {

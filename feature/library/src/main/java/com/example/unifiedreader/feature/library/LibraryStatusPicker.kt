@@ -44,7 +44,12 @@ internal fun LibraryStatusPicker(
     ReadingStatusPicker(
         current = scope.current?.let(::choice),
         choices = options.keys.toList(),
-        onChoose = { actions.change(scope, options.getValue(it)); onChosen() },
+        onChoose = { picked ->
+            val status = options.getValue(picked)
+            if (LibraryPerfLog.ENABLED) LibraryStatusPerf.tap(picked.changes) { actions.change(scope, status) }
+            else actions.change(scope, status)
+            onChosen()
+        },
         modifier = modifier,
         placement = placement,
         scopeLabel = scope.caption,

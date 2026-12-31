@@ -12,6 +12,10 @@ sealed interface LibraryView {
 
     data object InProgress : LibraryView
 
+    data object OnHold : LibraryView
+
+    data object Dropped : LibraryView
+
     data object NotStarted : LibraryView
 
     data object OnThisDevice : LibraryView
@@ -24,18 +28,22 @@ sealed interface LibraryView {
 val LibraryView.filterPanel: LibraryFilterPanel?
     get() = when (this) {
         LibraryView.All -> null
-        LibraryView.InProgress, LibraryView.NotStarted -> LibraryFilterPanel.ReadingStatus
+        LibraryView.InProgress, LibraryView.OnHold, LibraryView.Dropped, LibraryView.NotStarted -> LibraryFilterPanel.ReadingStatus
         LibraryView.OnThisDevice -> LibraryFilterPanel.Location
         is LibraryView.Library -> LibraryFilterPanel.Library
     }
 
 /**
  * The views [source] offers, in the menu's order. A local library's books are all on this device, and only a
- * server that sorts its books into libraries itself (Kavita) has them here; a single one is no choice.
+ * server that sorts its books into libraries itself (Kavita or BookOrbit) has them here; a single one is no choice.
  */
 fun libraryViews(source: SourceType, libraryIds: List<String> = emptyList()): List<LibraryView> = buildList {
     add(LibraryView.All)
     add(LibraryView.InProgress)
+    if (source.offersSetAside) {
+        add(LibraryView.OnHold)
+        add(LibraryView.Dropped)
+    }
     add(LibraryView.NotStarted)
     if (source.offersOnThisDevice) add(LibraryView.OnThisDevice)
     if (source.offersLibraryViews && libraryIds.size > 1) addAll(libraryIds.map(LibraryView::Library))
@@ -47,6 +55,8 @@ fun libraryViews(source: SourceType, libraryIds: List<String> = emptyList()): Li
  */
 fun LibraryFilterState.libraryView(source: SourceType): LibraryView = when {
     readingStatuses == setOf(LibraryReadingStatus.IN_PROGRESS) -> LibraryView.InProgress
+    source.offersSetAside && readingStatuses == setOf(LibraryReadingStatus.ON_HOLD) -> LibraryView.OnHold
+    source.offersSetAside && readingStatuses == setOf(LibraryReadingStatus.DROPPED) -> LibraryView.Dropped
     readingStatuses == setOf(LibraryReadingStatus.NOT_STARTED) -> LibraryView.NotStarted
     source.offersOnThisDevice && fileLocations == setOf(LibraryFileLocation.LOCAL) -> LibraryView.OnThisDevice
     source.offersLibraryViews && libraries.size == 1 -> LibraryView.Library(libraries.single())
@@ -67,6 +77,8 @@ fun LibraryFilterState.withView(view: LibraryView, source: SourceType): LibraryF
     return when (view) {
         LibraryView.All -> others
         LibraryView.InProgress -> others.copy(readingStatuses = setOf(LibraryReadingStatus.IN_PROGRESS))
+        LibraryView.OnHold -> others.copy(readingStatuses = setOf(LibraryReadingStatus.ON_HOLD))
+        LibraryView.Dropped -> others.copy(readingStatuses = setOf(LibraryReadingStatus.DROPPED))
         LibraryView.NotStarted -> others.copy(readingStatuses = setOf(LibraryReadingStatus.NOT_STARTED))
         LibraryView.OnThisDevice -> others.copy(fileLocations = setOf(LibraryFileLocation.LOCAL))
         is LibraryView.Library -> others.copy(libraries = setOf(view.id))
@@ -90,6 +102,8 @@ internal class LibraryViewTally {
     private val byLibrary = HashMap<String, Int>()
     private var total = 0
     private var inProgress = 0
+    private var onHold = 0
+    private var dropped = 0
     private var notStarted = 0
     private var onThisDevice = 0
 
@@ -99,7 +113,9 @@ internal class LibraryViewTally {
         when (status) {
             LibraryReadingStatus.IN_PROGRESS -> inProgress++
             LibraryReadingStatus.NOT_STARTED -> notStarted++
-            LibraryReadingStatus.FINISHED, LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED, null -> Unit
+            LibraryReadingStatus.ON_HOLD -> onHold++
+            LibraryReadingStatus.DROPPED -> dropped++
+            LibraryReadingStatus.FINISHED, null -> Unit
         }
         if (location == LibraryFileLocation.LOCAL) onThisDevice++
     }
@@ -107,11 +123,16 @@ internal class LibraryViewTally {
     fun counts(): Map<LibraryView, Int> = buildMap {
         put(LibraryView.All, total)
         put(LibraryView.InProgress, inProgress)
+        put(LibraryView.OnHold, onHold)
+        put(LibraryView.Dropped, dropped)
         put(LibraryView.NotStarted, notStarted)
         put(LibraryView.OnThisDevice, onThisDevice)
         byLibrary.toSortedMap().forEach { (id, count) -> put(LibraryView.Library(id), count) }
     }
 }
+
+private val SourceType.offersSetAside: Boolean
+    get() = this == SourceType.BOOKORBIT || this == SourceType.GRIMMORY
 
 private val SourceType.offersOnThisDevice: Boolean
     get() = profile.downloadFormats.isNotEmpty()

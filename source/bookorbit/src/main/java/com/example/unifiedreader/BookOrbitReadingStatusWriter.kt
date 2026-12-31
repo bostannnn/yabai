@@ -5,7 +5,10 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitBook
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.data.bookorbit.setAsideStatus
+import com.example.unifiedreader.feature.library.LibraryPerfLog
+import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 class BookOrbitReadingStatusWriter @Inject constructor(
     private val queue: BookOrbitQueue,
@@ -23,9 +26,11 @@ class BookOrbitReadingStatusWriter @Inject constructor(
             ReadingStatusAction.FINISH -> BookOrbitStatus.READ
         }
         val before = wanted.generation
-        val receipt = queue.run(session, replay = false) { api ->
+        val tap = if (LibraryPerfLog.ENABLED) coroutineContext[LibraryStatusPerf] else null
+        suspend fun patch() = queue.run(session, replay = false) { api ->
             api.reading.updateStatus(book.bookId, status)
         }
+        val receipt = if (tap == null) patch() else tap.request("patchMs", 1) { patch() }
         wanted.observe(session, book, receipt ?: BookOrbitReadStatus(status.value), before)
     }
 }

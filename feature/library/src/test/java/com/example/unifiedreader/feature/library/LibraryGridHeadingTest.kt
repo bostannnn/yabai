@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryView
 import java.util.Locale
@@ -91,6 +92,53 @@ class LibraryGridHeadingTest {
         assertEquals(listOf("On this device"), choices.filterNot(LibraryViewChoice::enabled).map(LibraryViewChoice::title))
         assertEquals(LibraryFilterState(genres = setOf("Fantasy")), choices.first().filters)
         assertEquals(filters, choices[1].filters)
+    }
+
+    @Test
+    fun `set-aside headings name the filter and only the selected zero stays enabled`() {
+        val counts = mapOf(LibraryView.All to 1, LibraryView.OnHold to 0, LibraryView.Dropped to 0)
+        for (status in listOf(LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED)) {
+            val filters = LibraryFilterState(readingStatuses = setOf(status))
+            fun menu(n: Int?) = libraryGridHeading(
+                LibraryCatalogKind.Mixed, SourceType.BOOKORBIT, filters, false, true, counts, emptyMap(), n, n?.let { 1 },
+            )
+            val heading = menu(0)
+            assertEquals(status.label, heading.title)
+            val rows = heading.choices.slice(2..3)
+            assertEquals(listOf("On hold", "Dropped"), rows.map { it.title })
+            assertTrue(rows.all { it.count == "0" && it.enabled == it.selected })
+            assertEquals(filters, rows.single { it.selected }.filters)
+            assertEquals(LibraryFilterState(), heading.choices.first().filters)
+            assertTrue(!libraryShowsPile(SourceType.BOOKORBIT, filters, searching = false, forList = false))
+            assertTrue(libraryShowsPile(SourceType.BOOKORBIT, heading.choices.first().filters, searching = false, forList = false))
+            assertTrue(menu(null).choices.all { it.enabled && it.count == null })
+            val applied = appliedLibraryFilters(filters, listOf(LibraryFilterPanel.ReadingStatus), emptyMap())
+            assertTrue(applied.besides(heading.view).isEmpty())
+            assertTrue(emptyViewCopy(heading.view) != null)
+        }
+    }
+
+    @Test
+    fun `a mixed series counts once in the highest priority view`() {
+        val issues = (1..3).map { index ->
+            item("issue-$index", FormatType.CBZ).copy(
+                sourceType = SourceType.BOOKORBIT, remoteSeries = RemoteSeries(9, index.toDouble(), grouped = true),
+            )
+        }
+        val active = ItemProgressSummary("", 0.4f)
+        val held = active.copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val dropped = active.copy(setAside = LibraryReadingStatus.DROPPED)
+        fun tally(vararg states: ItemProgressSummary): Map<LibraryView, Int> {
+            val progress = states.mapIndexed { index, state -> issues[index].id to state }.toMap()
+            val input = LibraryDerivedStateInput(SourceType.BOOKORBIT, emptyList(), issues, progressByItemId = progress)
+            return LibraryDerivedStateComputer().compute(input).selectedLibraryFilterFacets.counts.views
+        }
+        val counts = tally(held, dropped)
+        assertEquals(1, counts[LibraryView.All])
+        assertEquals(1, counts[LibraryView.OnHold])
+        assertEquals(0, counts[LibraryView.Dropped])
+        assertEquals(1, tally(active, held, dropped)[LibraryView.InProgress])
+        assertEquals(1, tally(dropped)[LibraryView.Dropped])
     }
 
     @Test

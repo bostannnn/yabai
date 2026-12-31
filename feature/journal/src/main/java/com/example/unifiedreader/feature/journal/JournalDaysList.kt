@@ -68,7 +68,12 @@ internal fun rememberJournalDays(
     if (view != JournalView.DAYS) return emptyList()
     if (rows == null) {
         LaunchedEffect(overview, history, now) {
-            rows = withContext(Dispatchers.Default) { journalDays(overview, history.snapshot, now, history.reading) }
+            rows = withContext(Dispatchers.Default) {
+                val start = JournalPerfLog.start()
+                journalDays(overview, history.snapshot, now, history.reading).also {
+                    JournalPerfLog.line { "days rows=${it.size} ms=${JournalPerfLog.elapsed(start)}" }
+                }
+            }
         }
     }
     return rows
@@ -83,8 +88,12 @@ internal fun JournalDaysList(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val wide = journalWide(maxWidth, currentAppWindowHeight(), LocalDensity.current.fontScale)
         val bottom = AppLayout.contentBottom + LocalAppDockInset.current
+        if (rows.isEmpty()) {
+            DaysCalendar(page, rows, now, state, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = bottom))
+            return@BoxWithConstraints
+        }
+        val wide = journalWide(maxWidth, currentAppWindowHeight(), LocalDensity.current.fontScale)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
             LazyColumn(
                 state = state, modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -129,7 +138,7 @@ private fun DaysCalendar(
         val scope = rememberCoroutineScope()
         JournalMonthReadingDaysPanel(
             overview, summary, now, modifier = modifier,
-            onDaySelected = { day -> indices.selectDay(day) { index -> scope.launch { state.scrollToItem(index) } } },
+            onDaySelected = { day -> indices.selectDay(day, page.openDay) { index -> scope.launch { state.scrollToItem(index) } } },
         )
     } else {
         JournalYearReadingDaysPanel(overview, summary, onMonthSelected = page.openMonth, modifier = modifier)
@@ -149,7 +158,7 @@ internal fun JournalDayHeading(row: JournalDaysRow.Day, before: JournalDaysRow?,
         horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
     ) {
         AppGroupLabel(row.label, Modifier.weight(1f).alignByBaseline())
-        row.duration?.let { Text(it, Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium) }
+        row.duration?.let { Text(it, Modifier.alignByBaseline().journalTimeDescription(it), style = MaterialTheme.typography.labelMedium) }
     }
 }
 

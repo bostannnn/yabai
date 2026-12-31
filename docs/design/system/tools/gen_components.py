@@ -371,7 +371,7 @@ comp("AppTimelineRows", "Lists", 380, """
 
 Use these rows directly on the sheet under the dates in [Journal Days](../JournalScreen/README.md#days).
 
-- **[Journal B · tick in the time column](../../../../after-0.65.1/journal.html)** (owner’s decision, 30 December 2026). For a finish without a sitting of that book on that date, put `AppTimelineTick` in the leading slot of [AppBookRow](../AppBookRow/README.md). Centre the 19-unit positive check in the 36-wide time column. Follow it with the usual 40-wide cover, title and “Finished” on the supporting line. Put any rating at the end. At 130% text size and above, move the stars below “Finished” as for a sitting’s duration. Omit the time and duration. Keep the compact mark for a finish with a sitting and for starts.
+- **[Journal B · tick in the time column](../../../../after-0.65.1/journal.html)** (owner’s decision, 30 December 2026). For a finish without a visible sitting of that book on that date, put `AppTimelineTick` in the leading slot of [AppBookRow](../AppBookRow/README.md). Centre the 19-unit positive check in the 36-wide time column. Follow it with the usual 40-wide cover, title and “Finished” on the supporting line. Put any rating at the end. At 130% text size and above, move the stars below “Finished” as for a sitting’s duration. Omit the time and duration. Keep the compact mark for a finish with a visible sitting and for starts.
 - `AppTimelineMark(text, icon, onClick)` puts an 18-unit icon before a quiet label. A trailing slot can hold a rating. Let the label wrap and give the whole width a tap target at least 48 tall. Set `indent` to align the icon with a cover above it. The list supplies the hairline. In the [Reading log](../ReadingLog/README.md), omit `onClick` on a finish. Keep the icon, label and optional stars together without a button role or tap action.
 - `AppTimelineGap(text)` centres a quiet label between two equal hairlines. Leave 8 on either side of the words. It has no action or heading role.
 """, f"""
@@ -1313,7 +1313,7 @@ Chosen 31 December 2026. [Family and Book](../../../../sketches/reading-status/f
 - **ReadingStatusPicker** shows the current value and down arrow. In every menu and sheet row, lead with its glyph at the neighbouring icons' size and inset. For Mixed use Book as the family icon and leave all choices unchecked.
 - Open a [LoopMenu](../LoopMenu/README.md) at the control. Each 48-unit row has a leading glyph, name, changed count for a group and a trailing check for the current state. Focus the checked choice when available. Dismiss without changes on Back, Escape or an outside tap. Apply once on selection.
 - BookOrbit and Grimmory offer all five states. In progress only resumes books set aside. Hold and Drop preserve the place. Kavita and local files show measured progress and offer only Not started and Finished. Not started resets the place.
-- Wait for server acceptance for Hold, Drop and Resume. Keep the old value and show a short error on failure. Set-aside titles leave the pile and its count. Find them in Filters.
+- Wait for server acceptance for Hold, Drop and Resume. Keep the old value and show a short error on failure. Set-aside titles leave the pile and its count. Find them in the Library heading menu or Filters.
 """, f"""
 <div class="yb yb-ground" style="padding:20px;max-width:400px;color:var(--on-surface)">
   <div style="display:flex;align-items:center;gap:12px;min-height:56px">{status_icon('On hold', 22)} Reading status <b style="margin-left:auto">On hold ⌄</b></div>

@@ -15,6 +15,27 @@ import java.util.Locale
 
 class JournalStateComputerTest {
     @Test
+    fun `hiding a short middle day keeps raw sessions total milliseconds and streak identical`() {
+        val now = journalDate("2026-12-29", 23)
+        val sessions = listOf(
+            figureSession(journalDate("2026-12-27"), 2),
+            figureSession(journalDate("2026-12-28"), 1).copy(durationMillis = 9_000L),
+            figureSession(journalDate("2026-12-29"), 1),
+        )
+        val snapshot = JournalStateComputer { now }.snapshot(emptyList(), sessions, emptyList())
+        val month = computePeriodOverview(snapshot, JournalPeriod.MONTH, now)
+        val history = JournalHistory(snapshot)
+        val today = localDate(now).toEpochDay()
+        val before = month.stats.readingTimeMillis to currentReadingRun(today, history.daysRead)
+        assertEquals(189_000L to 3, before)
+        val rows = journalDays(month, snapshot, now, history.reading)
+        assertEquals(listOf(29, 27), rows.filterIsInstance<JournalDaysRow.Day>().map { it.day.dayOfMonth })
+        assertEquals(sessions.toSet(), snapshot.sessions.toSet())
+        assertEquals(before, history.reading.millis to currentReadingRun(today, history.reading.readingDays()))
+        assertEquals(3, month.activityDays.count { it.heatValue > 0 })
+    }
+
+    @Test
     fun `opening a book for the first time does not count its saved place as pages read`() {
         // The tablet's 19 Oct: a book opened at position 958 and read for an hour, 20 pages on.
         val oct19 = epochMillis(2026, Calendar.OCTOBER, 19)

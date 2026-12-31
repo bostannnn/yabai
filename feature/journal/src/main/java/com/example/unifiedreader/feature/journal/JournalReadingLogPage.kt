@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,7 +55,10 @@ internal fun JournalReadingLogRow(
 ) {
     val now = rememberJournalNowEpochMillis()
     val line = remember(summary, reads, now) { readingLogLine(summary, now, reads) } ?: return
-    AppSettingsRow("Reading log", modifier, supporting = line, horizontalInset = 0.dp, onClick = onClick)
+    val row = modifier.semantics {
+        if (ShortTimeLabel in line) contentDescription = "Reading log, ${line.spokenJournalTime()}"
+    }
+    AppSettingsRow("Reading log", row, supporting = line, horizontalInset = 0.dp, onClick = onClick)
 }
 
 /** Prepare the sections outside the sheet's lazy list so expansion never depends on which row is visible. */
@@ -78,7 +82,13 @@ internal fun rememberReadingLogPage(
     var expanded by rememberSaveable(page.itemId) { mutableStateOf(false) }
     return {
         item("book") { LogBook(log, model.covers) }
-        if (log.facts.isNotEmpty()) item("facts") { AppFactRow(log.facts, Modifier.padding(top = AppLayout.gridGap)) }
+        if (log.facts.isNotEmpty()) item("facts") {
+            val facts = Modifier.padding(top = AppLayout.gridGap)
+            val spoken = if (log.facts.any { it.value == ShortTimeLabel }) {
+                facts.journalTimeDescription(log.facts.joinToString(", ") { "${it.name} ${it.value}" })
+            } else facts
+            AppFactRow(log.facts, spoken)
+        }
         log.chart?.let { chart -> item("chart") { JournalReadingLogChart(chart) } }
         item("sittings") {
             val heading = Modifier.padding(top = AppLayout.sectionGap, bottom = AppLayout.headingGap)
@@ -119,7 +129,9 @@ private fun LazyListScope.logSittings(rows: List<JournalDaysRow>) {
             is JournalDaysRow.Gap -> AppTimelineGap(row.label, Modifier.padding(top = AppLayout.gridGap))
             is JournalDaysRow.Sitting -> LogSitting(row)
             is JournalDaysRow.Trace -> AppBookRowLine(row.line, maxLines = 2)
-            is JournalDaysRow.EarlierRead -> AppGroupLabel(row.label, Modifier.padding(top = AppLayout.sectionGap))
+            is JournalDaysRow.EarlierRead -> AppGroupLabel(
+                row.label, Modifier.padding(top = AppLayout.sectionGap).journalTimeDescription(row.label),
+            )
             is JournalDaysRow.Mark -> LogFinish(row)
             is JournalDaysRow.Finish -> LogFinish(row.mark)
             is JournalDaysRow.Month -> Unit

@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -273,7 +274,9 @@ class AppCatalogStateCoordinator @Inject constructor(
     ): LocalStateRefresh {
         val scanned = if (fullScan) {
             runSuspendCatching {
+                val start = LibraryPerfLog.startNanos()
                 withContext(appDispatchers.default) { libraryStateAssembler.computeRemoteItemLocalState(items) }
+                    .also { AppCatalogPerf.of(items)?.scan(start, items.size) }
             }.getOrNull()
         } else {
             null

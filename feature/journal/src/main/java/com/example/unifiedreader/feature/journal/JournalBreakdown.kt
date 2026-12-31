@@ -34,7 +34,7 @@ internal class JournalBreakdown(val rows: List<JournalValue>, val pages: Boolean
 
     val listed = rows.filter { it.amount > 0L }
 
-    fun format(value: Long) = if (pages) value.toInt().counted("page") else journalOverviewDuration(value)
+    fun format(value: Long) = if (pages) value.toInt().counted("page") else journalTotalDuration(value)
 
     fun fraction(row: JournalValue) = if (peak == 0L) 0f else row.amount.toFloat() / peak
 }
@@ -49,7 +49,10 @@ internal fun JournalValuesSheet(title: String, data: JournalBreakdown, onClose: 
                     data.period?.let {
                         Text(it, style = MaterialTheme.typography.titleMedium, color = LocalLoopColors.current.action)
                     }
-                    Text(data.total, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        data.total, Modifier.journalTimeDescription(data.total),
+                        style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+                    )
                     JournalBarChart(
                         values = data.rows.map { it.amount }, maxValue = data.peak.coerceAtLeast(1L),
                         highlighted = data.rows.map { it.amount == data.peak },
@@ -76,8 +79,9 @@ internal fun JournalValuesSheet(title: String, data: JournalBreakdown, onClose: 
                             if (isPeak) "Peak · ${row.label}" else row.label,
                             Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                         )
+                        val amount = data.format(row.amount)
                         Text(
-                            data.format(row.amount), style = MaterialTheme.typography.titleMedium,
+                            amount, Modifier.journalTimeDescription(amount), style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold, color = if (isPeak) colors.highlight else colors.onBackground,
                         )
                         if (action != null) Icon(AppIcons.KeyboardArrowRight, contentDescription = null, tint = colors.muted)

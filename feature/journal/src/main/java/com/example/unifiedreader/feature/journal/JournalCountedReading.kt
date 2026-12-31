@@ -41,10 +41,15 @@ internal fun countedReading(
     events: List<JournalReadingEvent>,
     sessions: List<JournalReadingSession>,
 ): JournalCountedReading {
+    val start = JournalPerfLog.start()
     val byBook = events.groupBy { it.itemId }
     val timed = sessions.groupBy { it.itemId }
     val reads = (byBook.keys + timed.keys).associateWith { bookReads(byBook[it].orEmpty(), timed[it].orEmpty()) }
-    return countedReads(reads)
+    return countedReads(reads).also {
+        JournalPerfLog.line {
+            "counted events=${events.size} sessions=${sessions.size} sittings=${it.sittings.size} ms=${JournalPerfLog.elapsed(start)}"
+        }
+    }
 }
 
 internal fun JournalItemSummary.countedIn(history: JournalCountedReading?): JournalCountedReading {

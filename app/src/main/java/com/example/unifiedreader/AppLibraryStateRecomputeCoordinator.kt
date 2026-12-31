@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibraryDerivedState
 import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesStateComputer
 import dagger.hilt.android.scopes.ViewModelScoped
@@ -239,19 +240,18 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
                     appliedShelvesSignature = shelvesSignature
                     appliedShelvesState = computedState.shelvesState
                 }
-                val latestWithAppliedState = mergeAppliedLibraryState(latest)
+                val start = LibraryPerfLog.startNanos()
+                val applied = mergeAppliedLibraryState(latest)
                 val mergedState = presentShelvesState(
-                    state = latestWithAppliedState,
-                    isLoading = latestWithAppliedState.shouldShowLibraryShelvesLoading,
-                    retainedShelvesState = retainedShelvesStateFor(
-                        latestWithAppliedState,
-                        latestWithAppliedState.libraryShelvesStateSignature(),
-                    ),
+                    state = applied,
+                    isLoading = applied.shouldShowLibraryShelvesLoading,
+                    retainedShelvesState = retainedShelvesStateFor(applied, applied.libraryShelvesStateSignature()),
                 )
                 latestState = mergedState
                 retainedPresentations.retain(mergedState)
                 warmup.update(mergedState)
                 publishState(mergedState)
+                AppCatalogPerf.of(mergedState.items)?.publish(start, mergedState)
             },
         )
     }

@@ -10,6 +10,8 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
 import com.example.unifiedreader.data.bookorbit.toCatalogEntry
 import com.example.unifiedreader.data.repository.JournalUploadLocks
+import com.example.unifiedreader.feature.library.LibraryPerfLog
+import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.lists.QueuedWantToRead
 import com.example.unifiedreader.feature.lists.UserListIds
 import com.example.unifiedreader.feature.lists.toEntity
@@ -20,6 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -36,7 +39,7 @@ class BookOrbitWantToRead @Inject constructor(
 ) : QueuedWantToRead {
     private val queue = edits.queue
     private val dao = edits.database.userListDao()
-    private val uploads = OrbitWantedUploads(edits, reader, ::touch, ::reflect)
+    private val uploads = OrbitWantedUploads(edits, reader, ::touch) { item, status -> reflect(item, status) }
     private val revision = AtomicLong()
     private val changed = ConcurrentHashMap<String, Long>()
     internal val generation get() = revision.get()
@@ -115,18 +118,36 @@ class BookOrbitWantToRead @Inject constructor(
     internal suspend fun observe(
         session: BookOrbitStoredSession, item: ReadableItem, status: BookOrbitReadStatus?, before: Long? = generation,
     ) {
-        if (!session.selected(item.libraryId) || status == null) return
-        edits.write(session) {
-            edits.migrateWanted(session)
-            if (before != null && unchanged(item.id, before) && edits.pending(session, WANT_LIST).none { it.itemId == item.id }) {
-                reflect(item, status)
+        val tap = if (LibraryPerfLog.ENABLED) coroutineContext[LibraryStatusPerf] else null
+        val timing = tap?.let { WantedTiming(it.number) }
+        if (session.selected(item.libraryId) && status != null) {
+            edits.write(session) {
+                edits.migrateWanted(session)
+                if (before != null && unchanged(item.id, before)) {
+                    val pending = edits.pending(session, WANT_LIST)
+                    timing?.pending = pending.size
+                    if (pending.none { it.itemId == item.id }) reflect(item, status, timing)
+                }
             }
+        }
+        timing?.report()
+    }
+
+    private class WantedTiming(val operation: Long) {
+        private val start = LibraryPerfLog.startNanos()
+        var pending = -1
+        var rows = -1
+
+        fun report() = LibraryPerfLog.status(operation) {
+            "wantedMs=${LibraryPerfLog.elapsed(start)} pending=$pending rows=$rows"
         }
     }
 
-    private fun reflect(item: ReadableItem, status: BookOrbitReadStatus?) {
+    private fun reflect(item: ReadableItem, status: BookOrbitReadStatus?, timing: WantedTiming? = null) {
         val shouldHold = status?.status == want.value
-        if (dao.getEntries(WANT_LIST).any { it.itemId == item.id } == shouldHold) return
+        val entries = dao.getEntries(WANT_LIST)
+        timing?.rows = entries.size
+        if (entries.any { it.itemId == item.id } == shouldHold) return
         touch(item.id)
         if (shouldHold) {
             val now = System.currentTimeMillis()

@@ -90,24 +90,39 @@ const FACETS = {
 
 /** What the heading of a library can show. Finished books are in Lists. The last three are Kavita's own libraries. */
 const VIEWS = {
-  'All titles': () => true, 'In progress': i => progress(i) === 'In progress', 'Not started': i => progress(i) === 'Not started', 'On this device': i => State.has(i),
-  Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga', Books: i => !drawn(i)
+  'All titles': () => true, 'In progress': i => progress(i) === 'In progress',
+  'On hold': i => progress(i) === 'On hold', Dropped: i => progress(i) === 'Dropped',
+  'Not started': i => progress(i) === 'Not started', 'On this device': i => State.has(i),
+  Books: i => !drawn(i), Comics: i => drawn(i) && B(i).kind !== 'Manga', Manga: i => B(i).kind === 'Manga'
 }
 
 /** What one grid shows: which books, in what order, and which filters are on. */
 class Shown {
-  constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, view: 'All titles' }) }
+  constructor(first, all, deal, sorts = SORTS) { Object.assign(this, { first, all, deal, sorts, sort: first, on: {}, scope: 'All titles' }) }
+  get status() {
+    const picks = this.on['Reading status'] || []
+    return this.shortcuts && picks.length === 1 && this.shortcuts.includes(picks[0]) ? picks[0] : null
+  }
+  get view() { return this.status || this.scope }
+  set view(name) {
+    if (this.status) delete this.on['Reading status']
+    if (this.shortcuts.includes(name)) {
+      this.on['Reading status'] = [name]
+      this.scope = 'All titles'
+    } else this.scope = name
+  }
+  get extra() { return this.count - (this.status ? 1 : 0) }
   /** Everything in the view that is chosen, before the filters. */
   base() { return this.all().filter(VIEWS[this.view]) }
   matches(i, but) { return Object.entries(this.on).every(([k, v]) => k === but || !v.length || FACETS[k](i).some(x => v.includes(x))) }
   /** The books, filtered and sorted. */
-  ids() { const a = this.base().filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
+  ids() { const a = this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i)); return this.sorts[this.sort] ? this.sorts[this.sort](a) : a }
   get count() { return Object.values(this.on).flat().length }
   toggle(k, v) { const a = this.on[k] ??= [], at = a.indexOf(v); at < 0 ? a.push(v) : a.splice(at, 1) }
   clear() { this.on = {} }
   /** Every value of one kind that would still leave a book, with how many. */
   values(k) {
-    const pool = this.base().filter(i => this.matches(i, k)), n = new Map()
+    const pool = this.all().filter(VIEWS[this.scope]).filter(i => this.matches(i, k)), n = new Map()
     for (const i of pool) for (const v of FACETS[k](i)) n.set(v, (n.get(v) || 0) + 1)
     for (const v of this.on[k] || []) if (!n.has(v)) n.set(v, 0)
     return [...n].sort(([a], [b]) => k === 'Pages' ? LENGTHS.indexOf(a) - LENGTHS.indexOf(b) : k === 'Author' ? a.split(' ').at(-1).localeCompare(b.split(' ').at(-1)) : a.localeCompare(b))

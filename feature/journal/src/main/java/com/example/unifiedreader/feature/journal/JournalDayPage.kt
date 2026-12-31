@@ -46,7 +46,8 @@ internal fun LazyListScope.dayPage(
     val entries = sheet?.entries ?: return
     val single = entries.singleOrNull()?.takeIf { it.window != null }
     if (single == null) item {
-        Text(journalDaySummary(sheet.day), style = MaterialTheme.typography.bodyMedium)
+        val label = journalDaySummary(sheet.day)
+        Text(label, Modifier.journalTimeDescription(label), style = MaterialTheme.typography.bodyMedium)
     }
     items(entries, key = { entry -> entry.summary.item.itemId }) { entry ->
         JournalSheetBookRow(
@@ -73,8 +74,9 @@ private fun JournalDayTiming(entry: JournalDayEntry) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap)) {
             Column(Modifier.weight(1f)) {
                 Text("Reading time", style = type.labelLarge)
+                val duration = formatJournalMinutes(entry.readingMillis)
                 Text(
-                    formatJournalMinutes(entry.readingMillis),
+                    duration, Modifier.journalTimeDescription(duration),
                     style = type.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = colors.positive,

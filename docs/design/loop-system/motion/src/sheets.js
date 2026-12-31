@@ -39,8 +39,9 @@ const SHEETS = {
   },
   /** What the heading shows, with how many wait behind each choice. */
   view(b, list) {
-    const row = v => { const n = list.all().filter(VIEWS[v]).length; return '<button data-act="viewed" data-v="' + v + '" aria-pressed="' + (list.view === v) + '"' + (n ? '' : ' disabled') + '><span>' + v + '<small>' + n + '</small></span>' + icon('check', 17, 2.4) + '</button>' }, all = Object.keys(VIEWS)
-    return new Menu(b, 'Show', all.slice(0, 4).map(row).join('') + (Library.source ? '<hr>' + all.slice(4).map(row).join('') : ''))
+    const row = v => { const n = list.all().filter(VIEWS[v]).length; return '<button data-act="viewed" data-v="' + v + '" aria-pressed="' + (list.view === v) + '"' + (n || list.view === v ? '' : ' disabled') + '><span>' + v + '<small>' + n + '</small></span>' + icon('check', 17, 2.4) + '</button>' }
+    const all = ['All titles', ...list.shortcuts, 'On this device']
+    return new Menu(b, 'Show', all.map(row).join('') + (Library.source ? '<hr>' + ['Books', 'Comics', 'Manga'].map(row).join('') : ''))
   },
   source: b => new Menu(b, 'Source', SOURCES.map((s, k) => '<button data-act="tosource" data-n="' + k + '" aria-pressed="' + (k === Library.source) + '">' + s.name + icon('check', 17, 2.4) + '</button>').join('') + '<button data-act="later" data-name="Local">Local files</button>'),
   search(lists) {

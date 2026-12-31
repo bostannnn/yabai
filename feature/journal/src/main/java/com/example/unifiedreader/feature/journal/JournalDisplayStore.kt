@@ -56,15 +56,29 @@ class JournalDisplayStore internal constructor(
         JournalSourceChoice.initial(input.saved, source)
     }.distinctUntilChanged()
 
+    private val inputs = if (JournalPerfLog.ENABLED) JournalPerfInputs() else null
     val display: StateFlow<JournalDisplay?> = combine(
         records,
-        catalog.map { items -> items.associateBy(ReadableItem::id) },
+        catalog.map { items ->
+            val start = JournalPerfLog.start()
+            items.associateBy(ReadableItem::id).also {
+                JournalPerfLog.line { "catalogue rows=${items.size} indexMs=${JournalPerfLog.elapsed(start)}" }
+            }
+        },
         wanted,
     ) { raw, items, input ->
+        val trigger = inputs?.trigger(raw, items, input)
+        val visible = JournalPerfLog.ENABLED && JournalPerfLog.screens.get() > 0
+        val start = JournalPerfLog.start()
         val sources = raw.journalSources()
         val choice = sources.available(input)
         val snapshot = raw.forJournalSource(choice, computer, items)
-        JournalDisplay(snapshot, sources, choice, raw.firstJournalAtEpochMillis(), raw)
+        JournalDisplay(snapshot, sources, choice, raw.firstJournalAtEpochMillis(), raw).also {
+            JournalPerfLog.line {
+                "display trigger=$trigger visible=$visible catalogue=${items.size} source=${choice.source?.ordinal ?: -1} " +
+                    "ms=${JournalPerfLog.elapsed(start)}"
+            }
+        }
     }.flowOn(dispatcher)
         .stateIn(scope, SharingStarted.WhileSubscribed(KeepAliveMillis, replayExpirationMillis = 0), null)
 

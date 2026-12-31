@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,10 @@ fun JournalScreen(
     onOpenLibrary: (() -> Unit)? = null,
     onSource: (JournalSourceChoice) -> Unit = {},
 ) {
+    if (JournalPerfLog.ENABLED) DisposableEffect(Unit) {
+        JournalPerfLog.screens.incrementAndGet()
+        onDispose { JournalPerfLog.screens.decrementAndGet() }
+    }
     var deleteTarget by remember { mutableStateOf<JournalDeleteTarget?>(null) }
     JournalStatsContent(
         display = display,

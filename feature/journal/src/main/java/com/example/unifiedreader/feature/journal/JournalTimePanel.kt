@@ -49,7 +49,7 @@ internal fun JournalWhenYouReadPanel(
     val conclusion = remember(buckets, readingDays) { readingTimeConclusion(buckets, readingDays) }
     var details by remember(buckets) { mutableStateOf(false) }
     var selectedHour by remember(buckets) { mutableStateOf<Int?>(null) }
-    val total = remember(buckets) { journalOverviewDuration(buckets.sumOf { it.totalMillis }) }
+    val total = remember(buckets) { journalTotalDuration(buckets.sumOf { it.totalMillis }) }
     val chart = @Composable { chartModifier: Modifier ->
         HoursOfReading(buckets, peak, selectedHour, { selectedHour = it }, { details = true }, chartModifier)
     }
@@ -63,7 +63,12 @@ internal fun JournalWhenYouReadPanel(
                 Column(Modifier.weight(TotalWeight), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                     PanelLabel("Reading time")
                     ReadingTotal(total, digits = if (total.isShortTotal()) 92.sp else 60.sp)
-                    pace?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = LocalLoopColors.current.muted) }
+                    pace?.let {
+                        Text(
+                            it, Modifier.journalTimeDescription(it),
+                            style = MaterialTheme.typography.bodyMedium, color = LocalLoopColors.current.muted,
+                        )
+                    }
                 }
                 chart(Modifier.weight(ChartWeight))
             }
@@ -106,8 +111,9 @@ private fun HoursOfReading(
         ) {
             Box(Modifier.size(AppLayout.headingGap).background(colors.highlight, RoundedCornerShape(percent = 25)))
             Text(prefix + chosen.hourRange(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            val time = journalTotalDuration(chosen.totalMillis)
             Text(
-                journalOverviewDuration(chosen.totalMillis), color = colors.highlight,
+                time, Modifier.journalTimeDescription(time), color = colors.highlight,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
             )
         }
@@ -125,14 +131,16 @@ private fun TotalAndPace(total: String, pace: String?) {
     val quiet = LocalLoopColors.current.muted
     if (enlargedText() || total.length > LongTotal) {
         ReadingTotal(total, digits = 44.sp)
-        pace?.let { Text(it, style = style, color = quiet) }
+        pace?.let { Text(it, Modifier.journalTimeDescription(it), style = style, color = quiet) }
     } else {
         Row(
             Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AppLayout.gridGap),
         ) {
             ReadingTotal(total, digits = if (total.isShortTotal()) 64.sp else 46.sp)
-            pace?.let { Text(it, Modifier.weight(1f), style = style, color = quiet, textAlign = TextAlign.End) }
+            pace?.let {
+                Text(it, Modifier.weight(1f).journalTimeDescription(it), style = style, color = quiet, textAlign = TextAlign.End)
+            }
         }
     }
 }
@@ -140,7 +148,7 @@ private fun TotalAndPace(total: String, pace: String?) {
 /** "18 h 46 min" with its units small, and read out in full. */
 @Composable
 private fun ReadingTotal(total: String, digits: TextUnit) {
-    val label = Modifier.semantics { contentDescription = total }
+    val label = Modifier.semantics { contentDescription = total.spokenJournalTime() }
     if (enlargedText()) {
         Text(total, label, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         return
@@ -148,20 +156,23 @@ private fun ReadingTotal(total: String, digits: TextUnit) {
     val text = buildAnnotatedString {
         total.split(' ').forEachIndexed { index, part ->
             val number = part.firstOrNull()?.isDigit() == true
-            // Numbers after the hours step down, and every unit is smaller than its number.
-            val size = when {
-                index == 0 || index == 1 && total.isShortTotal() && number -> 1f
-                number -> SecondNumber
-                index == 1 -> FirstUnit
-                else -> SecondUnit
-            }
-            if (number && index > 0) append(' ')
+            val size = total.totalPartSize(index, number)
+            if (index > 0 && (number || total == ShortTimeLabel)) append(' ')
             withStyle(SpanStyle(fontSize = digits * size, fontWeight = if (number) FontWeight.ExtraBold else FontWeight.Bold)) {
                 append(if (index > 1 && part == "min") "m" else part)
             }
         }
     }
     Text(text, label, style = journalFigureStyle(digits), maxLines = 1, softWrap = false)
+}
+
+// Numbers after the hours step down, and every unit is smaller than its number.
+private fun String.totalPartSize(index: Int, number: Boolean): Float = when {
+    index == 0 -> 1f
+    index == 1 && isShortTotal() && number -> 1f
+    number -> SecondNumber
+    index == 1 -> FirstUnit
+    else -> SecondUnit
 }
 
 private fun String.isShortTotal() = count { it == ' ' } <= 1

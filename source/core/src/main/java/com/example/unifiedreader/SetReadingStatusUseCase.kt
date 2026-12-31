@@ -7,8 +7,11 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryPerfLog
+import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.library.progressStatus
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 enum class ReadingStatusAction(val setAside: LibraryReadingStatus?) {
     HOLD(LibraryReadingStatus.ON_HOLD),
@@ -67,11 +70,16 @@ class SetReadingStatusUseCase @Inject constructor(
         for (batch in batches) {
             val result = runSuspendCatching {
                 writer.write(batch, action)
-                database.readingStatusDao().setAside(batch.map { it.id }, action.setAside)
+                val tap = if (LibraryPerfLog.ENABLED) coroutineContext[LibraryStatusPerf] else null
+                if (tap == null) saveStatus(batch, action) else tap.database(batch.size) { saveStatus(batch, action) }
             }
             if (result.isFailure) return ReadingStatusResult.SERVER_UNAVAILABLE
             onApplied(batch)
         }
         return ReadingStatusResult.APPLIED
+    }
+
+    private suspend fun saveStatus(batch: List<ReadableItem>, action: ReadingStatusAction) {
+        database.readingStatusDao().setAside(batch.map { it.id }, action.setAside)
     }
 }

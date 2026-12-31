@@ -256,13 +256,13 @@ internal fun JournalSheetBookRow(
         },
         supporting = {
             JournalSourceLine(summary)
-            if (line.isNotBlank()) AppBookRowLine(text = line)
+            if (line.isNotBlank()) AppBookRowLine(text = line, modifier = Modifier.journalTimeDescription(line))
         },
     ) {
         val rating = summary.entry?.rating
         when {
             duration != null -> Text(
-                text = duration,
+                text = duration, modifier = Modifier.journalTimeDescription(duration),
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.Bold,
             )
@@ -386,7 +386,8 @@ private fun JournalItemHeader(
             JournalSourceLine(summary, header = true)
             remember(summary, reads) { itemActivityLine(summary, reads) }.takeIf(String::isNotBlank)?.let { line ->
                 Text(
-                    text = line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    text = line, modifier = Modifier.journalTimeDescription(line),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

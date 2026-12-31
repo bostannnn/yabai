@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.LibraryPile
 import com.example.unifiedreader.feature.library.LibraryPileComputer
 import com.example.unifiedreader.feature.library.LibraryPileInput
@@ -95,7 +96,10 @@ private fun rememberPileOf(
             initial, IdentityBox(entries), order, IdentityBox(journal.sessions), IdentityBox(journal.events),
             IdentityBox(progress), IdentityBox(pages),
         ) {
-            value = computer.compute(LibraryPileInput(entries, order, scope), journal, progress, pages)
+            val start = LibraryPerfLog.startNanos()
+            val ordered = computer.compute(LibraryPileInput(entries, order, scope), journal, progress, pages)
+            AppCatalogPerf.of(state.items)?.line("pileOrderMs=${LibraryPerfLog.elapsed(start)} pile=${ordered.books.size}")
+            value = ordered
         }
         if (busy) pile.copy(isLoading = true) else pile
     }

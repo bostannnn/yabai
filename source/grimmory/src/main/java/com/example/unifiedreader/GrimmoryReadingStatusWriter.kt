@@ -1,7 +1,10 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.library.LibraryPerfLog
+import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 class GrimmoryReadingStatusWriter @Inject constructor(
     private val factory: GrimmoryApiFactory,
@@ -17,12 +20,14 @@ class GrimmoryReadingStatusWriter @Inject constructor(
             ReadingStatusAction.RESET -> "UNREAD"
             ReadingStatusAction.FINISH -> "READ"
         }
-        runWithStoredSessionAddressFailover(
+        val tap = if (LibraryPerfLog.ENABLED) coroutineContext[LibraryStatusPerf] else null
+        suspend fun batch() = runWithStoredSessionAddressFailover(
             sessionStore = credentials, session = session, createApi = factory::create,
         ) { api, active ->
             GrimmoryStoredSessionRequestRunner(credentials).run(api, active) { token ->
                 api.updateBookStatus(token, ids, status)
             }
         }
+        if (tap == null) batch() else tap.request("batchMs", ids.size) { batch() }
     }
 }
