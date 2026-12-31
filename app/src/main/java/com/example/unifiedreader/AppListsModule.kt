@@ -6,10 +6,10 @@ import com.example.unifiedreader.core.common.ApplicationScope
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
-import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.feature.lists.FinishedList
 import com.example.unifiedreader.feature.lists.ListBookChange
+import com.example.unifiedreader.feature.lists.ListMembershipActions
 import com.example.unifiedreader.feature.lists.ListPreference
 import com.example.unifiedreader.feature.lists.ListPreferencesStore
 import com.example.unifiedreader.feature.lists.ListsChoices
@@ -31,8 +31,7 @@ import com.example.unifiedreader.feature.lists.UserListDraft
 import com.example.unifiedreader.feature.lists.UserListKind
 import com.example.unifiedreader.feature.lists.UserListOrder
 import com.example.unifiedreader.feature.lists.UserListStore
-import com.example.unifiedreader.feature.lists.shelfChangeFailedMessage
-import com.example.unifiedreader.feature.lists.wantToReadSeriesChange
+import com.example.unifiedreader.feature.lists.launchShelfChange
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -80,7 +79,7 @@ object AppListsModule {
 class AppListsViewModel @Inject constructor(
     private val store: UserListStore,
     private val serverLists: ServerListStores,
-    private val serverWantToRead: ServerWantToRead,
+    serverWantToRead: ServerWantToRead,
     private val listPreferences: ListPreferencesStore,
     orbitStore: BookOrbitCredentialStore? = null,
     reader: ReaderSessionStore? = null,
@@ -91,8 +90,6 @@ class AppListsViewModel @Inject constructor(
 
     /** Where the Lists screen is; kept here so it is still there after a book from a list closes. */
     val routeState = ListsRouteState()
-    /** The last catalog shown, used to check whether a series still has a wanted book. */
-    var catalog: Map<String, ReadableItem> = emptyMap()
 
     internal val snapshots = AppListSnapshots(store, serverLists, viewModelScope) {
         routeState.openListSnapshot = null
@@ -104,6 +101,10 @@ class AppListsViewModel @Inject constructor(
 
     val lists = snapshots.lists
     val shelves = snapshots.shelves
+    private val membership = ListMembershipActions(store, serverLists, serverWantToRead, viewModelScope, lists, shelves)
+
+    /** The last catalog shown, used to check whether a series still has a wanted book. */
+    var catalog: Map<String, ReadableItem> by membership::catalog
 
     /** What this device keeps about each list (pinned, hidden, last opened), by list id. */
     val preferences: StateFlow<Map<String, ListPreference>> = listPreferences.preferences.stateIn(
@@ -180,39 +181,7 @@ class AppListsViewModel @Inject constructor(
         inList: Boolean,
         additions: List<ReadableItem> = emptyList(),
         onFailure: (String) -> Unit = {},
-    ) {
-        serverLists.forList(list)?.let { store ->
-            onServer(store, onFailure) { store.setInShelf(list.id, items, inList) }
-            return
-        }
-        viewModelScope.launch {
-            if (inList) store.addItems(list.id, items) else store.removeItems(list.id, items.map(ReadableItem::id))
-        }
-        if (list.kind == UserListKind.WantToRead) mirrorWantToRead(list, items, inList, onFailure, additions)
-    }
-
-    /** Kavita's Want to read follows the app's for Kavita books; the app's list has changed either way. */
-    private fun mirrorWantToRead(
-        list: UserList,
-        changed: List<ReadableItem>,
-        added: Boolean,
-        onFailure: (String) -> Unit,
-        additions: List<ReadableItem> = emptyList(),
-    ): Job? {
-        val remaining = list.entries.mapNotNullTo(additions.toMutableList()) { catalog[it.itemId] }
-        val seriesIds = wantToReadSeriesChange(changed, added, remaining, serverWantToRead::seriesIdOf)
-        if (seriesIds.isEmpty()) return null
-        return viewModelScope.launch {
-            try {
-                if (added) serverWantToRead.add(seriesIds) else serverWantToRead.remove(seriesIds)
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (error: Exception) {
-                val source = serverWantToRead.sourceType.displayName()
-                onFailure("$source's Want to read didn't change: ${error.message ?: "$source couldn't be reached"}")
-            }
-        }
-    }
+    ) = membership.setInList(list, items, inList, additions, onFailure)
 
     fun createList(name: String, items: List<ReadableItem>, onCreated: (String) -> Unit = {}) {
         viewModelScope.launch { onCreated(store.createList(name, items)) }
@@ -235,7 +204,7 @@ class AppListsViewModel @Inject constructor(
             return
         }
         val serverStore = serverLists.forKind(onServer, UserListKind.ServerMagicShelf) ?: return onFailure("Server unavailable")
-        onServer(serverStore, onFailure) {
+        viewModelScope.launchShelfChange(serverStore, onFailure) {
             val id = serverStore.createRuled(name, spec.rules)
             serverStore.setOrder(id, order)
             onCreated(id)
@@ -264,7 +233,7 @@ class AppListsViewModel @Inject constructor(
                 store.updateSmartList(listId, draft.name, draft.spec, draft.order)
             }
             serverStore == null -> onFailure("This magic shelf is unavailable")
-            else -> onServer(serverStore, onFailure) {
+            else -> viewModelScope.launchShelfChange(serverStore, onFailure) {
                 serverStore.setOrder(listId, draft.order)
                 serverStore.updateRuled(listId, draft.name, draft.savedRules)
                 onServerSaved()
@@ -284,7 +253,7 @@ class AppListsViewModel @Inject constructor(
         onFailure: (String) -> Unit = {},
     ) {
         val store = serverLists.forNewList(sourceType) ?: return onFailure("Server unavailable")
-        onServer(store, onFailure) { onCreated(store.createShelf(name, items)) }
+        viewModelScope.launchShelfChange(store, onFailure) { onCreated(store.createShelf(name, items)) }
     }
 
     fun setOrder(list: UserList, order: UserListOrder) {
@@ -308,73 +277,18 @@ class AppListsViewModel @Inject constructor(
         viewModelScope.launch { store.markOpened(listId) }
     }
 
-    /** The editor's Done. A shelf saves its name and removals on the server and its order here. */
-    fun applyDraft(draft: UserListDraft, onServerSaved: () -> Unit = {}, onFailure: (String) -> Unit = {}): Job? {
-        if (draft.isOnServer) {
-            val server = shelves.value?.firstOrNull { it.id == draft.listId }?.let { serverLists.forKind(it.sourceType, it.kind) }
-            return if (server == null) {
-                onFailure("This list is unavailable")
-                null
-            } else onServer(server, onFailure) {
-                if (!draft.nameLocked) server.rename(draft.listId, draft.name)
-                server.removeFromShelf(draft.listId, draft.removedItemIds)
-                if (draft.isServerShelf) server.setOrder(draft.listId, draft.order) else server.reorder(draft.listId, draft.itemIds)
-                onServerSaved()
-            }
-        }
-        return viewModelScope.launch {
-            store.updateDetails(draft.listId, draft.name, draft.description)
-            store.setOrder(draft.listId, draft.order)
-            if (draft.removedItemIds.isNotEmpty()) store.removeItems(draft.listId, draft.removedItemIds.toList())
-            store.reorder(draft.listId, draft.itemIds)
-            lists.value.firstOrNull { it.id == draft.listId && it.kind == UserListKind.WantToRead }?.let { wantToRead ->
-                val removed = draft.removedItemIds.mapNotNull(catalog::get)
-                if (removed.isNotEmpty()) mirrorWantToRead(wantToRead, removed, added = false, onFailure = onFailure)?.join()
-            }
-        }
-    }
+    fun applyDraft(draft: UserListDraft, onServerSaved: () -> Unit = {}, onFailure: (String) -> Unit = {}): Job? =
+        membership.applyDraft(draft, onServerSaved, onFailure)
 
-    /** Undo can be tapped while the removal is still in flight. */
-    fun changeBooks(change: ListBookChange, onFailure: (String) -> Unit): () -> Unit {
-        val list = change.list
-        val originalIds = shelves.value?.firstOrNull { it.id == list.id }?.itemIds ?: change.before.itemIds
-        val mirrored = if (list.kind == UserListKind.WantToRead) change.removed.mapNotNull { catalog[it.itemId] } else emptyList()
-        val saved = applyDraft(change.after, onFailure = onFailure) ?: return {}
-        return {
-            viewModelScope.launch {
-                saved.join()
-                val server = serverLists.forList(list)
-                when {
-                    server != null -> onServer(server, onFailure) { change.undo(server, originalIds) }
-                    change.before.isOnServer -> onFailure("This list is unavailable")
-                    else -> {
-                        change.undo(store)
-                        if (mirrored.isNotEmpty()) {
-                            val beforeUndo = list.copy(entries = list.entries.filterNot { it.itemId in change.after.removedItemIds })
-                            mirrorWantToRead(beforeUndo, mirrored, added = true, onFailure = onFailure)
-                        }
-                    }
-                }
-            }
-        }
-    }
+    fun changeBooks(change: ListBookChange, onFailure: (String) -> Unit): () -> Unit =
+        membership.changeBooks(change, onFailure)
 
     fun deleteList(list: UserList, onFailure: (String) -> Unit = {}) {
         if (!list.canDelete) return
         serverLists.forList(list)?.let { serverStore ->
-            onServer(serverStore, onFailure) { serverStore.delete(list.id) }
+            viewModelScope.launchShelfChange(serverStore, onFailure) { serverStore.delete(list.id) }
             return
         }
         viewModelScope.launch { store.deleteList(list.id) }
-    }
-
-    private fun onServer(serverStore: ServerShelfStore, onFailure: (String) -> Unit, change: suspend () -> Unit) = viewModelScope.launch {
-        try {
-            change()
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (error: Exception) {
-            onFailure(shelfChangeFailedMessage(serverStore.sourceType.displayName(), error))
-        }
     }
 }

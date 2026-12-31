@@ -2,6 +2,9 @@ package com.example.unifiedreader.feature.lists
 
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.displayName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 
 /**
  * A server's own Want to read, kept in step with the app's for that server's books. Kavita keeps
@@ -17,6 +20,31 @@ interface ServerWantToRead {
     suspend fun add(seriesIds: Set<String>)
 
     suspend fun remove(seriesIds: Set<String>)
+}
+
+/** A refused series change leaves the device edit intact. BookOrbit queues its own delta in the store. */
+internal class WantToReadMirror(
+    private val server: ServerWantToRead,
+    private val scope: CoroutineScope,
+    private val itemById: (String) -> ReadableItem?,
+) {
+    fun change(
+        list: UserList,
+        changed: List<ReadableItem>,
+        added: Boolean,
+        onFailure: (String) -> Unit,
+        additions: List<ReadableItem> = emptyList(),
+    ): Job? {
+        val remaining = list.entries.mapNotNullTo(additions.toMutableList()) { itemById(it.itemId) }
+        val seriesIds = wantToReadSeriesChange(changed, added, remaining, server::seriesIdOf)
+        if (seriesIds.isEmpty()) return null
+        return scope.launchListChange(onError = { error ->
+            val source = server.sourceType.displayName()
+            onFailure("$source's Want to read didn't change: ${error.message ?: "$source couldn't be reached"}")
+        }) {
+            if (added) server.add(seriesIds) else server.remove(seriesIds)
+        }
+    }
 }
 
 /**

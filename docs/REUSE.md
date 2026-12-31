@@ -72,6 +72,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A BookOrbit book mapper | [`BookOrbitBook.toCatalogEntry`](../data/bookorbit/src/main/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMapping.kt) | `data:bookorbit` |
 | To parse a server timestamp | [`toServerEpochMillisOrNull`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ServerTimestamps.kt) | `core:model` |
 | To catch failures while preserving coroutine cancellation | [`runSuspendCatching`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/SuspendCatching.kt) | `core:model` |
+| List membership, manual drafts, Undo and server shelf failure reporting | [`ListMembershipActions`, `launchShelfChange`](../feature/lists/src/main/java/com/example/unifiedreader/feature/lists/ListMembershipActions.kt) | `feature:lists` |
 | Run catalog work off the caller's thread and deliver ordered progress before returning | [`CatalogWork`](../source/core/src/main/java/com/example/unifiedreader/CatalogWork.kt) | `source:core` |
 | Password sign-in and saved-session refresh preparation | [`PasswordConnectionPreparation`](../source/core/src/main/java/com/example/unifiedreader/PasswordConnectionPreparation.kt) | `source:core` |
 | Validate a complete zero-based BookOrbit page sequence | [`BookOrbitPageValidation`](../data/bookorbit/src/main/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitPageValidation.kt) | `data:bookorbit` |
