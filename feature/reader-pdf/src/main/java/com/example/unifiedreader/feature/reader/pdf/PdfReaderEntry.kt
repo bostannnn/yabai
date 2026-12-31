@@ -1,18 +1,9 @@
 package com.example.unifiedreader.feature.reader.pdf
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -24,10 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.primaryAuthor
@@ -37,6 +26,7 @@ import com.example.unifiedreader.feature.reader.core.ReaderPageNumberPills
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderPanelKind
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.feature.reader.core.ReaderZoomOverlay
 import com.example.unifiedreader.feature.reader.core.ReaderZoomPill
 import com.example.unifiedreader.feature.reader.core.ReportReaderOpening
 import com.example.unifiedreader.feature.reader.core.readerCanvasColors
@@ -46,10 +36,8 @@ import com.example.unifiedreader.feature.reader.core.rememberReaderOverlayState
 import com.example.unifiedreader.feature.reader.preferences.InMemoryReaderPageNumberPreferencesStore
 import com.example.unifiedreader.feature.reader.preferences.ReaderPageNumberPreferencesStore
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppScreenBackHandler
 import com.example.unifiedreader.ui.components.LoopReaderDefaults as Reader
-import com.example.unifiedreader.ui.theme.AppMotion
 
 @Composable
 fun PdfReaderScreen(
@@ -166,17 +154,11 @@ private fun BoxScope.PdfZoomPill(
     dockHeight: Dp?,
 ) {
     val scope = rememberCoroutineScope()
-    val rise = animateDpAsState(
-        targetValue = if (dockHeight != null) dockHeight + AppLayout.gridGap else (Reader.barHeight - Reader.pillHeight) / 2,
-        animationSpec = AppMotion.spatial(),
-        label = "pdfZoomRise",
-    )
-    AnimatedVisibility(
+    ReaderZoomOverlay(
         visibleState = visibility,
-        enter = fadeIn(AppMotion.effects()),
-        exit = fadeOut(AppMotion.effects()),
-        modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.displayCutout)
-            .padding(bottom = Reader.dockInset).offset { IntOffset(0, -rise.value.roundToPx()) },
+        dockHeight = dockHeight,
+        roundRiseToPixels = true,
+        riseLabel = "pdfZoomRise",
     ) {
         ReaderZoomPill(
             positionLabel = label,

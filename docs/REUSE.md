@@ -29,6 +29,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A transfer progress bar (null while unknown) | [`AppProgressBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppProgress.kt) | `core:ui-components` |
 | Drag to reorder a short Column with stable keys | [`rememberAppReorderState`, `appReorderableItem`, `AppReorderHandleIcon`, `movedItem`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppReorder.kt) | `core:ui-components` |
 | Reader zoom and pan | [`ReaderZoomViewportState`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderZoomViewportState.kt) | `feature:reader-core` |
+| Zoom pill placement above the reader dock and fade transitions | [`ReaderZoomOverlay`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderZoomOverlay.kt) | `feature:reader-core` |
 | An onward swipe past the last page | [`ReaderEndSwipe`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderEndSwipe.kt) | `feature:reader-core` |
 | Page margins and insets | [`appGutter`, `AppLayout`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppLayout.kt) | `core:ui-components` |
 | A page section label | [`AppGroupLabel`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
