@@ -183,6 +183,7 @@ class AppGrimmoryCoordinator @Inject constructor(
             libraryCount = result.libraryCount,
             itemCount = result.itemCount,
             supportedFormatCounts = result.supportedFormatCounts,
+            hasCatalogChanges = result.hasCatalogChanges,
             connection = preparation.activeConnection.copy(
                 password = "",
                 hasStoredSession = true,

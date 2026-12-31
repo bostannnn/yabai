@@ -22,6 +22,13 @@ internal fun SyncSettingsUiState.discardableBooks(): Map<String, List<SyncSettin
         .filterValues { rows -> rows.all { it.revision != null } }
 }
 
+internal fun SyncSettingsUiState.discardSyncHint(): String? {
+    if (!readingReady || discardReading == null) return null
+    return "Run Sync now on the server's page to make Discard available.".takeIf {
+        goneItems.any { item -> item.isRemovedReading() && item.revision == null }
+    }
+}
+
 internal fun List<SyncSettingsGoneItem>.discardMessage(title: String): String {
     val source = first().sourceLabel
     val kinds = mapTo(mutableSetOf()) { it.artifactLabel }
@@ -33,7 +40,7 @@ internal fun List<SyncSettingsGoneItem>.discardMessage(title: String): String {
         append("$title · $source")
         if (deleted.isNotEmpty()) append("\n\nThis deletes your unsent ${deleted.joinToString(" and ")} from this device.")
         if ("Rating or review" in kinds) {
-            append("\n\nThis cancels the unsent rating or review upload. Your rating or review stays on this device.")
+            append("\n\nThis cancels the unsent rating or review upload. A later sync may replace or remove it on this device.")
         }
     }
 }

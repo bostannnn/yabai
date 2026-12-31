@@ -238,8 +238,10 @@ class RemoteSourceConnectionController(
                 libraries.remember(preparation.request, result.availableLibraries, clearPages = result.hasCatalogChanges)
                 val synced = result.connection.copy(
                     activeAction = null, availableLibraries = result.availableLibraries,
-                    fullSyncThisRun = before.fullSyncThisRun ||
-                        action == ServerConnectionAction.Sync || action == ServerConnectionAction.FullSync,
+                    fullSyncThisRun = when (action) {
+                        ServerConnectionAction.Sync, ServerConnectionAction.FullSync -> true
+                        else -> before.fullSyncThisRun && !result.hasCatalogChanges
+                    },
                 )
                 updateState { state -> form.afterSync(state, synced, stayInPlace) }
             }

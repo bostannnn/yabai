@@ -9,6 +9,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalSnapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +31,24 @@ class RemovedReadingTest {
     }
 
     @Test
+    fun `only removed books awaiting a full sync show the Discard hint`() {
+        val state = SyncSettingsUiState(goneItems = gone, discardReading = { _, _ -> })
+        val hint = "Run Sync now on the server's page to make Discard available."
+        assertEquals(hint, state.discardSyncHint())
+        assertNull(state.copy(discardReading = null).discardSyncHint())
+        assertNull(state.copy(readingReady = false).discardSyncHint())
+        assertNull(state.copy(goneItems = emptyList()).discardSyncHint())
+        val orbit = gone.first().copy(bookKey = "bookorbit:item:4", sourceLabel = "BookOrbit")
+        assertNull(state.copy(goneItems = listOf(orbit)).discardSyncHint())
+
+        val ready = gone.first().copy(bookKey = "kavita:item:4", sourceLabel = "Kavita", revision = "session")
+        val mixed = state.copy(goneItems = gone + ready)
+        assertEquals(hint, mixed.discardSyncHint())
+        val page = SettingsPage.SourceDetail(SourceType.KAVITA, SourceTopic.SyncStatus)
+        assertNull(mixed.forSyncPage(page).discardSyncHint())
+    }
+
+    @Test
     fun `waiting and failed uploads for a book still present have no Discard`() {
         val rows = listOf("Queued", "Failed").map {
             SyncSettingsItemRow("Book", artifactLabel = "Progress", stateLabel = it, itemId = id, revision = it)
@@ -43,6 +62,11 @@ class RemovedReadingTest {
         val session = gone.first()
         val place = session.copy(artifactLabel = "Progress")
         val review = session.copy(artifactLabel = "Rating or review")
+        assertEquals(
+            "River crossing · Grimmory\n\nThis cancels the unsent rating or review upload. " +
+                "A later sync may replace or remove it on this device.",
+            listOf(review).discardMessage("River crossing"),
+        )
         val message = (gone + place + review).discardMessage("River crossing")
         assertTrue("River crossing" in message && "Grimmory" in message)
         assertTrue("place" in message && "rating or review" in message && "reading time" in message)

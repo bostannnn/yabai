@@ -1,13 +1,20 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LocatorType
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.journal.JournalSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,6 +28,44 @@ class RemoteSourceConnectionLifecycleTest {
             advanceUntilIdle()
             assertTrue(!fixture.state.connection(source).fullSyncThisRun)
         }
+    }
+
+    @Test
+    fun `a book removed by fast sync needs another full sync before Discard`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val source = SourceType.GRIMMORY
+        val book = ReadableItem("grimmory:item:1", source, "library", title = "Book", format = FormatType.EPUB)
+        val other = book.copy(id = "grimmory:item:2")
+        val place = ReaderProgressSnapshot(book.id, LocatorType.PERCENT, percent = 0.4, syncState = SyncState.DIRTY)
+        fun settings(catalog: List<ReadableItem>) = buildPendingRemoteSyncSummary(
+            mapOf(book.id to place), JournalSnapshot(), catalog, emptyMap(), emptyMap(), isCatalogComplete = true,
+        ).toSyncSettingsUiState(emptyList(), fixture.state.connections)
+
+        fixture.coordinator.refreshServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+        advanceUntilIdle()
+        assertTrue(fixture.state.connection(source).fullSyncThisRun)
+        assertTrue(settings(listOf(book, other)).goneItems.isEmpty())
+
+        fixture.coordinator.fastSyncServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+        advanceUntilIdle()
+        assertEquals(1, fixture.grimmorySyncer.refreshCount)
+        assertNull(settings(listOf(other)).goneItems.single().revision)
+
+        fixture.coordinator.refreshServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+        advanceUntilIdle()
+        assertEquals(place, settings(listOf(other)).goneItems.single().revision)
+    }
+
+    @Test
+    fun `a fast sync without catalogue changes preserves the last full sync`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        val source = SourceType.KAVITA
+        fixture.coordinator.refreshServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+        advanceUntilIdle()
+        fixture.coordinator.fastSyncServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+        advanceUntilIdle()
+        assertNotNull(fixture.kavitaSyncer.lastFastSyncRequest)
+        assertTrue(fixture.state.connection(source).fullSyncThisRun)
     }
 
     @Test

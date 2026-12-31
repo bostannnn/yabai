@@ -209,6 +209,7 @@ private fun SyncGoneGroup(
         ) {
             Text(text = if (shared) state.goneItems.keepLabel() else "Keep on this device")
         }
+        state.discardSyncHint()?.let { SettingsPageLine(it) }
     }
 }
 
