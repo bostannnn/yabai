@@ -627,6 +627,31 @@ class KavitaDtosTest {
     }
 
     @Test
+    fun `catalog and chapter info agree on page boundaries except when finishing without a page count`() {
+        val item = readableItem(SourceType.KAVITA, "42").copy(remoteFileId = "7", remoteFileType = "12")
+
+        fun assertPages(count: Int?, page: Int, finished: Boolean, expected: Int, expectedCatalog: Int? = expected) {
+            val catalogItem = item.copy(pageCount = count)
+            val chapter = KavitaChapterInfoDto(pages = count).toProgressUpdate(catalogItem, page, finished, 123L)
+            val catalog = catalogItem.toKavitaProgressUpdate(page, finished, 123L)
+            assertEquals(expected, chapter?.pageNum)
+            assertEquals(expectedCatalog, catalog?.pageNum)
+        }
+
+        assertPages(null, 3, finished = false, expected = 3)
+        assertPages(null, 3, finished = true, expected = 3, expectedCatalog = null)
+        assertPages(0, -1, finished = false, expected = 0)
+        assertPages(-1, 3, finished = true, expected = 3, expectedCatalog = null)
+        assertPages(28, 0, finished = false, expected = 0)
+        assertPages(28, 0, finished = true, expected = 28)
+        assertPages(28, 27, finished = false, expected = 27)
+        assertPages(28, 28, finished = false, expected = 27)
+        assertPages(28, 29, finished = false, expected = 27)
+        assertPages(28, 27, finished = true, expected = 28)
+        assertPages(28, 29, finished = true, expected = 28)
+    }
+
+    @Test
     fun `progress update can be built from catalog item ids`() {
         val item = com.example.unifiedreader.core.model.ReadableItem(
             id = SourceType.KAVITA.remoteItemId("42"),

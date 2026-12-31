@@ -12,7 +12,7 @@ class ReuseIndexRuleTest {
     private val multilineText = Regex("""(?s)/\*.*?\*/|"{3}.*?"{3}""")
     private val declaration = Regex(
         """(?m)^[ \t]*(?:\w+[ \t]+)*(?:fun|class|object|val)[ \t]+""" +
-            """(?:<[^\n(]+>[ \t]+)?((?:[\w<>?,]+\.)*\w+)\b""",
+            """(?:<[^\n(]+>[ \t]+)?((?:[\w<>?, *]+\.)*\w+)\b""",
     )
 
     @Test

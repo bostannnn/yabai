@@ -64,6 +64,8 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A BookOrbit book mapper | [`BookOrbitBook.toCatalogEntry`](../data/bookorbit/src/main/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMapping.kt) | `data:bookorbit` |
 | To parse a server timestamp | [`toServerEpochMillisOrNull`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ServerTimestamps.kt) | `core:model` |
 | To catch failures while preserving coroutine cancellation | [`runSuspendCatching`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/SuspendCatching.kt) | `core:model` |
+| A cache key using reference equality and identity hashing | [`IdentityBox`](../core/common/src/main/kotlin/com/example/unifiedreader/IdentityBox.kt) | `core:common` |
+| Transform map values, dropping null results while preserving key order | [`mapNotNullValues`](../core/common/src/main/kotlin/com/example/unifiedreader/core/common/MapValues.kt) | `core:common` |
 | The active session for an item's source | [`activeSessionFor`](../data/repository/src/main/kotlin/com/example/unifiedreader/SourceSessionContracts.kt) | `data:repository` |
 | Address failover for a stored session | [`runWithStoredSessionAddressFailover`](../data/repository/src/main/kotlin/com/example/unifiedreader/RemoteServerAddressFailover.kt) | `data:repository` |
 | A Kavita server request (internal) | [`KavitaStoredSessionRequestRunner`](../source/kavita/src/main/java/com/example/unifiedreader/KavitaAuthHelpers.kt) | `source:kavita` |
@@ -80,6 +82,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A fake catalog sync in shared app tests | [`FakeKavitaCatalogSyncer`, `FakeGrimmoryCatalogSyncer`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
 | A fake catalog sync in Kavita source tests | [`FakeKavitaCatalogSyncer`](../source/kavita/src/test/java/com/example/unifiedreader/KavitaTestSupport.kt) | `source:kavita` |
 | A fake catalog sync in Grimmory source tests | [`FakeGrimmoryCatalogSyncer`](../source/grimmory/src/test/java/com/example/unifiedreader/GrimmoryTestSupport.kt) | `source:grimmory` |
+| Journal model test data | [`JournalTestData`](../feature/journal/src/test/java/com/example/unifiedreader/feature/journal/JournalTestData.kt) | `feature:journal` |
 | A BookOrbit source fixture | [`orbitTest`, `OrbitFixture`](../source/bookorbit/src/test/java/com/example/unifiedreader/BookOrbitTestSupport.kt) | `source:bookorbit` |
 | A BookOrbit mock server with expected HTTP exchanges | [`withApi`, `Exchange`](../data/bookorbit/src/test/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMock.kt) | `data:bookorbit` |
 

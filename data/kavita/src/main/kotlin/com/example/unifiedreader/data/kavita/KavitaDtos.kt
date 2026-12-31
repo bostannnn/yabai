@@ -471,19 +471,12 @@ fun KavitaChapterInfoDto.toProgressUpdate(
         ?: item.libraryId.substringAfterLast(':', missingDelimiterValue = "")
             .toIntOrNull()
         ?: return null
-    val safePageCount = (pages ?: item.pageCount ?: 0).coerceAtLeast(0)
-    // Kavita marks a chapter read once pageNum reaches its page count.
-    val remotePage = when {
-        isFinished && safePageCount > 0 -> safePageCount
-        safePageCount > 0 -> page.coerceIn(0, safePageCount - 1)
-        else -> page.coerceAtLeast(0)
-    }
     return KavitaProgressUpdate(
         libraryId = libraryId,
         seriesId = seriesId,
         volumeId = volumeId,
         chapterId = chapterId,
-        pageNum = remotePage,
+        pageNum = kavitaProgressPage(page, isFinished, pages ?: item.pageCount ?: 0),
         updatedAtEpochMillis = updatedAtEpochMillis,
     )
 }
@@ -499,22 +492,23 @@ fun ReadableItem.toKavitaProgressUpdate(
     val libraryId = libraryId.substringAfterLast(':', missingDelimiterValue = "")
         .toIntOrNull()
         ?: return null
-    val safePageCount = (pageCount ?: 0).coerceAtLeast(0)
-    if (isFinished && safePageCount <= 0) return null
-    // Kavita marks a chapter read once pageNum reaches its page count.
-    val remotePage = when {
-        isFinished && safePageCount > 0 -> safePageCount
-        safePageCount > 0 -> page.coerceIn(0, safePageCount - 1)
-        else -> page.coerceAtLeast(0)
-    }
+    val count = pageCount ?: 0
+    if (isFinished && count <= 0) return null
     return KavitaProgressUpdate(
         libraryId = libraryId,
         seriesId = seriesId,
         volumeId = volumeId,
         chapterId = chapterId,
-        pageNum = remotePage,
+        pageNum = kavitaProgressPage(page, isFinished, count),
         updatedAtEpochMillis = updatedAtEpochMillis,
     )
+}
+
+// Kavita marks a chapter read once pageNum reaches its page count.
+private fun kavitaProgressPage(page: Int, isFinished: Boolean, pageCount: Int): Int = when {
+    pageCount <= 0 -> page.coerceAtLeast(0)
+    isFinished -> pageCount
+    else -> page.coerceIn(0, pageCount - 1)
 }
 
 private fun KavitaChapterDto.toReadingProgress(
