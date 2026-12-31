@@ -144,6 +144,11 @@ This rule belongs at the presentation commit boundary. Do not fix presentation j
 
 ### Reuse before reinterpreting
 
+Check [docs/REUSE.md](docs/REUSE.md) first. When a second caller would implement the same behavior, extract it into
+its owning module. Keep one public entry point and restrict direct access to the implementation. Preserve loading,
+accessibility, cancellation, ordering and cache identity for existing callers. A new interpretation of a user-facing
+pattern requires an owner decision and an updated design page.
+
 Do not introduce a new interpretation of an existing user-facing control or browse pattern when the app already has one.
 
 Before adding any of these, first identify the existing implementation and either reuse it or explain why it cannot be reused:
@@ -193,8 +198,18 @@ Use this ownership map when deciding where code goes.
   - Kavita DTOs, API client, source-specific mapping
 - `data:grimmory`
   - Grimmory DTOs, API client, source-specific mapping
+- `data:bookorbit`
+  - BookOrbit DTOs, API client, source-specific mapping
 - `data:repository`
   - repository implementations that compose data sources
+- `source:core`
+  - shared source contracts, connection support, progress uploads, cover and document access
+- `source:kavita`
+  - Kavita connection, catalog and progress sync, covers, documents and comic pages
+- `source:grimmory`
+  - Grimmory connection, catalog and progress sync, covers and documents
+- `source:bookorbit`
+  - BookOrbit connection, catalog and progress sync, shelves, highlights and media access
 - `feature:library`
   - browse/filter/sort/presentation for the library experience, and where you put each tag in Browse
     (the Room-backed tag sorting store, the sort sheet and the content of Settings › Tags)
@@ -218,11 +233,15 @@ Use this ownership map when deciding where code goes.
   - download workflows and download-facing UI
 - `feature:journal`
   - journal entries, journal stats, and journal-facing UI/state
+- `feature:annotations`
+  - highlights and notes, their storage and sync state
 - `feature:lists`
   - the user's own lists and reading orders (Want to read, Stalled, lists that mix sources):
     the Room-backed store, list logic (order, next to read, Stalled) and the Lists screens and sheets
 - `feature:settings`
   - settings UI and settings-facing state
+- `feature:translation`
+  - selected-text translation, language preferences, reader overlay and translation settings
 - `feature:updates`
   - the in-app updater: GitHub release check, APK download and checks, the install session,
     and its dialogs and settings rows

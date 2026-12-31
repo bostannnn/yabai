@@ -2,12 +2,16 @@
 
 Kotlin + Jetpack Compose reader for EPUB/PDF/CBZ/CBR from Kavita, Grimmory, or local files.
 Package `com.example.unifiedreader`. Hilt DI, Room DB, Ktor networking, Readium (EPUB),
-`PdfRenderer` (PDF). 24 Gradle modules; ownership map in `ARCHITECTURE_RULES.md`.
+`PdfRenderer` (PDF). 31 Gradle modules; ownership map in `ARCHITECTURE_RULES.md`.
 Screens are built from the component kit in `core:ui-components` (`AppPanel`, `AppDialog`,
 `AppButton`, `AppIcons`, ...), never from raw Material `Card`/`Surface`/`Button` or the Material
 Icons artifacts; a unit test enforces this. UI font: bundled Manrope at Loop's weights; icons: Loop's line glyphs (`AppIcons`).
 
 ## Read before changing code
+
+Before writing a composable, formatter, mapper, gesture or test fake, read [docs/REUSE.md](docs/REUSE.md) and find a live caller.
+Use the owner's implementation. If it lacks a capability, extend it there with a test. Features supply content, state and
+callbacks. Never copy shared behaviour into a private helper. Report any exception and the behaviour that requires it.
 
 - `ARCHITECTURE_RULES.md` is binding: keep `app` thin, no side effects in Hilt providers,
   source-specific logic in per-source classes, don't grow the listed hotspot files, and
@@ -113,7 +117,7 @@ export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
 ./gradlew :app:assembleDebug
 ./gradlew testDebugUnitTest                      # the Android modules, ~1125 tests
-./gradlew :core:model:test :core:network:test :data:grimmory:test :data:kavita:test   # the JVM modules
+./gradlew :core:common:test :core:model:test :core:network:test :data:bookorbit:test :data:grimmory:test :data:kavita:test   # the JVM modules
 ./gradlew :feature:library:testDebugUnitTest     # one module
 ```
 
@@ -140,7 +144,7 @@ them again after every small fix cost whole evenings.
 - **Android builds, tests and the emulator run on the owner's Linux PC,** without the lock: see "Android on the Linux PC" below.
 - Put this rule in the brief of every session that builds a screen.
 
-- `testDebugUnitTest` skips `core:model`, `core:network`, `data:grimmory` and `data:kavita`, which are
+- `testDebugUnitTest` skips `core:common`, `core:model`, `core:network`, `data:bookorbit`, `data:grimmory` and `data:kavita`, which are
   plain Kotlin modules with a `test` task; run both lines for the full suite (CI runs both).
 - CI also runs `./gradlew detekt lintDebug`. Each module's `detekt-baseline.xml` and `lint-baseline.xml` hold the
   findings from before they ran (2026-11-06): new code must pass. Regenerate a baseline (`:module:detektBaseline`,
@@ -174,7 +178,7 @@ Since 27 December 2026. The Mac keeps the iPhone app; everything Android goes to
 Sessions still run on the Mac and edit files here; only the work is sent there.
 
 ```bash
-tools/pc-gradle.sh testDebugUnitTest :core:model:test :core:network:test :data:grimmory:test :data:kavita:test detekt lintDebug --continue
+tools/pc-gradle.sh testDebugUnitTest :core:common:test :core:model:test :core:network:test :data:bookorbit:test :data:grimmory:test :data:kavita:test detekt lintDebug --continue
 tools/pc-emulator.sh start tablet     # or phone; half a minute, then it says which one you got: emulator-5560 or emulator-5562
 tools/pc-emulator.sh stop             # when you are done
 tools/pc-emulator.sh reconnect        # adb lost it: the network dropped, the emulator and its data are still there
