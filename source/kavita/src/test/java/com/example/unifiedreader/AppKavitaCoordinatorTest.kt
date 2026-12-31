@@ -8,11 +8,73 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
 class AppKavitaCoordinatorTest {
+    @Test
+    fun `saved sign-in needs an API key on connect and refresh but a new password replaces it`() {
+        val saved = savedKavitaSession().copy(apiKey = " ", activeBaseUrl = "https://kavita.example")
+        val store = FakeKavitaCredentialStore(saved)
+        val coordinator = AppKavitaCoordinator(FakeKavitaCatalogSyncer(), store, RemoteSourceConnectivityPolicy())
+        val form = RemoteSourceConnectionUiState(
+            source = SourceType.KAVITA,
+            displayName = " Home ",
+            baseUrl = " https://kavita.example/ ",
+            username = " reader ",
+            password = " ",
+        )
+        val message = "Re-enter the Kavita password once to refresh the API key for covers and reading."
+
+        assertTrue(coordinator.refreshedConnectionState(form).hasStoredSession)
+        val connect = coordinator.prepareConnect(form) as SourceSyncPreparation.Invalid
+        assertEquals(form.copy(message = message, isError = true), connect.connection)
+        val refresh = coordinator.prepareRefresh(form) as SourceSyncPreparation.Invalid
+        assertEquals(form.withStoredSession(saved).copy(message = message, isError = true), refresh.connection)
+
+        val typed = form.copy(password = " new password ")
+        val ready = coordinator.prepareConnect(typed) as SourceSyncPreparation.Ready
+        assertEquals(
+            KavitaCatalogSyncRequest(displayName = "Home", baseUrl = saved.baseUrl, username = "reader", password = typed.password),
+            ready.request,
+        )
+        assertEquals(typed.copy(baseUrl = saved.baseUrl), ready.activeConnection)
+        assertNull(ready.fallbackSession)
+        assertEquals("Connected to Kavita. Tap Sync now to get your library.", ready.successConnectionMessage)
+        assertEquals("Unable to connect to Kavita", ready.failurePrefix)
+        assertEquals(saved, store.sessionFlow.value)
+    }
+
+    @Test
+    fun `refresh uses saved Kavita credentials and addresses without applying draft edits`() {
+        val saved = savedKavitaSession().copy(backupBaseUrl = "http://backup.example", activeBaseUrl = "https://old.example")
+        val store = FakeKavitaCredentialStore(saved)
+        val coordinator = AppKavitaCoordinator(FakeKavitaCatalogSyncer(), store, RemoteSourceConnectivityPolicy())
+        val draft = RemoteSourceConnectionUiState(SourceType.KAVITA, username = "other", password = "draft")
+
+        val ready = coordinator.prepareRefresh(draft) as SourceSyncPreparation.Ready
+
+        assertEquals(
+            KavitaCatalogSyncRequest(
+                displayName = saved.displayName,
+                baseUrl = saved.baseUrl,
+                backupBaseUrl = saved.backupBaseUrl,
+                activeBaseUrl = saved.activeBaseUrl,
+                username = saved.username,
+                accessToken = saved.accessToken,
+                refreshToken = saved.refreshToken,
+                apiKey = saved.apiKey,
+            ),
+            ready.request,
+        )
+        assertEquals(draft.withStoredSession(saved), ready.activeConnection)
+        assertSame(saved, ready.fallbackSession)
+        assertEquals("Kavita library synced. $HTTP_WARNING_MESSAGE", ready.successConnectionMessage)
+        assertEquals("Unable to sync Kavita", ready.failurePrefix)
+    }
+
     @Test
     fun `execute sync non-network failure does not mark source unavailable`() = runTest {
         val remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy()

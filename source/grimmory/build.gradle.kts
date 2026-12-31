@@ -5,6 +5,10 @@ plugins {
 
 android {
     namespace = "com.example.unifiedreader.source.grimmory"
+
+    // Use the DSL type as in core:database with android.newDsl=false.
+    val testSourceSet = (sourceSets as NamedDomainObjectContainer<*>).getByName("test")
+    (testSourceSet as com.android.build.api.dsl.AndroidSourceSet).java.srcDir("src/sharedTest/java")
 }
 
 dependencies {

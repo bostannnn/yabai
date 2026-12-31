@@ -7,12 +7,14 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildSeriesContainer
+import com.example.unifiedreader.core.model.comicSeriesPreferenceKey
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.reader.comics.ComicsReadingDirectionKey
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectionPreferencesStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -24,6 +26,53 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppComicReadingDirectionControllerTest {
+    @Test
+    fun `cancelling direction observation stops state updates and item cleanup`() = runTest {
+        val item = sampleItem(format = FormatType.CBZ)
+        val store = FakeComicReadingDirectionPreferencesStore()
+        store.setLibraryDirection(item.libraryId, ComicReadingDirection.LTR)
+        val sessions = FakeReaderSessionStore()
+        val direction = ComicReadingDirection.RTL
+        sessions.updateSession(item, preferences = mapOf(ComicsReadingDirectionKey to direction.name))
+        val controller = AppComicReadingDirectionController(store, sessions, FakeReadableItemRepository(listOf(item)))
+        var state = AppUiState()
+        val observation = controller.observePreferences(this) { state = it(state) }
+        advanceUntilIdle()
+        observation.cancelAndJoin()
+
+        assertEquals(store.preferencesFlow.value, state.comicReadingDirectionPreferences)
+        store.setLibraryDirection(item.libraryId, direction)
+        advanceUntilIdle()
+        assertEquals(ComicReadingDirection.LTR, state.comicReadingDirectionPreferences.libraryDirectionsById[item.libraryId])
+        assertEquals(direction.name, sessions.getSession(item)?.preferences?.get(ComicsReadingDirectionKey))
+    }
+
+    @Test
+    fun `a library direction change clears the series immediately but waits for the hidden item`() = runTest {
+        val item = sampleItem(format = FormatType.CBZ).copy(remoteFileType = "series-1")
+        val repository = FakeReadableItemRepository()
+        val store = FakeComicReadingDirectionPreferencesStore()
+        val direction = ComicReadingDirection.RTL
+        store.setSeriesDirectionOverride(requireNotNull(item.comicSeriesPreferenceKey()), direction)
+        val sessions = FakeReaderSessionStore()
+        sessions.updateSession(item, preferences = mapOf(ComicsReadingDirectionKey to direction.name))
+        val controller = AppComicReadingDirectionController(store, sessions, repository)
+        val observation = controller.observePreferences(this) {}
+        try {
+            advanceUntilIdle()
+            controller.onLibraryDirectionSelected(this, item.libraryId, direction)
+            advanceUntilIdle()
+            assertTrue(store.preferencesFlow.value.seriesDirectionsByKey.isEmpty())
+            assertEquals(direction.name, sessions.getSession(item)?.preferences?.get(ComicsReadingDirectionKey))
+
+            repository.emitItems(listOf(item))
+            advanceUntilIdle()
+            assertEquals("", sessions.getSession(item)?.preferences?.get(ComicsReadingDirectionKey))
+        } finally {
+            observation.cancel()
+        }
+    }
+
     @Test
     fun `pile direction ignores tab changes but observes direction changes`() {
         val issue = sampleItem(format = FormatType.CBZ).copy(remoteFileType = "series-1")

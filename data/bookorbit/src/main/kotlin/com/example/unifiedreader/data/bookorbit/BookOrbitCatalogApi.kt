@@ -79,13 +79,11 @@ internal class CatalogApi(private val http: BookOrbitHttp) : BookOrbitCatalogApi
         do {
             val result = getBooksPage(query, page, BOOK_PAGE_SIZE)
             if (expectedTotal == null) expectedTotal = result.total
-            if (result.page != page || result.total != expectedTotal || books.size + result.items.size > result.total) {
-                throw SerializationException("Inconsistent BookOrbit catalog page.")
+            when (BookOrbitPageValidation.check(result, page, expectedTotal, books.size)) {
+                BookOrbitPageValidation.INCONSISTENT -> throw SerializationException("Inconsistent BookOrbit catalog page.")
+                BookOrbitPageValidation.INCOMPLETE -> throw SerializationException("Incomplete BookOrbit catalog.")
+                BookOrbitPageValidation.VALID -> books.addAll(result.items)
             }
-            if (result.items.isEmpty() && books.size < result.total) {
-                throw SerializationException("Incomplete BookOrbit catalog.")
-            }
-            books.addAll(result.items)
             page++
         } while (books.size < result.total)
         return books

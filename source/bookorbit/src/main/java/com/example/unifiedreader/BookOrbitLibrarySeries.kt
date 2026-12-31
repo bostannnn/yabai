@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.BookOrbitPage
+import com.example.unifiedreader.data.bookorbit.BookOrbitPageValidation
 
 internal fun LibrarySyncState.withContent(
     libraries: List<Library>,
@@ -66,8 +67,7 @@ internal suspend fun <T> forEachPage(load: suspend (Int) -> BookOrbitPage<T>, co
     do {
         val result = load(page)
         if (total == null) total = result.total
-        requireOrbit(result.page == page && result.total == total && result.items.size <= result.total - count)
-        requireOrbit(result.items.isNotEmpty() || count == result.total)
+        requireOrbit(BookOrbitPageValidation.check(result, page, total, count) == BookOrbitPageValidation.VALID)
         consume(result.items)
         count += result.items.size
         page++

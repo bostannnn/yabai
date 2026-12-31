@@ -75,6 +75,29 @@ class BookOrbitCatalogTest {
     }
 
     @Test
+    fun rejectedCatalogPagesKeepTheirExactMessages() {
+        val inconsistent = "Inconsistent BookOrbit catalog page."
+        val incomplete = "Incomplete BookOrbit catalog."
+        val first = page(0, 2, 1..1)
+        val wrongNumber = page(1, 2, 2..2).copy(response = page(0, 2, 2..2).response)
+        val cases = listOf(
+            wrongNumber to inconsistent,
+            page(1, 1, IntRange.EMPTY) to inconsistent,
+            page(1, 3, 2..2) to inconsistent,
+            page(1, 2, 2..3) to inconsistent,
+            page(1, 3, IntRange.EMPTY) to inconsistent,
+            page(1, 2, IntRange.EMPTY) to incomplete,
+        )
+        for ((second, message) in cases) {
+            withApi(first, second) {
+                val error = runSuspendCatching { catalog.getAllBooks() }.exceptionOrNull()
+                assertTrue(second.response, error is SerializationException)
+                assertEquals(second.response, message, error?.message)
+            }
+        }
+    }
+
+    @Test
     fun legitimatelyEmptyCatalogStopsAfterOneCall() = withApi(page(0, 0, IntRange.EMPTY)) {
         assertTrue(catalog.getAllBooks().isEmpty())
     }

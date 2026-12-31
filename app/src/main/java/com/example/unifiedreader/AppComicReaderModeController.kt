@@ -8,19 +8,15 @@ import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.feature.reader.comics.ComicsReaderModeKey
 import com.example.unifiedreader.feature.reader.comics.restoreComicReaderModeOverride
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.feature.reader.preferences.ComicPreferenceObserver
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderModePreferences
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderModePreferencesStore
-import com.example.unifiedreader.feature.reader.preferences.buildComicReaderModeReconciliationPlan
-import com.example.unifiedreader.feature.reader.preferences.isEmpty
 import com.example.unifiedreader.feature.reader.preferences.normalizeComicSeriesModeOverride
 import com.example.unifiedreader.feature.reader.preferences.resolveInheritedComicReaderMode
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AppComicReaderModeController @Inject constructor(
@@ -31,50 +27,19 @@ class AppComicReaderModeController @Inject constructor(
     fun observePreferences(
         scope: CoroutineScope,
         updateState: AppUiStateUpdater,
-    ): Job {
-        val observationJob = SupervisorJob(scope.coroutineContext[Job])
-        val observationScope = CoroutineScope(scope.coroutineContext + observationJob)
-        observationScope.launch {
-            preferencesStore.preferencesFlow.collect { preferences ->
-                updateState { state ->
-                    state.copy(comicReaderModePreferences = preferences)
-                }
-            }
-        }
-        observationScope.launch {
-            preferencesStore.isHydratedFlow.first { it }
-            combine(
-                preferencesStore.preferencesFlow,
-                readableItemRepository.observeItems(),
-                readerSessionStore.sessionByItemIdFlow,
-            ) { preferences, items, sessionsByItemId ->
-                buildComicReaderModeReconciliationPlan(
-                    preferences = preferences,
-                    items = items,
-                    itemOverridesByItemId = sessionsByItemId.mapNotNullValues { _, session ->
-                        restoreComicReaderModeOverride(session)
-                    },
-                )
-            }.collect { plan ->
-                if (plan.isEmpty) return@collect
-                plan.seriesOverrideUpdatesByKey.forEach { (seriesKey, overrideMode) ->
-                    preferencesStore.setSeriesModeOverride(
-                        seriesKey = seriesKey,
-                        mode = overrideMode,
-                    )
-                }
-                plan.itemOverrideUpdatesByItemId.forEach { (itemId, overrideMode) ->
-                    readerSessionStore.updateSession(
-                        itemId = itemId,
-                        preferences = mapOf(
-                            ComicsReaderModeKey to overrideMode?.name.orEmpty(),
-                        ),
-                    )
-                }
-            }
-        }
-        return observationJob
-    }
+    ): Job = ComicPreferenceObserver.readerMode(scope, preferencesStore).observe(
+        observeItems = readableItemRepository::observeItems,
+        observeSessions = readerSessionStore::sessionByItemIdFlow,
+        readOverrides = { sessions ->
+            sessions.mapNotNullValues { _, session -> restoreComicReaderModeOverride(session) }
+        },
+        writeItem = { itemId, mode ->
+            readerSessionStore.updateSession(itemId, preferences = mapOf(ComicsReaderModeKey to mode?.name.orEmpty()))
+        },
+        onPreferences = { preferences ->
+            updateState { it.copy(comicReaderModePreferences = preferences) }
+        },
+    )
 
     fun onLibraryModeSelected(
         scope: CoroutineScope,

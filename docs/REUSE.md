@@ -73,6 +73,9 @@ Keep internal helpers in their module and fixtures in their test source set.
 | To parse a server timestamp | [`toServerEpochMillisOrNull`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ServerTimestamps.kt) | `core:model` |
 | To catch failures while preserving coroutine cancellation | [`runSuspendCatching`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/SuspendCatching.kt) | `core:model` |
 | Run catalog work off the caller's thread and deliver ordered progress before returning | [`CatalogWork`](../source/core/src/main/java/com/example/unifiedreader/CatalogWork.kt) | `source:core` |
+| Password sign-in and saved-session refresh preparation | [`PasswordConnectionPreparation`](../source/core/src/main/java/com/example/unifiedreader/PasswordConnectionPreparation.kt) | `source:core` |
+| Validate a complete zero-based BookOrbit page sequence | [`BookOrbitPageValidation`](../data/bookorbit/src/main/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitPageValidation.kt) | `data:bookorbit` |
+| Observe comic preferences and reconcile series and item overrides after hydration | [`ComicPreferenceObserver`](../feature/reader-preferences/src/main/java/com/example/unifiedreader/feature/reader/preferences/ComicPreferenceObserver.kt) | `feature:reader-preferences` |
 | Comic preference inheritance and override reconciliation (internal) | [`InheritedComicPreference`](../feature/reader-preferences/src/main/java/com/example/unifiedreader/feature/reader/preferences/InheritedComicPreference.kt) | `feature:reader-preferences` |
 | Comic library and series preference storage, reader readiness and hydration (internal) | [`ComicPreferenceStoreSupport`](../feature/reader-preferences/src/main/java/com/example/unifiedreader/feature/reader/preferences/ComicPreferenceStoreSupport.kt) | `feature:reader-preferences` |
 | Library grid SQL ordering and last-read aggregation (internal) | [`LibraryGridSql`](../core/database/src/main/java/com/example/unifiedreader/core/database/dao/LibraryGridSql.kt) | `core:database` |
@@ -91,13 +94,12 @@ Keep internal helpers in their module and fixtures in their test source set.
 
 | I need | Use | Module |
 |---|---|---|
-| A test book in shared app tests (supply format) | [`sampleItem`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
+| A test book in Kavita and shared app tests (supply format) | [`sampleItem`](../source/kavita/src/sharedTest/java/com/example/unifiedreader/KavitaTestSupport.kt) | `source:kavita` |
+| Kavita catalog sync and credentials in source and app tests | [`FakeKavitaCatalogSyncer`, `FakeKavitaCredentialStore`](../source/kavita/src/sharedTest/java/com/example/unifiedreader/KavitaTestSupport.kt) | `source:kavita` |
+| Grimmory catalog sync and credentials in source and app tests | [`FakeGrimmoryCatalogSyncer`, `FakeGrimmoryCredentialStore`](../source/grimmory/src/sharedTest/java/com/example/unifiedreader/GrimmoryTestSupport.kt) | `source:grimmory` |
 | A catalog coordinator in app unit tests with configurable downloads, hydration and snapshot dispatchers | [`AppCatalogTestHarness`](../app/src/test/java/com/example/unifiedreader/AppCatalogTestHarness.kt) | `app` |
 | A ViewModel in shared app tests (clear before resetting Main) | [`createViewModel`, `clearViewModel`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
 | Kavita and Grimmory servers in app unit tests | [`RemoteSourceTestFixture`](../app/src/test/java/com/example/unifiedreader/RemoteSourceTestFixture.kt) | `app` |
-| A fake catalog sync in shared app tests | [`FakeKavitaCatalogSyncer`, `FakeGrimmoryCatalogSyncer`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
-| A fake catalog sync in Kavita source tests | [`FakeKavitaCatalogSyncer`](../source/kavita/src/test/java/com/example/unifiedreader/KavitaTestSupport.kt) | `source:kavita` |
-| A fake catalog sync in Grimmory source tests | [`FakeGrimmoryCatalogSyncer`](../source/grimmory/src/test/java/com/example/unifiedreader/GrimmoryTestSupport.kt) | `source:grimmory` |
 | Journal model test data | [`JournalTestData`](../feature/journal/src/test/java/com/example/unifiedreader/feature/journal/JournalTestData.kt) | `feature:journal` |
 | A BookOrbit source fixture | [`orbitTest`, `OrbitFixture`](../source/bookorbit/src/test/java/com/example/unifiedreader/BookOrbitTestSupport.kt) | `source:bookorbit` |
 | A BookOrbit mock server with expected HTTP exchanges | [`withApi`, `Exchange`](../data/bookorbit/src/test/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMock.kt) | `data:bookorbit` |

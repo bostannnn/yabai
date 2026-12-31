@@ -12,124 +12,40 @@ class AppGrimmoryCoordinator @Inject constructor(
     private val grimmoryCredentialStore: GrimmoryCredentialStore,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
 ) {
-    fun refreshedConnectionState(
-        connection: RemoteSourceConnectionUiState,
-    ): RemoteSourceConnectionUiState = refreshedRemoteConnectionState(
-        connection = connection,
-        baseUrl = connection.baseUrl,
-        backupBaseUrl = connection.backupBaseUrl,
-        username = connection.username,
-        copyHasStoredSession = { currentConnection, hasStoredSession ->
-            currentConnection.copy(hasStoredSession = hasStoredSession)
-        },
+    private val connectionPreparation = PasswordConnectionPreparation<GrimmoryCatalogSyncRequest, GrimmoryStoredSession>(
+        source = SourceType.GRIMMORY,
         matchingStoredSession = ::matchingStoredSession,
+        createRequest = { input ->
+            GrimmoryCatalogSyncRequest(
+                displayName = input.displayName,
+                baseUrl = input.baseUrl,
+                backupBaseUrl = input.backupBaseUrl,
+                activeBaseUrl = input.activeBaseUrl,
+                username = input.username,
+                password = input.password,
+                accessToken = input.savedSession?.accessToken,
+                refreshToken = input.savedSession?.refreshToken,
+            )
+        },
+        copyFallback = { saved, input ->
+            saved.copy(
+                displayName = input.displayName,
+                baseUrl = input.baseUrl,
+                backupBaseUrl = input.backupBaseUrl,
+                activeBaseUrl = input.activeBaseUrl,
+                username = input.username,
+            )
+        },
     )
 
-    internal fun prepareConnect(
-        connection: RemoteSourceConnectionUiState,
-    ): GrimmorySyncPreparation {
-        return when (
-            val connectInput = prepareRemoteConnectInput(
-                connection = connection,
-                displayName = connection.displayName,
-                baseUrl = connection.baseUrl,
-                backupBaseUrl = connection.backupBaseUrl,
-                username = connection.username,
-                password = connection.password,
-                invalidConnection = { message ->
-                    connection.copy(
-                        message = message,
-                        isError = true,
-                    )
-                },
-                matchingStoredSession = ::matchingStoredSession,
-                missingRequiredFieldsMessage = "Fill in the Grimmory server name and username.",
-                missingCredentialMessage = "Enter the Grimmory password or use the saved server details.",
-            )
-        ) {
-            is RemoteConnectionInputPreparation.Invalid -> SourceSyncPreparation.Invalid(
-                connection = connectInput.connection,
-            )
-            is RemoteConnectionInputPreparation.Ready -> {
-                val input = connectInput.input
-                SourceSyncPreparation.Ready(
-                    request = GrimmoryCatalogSyncRequest(
-                        displayName = input.displayName,
-                        baseUrl = input.baseUrl,
-                        backupBaseUrl = input.backupBaseUrl,
-                        activeBaseUrl = input.activeBaseUrl,
-                        username = input.username,
-                        password = input.password,
-                        accessToken = input.savedSession?.accessToken,
-                        refreshToken = input.savedSession?.refreshToken,
-                    ),
-                    activeConnection = connection.copy(
-                        baseUrl = input.baseUrl,
-                        backupBaseUrl = input.backupBaseUrl.orEmpty(),
-                    ),
-                    fallbackSession = input.savedSession?.copy(
-                        displayName = input.displayName,
-                        baseUrl = input.baseUrl,
-                        backupBaseUrl = input.backupBaseUrl,
-                        activeBaseUrl = input.activeBaseUrl,
-                        username = input.username,
-                    ),
-                    successConnectionMessage = connectionSuccessMessage(
-                        message = "Connected to Grimmory. Tap Sync now to get your library.",
-                        cleartextWarningMessage = input.cleartextWarningMessage,
-                    ),
-                    failurePrefix = "Unable to connect to Grimmory",
-                )
-            }
-        }
-    }
+    fun refreshedConnectionState(connection: RemoteSourceConnectionUiState): RemoteSourceConnectionUiState =
+        connectionPreparation.refreshedConnectionState(connection)
 
-    internal fun prepareRefresh(
-        connection: RemoteSourceConnectionUiState,
-    ): GrimmorySyncPreparation {
-        return when (
-            val refreshInput = prepareRemoteRefreshInput(
-                connection = connection,
-                storedSession = grimmoryCredentialStore.sessionFlow.value,
-                restoreConnection = { currentConnection, session ->
-                    currentConnection.withStoredSession(session)
-                },
-                refreshedConnectionState = ::refreshedConnectionState,
-                invalidConnection = { currentConnection, message ->
-                    currentConnection.copy(
-                        message = message,
-                        isError = true,
-                    )
-                },
-            )
-        ) {
-            StoredSessionRefreshInputPreparation.MissingSession -> SourceSyncPreparation.MissingSession
-            is StoredSessionRefreshInputPreparation.Invalid -> SourceSyncPreparation.Invalid(
-                connection = refreshInput.connection,
-            )
-            is StoredSessionRefreshInputPreparation.Ready -> {
-                val savedSession = refreshInput.session
-                SourceSyncPreparation.Ready(
-                    request = GrimmoryCatalogSyncRequest(
-                        displayName = savedSession.displayName,
-                        baseUrl = savedSession.baseUrl,
-                        backupBaseUrl = savedSession.backupBaseUrl,
-                        activeBaseUrl = savedSession.activeBaseUrl,
-                        username = savedSession.username,
-                        accessToken = savedSession.accessToken,
-                        refreshToken = savedSession.refreshToken,
-                    ),
-                    activeConnection = refreshInput.connection,
-                    fallbackSession = savedSession,
-                    successConnectionMessage = connectionSuccessMessage(
-                        message = "Grimmory library synced.",
-                        cleartextWarningMessage = refreshInput.cleartextWarningMessage,
-                    ),
-                    failurePrefix = "Unable to sync Grimmory",
-                )
-            }
-        }
-    }
+    internal fun prepareConnect(connection: RemoteSourceConnectionUiState): GrimmorySyncPreparation =
+        connectionPreparation.prepareConnect(connection)
+
+    internal fun prepareRefresh(connection: RemoteSourceConnectionUiState): GrimmorySyncPreparation =
+        connectionPreparation.prepareRefresh(connection, grimmoryCredentialStore.sessionFlow.value)
 
     internal suspend fun executeSync(
         preparation: GrimmorySyncReady,

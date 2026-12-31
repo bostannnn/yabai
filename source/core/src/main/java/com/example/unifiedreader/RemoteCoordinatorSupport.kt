@@ -37,7 +37,19 @@ sealed interface StoredSessionRefreshInputPreparation<out Connection, out Sessio
         val connection: Connection,
         val session: Session,
         val cleartextWarningMessage: String?,
-    ) : StoredSessionRefreshInputPreparation<Connection, Session>
+    ) : StoredSessionRefreshInputPreparation<Connection, Session> {
+        // Refresh uses the saved addresses verbatim, including the last active one.
+        internal fun asConnectionInput() = RemoteConnectionInput(
+            displayName = session.displayName,
+            baseUrl = session.baseUrl,
+            backupBaseUrl = session.backupBaseUrl,
+            activeBaseUrl = session.activeBaseUrl,
+            username = session.username,
+            password = null,
+            savedSession = session,
+            cleartextWarningMessage = cleartextWarningMessage,
+        )
+    }
 }
 
 fun <Connection, Session : StoredSourceSession> refreshedRemoteConnectionState(

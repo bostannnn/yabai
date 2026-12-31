@@ -611,6 +611,46 @@ class RemoteCoordinatorSupportTest {
     }
 }
 
+class PasswordConnectionPreparationTest {
+    private val saved = TestStoredSession(
+        displayName = "Saved",
+        baseUrl = "https://primary.example",
+        username = "reader",
+        accessToken = "access",
+        apiKey = null,
+    )
+    private val draft = RemoteSourceConnectionUiState(SourceType.KAVITA, password = "draft")
+    private val preparation = PasswordConnectionPreparation<SourceSyncRequest, TestStoredSession>(
+        source = SourceType.KAVITA,
+        matchingStoredSession = { _, _, _ -> error("Unexpected session lookup") },
+        createRequest = { error("Unexpected request") },
+        copyFallback = { _, _ -> error("Unexpected fallback") },
+        validateStoredSession = { error("Unexpected credential check") },
+    )
+
+    @Test
+    fun `refresh restores the saved form and rejects a bad backup before checking credentials or matching`() {
+        val invalid = saved.copy(backupBaseUrl = "bad-backup")
+        val result = preparation.prepareRefresh(draft, invalid) as SourceSyncPreparation.Invalid
+
+        assertEquals(
+            draft.withStoredSession(invalid).copy(
+                message = "Enter a server URL that starts with http:// or https://.",
+                isError = true,
+            ),
+            result.connection,
+        )
+    }
+
+    @Test
+    fun `connect rejects missing fields before looking up a session even with a password`() {
+        val form = draft.copy(baseUrl = saved.baseUrl)
+        val result = preparation.prepareConnect(form) as SourceSyncPreparation.Invalid
+
+        assertEquals(form.copy(message = "Fill in the Kavita server name and username.", isError = true), result.connection)
+    }
+}
+
 private data class TestConnection(
     val displayName: String = "",
     val baseUrl: String = "",

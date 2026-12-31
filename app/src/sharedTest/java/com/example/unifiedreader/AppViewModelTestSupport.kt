@@ -13,7 +13,6 @@ import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.remoteLibraryId
-import com.example.unifiedreader.data.kavita.KavitaSession
 import com.example.unifiedreader.data.repository.JournalEntrySaveUseCase
 import com.example.unifiedreader.data.repository.FlushPendingRemoteArtifactsUseCase
 import com.example.unifiedreader.data.repository.LibraryRepository
@@ -712,108 +711,6 @@ class FakeAppActiveRouteStore(
     }
 }
 
-class FakeKavitaCatalogSyncer(
-    private val connectionResult: KavitaCatalogConnectionResult = KavitaCatalogConnectionResult(
-        libraryCount = 0,
-    ),
-    private val result: KavitaCatalogSyncResult = KavitaCatalogSyncResult(
-        libraryCount = 0,
-        itemCount = 0,
-        supportedFormatCounts = emptyMap(),
-    ),
-    private val failure: Throwable? = null,
-    // A pair each run renews before it returns or fails.
-    private val renewedSession: KavitaSession? = null,
-) : KavitaCatalogSyncer {
-    var lastConnectRequest: KavitaCatalogSyncRequest? = null
-    var lastSyncRequest: KavitaCatalogSyncRequest? = null
-    var lastFastSyncRequest: KavitaCatalogSyncRequest? = null
-
-    override suspend fun connect(
-        request: KavitaCatalogSyncRequest,
-        onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogConnectionResult {
-        lastConnectRequest = request
-        renewedSession?.let { session -> onSessionRenewed(session) }
-        failure?.let { throw it }
-        return connectionResult
-    }
-
-    override suspend fun sync(
-        request: KavitaCatalogSyncRequest,
-        onProgress: (KavitaSyncProgress) -> Unit,
-        onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogSyncResult {
-        lastSyncRequest = request
-        renewedSession?.let { session -> onSessionRenewed(session) }
-        failure?.let { throw it }
-        return result
-    }
-
-    override suspend fun fastSync(
-        request: KavitaCatalogSyncRequest,
-        onProgress: (KavitaSyncProgress) -> Unit,
-        onSessionRenewed: suspend (KavitaSession) -> Unit,
-    ): KavitaCatalogSyncResult {
-        lastFastSyncRequest = request
-        renewedSession?.let { session -> onSessionRenewed(session) }
-        failure?.let { throw it }
-        return result
-    }
-}
-
-class FakeGrimmoryCatalogSyncer(
-    private val connectionResult: GrimmoryCatalogConnectionResult = GrimmoryCatalogConnectionResult(
-        libraryCount = 0,
-    ),
-    private val result: GrimmoryCatalogSyncResult = GrimmoryCatalogSyncResult(
-        libraryCount = 0,
-        itemCount = 0,
-        supportedFormatCounts = emptyMap(),
-    ),
-    private val failure: Throwable? = null,
-    // Holds each sync until completed, as a slow server would.
-    private val syncGate: CompletableDeferred<Unit>? = null,
-) : GrimmoryCatalogSyncer {
-    var lastRequest: GrimmoryCatalogSyncRequest? = null
-    var lastConnectRequest: GrimmoryCatalogSyncRequest? = null
-    var lastSyncRequest: GrimmoryCatalogSyncRequest? = null
-    var syncCount = 0
-
-    override suspend fun connect(
-        request: GrimmoryCatalogSyncRequest,
-    ): GrimmoryCatalogConnectionResult {
-        lastRequest = request
-        lastConnectRequest = request
-        failure?.let { throw it }
-        return connectionResult
-    }
-
-    override suspend fun sync(
-        request: GrimmoryCatalogSyncRequest,
-        onProgress: (GrimmorySyncProgress) -> Unit,
-    ): GrimmoryCatalogSyncResult {
-        lastRequest = request
-        lastSyncRequest = request
-        syncCount += 1
-        syncGate?.await()
-        failure?.let { throw it }
-        return result
-    }
-
-    var refreshCount = 0
-
-    override suspend fun refresh(
-        request: GrimmoryCatalogSyncRequest,
-        onProgress: (GrimmorySyncProgress) -> Unit,
-    ): GrimmoryCatalogSyncResult {
-        lastRequest = request
-        refreshCount += 1
-        failure?.let { throw it }
-        return result
-    }
-}
-
 class FakeRemoteCatalogReadiness(
     initialHydrated: Boolean = true,
     private val hydrateOnBootstrap: Boolean = true,
@@ -831,42 +728,6 @@ class FakeRemoteCatalogReadiness(
         hydrated: Boolean,
     ) {
         hydrationState.value = hydrated
-    }
-}
-
-class FakeGrimmoryCredentialStore(
-    initialSession: GrimmoryStoredSession? = null,
-) : GrimmoryCredentialStore {
-    private val sessionState = MutableStateFlow(initialSession)
-
-    override val sessionFlow: StateFlow<GrimmoryStoredSession?> = sessionState
-
-    override suspend fun save(
-        session: GrimmoryStoredSession,
-    ) {
-        sessionState.value = session
-    }
-
-    override suspend fun clear() {
-        sessionState.value = null
-    }
-}
-
-class FakeKavitaCredentialStore(
-    initialSession: KavitaStoredSession? = null,
-) : KavitaCredentialStore {
-    private val sessionState = MutableStateFlow(initialSession)
-
-    override val sessionFlow: StateFlow<KavitaStoredSession?> = sessionState
-
-    override suspend fun save(
-        session: KavitaStoredSession,
-    ) {
-        sessionState.value = session
-    }
-
-    override suspend fun clear() {
-        sessionState.value = null
     }
 }
 
@@ -1632,25 +1493,3 @@ class NetworkFailingSourceProgressSync(
         items: List<ReadableItem>,
     ): List<SourceProgressSyncFailure> = emptyList()
 }
-
-internal fun sampleItem(
-    id: String = "sample-item",
-    title: String = "Sample Item",
-    format: FormatType,
-    description: String? = null,
-    isLocalImport: Boolean = false,
-): ReadableItem = ReadableItem(
-    id = id,
-    sourceType = if (isLocalImport) SourceType.LOCAL else SourceType.KAVITA,
-    libraryId = if (isLocalImport) {
-        "local-imports"
-    } else {
-        SourceType.KAVITA.remoteLibraryId("k-comics")
-    },
-    remoteId = if (isLocalImport) null else id,
-    isLocalImport = isLocalImport,
-    title = title,
-    format = format,
-    description = description,
-    coverUrl = null,
-)

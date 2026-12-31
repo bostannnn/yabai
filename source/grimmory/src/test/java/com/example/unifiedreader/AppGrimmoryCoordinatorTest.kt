@@ -16,6 +16,73 @@ import org.junit.Test
 
 class AppGrimmoryCoordinatorTest {
     @Test
+    fun `saved Grimmory sign-in follows swapped addresses and keeps edits out of storage until connect`() = runTest {
+        val saved = GrimmoryStoredSession(
+            displayName = "Old",
+            baseUrl = "https://primary.example",
+            backupBaseUrl = "http://backup.example",
+            activeBaseUrl = "http://backup.example",
+            username = "reader",
+            accessToken = "access",
+            refreshToken = "refresh",
+        )
+        val store = FakeGrimmoryCredentialStore(saved)
+        val coordinator = AppGrimmoryCoordinator(FakeGrimmoryCatalogSyncer(), store, RemoteSourceConnectivityPolicy())
+        val form = RemoteSourceConnectionUiState(
+            source = SourceType.GRIMMORY,
+            displayName = " Home ",
+            baseUrl = " http://backup.example/ ",
+            backupBaseUrl = "https://primary.example/",
+            username = " reader ",
+            password = " ",
+        )
+        val edited = saved.copy(displayName = "Home", baseUrl = "http://backup.example", backupBaseUrl = saved.baseUrl)
+        assertTrue(coordinator.refreshedConnectionState(form).hasStoredSession)
+
+        val ready = coordinator.prepareConnect(form) as SourceSyncPreparation.Ready
+
+        assertEquals(
+            GrimmoryCatalogSyncRequest(
+                displayName = edited.displayName,
+                baseUrl = edited.baseUrl,
+                backupBaseUrl = edited.backupBaseUrl,
+                activeBaseUrl = saved.activeBaseUrl,
+                username = saved.username,
+                accessToken = saved.accessToken,
+                refreshToken = saved.refreshToken,
+            ),
+            ready.request,
+        )
+        assertEquals(form.copy(baseUrl = edited.baseUrl, backupBaseUrl = saved.baseUrl), ready.activeConnection)
+        assertEquals(edited, ready.fallbackSession)
+        assertEquals("Connected to Grimmory. Tap Sync now to get your library. $HTTP_WARNING_MESSAGE", ready.successConnectionMessage)
+        assertEquals("Unable to connect to Grimmory", ready.failurePrefix)
+        assertEquals(saved, store.sessionFlow.value)
+
+        coordinator.executeConnect(ready)
+        assertEquals(edited, store.sessionFlow.value)
+
+        val refresh = coordinator.prepareRefresh(form.copy(username = "other", password = "draft")) as SourceSyncPreparation.Ready
+        assertEquals(ready.request, refresh.request)
+        assertEquals(edited, refresh.fallbackSession)
+        assertEquals("Grimmory library synced. $HTTP_WARNING_MESSAGE", refresh.successConnectionMessage)
+        assertEquals("Unable to sync Grimmory", refresh.failurePrefix)
+    }
+
+    @Test
+    fun `Grimmory refresh distinguishes a missing session from an invalid form`() {
+        val coordinator = AppGrimmoryCoordinator(
+            FakeGrimmoryCatalogSyncer(), FakeGrimmoryCredentialStore(), RemoteSourceConnectivityPolicy(),
+        )
+        val form = RemoteSourceConnectionUiState(SourceType.GRIMMORY, baseUrl = "https://grimmory.example")
+        assertEquals(SourceSyncPreparation.MissingSession, coordinator.prepareRefresh(form))
+        val invalid = coordinator.prepareConnect(form) as SourceSyncPreparation.Invalid
+        assertEquals(form.copy(message = "Fill in the Grimmory server name and username.", isError = true), invalid.connection)
+        val missing = coordinator.prepareConnect(form.copy(username = "reader")) as SourceSyncPreparation.Invalid
+        assertEquals("Enter the Grimmory password or use the saved server details.", missing.connection.message)
+    }
+
+    @Test
     fun `execute sync non-network failure does not mark source unavailable`() = runTest {
         val remoteSourceConnectivityPolicy = RemoteSourceConnectivityPolicy()
         val coordinator = AppGrimmoryCoordinator(

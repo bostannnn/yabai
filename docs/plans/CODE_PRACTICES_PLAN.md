@@ -28,9 +28,16 @@ existed.
 - Left for the owner to decide (they change what is seen): the three custom switch rows (`LibraryCoverLook`,
   `ReaderSettingsPanel`, `ThemeSettingsPage`), one weight for the Done button (`ListBooksHeading` is ExtraBold, the others
   Bold), and the daggered rows of the audit's part 1.2.
-- Next: wave 3 (comic preference twins, database ordering and mapping, connection preparation, BookOrbit page checks,
-  shared source fakes), then wave 4 (pending semantics, progress conversion, zoom pill, comic previews, cover sampling,
-  lists ownership), which touch sync and rendering and get merged one at a time.
+- Done on `refactor/reuse-wave3` (1 January 2027; wave 2 is on local main, neither is pushed or released): all of wave 3.
+  `InheritedComicPreference`, `ComicPreferenceStoreSupport` (stored keys pinned by tests) and `ComicPreferenceObserver`;
+  `LibraryGridSql` and `CatalogMetadataDecoder` in `core:database` (no schema change; full and grid rows now pass through
+  one intermediate object per row: look at it when the status change is measured); `PasswordConnectionPreparation` for
+  Kavita and Grimmory (the coordinators went from 316 and 281 lines to 224 and 197); `BookOrbitPageValidation`; the
+  Kavita and Grimmory test fakes live once in `source/*/src/sharedTest`. New rule tests: `InheritedComicPreferenceRuleTest`,
+  `ComicPreferenceStoreRuleTest`, `ComicPreferenceObserverRuleTest`, `PasswordConnectionPreparationRuleTest`,
+  `SharedServerFakesRuleTest`.
+- Next: wave 4 (pending semantics, progress conversion, zoom pill, comic previews, cover sampling, lists ownership). These
+  touch sync and rendering: one at a time, each merged alone, with the upload-race tests between 25 and 26.
 
 **Done (branch `claude/code-practices-review-17d4be`)**
 

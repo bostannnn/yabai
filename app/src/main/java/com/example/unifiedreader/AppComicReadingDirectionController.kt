@@ -8,19 +8,15 @@ import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.feature.reader.comics.ComicsReadingDirectionKey
 import com.example.unifiedreader.feature.reader.comics.restoreComicReadingDirectionOverride
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
+import com.example.unifiedreader.feature.reader.preferences.ComicPreferenceObserver
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectionPreferences
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirectionPreferencesStore
-import com.example.unifiedreader.feature.reader.preferences.buildComicReadingDirectionReconciliationPlan
-import com.example.unifiedreader.feature.reader.preferences.isEmpty
 import com.example.unifiedreader.feature.reader.preferences.normalizeComicSeriesDirectionOverride
 import com.example.unifiedreader.feature.reader.preferences.resolveInheritedComicReadingDirection
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class AppComicReadingDirectionController @Inject constructor(
@@ -31,50 +27,19 @@ class AppComicReadingDirectionController @Inject constructor(
     fun observePreferences(
         scope: CoroutineScope,
         updateState: AppUiStateUpdater,
-    ): Job {
-        val observationJob = SupervisorJob(scope.coroutineContext[Job])
-        val observationScope = CoroutineScope(scope.coroutineContext + observationJob)
-        observationScope.launch {
-            preferencesStore.preferencesFlow.collect { preferences ->
-                updateState { state ->
-                    state.copy(comicReadingDirectionPreferences = preferences)
-                }
-            }
-        }
-        observationScope.launch {
-            preferencesStore.isHydratedFlow.first { it }
-            combine(
-                preferencesStore.preferencesFlow,
-                readableItemRepository.observeItems(),
-                readerSessionStore.sessionByItemIdFlow,
-            ) { preferences, items, sessionsByItemId ->
-                buildComicReadingDirectionReconciliationPlan(
-                    preferences = preferences,
-                    items = items,
-                    itemOverridesByItemId = sessionsByItemId.mapNotNullValues { _, session ->
-                        restoreComicReadingDirectionOverride(session)
-                    },
-                )
-            }.collect { plan ->
-                if (plan.isEmpty) return@collect
-                plan.seriesOverrideUpdatesByKey.forEach { (seriesKey, overrideDirection) ->
-                    preferencesStore.setSeriesDirectionOverride(
-                        seriesKey = seriesKey,
-                        direction = overrideDirection,
-                    )
-                }
-                plan.itemOverrideUpdatesByItemId.forEach { (itemId, overrideDirection) ->
-                    readerSessionStore.updateSession(
-                        itemId = itemId,
-                        preferences = mapOf(
-                            ComicsReadingDirectionKey to overrideDirection?.name.orEmpty(),
-                        ),
-                    )
-                }
-            }
-        }
-        return observationJob
-    }
+    ): Job = ComicPreferenceObserver.readingDirection(scope, preferencesStore).observe(
+        observeItems = readableItemRepository::observeItems,
+        observeSessions = readerSessionStore::sessionByItemIdFlow,
+        readOverrides = { sessions ->
+            sessions.mapNotNullValues { _, session -> restoreComicReadingDirectionOverride(session) }
+        },
+        writeItem = { itemId, direction ->
+            readerSessionStore.updateSession(itemId, preferences = mapOf(ComicsReadingDirectionKey to direction?.name.orEmpty()))
+        },
+        onPreferences = { preferences ->
+            updateState { it.copy(comicReadingDirectionPreferences = preferences) }
+        },
+    )
 
     fun onLibraryDirectionSelected(
         scope: CoroutineScope,
