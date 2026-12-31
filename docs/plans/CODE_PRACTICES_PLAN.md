@@ -36,6 +36,11 @@ existed.
   Kavita and Grimmory test fakes live once in `source/*/src/sharedTest`. New rule tests: `InheritedComicPreferenceRuleTest`,
   `ComicPreferenceStoreRuleTest`, `ComicPreferenceObserverRuleTest`, `PasswordConnectionPreparationRuleTest`,
   `SharedServerFakesRuleTest`.
+- **Released as 0.65.8** (versionCode 82, 1 January 2027): waves 2 and 3. Before it: a Codex review of all 17 jobs against
+  the old code (`research/before-0.65.8-review.md`: no blocker, every job equal in behaviour), one fix round (no extra
+  object per catalogue row; the rule tests declare what they scan as Gradle inputs; four rule tests narrowed so that they
+  do not fail on unrelated code), all unit tests, detekt and lint, eight app-test classes (64 tests) and all 16 walks.
+  Deferred: the two rule tests for `AppSwitchRow` and `AppSheetDoneButton` (a text check cannot do it reliably).
 - Next: wave 4 (pending semantics, progress conversion, zoom pill, comic previews, cover sampling, lists ownership). These
   touch sync and rendering: one at a time, each merged alone, with the upload-race tests between 25 and 26.
 

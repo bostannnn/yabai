@@ -98,48 +98,24 @@ fun ReadableItem.toEntity(
     updatedAtEpochMillis = updatedAtEpochMillis,
 )
 
-// The library projection already has all the stored metadata columns. Only grid roots carry issueCount.
-fun ReadableItemEntity.toDomainOrNull(): ReadableItem? = ReadableItemLibraryEntity(
-    id = id,
-    sourceType = sourceType,
-    libraryId = libraryId,
-    remoteId = remoteId,
-    isLocalImport = isLocalImport,
-    remoteFileId = remoteFileId,
-    remoteFileType = remoteFileType,
-    title = title,
-    format = format,
-    kind = kind,
-    pageCount = pageCount,
-    coverUrl = coverUrl,
-    seriesCoverUrl = seriesCoverUrl,
-    description = description,
-    addedAtEpochMillis = addedAtEpochMillis,
+fun ReadableItemEntity.toDomainOrNull(): ReadableItem? = decodeItem(
     publishedYear = publishedYear,
-    bookAuthor = bookAuthor,
-    bookAuthorsJson = bookAuthorsJson,
-    bookSeriesName = bookSeriesName,
-    bookPublishersJson = bookPublishersJson,
-    bookGenresJson = bookGenresJson,
-    bookTagsJson = bookTagsJson,
-    bookLanguagesJson = bookLanguagesJson,
     bookMoodsJson = bookMoodsJson,
-    comicSeries = comicSeries,
-    comicIssueTitle = comicIssueTitle,
-    comicVolume = comicVolume,
-    comicIssueNumber = comicIssueNumber,
-    comicWritersJson = comicWritersJson,
-    comicPencillersJson = comicPencillersJson,
-    comicPublishersJson = comicPublishersJson,
-    comicGenresJson = comicGenresJson,
-    comicTagsJson = comicTagsJson,
-    comicLanguagesJson = comicLanguagesJson,
     comicLocationsJson = comicLocationsJson,
-).toDomainOrNull()
+)
 
-fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? = decodeItem(issueCount = null)
+fun ReadableItemLibraryEntity.toDomainOrNull(): ReadableItem? = decodeItem(
+    publishedYear = publishedYear,
+    bookMoodsJson = bookMoodsJson,
+    comicLocationsJson = comicLocationsJson,
+)
 
-private fun ReadableItemLibraryEntity.decodeItem(issueCount: Int?): ReadableItem? {
+private fun CatalogItemColumns.decodeItem(
+    publishedYear: Int? = null,
+    bookMoodsJson: String? = null,
+    comicLocationsJson: String? = null,
+    issueCount: Int? = null,
+): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
     val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
@@ -163,8 +139,8 @@ private fun ReadableItemLibraryEntity.decodeItem(issueCount: Int?): ReadableItem
         addedAtEpochMillis = addedAtEpochMillis,
         publishedYear = publishedYear,
         issueCount = issueCount,
-        bookMetadata = CatalogMetadataDecoder.book(this),
-        comicMetadata = CatalogMetadataDecoder.comic(this),
+        bookMetadata = CatalogMetadataDecoder.book(this, bookMoodsJson),
+        comicMetadata = CatalogMetadataDecoder.comic(this, comicLocationsJson),
     )
 }
 
@@ -220,40 +196,7 @@ fun ReadableItem.toRootFacetEntities(): List<LibraryRootFacetEntity> =
         )
     }
 
-fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? = ReadableItemLibraryEntity(
-    id = id,
-    sourceType = sourceType,
-    libraryId = libraryId,
-    remoteId = remoteId,
-    isLocalImport = isLocalImport,
-    remoteFileId = remoteFileId,
-    remoteFileType = remoteFileType,
-    title = title,
-    format = format,
-    kind = kind,
-    pageCount = pageCount,
-    coverUrl = coverUrl,
-    seriesCoverUrl = seriesCoverUrl,
-    description = description,
-    addedAtEpochMillis = addedAtEpochMillis,
-    bookAuthor = bookAuthor,
-    bookAuthorsJson = bookAuthorsJson,
-    bookSeriesName = bookSeriesName,
-    bookPublishersJson = bookPublishersJson,
-    bookGenresJson = bookGenresJson,
-    bookTagsJson = bookTagsJson,
-    bookLanguagesJson = bookLanguagesJson,
-    comicSeries = comicSeries,
-    comicIssueTitle = comicIssueTitle,
-    comicVolume = comicVolume,
-    comicIssueNumber = comicIssueNumber,
-    comicWritersJson = comicWritersJson,
-    comicPencillersJson = comicPencillersJson,
-    comicPublishersJson = comicPublishersJson,
-    comicGenresJson = comicGenresJson,
-    comicTagsJson = comicTagsJson,
-    comicLanguagesJson = comicLanguagesJson,
-).decodeItem(issueCount)
+fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? = decodeItem(issueCount = issueCount)
 
 /**
  * Lightweight member item for paged-window badge rollups. Only the fields the rollups read are

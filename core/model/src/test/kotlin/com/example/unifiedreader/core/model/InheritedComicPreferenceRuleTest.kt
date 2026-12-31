@@ -39,6 +39,7 @@ class InheritedComicPreferenceRuleTest {
             """
             preferences.inheritance().resolve(item)
             val key = item.comicSeriesPreferenceKey() ?: return
+            val label = item.comicSeriesPreferenceKey()?.let(labels::get) ?: "Unknown"
             // preferences.seriesModesByKey - seriesOverrideUpdatesByKey.keys
             val text = "series - seriesUpdates.keys"
             """.trimIndent(),
@@ -49,6 +50,7 @@ class InheritedComicPreferenceRuleTest {
     private val literalOrComment = Regex("""//[^\n]*|/\*[\s\S]*?\*/|"{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|.)'""")
     private val duplicate = Regex(
         """\bcomicSeriesPreferenceKey\s*\(\s*\)\s*\?\.\s*let\s*\(\s*[\w.]+\s*::\s*get\s*\)\s*\?:""" +
+            """\s*(?:preferences\.library(?:Modes|Directions)ById\s*\[|libraryValue\s*\()""" +
             """|\bseries\w*\s*-\s*series\w*Updates\w*\s*\.\s*keys\b""",
     )
 

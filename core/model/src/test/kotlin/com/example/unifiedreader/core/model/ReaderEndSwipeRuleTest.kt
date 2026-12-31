@@ -22,11 +22,16 @@ class ReaderEndSwipeRuleTest {
     }
 
     @Test
-    fun `reports both former calculations and ignores unrelated dimensions and zoom`() {
+    fun `reports both former end swipes but allows directional drags and zoom`() {
         val main = folder.newFolder("feature", "reader-fixture", "src", "main")
-        main.resolve("Swipe.kt").writeText(
+        main.resolve("Gestures.kt").writeText(
             """
             return along > minDistance && along >= abs(across) * EndSwipeDominanceRatio
+            dx > slop && dx >= abs(dy) * 1.2f
+            """.trimIndent(),
+        )
+        main.resolve("EpubEndSwipe.kt").writeText(
+            """
             along > minDistance &&
                 along >= abs(across) * DominanceRatio
             dx > limit && dx >= abs(dy) * 1.2f
@@ -40,8 +45,12 @@ class ReaderEndSwipeRuleTest {
         folder.root.resolve(owner).apply { parentFile.mkdirs() }.writeText(copy)
         main.resolveSibling("test").apply { mkdir() }.resolve("Test.kt").writeText(copy)
         assertEquals(
-            listOf(1, 2, 4).map { "feature/reader-fixture/src/main/Swipe.kt:$it" },
-            scanViolations(folder.root),
+            listOf(
+                "feature/reader-fixture/src/main/EpubEndSwipe.kt:1",
+                "feature/reader-fixture/src/main/EpubEndSwipe.kt:3",
+                "feature/reader-fixture/src/main/Gestures.kt:1",
+            ),
+            scanViolations(folder.root).sorted(),
         )
     }
 
@@ -50,13 +59,15 @@ class ReaderEndSwipeRuleTest {
             .flatMap { it.resolve("src/main").walkTopDown() }
             .filter { it.isFile && it.extension == "kt" && it != root.resolve(owner) }
             .flatMap { file ->
-                violationLines(file.readText()).map { line -> "${file.relativeTo(root).invariantSeparatorsPath}:$line" }
+                violationLines(file).map { line -> "${file.relativeTo(root).invariantSeparatorsPath}:$line" }
             }
 
-    private fun violationLines(source: String): List<Int> {
+    private fun violationLines(file: File): List<Int> {
+        val source = file.readText()
         if (">=" !in source || "abs" !in source) return emptyList()
         val code = literalOrComment.replace(source) { token -> token.value.filter { it == '\n' } + " " }
         return calculation.findAll(code)
+            .filter { match -> "EndSwipe" in file.name || "EndSwipe" in match.value }
             .map { match -> code.take(match.range.first).count { it == '\n' } + 1 }
             .toList()
     }

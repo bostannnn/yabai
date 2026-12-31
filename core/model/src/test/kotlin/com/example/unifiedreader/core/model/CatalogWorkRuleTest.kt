@@ -38,6 +38,12 @@ class CatalogWorkRuleTest {
             """.trimIndent(),
         )
         main.resolve("Other.kt").writeText("$copy\n/* $copy */")
+        main.resolve("Download.kt").writeText(
+            """
+            val bytes = Channel<Long>(Channel.UNLIMITED)
+            launch { for (count in bytes) onProgress(count) }
+            """.trimIndent(),
+        )
         folder.root.resolve(owner).apply { parentFile.mkdirs() }.writeText(copy)
         main.resolveSibling("test").apply { mkdir() }.resolve("Test.kt").writeText(copy)
         assertEquals(
@@ -64,7 +70,7 @@ class CatalogWorkRuleTest {
 
     private val literalOrComment = Regex("""//[^\n]*|/\*[\s\S]*?\*/|"{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|.)'""")
     private val bridge = Regex(
-        """\bval\s+(\w+)\s*=\s*Channel\s*<\s*\w+\s*>\s*\(\s*Channel\.UNLIMITED\s*\)\s*""" +
+        """\bval\s+(\w+)\s*=\s*Channel\s*<\s*(?:Kavita|Grimmory|Source)SyncProgress\s*>\s*\(\s*Channel\.UNLIMITED\s*\)\s*""" +
             """launch\s*\{\s*for\s*\(\s*(\w+)\s+in\s+\1\s*\)\s*\{?\s*onProgress\s*\(\s*\2\s*\)""",
     )
 }

@@ -24,15 +24,19 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// The rule tests (FeatureMaterialImportRuleTest, AppLayoutRuleTest, DesignSystemRuleTest) scan
-// feature and app sources, so they and the design baselines are test inputs: without this Gradle
-// would keep a stale pass after a feature file changes. `-PupdateDesignBaselines` rewrites the
-// baselines instead of checking them.
+// The UI rules scan feature and app sources. ReuseIndexRuleTest also reads the index and its
+// linked production and test files. `-PupdateDesignBaselines` rewrites the baselines.
 val updateDesignBaselines = providers.gradleProperty("updateDesignBaselines").isPresent
 tasks.withType<Test>().configureEach {
     inputs.files(
-        fileTree(rootDir.resolve("app/src/main")) { include("**/*.kt") },
-        fileTree(rootDir.resolve("feature")) { include("*/src/main/**/*.kt") },
+        rootDir.resolve("docs/REUSE.md"),
+        fileTree(rootDir) {
+            include("app/src/main/**/*.kt", "core/*/src/main/**/*.kt", "data/*/src/main/**/*.kt")
+            include("feature/*/src/main/**/*.kt", "source/*/src/main/**/*.kt")
+            include("app/src/test/**/*.kt", "app/src/sharedTest/**/*.kt")
+            include("feature/journal/src/test/**/*.kt", "data/bookorbit/src/test/**/*.kt", "source/bookorbit/src/test/**/*.kt")
+            include("source/kavita/src/sharedTest/**/*.kt", "source/grimmory/src/sharedTest/**/*.kt")
+        },
         fileTree(projectDir.resolve("src/test/design-baselines")),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("updateDesignBaselines", updateDesignBaselines)

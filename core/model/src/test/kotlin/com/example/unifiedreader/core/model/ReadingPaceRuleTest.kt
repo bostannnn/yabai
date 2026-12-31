@@ -10,7 +10,7 @@ class ReadingPaceRuleTest {
     @get:Rule val folder = TemporaryFolder()
 
     @Test
-    fun `only the pace accumulator declares both reading thresholds`() {
+    fun `only the pace accumulator estimates time left with both thresholds`() {
         val root = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
             .first { it.resolve("settings.gradle.kts").isFile }
         assertEquals(
@@ -21,7 +21,7 @@ class ReadingPaceRuleTest {
     }
 
     @Test
-    fun `finds the pair together in production but ignores isolated thresholds and examples`() {
+    fun `finds copied estimates but allows unrelated Journal thresholds and examples`() {
         folder.newFile("settings.gradle.kts").writeText(
             """
             include(":app")
@@ -31,12 +31,20 @@ class ReadingPaceRuleTest {
             )
             """.trimIndent(),
         )
-        val pair = """
+        val copy = """
             private const val MinPaceMillis = 5 * 60_000L
             private const val MinPaceShare = 0.02
+            fun timeLeft() = (millis * left / share).roundToLong()
         """.trimIndent()
         val app = folder.newFolder("app", "src", "main", "java")
-        app.resolve("Copy.kt").writeText(pair)
+        app.resolve("Copy.kt").writeText(copy)
+        app.resolve("Journal.kt").writeText(
+            """
+            private const val JournalOpenedOnlyMillis = 5 * 60_000L
+            private const val MIN_CONTINUED_PERCENT_DELTA = 0.02
+            // return (millis * left / share).roundToLong()
+            """.trimIndent(),
+        )
         app.resolve("Timeout.kt").writeText("val timeout = 300_000L // val share = 0.02")
         app.resolve("Event.kt").writeText(
             """
@@ -46,9 +54,11 @@ class ReadingPaceRuleTest {
             """.trimIndent(),
         )
         val source = folder.newFolder("source", "fixture", "src", "main", "kotlin")
-        source.resolve("Renamed.kt").writeText("val share: Double = 0.02\nval duration = 300_000L")
-        folder.newFolder("app", "src", "test").resolve("Example.kt").writeText(pair)
-        folder.newFolder("source", "ignored", "src", "main").resolve("Other.kt").writeText(pair)
+        source.resolve("Renamed.kt").writeText(
+            "val share: Double = 0.02\nval duration = 300_000L\nfun estimate() = (elapsed * remaining / progress).roundToLong()",
+        )
+        folder.newFolder("app", "src", "test").resolve("Example.kt").writeText(copy)
+        folder.newFolder("source", "ignored", "src", "main").resolve("Other.kt").writeText(copy)
         assertEquals(
             listOf("app/src/main/java/Copy.kt", "source/fixture/src/main/kotlin/Renamed.kt"),
             thresholdFiles(folder.root),
@@ -65,7 +75,7 @@ class ReadingPaceRuleTest {
             .flatMap { call -> path.findAll(call.groupValues[1]) }
             .map { match -> root.resolve(match.groupValues[1].removePrefix(":").replace(':', '/')) }
             .flatMap { module -> module.resolve("src/main").walkTopDown() }
-            .filter { it.isFile && it.extension == "kt" && hasThresholdPair(it.readText()) }
+            .filter { it.isFile && it.extension == "kt" && hasPaceEstimate(it.readText()) }
             .map { it.relativeTo(root).invariantSeparatorsPath }
             .sorted()
             .toList()
@@ -76,9 +86,11 @@ class ReadingPaceRuleTest {
     private val fiveMinutes = Regex("""$declaration(?:5\s*\*\s*60_?000|300_?000)L?\b""")
     private val twoPercent = Regex("""${declaration}0\.02[fF]?\b""")
 
-    private fun hasThresholdPair(source: String): Boolean {
+    private val timeLeft = Regex("""\(\s*\w+\s*\*\s*(?:left|remaining)\s*/\s*\w+\s*\)\s*\.\s*roundToLong\s*\(""")
+
+    private fun hasPaceEstimate(source: String): Boolean {
         if ("0.02" !in source) return false
         val code = literalOrComment.replace(source, " ")
-        return fiveMinutes.containsMatchIn(code) && twoPercent.containsMatchIn(code)
+        return fiveMinutes.containsMatchIn(code) && twoPercent.containsMatchIn(code) && timeLeft.containsMatchIn(code)
     }
 }
