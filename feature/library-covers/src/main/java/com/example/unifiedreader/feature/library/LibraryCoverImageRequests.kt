@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Scale
@@ -31,15 +32,39 @@ internal fun rememberLibraryCoverImageRequest(
     val requestSize = libraryCoverImageRequestSize(variant, density)
     val decodePolicy = libraryCoverImageDecodePolicy(variant)
     return remember(context, imageUrl, requestSize, decodePolicy) {
-        val builder = ImageRequest.Builder(context)
-            .data(imageUrl)
-            .size(requestSize.width, requestSize.height)
-            .precision(Precision.INEXACT)
-            .scale(Scale.FILL)
-            .allowHardware(decodePolicy.allowHardware)
-        decodePolicy.bitmapConfig?.let(builder::bitmapConfig)
-        builder.build()
+        libraryCoverImageRequest(context, imageUrl, requestSize, decodePolicy)
     }
+}
+
+private val PaletteSize = IntSize(60, 90)
+
+/** Sampling needs readable pixels and must not displace a displayed jacket from Coil's memory cache. */
+internal fun libraryCoverPaletteRequest(context: Context, imageUrl: String): ImageRequest =
+    libraryCoverImageRequest(
+        context, imageUrl, PaletteSize,
+        decodePolicy = LibraryCoverImageDecodePolicy(
+            allowHardware = false,
+            bitmapConfig = Bitmap.Config.ARGB_8888,
+            precision = Precision.EXACT,
+            memoryCachePolicy = CachePolicy.DISABLED,
+        ),
+    )
+
+private fun libraryCoverImageRequest(
+    context: Context,
+    imageUrl: String,
+    requestSize: IntSize,
+    decodePolicy: LibraryCoverImageDecodePolicy,
+): ImageRequest {
+    val builder = ImageRequest.Builder(context)
+        .data(imageUrl)
+        .size(requestSize.width, requestSize.height)
+        .precision(decodePolicy.precision)
+        .scale(Scale.FILL)
+        .allowHardware(decodePolicy.allowHardware)
+    decodePolicy.bitmapConfig?.let(builder::bitmapConfig)
+    decodePolicy.memoryCachePolicy?.let(builder::memoryCachePolicy)
+    return builder.build()
 }
 
 internal fun libraryCoverImageRequestSize(
@@ -99,6 +124,8 @@ private fun IntSize.scaleBy(
 internal data class LibraryCoverImageDecodePolicy(
     val allowHardware: Boolean,
     val bitmapConfig: Bitmap.Config?,
+    val precision: Precision = Precision.INEXACT,
+    val memoryCachePolicy: CachePolicy? = null,
 )
 
 internal fun libraryCoverImageDecodePolicy(

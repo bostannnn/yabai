@@ -7,10 +7,12 @@ import org.junit.Test
 class BookCoverRuleTest {
     private val rawJacket = Regex(
         """\b(LibraryCover|ResolvedLibraryCover|VisibleResolvedLibraryCover|BucketedCoverImage|CoverArtwork|""" +
-            """rememberLibraryCoverImageRequest|LibraryFilmCover|LibraryCoverPlaceholder|DrawBookCover)\b""",
+            """rememberLibraryCoverImageRequest|libraryCoverPaletteRequest|CoverPaletteSampler|""" +
+            """LibraryFilmCover|LibraryCoverPlaceholder|DrawBookCover)\b""",
     )
     private val coilJacket = Regex("""\b(AsyncImage|SubcomposeAsyncImage|rememberAsyncImagePainter)\s*\(""")
     private val rawUrl = Regex("""\.data\(\s*\w+\.coverUrl\b""")
+    private val paletteSource = Regex("""(?:\.|::)\s*paletteSource\b""")
 
     @Test
     fun featuresCannotDrawJacketsWithoutTheSharedRequestPolicy() {
@@ -22,7 +24,8 @@ class BookCoverRuleTest {
                 val code = file.readText()
                 val raw = rawJacket.containsMatchIn(code) || rawUrl.containsMatchIn(code)
                 val image = coilJacket.containsMatchIn(code) && ("coverUrl" in code || "ReadableItem" in code)
-                file.relativeTo(root).takeIf { raw || image }
+                val sampler = "BookCoverPolicy" in code && paletteSource.containsMatchIn(code)
+                file.relativeTo(root).takeIf { raw || image || sampler }
             }
         }
         assertTrue("Use BookCover for book jackets in ${violations.joinToString()}", violations.isEmpty())

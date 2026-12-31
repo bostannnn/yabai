@@ -1,10 +1,21 @@
 package com.example.unifiedreader.feature.library
 
 import androidx.compose.ui.unit.IntSize
+import coil.size.Precision
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LibraryCoverImageRequestsTest {
+    @Test
+    fun `display variants keep inexact sizing and inherit the loader memory policy`() {
+        LibraryCoverImageVariant.entries.forEach { variant ->
+            val policy = libraryCoverImageDecodePolicy(variant)
+            assertEquals(Precision.INEXACT, policy.precision)
+            assertNull(policy.memoryCachePolicy)
+        }
+    }
+
     @Test
     fun `libraryCoverImageRequestSize uses high quality minimum dimensions`() {
         assertEquals(

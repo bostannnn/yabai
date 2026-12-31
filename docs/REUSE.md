@@ -8,6 +8,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | I need | Use | Module |
 |---|---|---|
 | A book cover | [`BookCover`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/BookCover.kt) | `feature:library-covers` |
+| A cover’s sampled colours and loading state | [`rememberCoverPalette`, `LibraryCoverSwatches`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/CoverPaletteSampler.kt) | `feature:library-covers` |
 | Cover prefetch for a grid | [`rememberBookCoverViewport`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/LibraryVisibleCoverPrefetcher.kt) | `feature:library-covers` |
 | A row with a cover (put BookCover in the cover slot) | [`AppBookRow`, `AppBookRowLine`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppBookRow.kt) | `core:ui-components` |
 | A settings row (icon, title, supporting line, one trailing thing) | [`AppSettingsRow`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
