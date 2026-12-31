@@ -1,0 +1,124 @@
+/* The comparison tools stay outside the devices. */
+.examples, #source, .search-line, .selection-top, .selection-bottom,
+.chosen, .read-line, .status-control { display:flex; align-items:center; gap:12px }
+.examples { margin:0 0 22px; flex-wrap:wrap }
+#feedback { color:var(--positive); font-size:14px; font-weight:650 }
+#guide { max-width:866px; margin:30px auto; line-height:1.55 }
+#guide p { margin:8px 0; color:var(--muted) }
+#boards { align-items:stretch }
+article { display:flex; flex-direction:column }
+.legend { flex:1 }
+@media(max-width:620px){
+  #steps .switch { flex-wrap:wrap; border-radius:18px }
+  .examples { gap:8px }
+  #feedback { width:100% }
+  #boards.pair { grid-template-columns:1fr; max-width:412px }
+  .legend { min-height:0 }
+  .legend p { font-size:14px }
+}
+.screen .jacket-button { display:block; width:100% }
+.tile-name { position:relative; padding-right:23px }
+.screen .dots { position:absolute; right:-8px; top:-8px; height:40px; width:36px }
+.screen .tile-name { min-height:42px; line-height:21px }
+.screen .meta { min-height:19px }
+.foot-mark,.pick-ring {
+  position:absolute; display:grid; place-items:center; color:white; z-index:1;
+  background:rgb(14 16 22 / 87.5%); border-radius:6px; left:6px; bottom:6px; width:21px; height:21px
+}
+.foot-mark svg { stroke-width:2.1 }
+.pick-ring { inset:9px 9px auto auto; width:30px; height:30px; border:2px solid #ffffffeb; border-radius:50%; background:#0006 }
+.picked { transform:scale(.94); outline:3px solid var(--action); outline-offset:-3px }
+.picked .pick-ring { color:var(--on-action); background:var(--action); border-color:var(--action) }
+.pile-zone[inert] .reading { opacity:.38 }
+.selecting.catalog::after { display:none }
+.selection-top { flex:none; height:48px; font-size:18px }
+.selection-top .round { background:transparent }
+.selection-bottom { position:absolute; bottom:0; left:0; right:0; justify-content:center; padding:24px 12px 26px; gap:8px;
+  background:linear-gradient(transparent,var(--bg) 26%); z-index:2 }
+.selection-bottom .action { display:flex; align-items:center; gap:8px; font-size:15px; padding:0 18px }
+.selection-bottom .status-trigger { padding:0 8px; gap:6px }
+.screen .selecting .book-scroll { padding-bottom:116px }
+
+/* Keep each host's row proportions. Only the trigger and the choices are shared. */
+.screen .status-trigger { min-height:48px; gap:7px; color:var(--action); font-size:15px; font-weight:700; white-space:nowrap }
+.status-control { position:relative; min-height:57px; font-weight:680; padding:0 8px }
+.status-control.compact { min-height:48px; padding:0; font-size:15px }
+.screen .popup.status-options { top:calc(100% + 4px); right:0; left:auto; width:244px; z-index:5 }
+.progress-row .popup.status-options { right:auto; left:0 }
+.screen .status-options .menu-row { min-height:48px; padding:0 14px; font-size:15px; gap:10px }
+.status-options [aria-checked=true] { color:var(--action) }
+.status-options .menu-row svg:nth-of-type(2) { margin-left:auto }
+.status-options small,.action-row small { font-weight:550; color:var(--muted); font-size:13px; margin-left:6px }
+.status-options .menu-row small { margin-left:auto }
+.screen .status-options button:focus-visible { background:var(--soft); outline-offset:-2px }
+.screen .action-row {
+  display:flex; width:100%; min-height:57px; gap:13px; font-size:16px; font-weight:680;
+  align-items:center; justify-content:flex-start; text-align:left; padding:0 8px
+}
+.action-row svg + span + svg { margin-left:auto; color:var(--muted) }
+.row-stack > * + * { border-top:1px solid var(--hair) }
+.screen .row-stack > button + *,.screen .row-stack > * + button { border-top:1px solid var(--hair) }
+.options .scope-label { margin:12px 8px 6px; padding:0 }
+.options .panel-head { padding-inline:22px 12px; min-height:62px }
+.tablet .options .panel-head { padding-left:25px }
+.screen .item-actions .action-row,.item-actions .status-control { min-height:64px; gap:16px }
+.screen .bulk-actions .action-row { min-height:48px }
+.chosen { gap:8px; padding:8px 8px 14px }
+.chosen .cover { width:40px }
+.screen .book-row { display:flex; align-items:center; justify-content:flex-start; gap:14px; width:100%; text-align:left }
+.book-row .row-title { display:block }
+.read-line { font-size:13px; gap:5px; color:var(--muted); line-height:18px; flex-wrap:wrap }
+.read-line svg { color:var(--muted) }
+.item-actions .book-row { padding:12px 8px 20px }
+.item-actions .book-row .cover { width:64px }
+.item-actions .row-title { font-size:28px; line-height:30px; white-space:normal; margin-bottom:5px }
+.search-line { flex:none; padding:8px 0 }
+.search .find { color:var(--fg) }
+.search .book-row { padding:12px 0 }
+.search .cover { width:42px }
+.search .row-title { font-size:20px; line-height:23px }
+.search .support { margin-top:3px }
+.search u { color:var(--action); text-underline-offset:2px }
+.search .book-row > svg { color:var(--muted) }
+.tablet .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 36px }
+.screen .action-key { display:flex; flex-direction:column; align-items:center; flex:1; min-width:0; gap:8px; text-align:center; line-height:16px }
+.action-key span { margin:0 }
+.variant-a .keys { flex-wrap:wrap; row-gap:18px; justify-content:center }
+.variant-a .action-key { flex:0 1 31% }
+.screen .reset-link { font-weight:630; min-height:44px }
+.screen .progress-row { gap:10px }
+
+/* A specimen sheet, with the fixed examples separate from the live Book. */
+.specimen .book-scroll { padding:16px 20px 24px }
+.specimen .status-control { padding:0; border-bottom:1px solid var(--hair) }
+.specimen .label { margin-top:16px }
+.specimen .book-row { min-height:73px }
+.specimen .foot-mark { left:3px; bottom:3px; width:17px; height:17px; border-radius:5px }
+.specimen .band .band-name { display:flex; justify-content:flex-start; gap:4px; white-space:nowrap }
+.tablet .specimen .book-scroll { padding:32px 48px; max-width:960px; width:100%; margin:0 auto }
+.tablet .specimen-rows { display:grid; grid-template-columns:1fr 1fr; gap:12px 24px }
+.tablet .specimen .label { margin-top:30px }
+.tablet .specimen .bands.binary { grid-template-columns:repeat(3,1fr) }
+.tablet .specimen .band { font-size:15px }
+/* Small keeps the menu under the title. Large shares the byline with short percentages. */
+.screen .keys > .action-key { width:auto; height:auto; margin:0; border:0; background:none; color:var(--fg); border-radius:0 }
+.screen .action-key > span { margin:0 }
+.screen .tile-name { font-size:19px }
+.tile-line { display:flex; align-items:center; justify-content:space-between; position:relative; gap:3px; margin-top:2px }
+.tile-line.stacked { flex-direction:column; align-items:flex-start }
+.screen .tile-line .meta { font-size:12px; font-weight:700; color:var(--action); min-height:17px }
+.screen .tile-line .key { color:var(--highlight) }
+.phone .small-grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.small-grid .tile-name { padding:0; font-size:16px; line-height:18px; min-height:36px }
+.small-grid .tile-name span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.small-grid .tile-line { min-height:32px; justify-content:center; flex-direction:column; align-items:flex-start }
+.small-grid .dots { width:32px; height:32px; top:0; right:-7px }
+.screen .list-tile { display:block; min-width:0; text-align:left }
+.list-tile.done { opacity:.7 }
+.list-tile .row-title,.list-tile .support { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:5px }
+.variant-a .list-tile .foot-mark { inset:8px 8px auto auto; width:24px; height:24px; border-radius:50%; background:var(--action); color:var(--on-action) }
+.phone .list-page .t-section { color:var(--fg) }
+.tablet .list-page .link { margin-left:20px }
+#source { flex-wrap:wrap }
+.status-options .scope-label { margin:6px 6px 4px; padding:0; font-size:13px }
+.screen:has(.status-options) :is(.body-scroll,.book-scroll) { overflow:hidden }

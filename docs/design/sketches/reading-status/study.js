@@ -71,23 +71,11 @@ const studies = {
     a: ['By the percentage', 'The status opens a short menu. All three keys stay in reach.'],
     b: ['Two rows', 'The actions are easy to find, but push the synopsis down.']
   },
-  series: {
-    prompt: 'Set aside issues 2 and 3 together. Issue 1 is finished.',
-    steps: ['In progress', 'On hold', 'Dropped'],
-    a: ['In More', 'Show the scope once in Library options. Leave the grid in place.'],
-    b: ['Above the issues', 'A visible row makes the scope clear but costs a row of space.']
-  },
   filters: {
     prompt: 'Pick either state or both. Show books to try the chips.',
     steps: ['Filters', 'Results'],
     a: ['Count bars', 'Keep the counts visible after a pick. Wrap after three on phones.'],
     b: ['Facet buttons', 'Shorter, but a check takes the place of each selected count.']
-  },
-  library: {
-    prompt: 'Compare the same two books under their covers and in Tagged books.',
-    steps: ['Grid', 'Rows'],
-    a: ['Name the state', 'Keep the art bright. The words explain why progress stopped.'],
-    b: ['Leave it to details', 'The captions stay quiet, but both books still look active.']
   },
   pile: {
     prompt: 'One on hold and one dropped leave 31. Compare the heading menus.',
@@ -110,8 +98,7 @@ let view = ['a','b'].includes(params.get('view')) ? params.get('view') : 'both'
 let step = scene === 'pile' ? 1 : 0
 let state = scene === 'offline' ? 'hold' : 'active'
 let picks = new Set(['hold','drop'])
-let menu = scene === 'series' && view!=='b' ? 'a' : ''
-let resumedIssue = false
+let menu = ''
 let folded = false
 let showToast = true
 let toastTimer
@@ -150,7 +137,7 @@ function toolbar(){
   $('#prompt').textContent = study.prompt
   $('#steps').innerHTML = choices('step',study.steps,String(step),'Scene')
     + (closed ? button('reopen','Back to book','link') :
-      (scene==='index' && view!=='b') || scene==='series' ? button(menu?'dismiss':'menu:'+(view==='b'?'b':'a'),menu?'Close menu':'Open menu','link') : '')
+      (scene==='index' && view!=='b') ? button(menu?'dismiss':'menu:'+(view==='b'?'b':'a'),menu?'Close menu':'Open menu','link') : '')
     + (scene==='pile' && !wide ? button('fold',folded?'Open pile':'Fold pile','link') : '')
   for(const a of document.querySelectorAll('nav a, footer a')){
     a.search = new URLSearchParams({size:wide?'tablet':'phone',mode,view})
@@ -163,11 +150,11 @@ function clock(){
     <rect x="42" y="3" rx="3" width="21" height="10"/><rect x="44" y="5" rx="1" width="15" height="6" fill="currentColor" stroke="none"/>
   </svg></div>`
 }
-function navigation(){
-  const tabs = wide ? [['ShelfY','BookOrbit'],['Book','Grimmory'],['ListsY','Lists'],['History','Journal'],['Gear','Settings']]
+function navigation(source='BookOrbit',active=0){
+  const tabs = wide ? [['ShelfY',source],['Book','Grimmory'],['ListsY','Lists'],['History','Journal'],['Gear','Settings']]
     : [['ShelfY','Library'],['ListsY','Lists'],['History','Journal'],['Gear','Settings']]
   return `<div class="${wide?'rail':'dock'}">${tabs.map(([glyph,title],i)=>
-    `<span ${i?'':'aria-current="page"'}>${icon(glyph,23)}${title}</span>`).join('')}</div>`
+    `<span ${i!==active?'':'aria-current="page"'}>${icon(glyph,23)}${title}</span>`).join('')}</div>`
 }
 function sheet(title,sub,body,foot='',cls='',close='',covers=''){
   return `<section class="panel-sheet ${cls}"><div class="handle"></div>
@@ -186,32 +173,30 @@ function chips(keys,inside=false){
   return `<div class="chips">${keys.map(k=>`<div class="chip">${button('filter',labels[k])}${button('remove:'+k,icon('Close',15),'','Remove '+labels[k])}</div>`).join('')}
     ${inside?button('clear','Clear all','link'):''}</div>`
 }
-function tile(id,s,pct,quiet=false,issue=''){
-  const title = issue || books[id][0]
-  const aside = (s==='hold'||s==='drop') && !quiet
-  const art = issue==='Issue 2' && wide
-    ? button('read',jacket(id),'open-issue','Continue issue 2')
-    : jacket(id)
-  const caption = aside ? pill(labels[s]) : s==='done' ? 'Finished' : pct ? `${issue?'Reading · ':''}${pct}%` : ''
+function tile(id,s,pct){
+  const title = books[id][0]
+  const aside = (s==='hold'||s==='drop')
+  const art = jacket(id)
+  const caption = aside ? pill(labels[s]) : s==='done' ? 'Finished' : pct ? `${pct}%` : ''
   return `<div class="tile" aria-label="${title}, ${labels[s]}${pct?', '+pct+'%':''}">
     ${art}<div class="strip">${pct && pct<100 ? bar(pct):''}</div>
     <div class="tile-name"><span>${title}</span>${icon('More',17)}</div>
-    ${issue?'':`<div class="byline">${books[id][1]}</div>`}
-    <div class="meta ${issue && s==='active'?'key':''}">${caption}${aside?`<span>${pct}%</span>`:''}</div>
+    <div class="byline">${books[id][1]}</div>
+    <div class="meta">${caption}${aside?`<span>${pct}%</span>`:''}</div>
   </div>`
 }
-function grid(ids,quiet=false,override={}){
+function grid(ids,override={}){
   return `<div class="grid">${ids.map(id=>{
     const s = override[id] || statuses.find(k=>samples[k].includes(id))
-    return tile(id,s,progress[id],quiet)
+    return tile(id,s,progress[id])
   }).join('')}</div>`
 }
 
 
-function pile(n,compact){
+function pile(n,compact,source='BookOrbit'){
   const count = button('reading',icon('PileN')+n+(wide?' in progress':''),'glass count',`${n} in progress`)
   const tools = wide ? `<span>1 of ${n}</span>${count}` :
-    `${compact?`<div class="mini">${jacket(5)}<div>Glass Meridian${bar(33)}</div></div>`:`<b>BookOrbit ${icon('Down',15)}</b>`}
+    `${compact?`<div class="mini">${jacket(5)}<div>Glass Meridian${bar(33)}</div></div>`:`<b>${source} ${icon('Down',15)}</b>`}
      <span class="grow"></span>${count}${round('Download')}${round('More')}`
   return `<div class="reading ${compact?'folded':''}">
     <div class="pile-tools">${tools}</div>
@@ -253,13 +238,13 @@ function library(v,keys=[],n=31,showMenu=false,override={}){
         ${showMenu?viewMenu(v,n):''}
       </div>
       ${chips(applied)}
-      <div class="book-scroll">${grid(ids,scene==='library'&&v==='b',override)}</div>
+      <div class="book-scroll">${grid(ids,override)}</div>
     </div>${navigation()}`
 }
 function actions(inline=false){
-  return Object.keys(moves).filter(k=>resumedIssue || k!==state).map(k=>{
+  return Object.keys(moves).filter(k=>k!==state).map(k=>{
     const [glyph,label]=moves[k]
-    return button('set:'+k,icon(glyph,inline?24:20)+label+(resumedIssue && k==='active'?' issue 3':''),inline?'setting':'menu-row')
+    return button('set:'+k,icon(glyph,inline?24:20)+label,inline?'setting':'menu-row')
   }).join('')
 }
 function book(v){
@@ -292,32 +277,6 @@ function book(v){
   const foot = toast + button('read',icon('Book',21)+'Continue · page 116','action primary')
   return sheet('BookOrbit',offline && pending?'Offline':'',details,foot,'detail','closeBook')
 }
-function series(v){
-  const line = resumedIssue ? `Issue 2 is 40% read · Issue 3 ${labels[state].toLowerCase()}` : state==='active'?'Issue 2 is 40% read · 1 more after it':`${labels[state]} · 2 issues`
-  const more = round('More',v==='b'?'menu:moreB':'menu:a','Library options')
-  const download = `<span class="download">${icon('Download',18)} 2</span>`
-  const title = `<div class="series-title">${round('Left')}Star Courier ${wide?'':'<small>3</small>'}</div>`
-  const scope = `2 started, unfinished issues`
-  const inline = v==='b'?button('menu:b',`<span>Reading status<span class="support">${scope}</span></span>${pill(resumedIssue?'Mixed':labels[state])}${icon('Right',17)}`,'setting scope'):''
-  const head = wide?`<div class="command-line">${title}${commands(0,true)}${more}</div>`:
-    `<div class="command-line">${title}${download}${more}</div><div class="issue-line">${line}${commands(0,true)}</div>`
-  const body = `<div class="sheet catalog alone series ${wide?'side':''}">${head}${inline}
-    <div class="book-scroll"><div class="grid">
-      ${tile(25,'done',100,false,'Issue 1')}${tile(6,resumedIssue?'active':state,40,false,'Issue 2')}${tile(26,state,12,false,'Issue 3')}
-    </div></div>
-  </div>${navigation()}${wide?'':button('read',jacket(6)+'Continue issue 2'+icon('Next'),'read-pill')}`
-  const group = `<div class="scope-label">Star Courier · ${scope}</div>${actions()}`
-  const options = `${wide?`<div class="menu-row">${icon('Download')}Download 2</div>`:''}
-    <div class="menu-row">${icon('SequenceY')}<div>Sort and display<div class="support">Issue order · Large</div></div>${icon('Right',17)}</div>
-    <div class="menu-row">${icon('Finish')}Select books</div>`
-  const active = menu===v || (v==='b' && menu==='moreB')
-  const generic = menu==='moreB'
-  const content = v==='a'?group+'<hr>'+options:generic?options:group
-  return [body,
-    active ? sheet(v==='a'||generic?'Library options':'Reading status','',content,'','options','dismiss'):'']
-}
-
-
 function filters(v,keys){
   const n = keys.length?keys.reduce((sum,k)=>sum+counts[k],0):120
   const ids = order.filter(id=>!keys.length || keys.some(k=>samples[k].includes(id)))
@@ -343,18 +302,6 @@ function filters(v,keys){
   const foot = (keys.length?'<span class="link">Save as list</span>':'')+button('results',`Show ${n} books`,'action')
   return sheet('Filters',`Showing ${n} of 120 books`,body,foot,'filters','results',fan(ids.slice(0,3)))
 }
-function tagged(v){
-  const rows = [3,2,5,9,13].map(id=>{
-    const status = samples.hold.includes(id)?'hold':samples.drop.includes(id)?'drop':'active'
-    return `<div class="book-row">${jacket(id)}<div class="grow">
-      <div class="row-title">${books[id][0]}</div><div class="t-caption">${books[id][1]} · Fiction</div>
-    </div>${v==='a' && status!=='active'?pill(labels[status]):''}</div>`
-  }).join('')
-  return sheet('Coastlines','5 books · BookOrbit',`<div class="tag-body">
-    <div class="label">Filters shows it in</div><div class="segment"><span>Set in</span><span>When</span><b>About</b></div>
-    <div class="t-section">Tagged books</div>${rows}<div class="link">Filter by it · 5</div></div>`,
-    button('step:0','Done '+icon('Check',17),'action'),'tags','step:0')
-}
 let closed = false
 let quick = ''
 function renderFrame(v){
@@ -363,14 +310,9 @@ function renderFrame(v){
   if(scene==='index'||scene==='offline'){
     base = library(v,[],state==='active'?32:31,false,{3:state})
     if(!closed) overlay = book(v)
-  } else if(scene==='series'){
-    ;[base,overlay] = series(v)
   } else if(scene==='filters'){
     base = library(v,keys,counts.active)
     if(!step) overlay = filters(v,keys)
-  } else if(scene==='library'){
-    base = library(v,['hold','drop'])
-    if(step) overlay = tagged(v)
   } else {
     const n = step===0?33:31
     base = library(v,quick?[quick]:[],n,step===2,n===33?{3:'active',2:'active'}:{})
@@ -387,7 +329,9 @@ function fit(){
     slot.style.height = `${ratio*(wide?800:892)}px`
   }
 }
+const roundTwo = typeof createFamilyStudy==='function' ? createFamilyStudy() : null
 function draw(){
+  if(roundTwo) return roundTwo.draw()
   toolbar()
   const boards = $('#boards')
   boards.className = (wide?'landscape':'portrait') + (view==='both'?' pair':' single')
@@ -404,6 +348,7 @@ function draw(){
   }
 }
 function run(cmd){
+  if(roundTwo) return roundTwo.run(cmd)
   const [action,value] = cmd.split(':')
   switch(action){
     case 'size': wide=value==='tablet'; break
@@ -414,11 +359,10 @@ function run(cmd){
       break
     case 'step':
       step=Number(value)
-      resumedIssue=false
       quick=menu=''
       closed=false
       showToast=true
-      if(scene==='index'||scene==='series') state=['active','hold','drop'][step]
+      if(scene==='index') state=['active','hold','drop'][step]
       break
     case 'menu':
       closed=false
@@ -427,15 +371,8 @@ function run(cmd){
     case 'dismiss': menu=''; if(scene==='pile') step=1; break
     case 'reopen': closed=false; break
     case 'read':
-      if(scene==='series' && state!=='active'){
-        resumedIssue=true
-        menu=''
-        step=0
-        break
-      }
       // Reading on from the saved place also resumes a single book.
     case 'set':
-      resumedIssue=false
       state = value || 'active'
       if(scene==='offline'){step=0;showToast=true}
       else step=['active','hold','drop'].indexOf(state)
@@ -454,7 +391,7 @@ function run(cmd){
       break
     case 'clear': picks.clear(); break
     case 'filter':
-      if(scene!=='filters') return openFilters(scene==='library'?['hold','drop']:quick?[quick]:[])
+      if(scene!=='filters') return openFilters(quick?[quick]:[])
       step=0
       break
     case 'results': step=1; break
@@ -482,6 +419,7 @@ if(scene==='filters' && params.has('picks')){
   step = params.has('results')?1:0
 }
 document.addEventListener('click',event=>{
+  if(roundTwo) return roundTwo.click(event)
   const btn = event.target.closest('[data-cmd]')
   if(btn){
     const cmd = btn.dataset.cmd
@@ -496,10 +434,10 @@ document.addEventListener('click',event=>{
   } else if((menu || (scene==='pile' && step===2)) && event.target.closest('.screen')) run('dismiss')
 })
 document.addEventListener('keydown',e=>{
+  if(roundTwo) return roundTwo.key(e)
   if(e.key==='Escape'){
     if(menu || (scene==='pile' && step===2)) run('dismiss')
     else if(scene==='filters') run('results')
-    else if(scene==='library') run('step:0')
   }
 })
 window.addEventListener('resize',fit)
