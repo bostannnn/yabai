@@ -3,7 +3,9 @@ package com.example.unifiedreader.core.model
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /**
  * Inside suspend code, catch with [runSuspendCatching], never `runCatching`.
@@ -15,19 +17,51 @@ import org.junit.Test
  * is inline, so it costs nothing where the block happens not to suspend.
  */
 class SuspendRunCatchingRuleTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun `only suspend calls in included main sources are reported`() {
+        folder.newFile("settings.gradle.kts").writeText(
+            """
+            includeBuild("build-logic")
+            include(":other")
+            include(
+                ":source:fixture",
+                // ":source:ignored",
+            )
+            """.trimIndent(),
+        )
+        val main = folder.newFolder("source", "fixture", "src", "main", "java")
+        main.resolve("Loader.kt").writeText(
+            """
+            fun decode() = runCatching { parse() }
+            suspend fun load() = runCatching { fetch() }
+            """.trimIndent(),
+        )
+        val other = folder.newFolder("other", "src", "main", "kotlin")
+        other.resolve("Other.kt").writeText("suspend fun other() = runCatching { fetch() }")
+        val ignored = folder.newFolder("source", "ignored", "src", "main")
+        ignored.resolve("Ignored.kt").writeText("suspend fun ignored() = runCatching { fetch() }")
+        assertEquals(
+            listOf("other/src/main/kotlin/Other.kt:1", "source/fixture/src/main/java/Loader.kt:2"),
+            scanViolations(folder.root).sorted(),
+        )
+    }
+
+    @Test
+    fun `every included module with production Kotlin has a scanned main source root`() {
+        val root = repositoryRoot()
+        val files = productionKotlinFiles(root)
+        val expected = includedModules(root).map { it.resolve("src/main") }
+            .filter { main -> main.walkTopDown().any { it.isFile && it.extension == "kt" } }
+        assertTrue("No Kotlin modules found in settings.gradle.kts", expected.isNotEmpty())
+        val missing = expected.filterNot { main -> files.any { it.startsWith(main) } }
+        assertTrue("Unscanned Kotlin roots: ${missing.joinToString()}", missing.isEmpty())
+    }
 
     @Test
     fun `no runCatching inside suspend code`() {
-        val root = repositoryRoot()
-        val sourceRoots = listOf("app", "core", "data", "feature")
-            .flatMap { top ->
-                if (top == "app") listOf(root.resolve("app")) else root.resolve(top).listFiles(File::isDirectory)?.toList().orEmpty()
-            }
-            .map { module -> module.resolve("src/main") }
-            .filter(File::isDirectory)
-        val violations = sourceRoots
-            .flatMap { sourceRoot -> sourceRoot.walkTopDown().filter { it.isFile && it.extension == "kt" } }
-            .flatMap { file -> runCatchingInSuspendCode(file.readText()).map { line -> "${file.relativeTo(root)}:$line" } }
+        val violations = scanViolations(repositoryRoot())
         assertTrue(
             "Use runSuspendCatching inside suspend code; runCatching swallows cancellation:\n" + violations.joinToString("\n"),
             violations.isEmpty(),
@@ -56,6 +90,27 @@ class SuspendRunCatchingRuleTest {
             }
         """.trimIndent()
         assertEquals(listOf(3, 5, 12), runCatchingInSuspendCode(source))
+    }
+
+    private fun scanViolations(root: File): List<String> =
+        productionKotlinFiles(root).flatMap { file ->
+            runCatchingInSuspendCode(file.readText()).map { line -> "${file.relativeTo(root).invariantSeparatorsPath}:$line" }
+        }
+
+    private fun productionKotlinFiles(root: File): List<File> =
+        includedModules(root).flatMap { module ->
+            module.resolve("src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }
+        }
+
+    private fun includedModules(root: File): List<File> {
+        val settings = root.resolve("settings.gradle.kts").readText()
+            .replace(Regex("""//[^\n]*|/\*[\s\S]*?\*/"""), "")
+        val include = Regex("""(?m)^\s*include\s*\(([^)]*)\)""")
+        val path = Regex("\"([^\"]+)\"")
+        return include.findAll(settings)
+            .flatMap { call -> path.findAll(call.groupValues[1]) }
+            .map { match -> root.resolve(match.groupValues[1].removePrefix(":").replace(':', '/')) }
+            .toList()
     }
 
     private fun repositoryRoot(): File {

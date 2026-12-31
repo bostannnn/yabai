@@ -1,0 +1,88 @@
+# Android reuse index
+
+Open the linked declaration and find a live caller before writing code. Supply the content, state and callbacks.
+Keep internal helpers in their module and fixtures in their test source set.
+
+## Screens and controls
+
+| I need | Use | Module |
+|---|---|---|
+| A book cover | [`BookCover`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/BookCover.kt) | `feature:library-covers` |
+| Cover prefetch for a grid | [`rememberBookCoverViewport`](../feature/library-covers/src/main/java/com/example/unifiedreader/feature/library/LibraryVisibleCoverPrefetcher.kt) | `feature:library-covers` |
+| A row with a cover (put BookCover in the cover slot) | [`AppBookRow`, `AppBookRowLine`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppBookRow.kt) | `core:ui-components` |
+| A setting with a switch in the trailing slot | [`AppSettingsRow`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
+| The switch (pass null for onCheckedChange when the row handles taps) | [`AppSwitch`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppControls.kt) | `core:ui-components` |
+| A sheet | [`AppAdaptiveSheet`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSideSheet.kt) | `core:ui-components` |
+| A detail sheet that opens from a cover | [`LoopDetailSheet`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopBookControls.kt) | `core:ui-components` |
+| A sheet or panel header | [`AppPanelHeader`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppPanelHeader.kt) | `core:ui-components` |
+| Sections inside a sheet | [`AppSheetLabel`, `AppSheetDivider`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSheetSections.kt) | `core:ui-components` |
+| To run an action after a sheet closes | [`dismissThen`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSideSheet.kt) | `core:ui-components` |
+| A plain empty result | [`LoopEmptyMessage`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopEmptyMessage.kt) | `core:ui-components` |
+| An illustrated empty state | [`AppEmptyState`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppEmptyState.kt) | `core:ui-components` |
+| A menu anchored to a command in a Box | [`LoopCommandMenu`, `LoopMenuChoice`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopMenu.kt) | `core:ui-components` |
+| A menu of actions | [`AppMenu`, `AppMenuItem`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppMenu.kt) | `core:ui-components` |
+| A reading status picker | [`ReadingStatusPicker`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/ReadingStatusPicker.kt) | `core:ui-components` |
+| Library status choices and icons (internal) | [`LibraryStatusPicker`, `LibraryReadingStatus.glyph`](../feature/library/src/main/java/com/example/unifiedreader/feature/library/LibraryStatusPicker.kt) | `feature:library` |
+| A reading progress bar on the grid | [`LoopReadingProgressBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppProgress.kt) | `core:ui-components` |
+| A transfer progress bar (null while unknown) | [`AppProgressBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppProgress.kt) | `core:ui-components` |
+| Drag to reorder a short Column with stable keys | [`rememberAppReorderState`, `appReorderableItem`, `AppReorderHandleIcon`, `movedItem`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppReorder.kt) | `core:ui-components` |
+| Reader zoom and pan | [`ReaderZoomViewportState`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderZoomViewportState.kt) | `feature:reader-core` |
+| Page margins and insets | [`appGutter`, `AppLayout`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppLayout.kt) | `core:ui-components` |
+| A page section label | [`AppGroupLabel`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSettingsList.kt) | `core:ui-components` |
+| A top bar | [`AppTopBar`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppTopBar.kt) | `core:ui-components` |
+| A search field | [`AppSearchField`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSearchField.kt) | `core:ui-components` |
+| A panel | [`AppPanel`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppPanel.kt) | `core:ui-components` |
+| A confirmation dialog | [`AppDialog`, `AppDialogConfirmButton`, `AppDialogDismissButton`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppDialog.kt) | `core:ui-components` |
+| A button, icon button or busy indicator | [`AppButton`, `AppIconButton`, `AppButtonSpinner`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppButtons.kt) | `core:ui-components` |
+| An icon | [`AppIcons`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppIcons.kt) | `core:ui-components` |
+| A loading placeholder pulse | [`appSkeletonPulse`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSkeleton.kt) | `core:ui-components` |
+
+## Labels and formatting
+
+| I need | Use | Module |
+|---|---|---|
+| A short day with the year when needed | [`shortDayLabel`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ShortDayLabel.kt) | `core:model` |
+| A Journal clock or duration (internal) | [`formatJournalTime`, `formatJournalMinutes`](../feature/journal/src/main/java/com/example/unifiedreader/feature/journal/JournalOverviewModel.kt) | `feature:journal` |
+| A Settings date and time or short clock label | [`formatSettingsMoment`, `formatSettingsShortMoment`](../feature/settings/src/main/java/com/example/unifiedreader/feature/settings/SettingsFormatting.kt) | `feature:settings` |
+| A grouped count without a noun | [`appCount`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppTabPill.kt) | `core:ui-components` |
+| A Lists book count with “No books yet” at zero | [`bookCountLabel`](../feature/lists/src/main/java/com/example/unifiedreader/feature/lists/UserListBooks.kt) | `feature:lists` |
+| A series, issue or volume count | [`seriesCountLabel`, `comicCountLabel`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ComicVolumeNames.kt) | `core:model` |
+| Reader dock progress (one-based position) or a page label (zero-based index) | [`readerDockProgress`, `readerPagePercentLabel`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderSlider.kt) | `feature:reader-core` |
+| Time left for one book from its journal sessions | [`readingTimeLeftMillis`](../core/model/src/main/kotlin/com/example/unifiedreader/journal/JournalReadingPace.kt) | `core:model` |
+
+## Data and servers
+
+| I need | Use | Module |
+|---|---|---|
+| Reader start, background and exit callbacks | [`rememberReaderSessionLifecycle`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderSessionLifecycle.kt) | `feature:reader-core` |
+| Reader progress between Room and a snapshot | [`ReadingProgressEntity.toSnapshot`, `ReaderProgressSnapshot.toEntity`](../source/core/src/main/java/com/example/unifiedreader/ReaderProgressEntityCodec.kt) | `source:core` |
+| Catalog items between Room and domain models | [`ReadableItemEntity.toDomainOrNull`, `ReadableItem.toEntity`](../core/database/src/main/java/com/example/unifiedreader/core/database/entity/RemoteCatalogEntityMappers.kt) | `core:database` |
+| A Kavita chapter mapper (internal) | [`KavitaChapterDto.toCatalogEntry`](../data/kavita/src/main/kotlin/com/example/unifiedreader/data/kavita/KavitaDtos.kt) | `data:kavita` |
+| A Grimmory book mapper (internal) | [`GrimmoryBookDto.toCatalogEntry`](../data/grimmory/src/main/kotlin/com/example/unifiedreader/data/grimmory/GrimmoryDtos.kt) | `data:grimmory` |
+| A BookOrbit book mapper | [`BookOrbitBook.toCatalogEntry`](../data/bookorbit/src/main/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMapping.kt) | `data:bookorbit` |
+| To parse a server timestamp | [`toServerEpochMillisOrNull`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/ServerTimestamps.kt) | `core:model` |
+| To catch failures while preserving coroutine cancellation | [`runSuspendCatching`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/SuspendCatching.kt) | `core:model` |
+| The active session for an item's source | [`activeSessionFor`](../data/repository/src/main/kotlin/com/example/unifiedreader/SourceSessionContracts.kt) | `data:repository` |
+| Address failover for a stored session | [`runWithStoredSessionAddressFailover`](../data/repository/src/main/kotlin/com/example/unifiedreader/RemoteServerAddressFailover.kt) | `data:repository` |
+| A Kavita server request (internal) | [`KavitaStoredSessionRequestRunner`](../source/kavita/src/main/java/com/example/unifiedreader/KavitaAuthHelpers.kt) | `source:kavita` |
+| A Grimmory server request (internal) | [`GrimmoryStoredSessionRequestRunner`](../source/grimmory/src/main/java/com/example/unifiedreader/GrimmoryAuthHelpers.kt) | `source:grimmory` |
+| A BookOrbit server request with failover (internal method) | [`BookOrbitServer`, `withSession`](../source/bookorbit/src/main/java/com/example/unifiedreader/BookOrbitServer.kt) | `source:bookorbit` |
+
+## Tests
+
+| I need | Use | Module |
+|---|---|---|
+| A test book in shared app tests (supply format) | [`sampleItem`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
+| A ViewModel in shared app tests (clear before resetting Main) | [`createViewModel`, `clearViewModel`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
+| Kavita and Grimmory servers in app unit tests | [`RemoteSourceTestFixture`](../app/src/test/java/com/example/unifiedreader/RemoteSourceTestFixture.kt) | `app` |
+| A fake catalog sync in shared app tests | [`FakeKavitaCatalogSyncer`, `FakeGrimmoryCatalogSyncer`](../app/src/sharedTest/java/com/example/unifiedreader/AppViewModelTestSupport.kt) | `app` |
+| A fake catalog sync in Kavita source tests | [`FakeKavitaCatalogSyncer`](../source/kavita/src/test/java/com/example/unifiedreader/KavitaTestSupport.kt) | `source:kavita` |
+| A fake catalog sync in Grimmory source tests | [`FakeGrimmoryCatalogSyncer`](../source/grimmory/src/test/java/com/example/unifiedreader/GrimmoryTestSupport.kt) | `source:grimmory` |
+| A BookOrbit source fixture | [`orbitTest`, `OrbitFixture`](../source/bookorbit/src/test/java/com/example/unifiedreader/BookOrbitTestSupport.kt) | `source:bookorbit` |
+| A BookOrbit mock server with expected HTTP exchanges | [`withApi`, `Exchange`](../data/bookorbit/src/test/kotlin/com/example/unifiedreader/data/bookorbit/BookOrbitMock.kt) | `data:bookorbit` |
+
+## If a piece is missing
+1. Search the owning module and check the closest caller.
+2. Extend the owner with a test that protects existing behaviour.
+3. Keep one public entry point and update this index. Never make a private copy.
+4. Report any exception, the behaviour that requires it and the test that covers it.
