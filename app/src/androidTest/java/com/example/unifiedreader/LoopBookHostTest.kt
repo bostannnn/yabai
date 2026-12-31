@@ -21,6 +21,7 @@ import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
@@ -153,7 +154,8 @@ class LoopBookHostTest {
     fun partialSeriesCanOpenIssuesAndOffersBothFileActions() {
         val series = book.copy(
             id = "kavita:series:42", remoteId = "42", sourceType = SourceType.KAVITA,
-            title = "Neon Ronin", format = FormatType.CBZ, issueCount = 3, bookMetadata = null, description = null,
+            title = "Neon Ronin", format = FormatType.CBZ, kind = ReadableItemKind.COMIC,
+            issueCount = 3, bookMetadata = null, description = null,
         )
         var direction = ComicReadingDirection.LTR
         var mode = ComicReaderMode.Paged

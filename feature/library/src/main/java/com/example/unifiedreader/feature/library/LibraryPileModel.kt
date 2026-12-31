@@ -32,6 +32,8 @@ data class LibraryPileSeries(
     private val total: Float = read.sum(),
     val itemIds: List<String> = emptyList(),
     val savedAtEpochMillis: List<Long> = emptyList(),
+    /** Other libraries can have their own active issue. Only the global order supplies unopened successors. */
+    val readingByLibrary: Map<String, Pair<ReadableItem, ItemProgressSummary>> = emptyMap(),
 ) {
     val count: Int get() = read.size
     val unreadAfter: Int get() = (index + 1 until count).count { read[it] < 1f }
@@ -105,22 +107,17 @@ internal fun orderedLibraryPileOf(
     }
     val books = buildList {
         if (order != null) {
-            val entry = known?.forOrder(order) ?: LibraryPileEntry(order.item, order.progress, order.progress?.lastReadAtEpochMillis ?: 0L)
+            val entry = known?.withFront(order.item, order.progress)
+                ?: LibraryPileEntry(order.item, order.progress, order.progress?.lastReadAtEpochMillis ?: 0L)
             add(LibraryPileBook(entry, order = order, detail = detail))
         }
         sorted.forEach { entry ->
-            if (entry !== known && scope.includes(entry.item)) add(LibraryPileBook(entry, detail = detail))
+            if (entry !== known) entry.inScope(scope)?.let { add(LibraryPileBook(it, detail = detail)) }
         }
     }
     if (scope != null) return LibraryPile(books, isLoading, scope = scope)
     val extra = known == null && order?.progress.readingStatus() == LibraryReadingStatus.IN_PROGRESS
     return LibraryPile(books, isLoading, inProgress = sorted.size + if (extra) 1 else 0)
-}
-
-private fun LibraryPileEntry.forOrder(card: LibraryReadingOrderCard): LibraryPileEntry {
-    if (item.id == card.item.id) return this
-    val issues = requireNotNull(series)
-    return copy(item = card.item, progress = card.progress, series = issues.copy(index = issues.itemIds.indexOf(card.item.id)))
 }
 
 /** What stands under the front cover, in the bar, and what TalkBack reads. */
@@ -190,13 +187,15 @@ private fun ReadableItem.placeLine(series: LibraryPileSeries?, fullByline: Boole
         series == null -> librarySecondaryText()
         !fullByline && series.count > MostParts -> issue?.label ?: librarySecondaryText()
         issue == null -> librarySecondaryText() ?: series.position()
-        // A series that starts at number 100 has no "Issue 104 of 11".
-        issue.number > series.count || series.count == 1 -> issue.label
-        else -> "${issue.label} of ${series.count}"
+        else -> issue.within(series.count)
     }
 }
 
-internal class IssueLabel(val label: String, val number: Int)
+// A series that starts at number 100 has no "Issue 104 of 11".
+private fun IssueLabel.within(count: Int): String =
+    if (number == null || number > count || count == 1) label else "$label of $count"
+
+internal class IssueLabel(val label: String, val number: Int?)
 
 /** "Issue 4", or "Volume 3" for a manga; null when the comic has no plain number. */
 internal fun ReadableItem.issueLabel(): IssueLabel? {
@@ -204,7 +203,10 @@ internal fun ReadableItem.issueLabel(): IssueLabel? {
     val volume = metadata?.volumeNumber()
     val number = metadata?.issueNumber?.trim()?.toFloatOrNull()?.takeIf { it > 0f && it % 1f == 0f }?.toInt()
     return when {
-        volume != null -> volume.toIntOrNull()?.let { IssueLabel(comicVolumeLabel(formatCount(it)), it) }
+        volume != null -> {
+            val ordinal = volume.toIntOrNull()
+            IssueLabel(comicVolumeLabel(ordinal?.let(::formatCount) ?: volume), ordinal)
+        }
         number != null -> IssueLabel("Issue ${formatCount(number)}", number)
         else -> null
     }

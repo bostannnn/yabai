@@ -68,6 +68,22 @@ class CoverSnapshotTest {
     }
 
     @Test
+    fun bookOrbitSeriesRequestsItsOwnCoverWithoutACatalogLookup() = runTest {
+        val source = SourceType.BOOKORBIT
+        policy.markReachable(source)
+        val issue = book.copy(id = "bookorbit:item:32", sourceType = source, remoteFileType = null)
+        val series = buildSeriesContainer(source, "9", listOf(issue, issue.copy(id = "bookorbit:item:33")))
+        val data = RecordingSource(source)
+        var lookups = 0
+        val controller = controller(data, null, onLookup = { lookups++ })
+        assertNull(controller.coverImageUrlFor(series, grid))
+        controller.ensureCoverCached(series, grid, this) { error(it) }
+        advanceUntilIdle()
+        assertEquals(0, lookups)
+        assertEquals(listOf(series), data.requests)
+    }
+
+    @Test
     fun historyWithRemoteIdButNoFileKeyUsesTheCatalogCover() = runTest {
         policy.markReachable(book.sourceType)
         val data = RecordingSource()
@@ -230,8 +246,7 @@ class CoverSnapshotTest {
         connectivity = connectivity,
     )
 
-    private class RecordingSource : KavitaCoverDataSource {
-        override val sourceType = SourceType.KAVITA
+    private class RecordingSource(override val sourceType: SourceType = SourceType.KAVITA) : KavitaCoverDataSource {
         val requests = mutableListOf<ReadableItem>()
         var warmups = 0
 

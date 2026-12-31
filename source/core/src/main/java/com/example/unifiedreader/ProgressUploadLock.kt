@@ -9,12 +9,43 @@ import kotlinx.coroutines.ensureActive
 
 private class UploadTurn(val progress: ReaderProgressSnapshot) {
     val finished = CompletableDeferred<Throwable?>()
+}
+
+private class QueuedUpload {
+    var batches = 0
+    var active: UploadTurn? = null
     var removed = false
 }
 
-private val uploads = mutableMapOf<Pair<ReaderSessionStore, String>, UploadTurn>()
+private val uploads = mutableMapOf<Pair<ReaderSessionStore, String>, QueuedUpload>()
 
-// Only a live upload needs to remember removal. A return before settlement cancels cleanup.
+// Register the snapshot before planning or suspending on the first book. Overlapping batches
+// share the same removal flag until the last sender settles, fails or is cancelled.
+internal suspend fun <T> ReaderSessionStore.withProgressUploadBatch(
+    send: suspend (List<ReaderProgressSnapshot>) -> T,
+): T {
+    val pending = synchronized(uploads) {
+        progressByItemIdFlow.value.values.filter { it.syncState == SyncState.DIRTY || it.syncState == SyncState.FAILED }
+            .onEach { uploads.getOrPut(this to it.itemId) { QueuedUpload() }.batches++ }
+    }
+    try {
+        return send(pending.sortedBy(ReaderProgressSnapshot::updatedAtEpochMillis))
+    } finally {
+        synchronized(uploads) {
+            for (progress in pending) {
+                val key = this to progress.itemId
+                val queued = uploads.getValue(key)
+                queued.batches--
+                if (queued.batches == 0) uploads.remove(key)
+            }
+        }
+    }
+}
+
+internal fun ReaderSessionStore.uploadRemoved(itemId: String): Boolean =
+    synchronized(uploads) { uploads[this to itemId]?.removed == true }
+
+// A return before settlement cancels cleanup.
 internal fun ReaderSessionStore.markUploadRemoved(itemId: String, removed: Boolean) {
     synchronized(uploads) {
         if (uploads.isNotEmpty()) uploads[this to itemId]?.removed = removed
@@ -22,8 +53,7 @@ internal fun ReaderSessionStore.markUploadRemoved(itemId: String, removed: Boole
 }
 
 internal fun ReaderSessionStore.clearIfRemovedDuringUpload(itemId: String) {
-    val turn = synchronized(uploads) { uploads[this to itemId]?.takeIf { it.removed } } ?: return
-    clearAcknowledgedItem(itemId) { synchronized(uploads) { turn.removed } }
+    if (uploadRemoved(itemId)) clearAcknowledgedItem(itemId) { uploadRemoved(itemId) }
 }
 
 // Use a fresh guard: the position may already have settled since the catalog snapshot.
@@ -52,7 +82,10 @@ internal suspend fun withProgressUploadLock(
     val turn = UploadTurn(progress)
     while (true) {
         currentCoroutineContext().ensureActive()
-        val active = synchronized(uploads) { uploads.putIfAbsent(key, turn) } ?: break
+        val active = synchronized(uploads) {
+            val queued = uploads.getValue(key)
+            queued.active.also { if (it == null) queued.active = turn }
+        } ?: break
         val failure = active.finished.await()
         if (failure != null && plan is ProgressPushPlan.Push && active.progress == progress) return failure
     }
@@ -61,7 +94,7 @@ internal suspend fun withProgressUploadLock(
         failure = send()
         return failure
     } finally {
-        synchronized(uploads) { uploads.remove(key) }
+        synchronized(uploads) { uploads.getValue(key).active = null }
         turn.finished.complete(failure)
     }
 }

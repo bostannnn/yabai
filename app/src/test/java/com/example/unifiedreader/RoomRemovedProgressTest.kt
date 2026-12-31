@@ -147,6 +147,44 @@ class RoomRemovedProgressTest {
     }
 
     @Test
+    fun `a removal while the first upload waits blocks the queued send unless the book returns`() = runTest {
+        val store = RoomReaderSessionStore(
+            FakeReadingProgressDaoForStore(), RecordingReaderSessionStateDao(), StandardTestDispatcher(testScheduler), writeScope = this,
+        )
+        val first = testItem()
+        val gone = first.copy(id = "gone")
+        val back = first.copy(id = "back")
+        store.hydrate()
+        listOf(first, gone, back).forEachIndexed { index, item ->
+            store.saveProgress(
+                item, ReaderLocator(LocatorType.PAGE, page = 7), pageCount = 21,
+                syncState = SyncState.DIRTY, updatedAtEpochMillis = index + 1L,
+            )
+        }
+        val sent = mutableListOf<String>()
+        val response = CompletableDeferred<Unit>()
+        val batch = async(start = CoroutineStart.UNDISPATCHED) {
+            pushDirtyProgress(store) { progress ->
+                ProgressPushPlan.Push(push = {
+                    sent += progress.itemId
+                    if (progress.itemId == first.id) response.await()
+                    PendingProgressPush.Pushed
+                })
+            }
+        }
+        assertEquals(listOf(first.id), sent)
+        store.progressStoreForCatalogPull().use { pull -> commitThenClearProgress(setOf(gone.id, back.id), pull) {} }
+        store.progressStoreForCatalogPull().use { pull -> pull.restoreItem(back.id) }
+        response.complete(Unit)
+        assertTrue(batch.await().isEmpty())
+        store.flushPendingWrites()
+        assertEquals(listOf(first.id, back.id), sent)
+        assertEquals(SyncState.DIRTY, store.getProgress(gone)?.syncState)
+        assertEquals(SyncState.CLEAN, store.getProgress(back)?.syncState)
+        assertEquals(7, store.getProgress(back)?.page)
+    }
+
+    @Test
     fun `return before acknowledgement cancels cleanup of the in flight upload`() = runTest {
         val store = RoomReaderSessionStore(
             FakeReadingProgressDaoForStore(), RecordingReaderSessionStateDao(), StandardTestDispatcher(testScheduler), writeScope = this,

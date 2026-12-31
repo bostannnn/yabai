@@ -45,8 +45,8 @@ val LocalBookCoverPolicy = compositionLocalOf {
 
 /** A reference from history may know the book ID but lack the edition used by the cache. */
 fun ReadableItem.hasCoverFileIdentity(): Boolean {
-    // Kavita builds these roots from issues. There is no corresponding file row to look up.
+    // Kavita and BookOrbit build series roots from issues. There is no corresponding file row to look up.
     if (remoteId == null) return false
     val hasFile = remoteFileId != null || remoteFileType != null
-    return hasFile || (sourceType == SourceType.KAVITA && isSeriesContainer())
+    return hasFile || isSeriesContainer()
 }

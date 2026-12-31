@@ -92,10 +92,11 @@ fun SettingsScreen(
         orderedSourceSettingsEntries(sources, sourceOrder)
     }
     RestoreAccountOnLeave(page, orderedSources)
-    val syncPage: @Composable (Dp) -> Unit = { horizontalPadding ->
+    val syncPage: @Composable (SettingsPage, Dp) -> Unit = { openPage, horizontalPadding ->
         SyncStatusSettingsPage(
-            state = syncSettings, catalog = catalog, cover = cover,
-            onRetrySync = onRetrySync, onKeepUploadsOnDevice = onKeepUploadsOnDevice,
+            state = syncSettings.forSyncPage(openPage), shared = openPage == SettingsPage.SyncStatus,
+            catalog = catalog, cover = cover, onRetrySync = onRetrySync,
+            onKeepUploadsOnDevice = { if (openPage == page) onKeepUploadsOnDevice() },
             contentTopInset = contentTopInset, horizontalPadding = horizontalPadding,
         )
     }
@@ -123,7 +124,7 @@ fun SettingsScreen(
                         SourceTopic.Account -> SourceAccountPage(
                             entry, onDone = { onPageChanged(openPage.parent) }, contentTopInset, horizontalPadding,
                         )
-                        SourceTopic.SyncStatus -> syncPage(horizontalPadding)
+                        SourceTopic.SyncStatus -> syncPage(openPage, horizontalPadding)
                         SourceTopic.Covers -> CoverCachePage(entry, catalog, cover, contentTopInset, horizontalPadding)
                         SourceTopic.ReadingDefaults -> ReadingDefaultsPage(
                             entry, onLibraryDirectionSelected, onLibraryReaderModeSelected, contentTopInset, horizontalPadding,
@@ -155,7 +156,7 @@ fun SettingsScreen(
                         onSourceOrderChanged = onSourceOrderChanged,
                     )
                 }
-                SettingsPage.SyncStatus -> syncPage(horizontalPadding)
+                SettingsPage.SyncStatus -> syncPage(openPage, horizontalPadding)
                 SettingsPage.Translation -> {
                     val translation = LocalTranslationService.current
                     if (translation != null) {

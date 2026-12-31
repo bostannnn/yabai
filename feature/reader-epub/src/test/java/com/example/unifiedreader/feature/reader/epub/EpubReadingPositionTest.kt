@@ -1,5 +1,11 @@
 package com.example.unifiedreader.feature.reader.epub
 
+import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LocatorType
+import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,6 +21,29 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class EpubReadingPositionTest {
     private val progress = EpubReaderProgress()
+
+    @Test
+    fun `stop and close cannot replay a stored locator after a pull and removal`() {
+        val store = RecordingReaderSessionStore(emptyMap())
+        var visit = 1L
+        val reading = EpubReaderProgress { visit }
+        val item = ReadableItem("epub", SourceType.GRIMMORY, "books", title = "Book", format = FormatType.EPUB)
+        reading.record(location(3), 3, false, readerTouched = true, visitingNote = false)
+        reading.save(store, item, 50)
+        assertEquals(SyncState.DIRTY, store.getProgress(item)?.syncState)
+        store.saveProgress(item, ReaderLocator(LocatorType.CFI, page = 30), syncState = SyncState.CLEAN)
+        reading.save(store, item, 50)
+        assertEquals(30, store.getProgress(item)?.page)
+        store.clearItem(item.id)
+        visit++
+        reading.record(location(3), 3, false, readerTouched = true, visitingNote = false)
+        reading.save(store, item, 50)
+        assertNull(store.getProgress(item))
+        assertEquals(2, store.saveProgressCalls)
+        reading.seek(0.75)
+        reading.save(store, item, 50)
+        assertEquals(0.75, store.getProgress(item)?.percent)
+    }
 
     @Test
     fun `the last position can still have unread screens when leaving`() {

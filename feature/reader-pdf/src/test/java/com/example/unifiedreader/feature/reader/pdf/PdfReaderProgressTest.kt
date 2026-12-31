@@ -5,11 +5,16 @@ import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.feature.reader.core.ReaderActiveSessionTracker
+import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderOpenMode
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import com.example.unifiedreader.journal.JournalReadingSessionInput
 import com.example.unifiedreader.journal.JournalReadingSessionRecorder
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -19,6 +24,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfReaderProgressTest {
+    @Test
+    fun `leave cannot replay a saved page over a newer pull or its removal`() {
+        val item = ReadableItem("pdf", SourceType.KAVITA, "books", title = "Book", format = FormatType.PDF)
+        val store = PdfProgressStore()
+        val reading = PdfReadingPosition()
+        reading.restore(50) { 0 }
+        reading.position = reading.position.moveTo(3, 50)
+        reading.persist(item, store, 50)
+        assertEquals(SyncState.DIRTY, store.getProgress(item)?.syncState)
+
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 30), syncState = SyncState.CLEAN)
+        reading.persist(item, store, 50)
+        assertEquals(30, store.getProgress(item)?.page)
+        assertEquals(SyncState.CLEAN, store.getProgress(item)?.syncState)
+        store.clearItem(item.id)
+        reading.persist(item, store, 50)
+        assertNull(store.getProgress(item))
+
+        reading.position = reading.position.moveTo(4, 50)
+        reading.persist(item, store, 50)
+        assertEquals(4, store.getProgress(item)?.page)
+        assertEquals(SyncState.DIRTY, store.getProgress(item)?.syncState)
+    }
+
     @Test
     fun percentResumesAfterLengthIsKnownUnlessStartingOver() {
         val place = ReaderProgressSnapshot("Sample", LocatorType.PERCENT, percent = 0.6)
@@ -130,4 +159,35 @@ class PdfReaderProgressTest {
         pageCount = 4,
         openMode = ReaderOpenMode.Default,
     )
+}
+
+private class PdfProgressStore : ReaderSessionStore {
+    override val isHydratedFlow = MutableStateFlow(true)
+    override val progressByItemIdFlow = MutableStateFlow(emptyMap<String, ReaderProgressSnapshot>())
+    override val sessionByItemIdFlow = MutableStateFlow(emptyMap<String, ReaderSessionSnapshot>())
+
+    override fun getProgress(item: ReadableItem) = progressByItemIdFlow.value[item.id]
+
+    override fun saveProgress(
+        item: ReadableItem,
+        locator: ReaderLocator,
+        isFinished: Boolean,
+        isExplicitUnreadReset: Boolean,
+        syncState: SyncState,
+        pageCount: Int?,
+        updatedAtEpochMillis: Long,
+    ) {
+        val snapshot = ReaderProgressSnapshot(item.id, locator.locatorType, page = locator.page, syncState = syncState)
+        progressByItemIdFlow.value = mapOf(item.id to snapshot)
+    }
+
+    override fun clearItem(itemId: String) {
+        progressByItemIdFlow.value = progressByItemIdFlow.value - itemId
+    }
+
+    override fun clearProgress(itemId: String) = clearItem(itemId)
+    override fun restoreItem(itemId: String) = Unit
+    override fun getSession(item: ReadableItem): ReaderSessionSnapshot? = null
+    override fun updateSession(itemId: String, pageCount: Int?, preferences: Map<String, String>) = Unit
+    override suspend fun replaceProgressIfCurrent(expected: ReaderProgressSnapshot, replacement: ReaderProgressSnapshot?) = false
 }

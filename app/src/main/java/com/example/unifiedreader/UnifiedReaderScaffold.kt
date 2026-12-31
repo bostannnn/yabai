@@ -91,6 +91,7 @@ import com.example.unifiedreader.feature.settings.ThemeMode
 import com.example.unifiedreader.feature.settings.direction.buildComicReadingDirectionLibraryRows
 import com.example.unifiedreader.feature.settings.formatSettingsMoment
 import com.example.unifiedreader.feature.settings.journalUploadLabel
+import com.example.unifiedreader.feature.settings.keepReadingAction
 import com.example.unifiedreader.feature.settings.mode.buildComicReaderModeLibraryRows
 import com.example.unifiedreader.feature.settings.parent
 import com.example.unifiedreader.feature.settings.settingsUsesSidePane
@@ -778,7 +779,7 @@ private fun SettingsRoute(
     onLibraryFilterPanelsChanged: (SourceType, List<LibraryFilterPanel>) -> Unit,
     syncSettings: SyncSettingsUiState,
     onRetrySync: () -> Unit,
-    onKeepUploadsOnDevice: () -> Unit,
+    onKeepUploadsOnDevice: (Set<String>) -> Unit,
     onLibraryDirectionSelected: (String, ComicReadingDirection) -> Unit,
     onLibraryReaderModeSelected: (String, ComicReaderMode) -> Unit,
     page: SettingsPage?,
@@ -820,7 +821,7 @@ private fun SettingsRoute(
             onLibraryFilterPanelsChanged = onLibraryFilterPanelsChanged,
             syncSettings = syncSettings,
             onRetrySync = onRetrySync,
-            onKeepUploadsOnDevice = onKeepUploadsOnDevice,
+            onKeepUploadsOnDevice = syncSettings.keepReadingAction(page, onKeepUploadsOnDevice),
             onLibraryDirectionSelected = onLibraryDirectionSelected,
             onLibraryReaderModeSelected = onLibraryReaderModeSelected,
             versionName = versionName,

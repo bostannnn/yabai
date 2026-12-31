@@ -38,4 +38,16 @@ private fun List<ReadableItem>.around(item: ReadableItem, progressByItemId: Map<
     index = indexOfFirst { it.id == item.id },
     itemIds = map { it.id },
     savedAtEpochMillis = map { progressByItemId[it.id]?.lastReadAtEpochMillis ?: 0L },
+    readingByLibrary = buildMap<String, Pair<ReadableItem, ItemProgressSummary>> {
+        for (issue in this@around) {
+            if (issue.libraryId == item.libraryId) continue
+            val progress = progressByItemId[issue.id]
+            if (progress != null && progress.readingStatus() == LibraryReadingStatus.IN_PROGRESS) {
+                val previous = get(issue.libraryId)?.second
+                if (previous == null || progress.lastReadAtEpochMillis > previous.lastReadAtEpochMillis) {
+                    put(issue.libraryId, issue to progress)
+                }
+            }
+        }
+    },
 )

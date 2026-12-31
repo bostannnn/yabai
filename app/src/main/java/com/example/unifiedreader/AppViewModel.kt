@@ -566,8 +566,8 @@ class AppViewModel @Inject constructor(
     internal val additionalUploads = settingsController.uploads(viewModelScope, toasts)
 
     fun retryPendingRemoteSync() { retryPendingRemoteSync(uiState.pendingRemoteSyncSummary) }
-    fun keepGoneUploadsOnDevice() {
-        viewModelScope.launch { keepUploadsOnDeviceUseCase(uiState.pendingRemoteSyncSummary.goneItemIds) }
+    fun keepGoneUploadsOnDevice(displayedIds: Set<String>) {
+        viewModelScope.launch { keepUploadsOnDeviceUseCase(displayedIds intersect uiState.pendingRemoteSyncSummary.goneItemIds) }
     }
 
     private fun retryPendingRemoteSync(

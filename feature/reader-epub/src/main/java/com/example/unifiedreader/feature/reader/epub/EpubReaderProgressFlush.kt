@@ -39,6 +39,7 @@ internal data class EpubReadingPosition(
 // visiting a note or waiting for the navigator to return from it. A fresh reader has no write.
 internal class EpubReaderProgress(private val journalVisit: () -> Long? = { null }) {
     private var lastPosition: EpubReadingPosition? = null
+    private var storedPosition: EpubReadingPosition? = null
 
     fun record(
         locator: Locator?,
@@ -65,7 +66,13 @@ internal class EpubReaderProgress(private val journalVisit: () -> Long? = { null
     fun forSave(pageCount: Int): EpubReadingPosition? = lastPosition?.forSave(pageCount)
 
     fun save(store: ReaderSessionStore, item: ReadableItem, pageCount: Int) {
-        val position = forSave(pageCount) ?: return
+        val revision = lastPosition ?: return
+        // Resuming can echo the same locator with a new journal visit, without navigation.
+        val stored = storedPosition
+        if (stored != null && stored.isFinished == revision.isFinished &&
+            stored.locator.copy(journalVisit = revision.locator.journalVisit) == revision.locator
+        ) return
+        val position = revision.forSave(pageCount)
         store.saveProgress(
             item = item,
             locator = position.locator,
@@ -73,5 +80,6 @@ internal class EpubReaderProgress(private val journalVisit: () -> Long? = { null
             syncState = SyncState.DIRTY,
             pageCount = pageCount.takeIf { it > 0 },
         )
+        storedPosition = revision
     }
 }

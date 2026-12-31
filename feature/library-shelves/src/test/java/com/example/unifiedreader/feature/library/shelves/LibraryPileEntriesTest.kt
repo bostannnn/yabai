@@ -2,21 +2,60 @@ package com.example.unifiedreader.feature.library.shelves
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryView
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryPileComputer
 import com.example.unifiedreader.feature.library.LibraryPileEntry
+import com.example.unifiedreader.feature.library.LibraryPileInput
 import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
 import com.example.unifiedreader.feature.library.libraryPileOf
 import com.example.unifiedreader.journal.JournalMediaType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** What lies on the pile, from the books and the progress of a whole library. */
 class LibraryPileEntriesTest {
+    @Test
+    fun `a newer Manga issue cannot hide the series from the Comics pile and chip`() = runTest {
+        val source = SourceType.BOOKORBIT
+        val issues = splitSeries(mangaIssue = 3)
+        val others = listOf("a", "b").map { issue(it, 1).copy(sourceType = source) }
+        val items = issues + others
+        val progress = items.associate { it.id to progress(0.5f, at = 100L) } + mapOf(
+            "ronin2" to progress(0.5f, at = 200L), "ronin3" to progress(0.5f, at = 300L),
+        )
+        val entries = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver())
+            .compute(LibraryShelvesInput(source, items, progress)).pile
+        val computer = LibraryPileComputer()
+        val comics = computer.compute(LibraryPileInput(entries, null, LibraryView.Library("comics")), JournalSnapshot())
+        assertEquals(3, comics.inProgress)
+        assertEquals(setOf("ronin2", "a1", "b1"), comics.books.map { it.item.id }.toSet())
+        val front = comics.books.single { it.entry.series != null }
+        assertEquals(1, front.entry.series?.index)
+        assertEquals(progress["ronin2"], front.progress)
+        assertEquals("ronin3", computer.compute(LibraryPileInput(entries, null), JournalSnapshot()).books.first().item.id)
+    }
+
+    @Test
+    fun `a scoped pile cannot skip an unopened successor in another library`() = runTest {
+        val source = SourceType.BOOKORBIT
+        val issues = splitSeries(mangaIssue = 2)
+        val entries = LibraryShelvesStateComputer(LibrarySeriesContinuationResolver())
+            .compute(LibraryShelvesInput(source, issues, mapOf("ronin1" to progress(1f, 100L)))).pile
+        val computer = LibraryPileComputer()
+        val comics = computer.compute(LibraryPileInput(entries, null, LibraryView.Library("comics")), JournalSnapshot())
+        val manga = computer.compute(LibraryPileInput(entries, null, LibraryView.Library("manga")), JournalSnapshot())
+        assertEquals(0, comics.inProgress)
+        assertEquals("ronin2", manga.books.single().item.id)
+    }
+
     @Test
     fun anOldSessionCannotMaskNewerSavedProgressOnAnotherIssue() {
         val first = issue("ronin", 1)
@@ -135,6 +174,13 @@ class LibraryPileEntriesTest {
         val pile = pile(issues, "ronin2" to progress(0.4f, 100L), "ronin3" to progress(1f, 200L))
         assertEquals(listOf("ronin2"), pile.map { it.item.id })
         assertEquals(200L, pile.single().lastReadAtEpochMillis)
+    }
+
+    private fun splitSeries(mangaIssue: Int) = (1..3).map { number ->
+        issue("ronin", number).copy(
+            sourceType = SourceType.BOOKORBIT, libraryId = if (number == mangaIssue) "manga" else "comics",
+            remoteSeries = RemoteSeries(42L, number.toDouble(), grouped = true),
+        )
     }
 
     private fun pile(items: List<ReadableItem>, vararg progress: Pair<String, ItemProgressSummary>) =

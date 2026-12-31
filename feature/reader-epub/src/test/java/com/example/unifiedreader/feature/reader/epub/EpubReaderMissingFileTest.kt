@@ -65,7 +65,7 @@ class EpubReaderMissingFileTest {
     }
 }
 
-private class RecordingReaderSessionStore(
+internal class RecordingReaderSessionStore(
     progress: Map<String, ReaderProgressSnapshot>,
 ) : ReaderSessionStore {
     var saveProgressCalls = 0

@@ -3,19 +3,47 @@ package com.example.unifiedreader.feature.reader.comics
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.SaverScope
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderOpenFailure
 import com.example.unifiedreader.feature.reader.core.ReaderOpenStatus
 import com.example.unifiedreader.feature.reader.core.ReaderOpeningStep
 import com.example.unifiedreader.feature.reader.core.curl.PageTurnStyle
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ComicsReaderStateTest {
+    @Test
+    fun `a saved comic turn cannot overwrite a pulled page or reappear after removal`() = runTest {
+        val item = comicItem()
+        val store = TestReaderSessionStore(isHydrated = true)
+        val adapter = comicsSessionAdapter(store, backgroundScope)
+        val state = comicsReaderState()
+        state.persistProgress(adapter, item, null)
+        assertEquals(null, store.getProgress(item))
+        state.onPageSettled(2)
+        state.persistProgress(adapter, item, null)
+        assertEquals(SyncState.DIRTY, store.getProgress(item)?.syncState)
+        store.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 4), syncState = SyncState.CLEAN)
+        state.persistProgress(adapter, item, null)
+        assertEquals(4, store.getProgress(item)?.page)
+        store.clearItem(item.id)
+        state.persistProgress(adapter, item, null)
+        assertEquals(null, store.getProgress(item))
+        restoreState(saveState(state)).persistProgress(adapter, item, null)
+        assertEquals(null, store.getProgress(item))
+        state.onPageSettled(3)
+        restoreState(saveState(state)).persistProgress(adapter, item, null)
+        assertEquals(3, store.getProgress(item)?.page)
+    }
+
     @Test
     fun `splitting a saved spread retains the exact page after rotation and metadata reflow`() {
         val pages = List(6) { ComicPageSpec("p$it", it, "Page $it") }

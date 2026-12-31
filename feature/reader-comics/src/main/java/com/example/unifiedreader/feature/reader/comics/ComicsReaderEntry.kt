@@ -161,13 +161,7 @@ fun ComicsReaderScreen(
     val latestPreferencesRestoreCompleted by rememberUpdatedState(preferencesRestoreCompleted)
     val persistProgress by rememberUpdatedState(
         newValue = { journalVisit: Long? ->
-            progressStore.savePage(
-                item = item,
-                pageIndex = readerState.currentPage,
-                pageCount = pages.size,
-                isFinished = progressStore.finishOnSave(item, readerState.isFinished(pages.size), readerState.explicitlyFinished),
-                journalVisit = journalVisit,
-            )
+            readerState.persistProgress(progressStore, item, journalVisit)
         },
     )
     val persistResumePosition by rememberUpdatedState(

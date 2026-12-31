@@ -54,7 +54,6 @@ class ComicsReaderRestoreSmokeTest {
             pageSource = pageSource,
             progressStore = progressStore,
             preferencesStore = preferencesStore,
-            onBeforeClose = progressStore::enablePersistence,
         )
 
         composeRule.waitForText("2 / 3")
@@ -80,7 +79,6 @@ class ComicsReaderRestoreSmokeTest {
         )
         val preferencesStore = SmokePreferencesStore()
         val pageSource = SmokeComicPageSource(pageCount = 3)
-        progressStore.enablePersistence()
 
         composeRule.setReaderContent(
             item = item,
@@ -125,7 +123,6 @@ class ComicsReaderRestoreSmokeTest {
         composeRule.waitForText("3 / 3")
         assertEquals(null, progressStore.persistedPages[item.id])
 
-        progressStore.enablePersistence()
         composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -263,8 +260,9 @@ class ComicsReaderRestoreSmokeTest {
         preferencesStore.hydrate()
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            preferencesStore.savedResumeAnchors.isNotEmpty() && progressStore.saveCalls > 0
+            preferencesStore.savedResumeAnchors.isNotEmpty()
         }
+        assertEquals(0, progressStore.saveCalls)
         assertEquals(1, preferencesStore.savedResumeAnchors.first())
         assertFalse(preferencesStore.savedResumeAnchors.contains(2))
     }
@@ -367,12 +365,13 @@ private class SmokeProgressStore(
     val persistedPages = mutableMapOf<String, Int>()
     var saveCalls = 0
         private set
-    private var persistenceEnabled = false
+    private val pendingPages = mutableMapOf<String, Int>()
 
-    override fun loadPage(item: ReadableItem): Int? = persistedPages[item.id] ?: initialPages[item.id]
+    override fun loadPage(item: ReadableItem): Int? = pendingPages[item.id] ?: persistedPages[item.id] ?: initialPages[item.id]
 
-    fun enablePersistence() {
-        persistenceEnabled = true
+    override fun requestFlushPendingWrites() {
+        persistedPages.putAll(pendingPages)
+        pendingPages.clear()
     }
 
     override fun savePage(
@@ -382,8 +381,7 @@ private class SmokeProgressStore(
         isFinished: Boolean,
     ) {
         saveCalls += 1
-        if (!persistenceEnabled) return
-        persistedPages[item.id] = pageIndex.coerceIn(0, pageCount - 1)
+        pendingPages[item.id] = pageIndex.coerceIn(0, pageCount - 1)
     }
 }
 

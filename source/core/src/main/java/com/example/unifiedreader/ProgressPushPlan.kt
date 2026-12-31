@@ -28,11 +28,8 @@ sealed interface ProgressPushPlan {
 suspend fun pushDirtyProgress(
     readerSessionStore: ReaderSessionStore,
     planFor: suspend (ReaderProgressSnapshot) -> ProgressPushPlan,
-): List<Throwable> {
+): List<Throwable> = readerSessionStore.withProgressUploadBatch { unsent ->
     val failures = mutableListOf<Throwable>()
-    val unsent = readerSessionStore.progressByItemIdFlow.value.values
-        .filter { progress -> progress.syncState == SyncState.DIRTY || progress.syncState == SyncState.FAILED }
-        .sortedBy(ReaderProgressSnapshot::updatedAtEpochMillis)
     unsent.forEach { progress ->
         val plan = planFor(progress)
         if (plan == ProgressPushPlan.Leave) return@forEach
@@ -40,7 +37,8 @@ suspend fun pushDirtyProgress(
             val context = currentCoroutineContext()
             fun isCurrent(): Boolean {
                 context.ensureActive()
-                return readerSessionStore.progressByItemIdFlow.value[progress.itemId] == progress
+                return readerSessionStore.progressByItemIdFlow.value[progress.itemId] == progress &&
+                    !readerSessionStore.uploadRemoved(progress.itemId)
             }
             if (!isCurrent()) return@withProgressUploadLock null
             when (plan) {
@@ -66,5 +64,5 @@ suspend fun pushDirtyProgress(
             failures += failure
         }
     }
-    return failures.toList()
+    failures.toList()
 }

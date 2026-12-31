@@ -91,10 +91,7 @@ internal fun SyncSettingsUiState.uploadLabel(source: SourceType): String? {
     if (checkingUploads) return null
     val group = sourceGroups.firstOrNull { it.sourceType == source }
     val extra = additional?.takeIf { it.source == source }
-    val choices = goneItems.distinctBy { it.bookKey }.count {
-        val owner = remoteItemSourceType(it.bookKey)
-        if (owner == null) it.sourceLabel == source.displayName() else owner == source
-    }
+    val choices = goneItems.distinctBy { it.bookKey }.count { it.belongsTo(source) }
     val failed = group?.failedCount ?: 0
     val queued = group?.queuedCount ?: 0
     val changes = extra?.changes.orEmpty()
@@ -120,6 +117,9 @@ internal fun SyncSettingsUiState.unavailableSource(): String? =
     additional?.takeIf { extra ->
         goneItems.any { it.bookKey in extra.goneIds } || extra.highlights.any { it.unavailable }
     }?.source?.displayName()
+
+internal fun SyncSettingsGoneItem.belongsTo(source: SourceType): Boolean =
+    remoteItemSourceType(bookKey)?.let { it == source } ?: (sourceLabel == source.displayName())
 
 internal fun SyncSettingsGoneItem.isRemovedReading(): Boolean = when (remoteItemSourceType(bookKey)) {
     SourceType.GRIMMORY, SourceType.KAVITA -> true

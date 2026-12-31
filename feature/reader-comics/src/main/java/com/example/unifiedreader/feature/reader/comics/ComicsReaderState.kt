@@ -364,6 +364,10 @@ class ComicsReaderState internal constructor(
     internal var explicitlyFinished by mutableStateOf(false)
         private set
 
+    // A restore or a lifecycle callback is never a new page turn. Keep a pending turn
+    // through recreation until the delayed save or the first leave writes it.
+    private var progressPending = false
+
     private var hasUserNavigated by mutableStateOf(false)
     internal var hasExplicitReaderMode by mutableStateOf(false)
         private set
@@ -387,6 +391,13 @@ class ComicsReaderState internal constructor(
     val progressLabel: String
         get() = "${currentPage + 1} / $pageCount"
 
+    internal fun persistProgress(store: ComicReaderProgressStore, item: ReadableItem, journalVisit: Long?) {
+        if (!progressPending) return
+        val finished = store.finishOnSave(item, isFinished(pageCount), explicitlyFinished)
+        store.savePage(item, currentPage, pageCount, finished, journalVisit)
+        progressPending = false
+    }
+
     internal fun finishBook() {
         val last = completedComicPageIndex(pageCount)
         if (readerMode == ComicReaderMode.VerticalScroll) {
@@ -396,6 +407,7 @@ class ComicsReaderState internal constructor(
         }
         hasUserNavigated = true
         explicitlyFinished = true
+        progressPending = true
     }
 
     fun onPageSettled(
@@ -405,6 +417,7 @@ class ComicsReaderState internal constructor(
     ) {
         val sanitizedSegment = sanitizeComicResumeSegment(segment)
         if (pageIndex != currentPage) {
+            progressPending = true
             explicitlyFinished = false
             hasUserNavigated = true
         }
@@ -463,7 +476,11 @@ class ComicsReaderState internal constructor(
         offsetRatio: Float?,
     ) {
         val safePageIndex = pageIndex.coerceIn(0, pageCount - 1)
-        if (safePageIndex != currentPage) explicitlyFinished = false
+        val wasFinished = isFinished(pageCount)
+        if (safePageIndex != currentPage) {
+            explicitlyFinished = false
+            progressPending = true
+        }
         if (safePageIndex != currentPage || resumeScrollOffsetRatio != offsetRatio) {
             hasUserNavigated = true
         }
@@ -471,6 +488,7 @@ class ComicsReaderState internal constructor(
         resumeAnchorPage = safePageIndex
         resumeSegment = null
         resumeScrollOffsetRatio = sanitizeComicResumeScrollOffsetRatio(offsetRatio)
+        if (!wasFinished && isFinished(pageCount)) progressPending = true
         hasRestoredResumeAnchor = true
         hasRestoredResumeSegment = false
         hasRestoredResumeScrollOffsetRatio = resumeScrollOffsetRatio != null
@@ -579,6 +597,7 @@ class ComicsReaderState internal constructor(
 
     companion object {
         private const val FinishedIndex = 21
+        private const val ProgressPendingIndex = 22
 
         fun saver(pageCount: Int): Saver<ComicsReaderState, *> = listSaver(
             save = {
@@ -605,6 +624,7 @@ class ComicsReaderState internal constructor(
                     it.pageTurnStyle.name,
                     if (it.hasExplicitPageTurnStyle) 1 else 0,
                     it.explicitlyFinished,
+                    it.progressPending,
                 )
             },
             restore = { restored ->
@@ -643,6 +663,7 @@ class ComicsReaderState internal constructor(
                     state.hasRestoredResumeScrollOffsetRatio = (restored.getOrNull(18) as? Int) == 1
                     state.hasExplicitPageTurnStyle = (restored.getOrNull(20) as? Int) == 1
                     state.explicitlyFinished = restored.getOrNull(FinishedIndex) == true
+                    state.progressPending = restored.getOrNull(ProgressPendingIndex) == true
                 }
             },
         )

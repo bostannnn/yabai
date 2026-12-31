@@ -221,6 +221,13 @@ class LibraryPileModelTest {
     }
 
     @Test
+    fun `a decimal volume keeps its display number without becoming an ordinal`() {
+        val entry = LibraryPileEntry(issue("v4.5"), null, 0L, LibraryPileSeries(listOf(1f, 0f), 1))
+        assertEquals("Volume 4.5", words(entry).line)
+        assertEquals("Read volume 4.5", words(entry).action)
+    }
+
+    @Test
     fun `a reading order keeps its own words even when it picks the next volume`() {
         val entry = LibraryPileEntry(issue("v4"), null, 0L, LibraryPileSeries(listOf(1f, 0f), 1))
         val card = order("next").copy(item = entry.item)

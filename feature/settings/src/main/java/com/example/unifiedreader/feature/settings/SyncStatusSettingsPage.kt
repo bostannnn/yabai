@@ -107,6 +107,7 @@ data class SyncSettingsItemRow(
 @Composable
 internal fun SyncStatusSettingsPage(
     state: SyncSettingsUiState,
+    shared: Boolean,
     onRetrySync: () -> Unit,
     onKeepUploadsOnDevice: () -> Unit,
     contentTopInset: Dp,
@@ -143,11 +144,11 @@ internal fun SyncStatusSettingsPage(
         }
         val (removed, unavailable) = state.goneItems.partition { it.isRemovedReading() }
         if (removed.isNotEmpty()) {
-            SyncGoneGroup(state.copy(goneItems = removed, additional = null), books, cover, onKeepUploadsOnDevice)
+            SyncGoneGroup(state.copy(goneItems = removed, additional = null), books, cover, shared, onKeepUploadsOnDevice)
         }
         if (unavailable.isNotEmpty()) {
             val orbit = state.copy(goneItems = unavailable)
-            SyncGoneGroup(orbit, books, cover) { orbit.resolution()?.invoke(true) }
+            SyncGoneGroup(orbit, books, cover, shared) { orbit.resolution()?.invoke(true) }
             DiscardGoneUploads(orbit)
         }
     }
@@ -178,6 +179,7 @@ private fun SyncGoneGroup(
     state: SyncSettingsUiState,
     books: Map<String, ReadableItem>,
     cover: (@Composable (ReadableItem, Modifier) -> Unit)?,
+    shared: Boolean,
     onKeepUploadsOnDevice: () -> Unit,
 ) {
     val unavailable = state.unavailableSource()
@@ -207,7 +209,7 @@ private fun SyncGoneGroup(
             onClick = onKeepUploadsOnDevice,
             modifier = Modifier.heightIn(min = SettingsActionButtonMinHeight),
         ) {
-            Text(text = "Keep on this device")
+            Text(text = if (shared) state.goneItems.keepLabel() else "Keep on this device")
         }
     }
 }

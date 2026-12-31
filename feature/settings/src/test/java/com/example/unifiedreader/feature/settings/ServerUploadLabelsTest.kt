@@ -37,6 +37,44 @@ class ServerUploadLabelsTest {
     }
 
     @Test
+    fun `a server link keeps only its own books while the hub names every affected server`() {
+        val kavita = SyncSettingsGoneItem("kavita:item:42", "A", "Kavita", "Progress")
+        val grimmory = SyncSettingsGoneItem("grimmory:item:42", "B", "Grimmory", "Review")
+        val orbit = AdditionalUploads(
+            SourceType.BOOKORBIT, setOf("bookorbit:item:42"), listOf(ListUpload("list", "Shelf", true)),
+            highlights = listOf(UploadRecord("bookorbit:item:42", "mark")),
+        )
+        val state = SyncSettingsUiState(
+            pendingCount = 3, queuedCount = 2, failedCount = 1,
+            sourceGroups = uploads(SourceType.KAVITA, 2, 0).sourceGroups + uploads(SourceType.GRIMMORY, 0, 1).sourceGroups,
+            goneItems = listOf(kavita, kavita.copy(artifactLabel = "Review"), grimmory),
+        ).withAdditionalUploads(orbit)
+        val link = SettingsPage.SourceDetail(SourceType.KAVITA, SourceTopic.SyncStatus)
+        val shown = state.forSyncPage(link)
+        assertEquals(SourceType.KAVITA, shown.sourceGroups.single().sourceType)
+        assertEquals(2, shown.pendingCount)
+        assertEquals(0, shown.failedCount)
+        assertEquals("3 waiting", shown.headerLabel())
+        assertNull(shown.additional)
+        assertEquals(kavita.bookKey, shown.goneRows().single().itemId)
+        var kept = emptySet<String>()
+        val keep = state.keepReadingAction(link) { kept = it }
+        keep()
+        assertEquals(setOf(kavita.bookKey), kept)
+
+        val all = state.forSyncPage(SettingsPage.SyncStatus)
+        assertEquals(3, all.goneBookCount)
+        val removed = all.goneItems.filter { it.isRemovedReading() }
+        assertEquals("Keep on this device · 2 books from Kavita and Grimmory", removed.keepLabel())
+        state.keepReadingAction(SettingsPage.SyncStatus) { kept = it }.invoke()
+        assertEquals(setOf(kavita.bookKey, grimmory.bookKey), kept)
+        val orbitPage = state.forSyncPage(SettingsPage.SourceDetail(SourceType.BOOKORBIT, SourceTopic.SyncStatus))
+        assertEquals(1, orbitPage.failedCount)
+        assertEquals(1, orbitPage.pendingCount)
+        assertEquals("Keep on this device · 1 book from BookOrbit", orbitPage.goneItems.keepLabel())
+    }
+
+    @Test
     fun `empty and other server queues do not add a row`() {
         assertNull(SyncSettingsUiState().uploadLabel(SourceType.KAVITA))
         assertNull(uploads(SourceType.KAVITA, 1, 0).copy(readingReady = false).uploadLabel(SourceType.KAVITA))

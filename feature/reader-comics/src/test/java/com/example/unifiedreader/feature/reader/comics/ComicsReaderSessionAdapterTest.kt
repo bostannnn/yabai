@@ -387,16 +387,17 @@ internal class TestReaderSessionStore(
         itemId: String,
     ) = Unit
 
-    override fun clearItem(
-        itemId: String,
-    ) = Unit
+    override fun clearItem(itemId: String) {
+        progress.value = progress.value - itemId
+        sessions.value = sessions.value - itemId
+    }
 
     override fun restoreItem(
         itemId: String,
     ) = Unit
 }
 
-private fun comicsSessionAdapter(
+internal fun comicsSessionAdapter(
     sessionStore: TestReaderSessionStore,
     scope: CoroutineScope,
 ): ComicsReaderSessionAdapter = ComicsReaderSessionAdapter(

@@ -131,7 +131,7 @@ internal class PdfReadingPosition {
 
     fun persist(item: ReadableItem, store: ReaderSessionStore?, count: Int) {
         val turn = position.forSave(count, restored) ?: return
-        if (store == null) return
+        if (store == null || isStored) return
         store.savePdfProgress(item, turn, count)
         storedPosition = turn
     }
@@ -141,7 +141,7 @@ internal class PdfReadingPosition {
         if (count > 0 && restored && tracker != null) {
             tracker.start(page, page.toDouble() / count)
             // A turn made before hydration belongs to the first visit that can save it.
-            if (position.userNavigated && position.journalVisit == null) {
+            if (position.userNavigated && !isStored && position.journalVisit == null) {
                 position = position.copy(journalVisit = tracker.journalVisit)
             }
         }
