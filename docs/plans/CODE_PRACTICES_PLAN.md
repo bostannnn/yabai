@@ -9,6 +9,19 @@ existed.
 
 ## Status
 
+**Reuse, from 31 December 2026** (the owner: agents must reuse what exists, as the cover does; audit in
+`research/reuse-audit.md`, 30 jobs in four waves, each one Codex job with behaviour unchanged)
+
+- Done in 0.65.7, wave 1 without job 7: `docs/REUSE.md` (the index every agent reads first; `ReuseIndexRuleTest` fails when a
+  row names a file or symbol that is gone), the reuse rule in `CLAUDE.md` and `ARCHITECTURE_RULES.md`, the suspend
+  `runCatching` rule scanning every module from `settings.gradle.kts`, the release build running BookOrbit's tests,
+  `bookCountLabel` and `clockLabel` in `core:model`, `IdentityBox` and `mapNotNullValues` in `core:common`, Kavita's one page
+  conversion, `JournalTestData`. New rule tests: `BookCountRuleTest`, `ClockLabelRuleTest`, `SharedHelpersRuleTest`.
+- Every Codex brief carries the three lines at the end of the audit's section 2.3.
+- Next: job 7 (the app catalogue test harness), then wave 2 (pace, switch rows, sheet footer, list deletion, reader end
+  swipe, catalogue worker bridge, download states, library projection). Anything that changes what the user sees needs the
+  owner's word and a design page first.
+
 **Done (branch `claude/code-practices-review-17d4be`)**
 
 - **Main thread no longer blocks on Room writes when the app stops.** `AppViewModel.onAppStopped()` called

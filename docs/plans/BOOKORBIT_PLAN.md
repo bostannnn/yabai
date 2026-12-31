@@ -1387,3 +1387,11 @@ Built on `feat/after-0.65.5`: the menu reads All titles, In progress, On hold, D
 Known in Days: the "Started ..." line of a hidden sitting stays; a start that came from the server with no sitting shows without a time.
 
 Next: the owner installs 0.65.6, puts one BookOrbit book on hold and back, switches the Journal's servers once in Overview and in Days; then `adb logcat -d -s JournalPerf LibraryPerf` over USB, and the two speed fixes with numbers before and after: (a) a status change shows when the server accepts it, with a pending sign and a bounded update of the book, the pile and the count, and a local failure no longer reads "server unavailable"; (b) the Journal computes only while visible, ignores status-only catalogue changes, counts once and keeps recent sources and periods.
+
+### 0.65.7: the handle returns to all titles, and the reuse work begins (31 December 2026 to 1 January 2027)
+
+Measuring on the tablet is paused by the owner; the timing lines of 0.65.6 stay in.
+
+**The Library's handle.** The owner: with a view such as In progress or a filter there is no pile beside the list, and the handle does nothing but switch to the full window. Four sketches (`docs/design/sketches/library-handle/`); the owner chose D, his own idea: a pull on the handle (to the right on a landscape tablet, down on a phone) returns to All titles and takes off the view, the filters and the search, with a notice and Undo that restores the view, the filters, the search text and the place in the grid. A named library keeps its own pile; a tap is unchanged. The system pages, `layout.md` and the motion prototype were changed first. Seen on the emulator with the owner's BookOrbit on tablet and phone size: the pull, the cue beside the grip, Undo on the tablet, pulling back on the phone. Not seen running: a filtered view, a search, a named library, Undo on the phone, TalkBack. The iPhone does not have it.
+
+**Reuse.** The owner wants agents to reuse what exists instead of writing twins, as the cover does. The audit is `research/reuse-audit.md` (30 jobs in four waves); the status and what is next stand in `CODE_PRACTICES_PLAN.md` ("Reuse, from 31 December 2026").
