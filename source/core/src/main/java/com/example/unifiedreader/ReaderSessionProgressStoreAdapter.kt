@@ -119,6 +119,7 @@ private fun ReaderProgressSnapshot.toProgressSyncSnapshot(): ProgressSyncSnapsho
     isExplicitUnreadReset = isExplicitUnreadReset,
     syncState = syncState,
     updatedAtEpochMillis = updatedAtEpochMillis,
+    setAsideAtSave = setAsideAtSave,
 )
 
 private fun ProgressSyncSnapshot.toReaderProgressSnapshot(): ReaderProgressSnapshot = ReaderProgressSnapshot(
@@ -131,6 +132,7 @@ private fun ProgressSyncSnapshot.toReaderProgressSnapshot(): ReaderProgressSnaps
     isExplicitUnreadReset = isExplicitUnreadReset,
     syncState = syncState,
     updatedAtEpochMillis = updatedAtEpochMillis,
+    setAsideAtSave = setAsideAtSave,
 )
 
 private fun ProgressSyncLocator.toReaderLocator(): ReaderLocator = ReaderLocator(

@@ -30,15 +30,24 @@ suspend fun enrichGrimmoryJournalCatalogMetadata(
             }
             null
         } ?: continue
-        if (detailEntry.item.facetMetadata().genres.isEmpty()) continue
-        // A metadata-only detail response must not erase the catalog's reading status.
-        val status = detailEntry.readStatus ?: entry.readStatus
-        enrichedByItemId[entry.item.id] = entry.copy(
-            item = detailEntry.item.copy(setAside = status.grimmorySetAside()), readStatus = status,
-        )
+        enrichedByItemId[entry.item.id] = entry.mergeDetails(detailEntry)
     }
     if (enrichedByItemId.isEmpty()) return entries
     return entries.map { entry -> enrichedByItemId[entry.item.id] ?: entry }
+}
+
+private fun GrimmoryBookCatalogEntry.mergeDetails(detailEntry: GrimmoryBookCatalogEntry): GrimmoryBookCatalogEntry {
+    val enrichedItem = if (detailEntry.item.facetMetadata().genres.isEmpty()) item else detailEntry.item
+    val status = detailEntry.readStatus ?: readStatus
+    val held = status.grimmorySetAside()
+    val place = progress ?: detailEntry.progress
+    val reset = isExplicitUnreadReset || detailEntry.isExplicitUnreadReset
+    return copy(
+        item = enrichedItem.copy(setAside = held),
+        readStatus = status,
+        progress = place,
+        isExplicitUnreadReset = reset && place == null && held == null,
+    )
 }
 
 private fun GrimmoryBookCatalogEntry.needsJournalMetadataEnrichment(): Boolean =

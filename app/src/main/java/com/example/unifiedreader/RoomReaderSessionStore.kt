@@ -129,6 +129,7 @@ class RoomReaderSessionStore(
             isExplicitUnreadReset = isExplicitUnreadReset,
             syncState = syncState,
             updatedAtEpochMillis = updatedAtEpochMillis,
+            setAsideAtSave = item.setAside.takeIf { syncState == SyncState.DIRTY && item.sourceType == SourceType.GRIMMORY },
         )
         val origin = snapshot.bookOrbitPositionPreferences(item)
         val accepted = synchronized(stateMonitor) {

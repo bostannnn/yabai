@@ -14,6 +14,8 @@ enum class ReadingStatusAction(val setAside: LibraryReadingStatus?) {
     HOLD(LibraryReadingStatus.ON_HOLD),
     DROP(LibraryReadingStatus.DROPPED),
     RESUME(null),
+    RESET(null),
+    FINISH(null),
 }
 
 enum class ReadingStatusResult { APPLIED, NOTHING_TO_CHANGE, UNSUPPORTED, SERVER_UNAVAILABLE }
@@ -29,27 +31,47 @@ class SetReadingStatusUseCase @Inject constructor(
     fun supports(source: SourceType): Boolean = source in writers
 
     suspend fun book(item: ReadableItem, action: ReadingStatusAction): ReadingStatusResult =
-        applyTo(listOf(item), action)
+        applyBooks(listOf(item), action)
 
     /** Pass the series members, not the synthetic root. Their saved places determine eligibility. */
     suspend fun series(
         issues: List<ReadableItem>,
         progressByItemId: Map<String, ItemProgressSummary>,
         action: ReadingStatusAction,
-    ): ReadingStatusResult = applyTo(
+    ): ReadingStatusResult = applyBooks(
         issues.distinctBy { it.id }.filter { progressByItemId[it.id].progressStatus() == LibraryReadingStatus.IN_PROGRESS },
         action,
     )
 
-    private suspend fun applyTo(books: List<ReadableItem>, action: ReadingStatusAction): ReadingStatusResult {
+    /** Publish each accepted request before starting the next one. Grimmory accepts the whole selection. */
+    suspend fun applyBooks(
+        books: List<ReadableItem>,
+        action: ReadingStatusAction,
+        onApplied: (List<ReadableItem>) -> Unit = {},
+    ): ReadingStatusResult {
         val source = books.firstOrNull()?.sourceType ?: return ReadingStatusResult.NOTHING_TO_CHANGE
         val writer = writers[source]
         val valid = books.all { it.sourceType == source && !it.isSeriesContainer() && it.remoteId != null }
-        // BookOrbit can accept a prefix of a series. Publish only after every request has succeeded.
-        return if (writer == null || !valid) ReadingStatusResult.UNSUPPORTED else runSuspendCatching {
-            writer.write(books, action)
-            database.readingStatusDao().setAside(books.map { it.id }, action.setAside)
-            ReadingStatusResult.APPLIED
-        }.getOrDefault(ReadingStatusResult.SERVER_UNAVAILABLE)
+        return if (writer == null || !valid) ReadingStatusResult.UNSUPPORTED else {
+            val batchSize = if (source == SourceType.BOOKORBIT) 1 else books.size
+            writeBatches(books.chunked(batchSize), writer, action, onApplied)
+        }
+    }
+
+    private suspend fun writeBatches(
+        batches: List<List<ReadableItem>>,
+        writer: ReadingStatusWriter,
+        action: ReadingStatusAction,
+        onApplied: (List<ReadableItem>) -> Unit,
+    ): ReadingStatusResult {
+        for (batch in batches) {
+            val result = runSuspendCatching {
+                writer.write(batch, action)
+                database.readingStatusDao().setAside(batch.map { it.id }, action.setAside)
+            }
+            if (result.isFailure) return ReadingStatusResult.SERVER_UNAVAILABLE
+            onApplied(batch)
+        }
+        return ReadingStatusResult.APPLIED
     }
 }

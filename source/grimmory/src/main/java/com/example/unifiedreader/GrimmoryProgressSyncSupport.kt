@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
@@ -36,6 +37,7 @@ internal suspend fun pushDirtyGrimmoryProgress(
             push = { isCurrent ->
                 tokens.run { token ->
                     val entry = api.getBookEntry(accessToken = token, bookId = remoteItemId)
+                    val held = statuses.observeGrimmoryStatus(item, entry?.readStatus)
                     val serverCopy = progress.newerServerCopy(remote = entry?.progress)
                     if (serverCopy != null) return@run PendingProgressPush.ServerNewer(serverCopy)
                     if (!isCurrent()) return@run PendingProgressPush.Skipped
@@ -44,7 +46,9 @@ internal suspend fun pushDirtyGrimmoryProgress(
                     } else {
                         api.updateProgress(accessToken = token, progress = update)
                     }
-                    api.resumeIfNeeded(token, item, entry?.readStatus, update, statuses)
+                    if (held != null && held == progress.setAsideAtSave && update?.isFinished == false) {
+                        api.resumeAfterSave(token, item, update, statuses)
+                    }
                     PendingProgressPush.Pushed
                 }
             },
@@ -53,20 +57,21 @@ internal suspend fun pushDirtyGrimmoryProgress(
     return tokens.result(failures)
 }
 
-// A failed status request must not retry the already accepted position.
-private suspend fun GrimmoryApi.resumeIfNeeded(
+private suspend fun ReadingStatusDao?.observeGrimmoryStatus(item: ReadableItem, status: String?): LibraryReadingStatus? {
+    val held = status.grimmorySetAside()
+    if (held != null || (item.setAside != null && status != null)) this?.setAside(listOf(item.id), held)
+    return held
+}
+
+// A failed resume must not retry the already accepted position.
+private suspend fun GrimmoryApi.resumeAfterSave(
     token: String,
     item: ReadableItem,
-    remoteStatus: String?,
-    update: GrimmoryProgressUpdate?,
+    update: GrimmoryProgressUpdate,
     statuses: ReadingStatusDao?,
 ) {
-    val held = remoteStatus?.let { it.grimmorySetAside() != null } ?: (item.setAside != null)
-    if (!held && item.setAside == null) return
     runSuspendCatching {
-        if (held && update?.isFinished == false) {
-            updateBookStatus(token, listOf(update.bookId.toLong()), "READING")
-        }
+        updateBookStatus(token, listOf(update.bookId.toLong()), "READING")
         statuses?.setAside(listOf(item.id), null)
     }
 }

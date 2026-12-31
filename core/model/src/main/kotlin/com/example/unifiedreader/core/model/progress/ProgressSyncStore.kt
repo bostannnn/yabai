@@ -1,5 +1,6 @@
 package com.example.unifiedreader.core.model.progress
 
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
@@ -15,6 +16,8 @@ data class ProgressSyncSnapshot(
     val isExplicitUnreadReset: Boolean = false,
     val syncState: SyncState = SyncState.CLEAN,
     val updatedAtEpochMillis: Long = System.currentTimeMillis(),
+    // In memory only. A restored save cannot prove that the reader meant to resume.
+    val setAsideAtSave: LibraryReadingStatus? = null,
 )
 
 data class ProgressSyncLocator(

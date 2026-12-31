@@ -28,6 +28,36 @@ class LibraryStatusScopeTest {
     )
 
     @Test
+    fun tinyAndFirstPagePositionsRemainResettableInPickerAndSelection() {
+        val tiny = ItemProgressSummary("", 0.005f)
+        val firstPage = ItemProgressSummary("", 0.1f, currentPage = 1, pageCount = 10)
+        val books = listOf(book("a"), book("b"), book("c"))
+        val progress = mapOf("a" to tiny, "b" to firstPage)
+        for (items in listOf(books.take(1), books)) {
+            val scope = LibraryStatusScope(items, progress)
+            val reset = LibraryReadingStatus.NOT_STARTED
+            assertEquals(reset, scope.current)
+            assertEquals(items.take(2).size, scope.changeCount(reset))
+            assertEquals(items.take(2), scope.targets(reset))
+        }
+    }
+
+    @Test
+    fun resumeExcludesUnopenedAndFinishedSetAsideBooks() {
+        val books = listOf(book("a"), book("b"), book("c"))
+        val progress = mapOf(
+            "a" to held.copy(fraction = 0f),
+            "b" to finished.copy(setAside = LibraryReadingStatus.DROPPED),
+            "c" to dropped,
+        )
+        val scope = LibraryStatusScope(books, progress)
+        assertEquals(1, scope.changeCount(LibraryReadingStatus.IN_PROGRESS))
+        assertEquals(listOf("c"), scope.targets(LibraryReadingStatus.IN_PROGRESS).map { it.id })
+        assertEquals(books.map { it.id }, scope.targets(LibraryReadingStatus.NOT_STARTED).map { it.id })
+        assertEquals(books.map { it.id }, scope.targets(LibraryReadingStatus.FINISHED).map { it.id })
+    }
+
+    @Test
     fun measuredProgressDoesNotGiveKavitaOrLocalAThirdChoice() {
         for (source in listOf(SourceType.KAVITA, SourceType.LOCAL)) {
             val scope = LibraryStatusScope(listOf(book("a", source)), mapOf("a" to active))
@@ -59,7 +89,8 @@ class LibraryStatusScopeTest {
         val item = book("a").copy(setAside = LibraryReadingStatus.ON_HOLD)
         val scope = LibraryStatusScope(listOf(item), emptyMap())
         assertEquals(LibraryReadingStatus.ON_HOLD, scope.current)
-        assertEquals(1, scope.changeCount(LibraryReadingStatus.IN_PROGRESS))
+        assertEquals(0, scope.changeCount(LibraryReadingStatus.IN_PROGRESS))
+        assertEquals(1, scope.changeCount(LibraryReadingStatus.NOT_STARTED))
         assertEquals(0, scope.changeCount(LibraryReadingStatus.ON_HOLD))
         assertEquals(0, LibraryStatusScope.series(listOf(item), emptyMap()).items.size)
     }
@@ -78,8 +109,6 @@ class LibraryStatusScopeTest {
         assertEquals(0, LibraryStatusScope.series(books, emptyMap()).items.size)
         val selected = LibraryStatusScope(books, progress)
         assertEquals(3, selected.targets(LibraryReadingStatus.FINISHED).size)
-        assertEquals(false, selected.canBatch(selected.targets(LibraryReadingStatus.DROPPED)))
-        assertEquals(true, scope.canBatch(scope.targets(LibraryReadingStatus.DROPPED)))
     }
 
     @Test

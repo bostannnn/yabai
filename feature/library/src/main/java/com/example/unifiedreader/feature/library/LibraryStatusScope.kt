@@ -15,16 +15,14 @@ class LibraryStatusScope(
 
     private val source = items.firstOrNull()?.sourceType?.takeIf { type -> items.all { it.sourceType == type } }
 
-    /** The server batch path skips unopened and completed books, even when explicitly selected. */
-    fun canBatch(targets: List<ReadableItem>): Boolean = seriesKind != null ||
-        (targets.size > 1 && targets.all { progress[it.id].progressStatus() == LibraryReadingStatus.IN_PROGRESS })
-
     val caption = seriesKind?.let {
         val noun = if (items.size == 1) it.singular else it.plural.lowercase()
         "${formatCount(items.size)} started, unfinished $noun"
     }
 
-    private fun status(item: ReadableItem) = progress[item.id]?.readingStatus() ?: item.setAside ?: LibraryReadingStatus.NOT_STARTED
+    private fun setAside(item: ReadableItem) = progress[item.id]?.setAside ?: item.setAside
+
+    private fun status(item: ReadableItem) = setAside(item) ?: progress[item.id].progressStatus()
 
     private val counts = items.groupingBy(::status).eachCount()
     val current = counts.keys.singleOrNull()
@@ -35,13 +33,23 @@ class LibraryStatusScope(
         else -> listOf(LibraryReadingStatus.NOT_STARTED, LibraryReadingStatus.FINISHED)
     }
 
-    private fun changes(from: LibraryReadingStatus, to: LibraryReadingStatus): Boolean =
-        if (to == LibraryReadingStatus.IN_PROGRESS) from == LibraryReadingStatus.ON_HOLD || from == LibraryReadingStatus.DROPPED
-        else from != to
+    private fun changes(item: ReadableItem, to: LibraryReadingStatus): Boolean {
+        val place = progress[item.id]
+        return when (to) {
+            LibraryReadingStatus.NOT_STARTED -> setAside(item) != null || place?.canReset() == true
+            LibraryReadingStatus.IN_PROGRESS -> setAside(item) != null && place.progressStatus() == LibraryReadingStatus.IN_PROGRESS
+            else -> status(item) != to
+        }
+    }
 
-    internal fun changeCount(to: LibraryReadingStatus) = counts.entries.sumOf { (from, n) -> if (changes(from, to)) n else 0 }
+    private fun ItemProgressSummary.canReset() = isFinished || fraction > 0f || (currentPage ?: 0) > 0
 
-    fun targets(to: LibraryReadingStatus) = items.filter { changes(status(it), to) }
+    internal fun changeCount(to: LibraryReadingStatus) = items.count { changes(it, to) }
+
+    fun targets(to: LibraryReadingStatus) = items.filter { changes(it, to) }.map { item ->
+        val held = setAside(item)
+        if (held == item.setAside) item else item.copy(setAside = held)
+    }
 
     companion object {
         private val allStatuses = listOf(

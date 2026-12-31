@@ -9,6 +9,7 @@ import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
@@ -34,9 +35,9 @@ class AppLibraryReadStatusController @Inject constructor(
                 LibraryReadingStatus.NOT_STARTED -> mark(books, false)
                 LibraryReadingStatus.FINISHED -> mark(books, true)
                 else -> scope.launch {
-                    val error = if (online == null) ReadingStatusResult.UNSUPPORTED.statusFailure()
-                    else online.applyStatus(selection, books, status)
-                    error?.let(show)
+                    val message = if (online == null) ReadingStatusResult.UNSUPPORTED.statusFailure()
+                    else online.applyStatus(books, status)
+                    message?.let(show)
                 }
             }
         },
@@ -46,6 +47,20 @@ class AppLibraryReadStatusController @Inject constructor(
         orbit?.readAgain(item, scope) { show(journalError(it)) }
     }
 
+    private suspend fun confirmMarks(
+        held: List<ReadableItem>,
+        action: ReadingStatusAction,
+        mark: (ReadableItem) -> Unit,
+    ): ReadingStatusResult? {
+        for (books in held.groupBy { it.sourceType }.values) {
+            val result = online?.applyBooks(books, action) { accepted ->
+                accepted.forEach { mark(it.copy(setAside = null)) }
+            } ?: ReadingStatusResult.UNSUPPORTED
+            if (result != ReadingStatusResult.APPLIED) return result
+        }
+        return null
+    }
+
     fun setReadStatus(
         items: List<ReadableItem>,
         markAsRead: Boolean,
@@ -53,20 +68,29 @@ class AppLibraryReadStatusController @Inject constructor(
         scope: CoroutineScope,
         onProgressChanged: (AppToastMessage) -> Unit,
     ) {
-        // Reserve every book now, even when an earlier book in the selection is still writing.
+        val updates = mutableListOf<Deferred<Result<Unit>>>()
         var localFailure = false
-        val updates = items.mapNotNull { item ->
+        fun mark(item: ReadableItem) {
             val updateJournal = runSuspendCatching { applyReadStatusChangeUseCase.begin(item, markAsRead) }
                 .onFailure { error ->
                     localFailure = true
                     Log.w("LibraryReadStatus", "Could not update local reading progress", error)
                 }
-                .getOrNull() ?: return@mapNotNull null
-            writes.submit(item.id, "update journal read status", updateJournal)
+                .getOrNull() ?: return
+            updates += writes.submit(item.id, "update journal read status", updateJournal)
         }
+
+        // Ordinary marks still reserve their journal writes at the tap.
+        val (held, ordinary) = items.partition { it.setAside != null }
+        ordinary.forEach(::mark)
         scope.launch {
+            val action = if (markAsRead) ReadingStatusAction.FINISH else ReadingStatusAction.RESET
+            val failure = confirmMarks(held, action, ::mark)
             val results = updates.awaitAll()
-            if (localFailure) {
+            val error = failure?.statusFailure(results.size)
+            if (error != null) {
+                onProgressChanged(error)
+            } else if (localFailure) {
                 onProgressChanged(journalError("Couldn't update reading progress on this device"))
             } else if (results.any { it.isFailure }) {
                 onProgressChanged(journalError("Couldn't update reading status in your journal"))

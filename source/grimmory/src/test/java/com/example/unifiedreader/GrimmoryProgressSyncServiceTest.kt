@@ -485,6 +485,7 @@ internal class ProgressSyncTestReaderSessionStore : ReaderSessionStore {
                 percent = locator.percent,
                 isFinished = isFinished,
                 isExplicitUnreadReset = isExplicitUnreadReset,
+                setAsideAtSave = item.setAside,
                 syncState = syncState,
                 updatedAtEpochMillis = updatedAtEpochMillis,
             )

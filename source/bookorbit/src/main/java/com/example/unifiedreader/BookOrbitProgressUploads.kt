@@ -52,11 +52,16 @@ class BookOrbitProgressUploads @Inject constructor(
                     return@mapNotNull null
                 }
                 failures.attempt(item) {
-                    val status = rows.forReading(item.bookId, api.catalog.getBook(item.bookId).readStatus)
+                    val book = api.catalog.getBook(item.bookId)
+                    val status = rows.forReading(item.bookId, book.readStatus)
+                    val superseded = !row.isExplicitUnreadReset && rows.supersedesEdit(status, row)
+                    if ((row.isExplicitUnreadReset || superseded) && status.newerSetAside(row)) {
+                        rows.observeReadingStatus(item, book)
+                    }
                     if (row.isExplicitUnreadReset) {
                         reset(api, item, row, status)
                         null
-                    } else if (rows.supersedesEdit(status, row)) {
+                    } else if (superseded) {
                         rows.supersedeThrough(item.id, row.updatedAtEpochMillis)
                         reader.replaceProgressIfCurrent(row, null)
                         null
@@ -190,7 +195,8 @@ class BookOrbitProgressUploads @Inject constructor(
         val status = if (needsPatch && reader.getProgress(upload.item) == upload.local) {
             api.finishStatus(upload.item.bookId, upload.finish, upload.journal, upload.local.updatedAtEpochMillis)
         } else observed
-        if (saved && book.hasReadStatus) rows.resumeIfNeeded(api, upload, status)
+        if (status.newerSetAside(upload.local)) rows.observeReadingStatus(upload.item, book)
+        else if (saved && book.hasReadStatus) rows.resumeIfNeeded(api, upload, status)
         wanted?.observe(checkNotNull(queue.session), upload.item, status)
         return status ?: BookOrbitReadStatus().takeIf { book.hasReadStatus }
     }
@@ -256,13 +262,16 @@ private suspend fun ReaderSessionStore.acknowledge(
     return if (replaceProgressIfCurrent(local, clean)) clean else null
 }
 
+private fun BookOrbitReadStatus?.newerSetAside(local: ReaderProgressSnapshot) =
+    setAsideStatus() != null && newerThan(local.updatedAtEpochMillis)
+
 // The PUT may already have resumed or finished the book. Never undo a later manual hold.
 private suspend fun BookOrbitJournalStore.resumeIfNeeded(
     api: BookOrbitApi, upload: OrbitPositionUpload, status: BookOrbitReadStatus?,
 ) {
     val held = status.setAsideStatus() != null
     if (!held && upload.item.setAside == null) return
-    if (held && (upload.finishing || status.newerThan(upload.local.updatedAtEpochMillis))) return
+    if (held && upload.finishing) return
     runSuspendCatching {
         if (held) api.reading.updateStatus(upload.item.bookId, BookOrbitStatus.READING)
         database.readingStatusDao().setAside(listOf(upload.item.id), null)

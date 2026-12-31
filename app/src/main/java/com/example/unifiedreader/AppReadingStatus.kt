@@ -2,7 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
-import com.example.unifiedreader.feature.library.LibraryStatusScope
+import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
 
 internal fun ReadingStatusResult.statusFailure(applied: Int = 0): AppToastMessage? = when (this) {
@@ -17,7 +17,6 @@ internal fun ReadingStatusResult.statusFailure(applied: Int = 0): AppToastMessag
 
 /** Explicit selection includes books without a saved place. Only series shortcuts have a started-only scope. */
 internal suspend fun SetReadingStatusUseCase.applyStatus(
-    selection: LibraryStatusScope,
     books: List<ReadableItem>,
     status: LibraryReadingStatus,
 ): AppToastMessage? {
@@ -27,20 +26,13 @@ internal suspend fun SetReadingStatusUseCase.applyStatus(
         LibraryReadingStatus.IN_PROGRESS -> ReadingStatusAction.RESUME
         else -> return ReadingStatusResult.UNSUPPORTED.statusFailure()
     }
-    return if (selection.canBatch(books)) {
-        series(books, selection.progress, action).statusFailure()
-    } else applyBooks(books, action)
-}
-
-private suspend fun SetReadingStatusUseCase.applyBooks(
-    books: List<ReadableItem>,
-    action: ReadingStatusAction,
-): AppToastMessage? {
     var applied = 0
-    for (item in books) {
-        val result = book(item, action)
-        if (result != ReadingStatusResult.APPLIED) return result.statusFailure(applied)
-        applied++
+    var requests = 0
+    val result = applyBooks(books, action) { batch ->
+        applied += batch.size
+        requests++
     }
-    return null
+    return if (result == ReadingStatusResult.APPLIED && requests > 1) {
+        AppToastMessage(text = "Changed $applied titles", icon = AppToastIcon.Done)
+    } else result.statusFailure(applied)
 }

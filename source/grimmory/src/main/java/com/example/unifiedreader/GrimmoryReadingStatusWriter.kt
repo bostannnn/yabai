@@ -14,6 +14,8 @@ class GrimmoryReadingStatusWriter @Inject constructor(
             ReadingStatusAction.HOLD -> "PAUSED"
             ReadingStatusAction.DROP -> "ABANDONED"
             ReadingStatusAction.RESUME -> "READING"
+            ReadingStatusAction.RESET -> "UNREAD"
+            ReadingStatusAction.FINISH -> "READ"
         }
         runWithStoredSessionAddressFailover(
             sessionStore = credentials, session = session, createApi = factory::create,

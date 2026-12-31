@@ -8,6 +8,7 @@ import com.example.unifiedreader.data.bookorbit.BookOrbitApi
 import com.example.unifiedreader.data.bookorbit.BookOrbitCatalogEntry
 import com.example.unifiedreader.data.bookorbit.BookOrbitSession
 import com.example.unifiedreader.data.bookorbit.BookOrbitStatus
+import com.example.unifiedreader.data.bookorbit.setAsideStatus
 import com.example.unifiedreader.journal.JournalReadingEventType.STARTED
 import com.example.unifiedreader.journal.JournalReadingEvent
 import javax.inject.Inject
@@ -103,7 +104,7 @@ class BookOrbitJournalPull @Inject constructor(
         val needsOpen = readingNow || previous.pending || status?.status == BookOrbitStatus.ON_HOLD.value
         val attempts = attemptsForPull(item, history, needsOpen, active || sittings.isNotEmpty())
         val events = item.orbitEvents(attempts.items, status, sittings, sessions).map(archive::resolve).toMutableList()
-        if (readingNow) previous.retainStart(events)
+        if (readingNow || status.setAsideStatus() != null) previous.retainStart(events)
         return OrbitJournal(
             attemptsComplete = attempts.complete,
             archiveBindings = archive.bindings(history.owner, events),

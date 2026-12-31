@@ -23,6 +23,27 @@ class BookOrbitJournalSyncTest {
     private val start = Instant.parse("2025-03-13T06:17:59Z").toEpochMilli()
 
     @Test
+    fun setAsidePullWithoutStartDateKeepsAcknowledgedStart() = runTest {
+        for (status in listOf("on_hold", "abandoned")) {
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET books/2351" -> """{"id":2351,"readStatus":{"status":"$status"}}"""
+                    "GET books/2351/reading-attempts" -> fixture("reading-attempts-empty")
+                    "GET books/2351/sessions", "GET reading-history" -> """{"total":0,"items":[]}"""
+                    "GET user-statistics/session-timeline", "GET reading-progress" -> """{"items":[]}"""
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                device.journal.recordReaderProgress(JournalProgressInput(item, null, 0.4, null, false, start))
+                val event = device.rows.snapshot().getValue(item.id).events.single()
+                val saved = device.rows.mark(event, "status", clean = true)
+                device.pull()
+                assertEquals(listOf(saved), device.rows.snapshot()[item.id]?.events)
+            }
+        }
+    }
+
+    @Test
     fun shortSessionsAreAcknowledgedOnceAndOnlyCompleteListsRemoveThem() = runTest {
         var complete = false
         var listed = fixture("book-sessions")
