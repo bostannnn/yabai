@@ -161,10 +161,12 @@ sections.cache=o=>{
  hint((stored*2)+' files on device, including originals and thumbnails.')
 }
 sections.defaults=o=>band(o.server+' · Comics')+hint('A choice for a series or a book takes priority.')+chooseSetting(defaults,'direction','Direction',directions)+chooseSetting(defaults,'mode','Open as',modes)+chooseSetting(V,'otherDirection','Collected works · Direction',directions)+chooseSetting(V,'otherMode','Open as',modes)
-sections.sync=()=>{
- const keep=V.kept?'':band('No longer in your library')+menuLink('logY','River crossing',()=>{V.kept=true;paint();toast('Journal entry kept on this device')},'Journal entry','Keep')
+sections.sync=o=>{
+ const label=o.syncOrigin?'Keep on this device':'Keep on this device · 1 book from Grimmory'
+ const discard=()=>ask('Discard unsent reading?','River crossing · Grimmory. This cancels the unsent rating or review upload. Your rating or review stays on this device.','Discard',()=>{V.kept=true;paint();toast('Upload discarded')})
+ const keep=V.kept?'':band('No longer in your library')+info('River crossing','Grimmory · Rating or review')+act(label,()=>{V.kept=true;paint();toast('Reading kept on this device')},'minor')+row('Discard',discard,'','')
  const retry=()=>{V.synced=true;paint();toast('Reading progress uploaded')}
- const status='<div class="syncStatus">'+over('Grimmory')+heading(V.synced?'Up to date':'3 pending')+hint(V.synced?'Uploaded just now':'Since 8 December · Tried at 09:12')+(V.synced?I('check',24):act(I('syncY',18)+'Retry now',retry,'linkY'))+'</div>'
+ const status='<div class="syncStatus">'+over('Grimmory')+heading(V.synced?(V.kept?'Up to date':'1 book needs your choice'):(V.kept?'3 pending':'4 waiting'))+hint(V.synced?(V.kept?'Uploaded just now':'Some uploads are unavailable'):(V.kept?'Since 8 December · Tried at 09:12':'3 to upload · 1 book needs your choice'))+(V.synced?(V.kept?I('check',24):''):act(I('syncY',18)+'Retry now',retry,'linkY'))+'</div>'
  return status+(V.synced?'':item(5,()=>detail(5),'Progress · Server timeout','<span class="alertText">Failed</span>')+item(20,()=>detail(20),'2 reading sessions','Waiting'))+keep
 }
 function sourceSeg(o){return seg(sources,o.scope||'Grimmory',s=>{o.scope=s;paint()})}

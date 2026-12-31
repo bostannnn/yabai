@@ -60,6 +60,7 @@ data class SyncSettingsUiState(
     val additional: AdditionalUploads? = null,
     val readingReady: Boolean = true,
     val journal: JournalSnapshot? = null,
+    val discardReading: ((String, List<Any>) -> Unit)? = null,
 ) {
     val hasPending: Boolean
         get() = pendingCount > 0
@@ -98,12 +99,7 @@ data class SyncSettingsItemRow(
     val revision: Any? = null,
 )
 
-/**
- * What waits to upload to the servers, and why. With nothing waiting it says so. With a queue: how many and
- * since when, when it last tried, Retry now, then each source with its books (a book's reading sessions on
- * one row, beside its cover) and the server's last answer in plain words. Last, the books no longer in the
- * library, with Keep on this device. Only BookOrbit offers Discard.
- */
+/** Waiting uploads by server, then the removed books that need a decision. */
 @Composable
 internal fun SyncStatusSettingsPage(
     state: SyncSettingsUiState,
@@ -144,7 +140,9 @@ internal fun SyncStatusSettingsPage(
         }
         val (removed, unavailable) = state.goneItems.partition { it.isRemovedReading() }
         if (removed.isNotEmpty()) {
-            SyncGoneGroup(state.copy(goneItems = removed, additional = null), books, cover, shared, onKeepUploadsOnDevice)
+            val reading = state.copy(goneItems = removed, additional = null)
+            SyncGoneGroup(reading, books, cover, shared, onKeepUploadsOnDevice)
+            DiscardRemovedReading(reading, books)
         }
         if (unavailable.isNotEmpty()) {
             val orbit = state.copy(goneItems = unavailable)

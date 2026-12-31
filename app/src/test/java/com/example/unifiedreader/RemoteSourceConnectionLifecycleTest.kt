@@ -14,6 +14,16 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteSourceConnectionLifecycleTest {
     @Test
+    fun `a fast refresh alone cannot enable Discard`() = runTest {
+        val fixture = RemoteSourceTestFixture(this)
+        for (source in fixture.sources.keys) {
+            fixture.coordinator.fastSyncServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
+            advanceUntilIdle()
+            assertTrue(!fixture.state.connection(source).fullSyncThisRun)
+        }
+    }
+
+    @Test
     fun cancelSignInPreservesStoredAccountsAndNeverCancelsSync() = runTest {
         val fixture = RemoteSourceTestFixture(this)
         for (source in fixture.sources.keys) {
@@ -23,10 +33,12 @@ class RemoteSourceConnectionLifecycleTest {
             val state = fixture.state.connection(source)
             assertTrue(state.hasStoredSession)
             assertTrue(!state.isConnecting && state.activeAction == null && state.message == null)
+            assertTrue(!state.fullSyncThisRun)
             coordinator.refreshServerLibrary(source, fixture.stateProvider, fixture.updateState, this)
             coordinator.cancelConnect(source, fixture.updateState)
             assertTrue(fixture.state.connection(source).isConnecting)
             advanceUntilIdle()
+            assertTrue(fixture.state.connection(source).fullSyncThisRun)
         }
         assertEquals(null, fixture.kavitaSyncer.lastConnectRequest)
         assertEquals(null, fixture.grimmorySyncer.lastConnectRequest)
@@ -77,14 +89,17 @@ class RemoteSourceConnectionLifecycleTest {
         fixture.coordinator.observeStoredSessions(backgroundScope, fixture.stateProvider, fixture.updateState)
         runCurrent()
 
-        fixture.factory.create(fixture.kavita).refresh(fixture.stateProvider, fixture.updateState, this)
+        val controller = fixture.factory.create(fixture.kavita)
+        controller.form.update(fixture.updateState) { it.copy(fullSyncThisRun = true) }
+        controller.refresh(fixture.stateProvider, fixture.updateState, this)
         val syncing = fixture.state.connection(SourceType.KAVITA)
-        assertTrue(syncing.isConnecting)
+        assertTrue(syncing.isConnecting && !syncing.fullSyncThisRun)
         assertEquals(listOf(library), syncing.availableLibraries)
 
         advanceUntilIdle()
         val failed = fixture.state.connection(SourceType.KAVITA)
         assertTrue(failed.isError && !failed.isConnecting)
+        assertTrue(!failed.fullSyncThisRun)
         assertEquals(listOf(library), failed.availableLibraries)
     }
 

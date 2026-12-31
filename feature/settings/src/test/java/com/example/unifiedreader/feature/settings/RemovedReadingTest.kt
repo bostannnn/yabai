@@ -17,6 +17,40 @@ class RemovedReadingTest {
     private val gone = List(2) { SyncSettingsGoneItem(id, "Book", "Grimmory", "Reading session") }
 
     @Test
+    fun `only the selected server's missing books can be discarded`() {
+        val place = gone.first().copy(artifactLabel = "Progress", revision = "place")
+        val kavita = place.copy(bookKey = "kavita:item:4", sourceLabel = "Kavita")
+        val orbit = place.copy(bookKey = "bookorbit:item:4", sourceLabel = "BookOrbit")
+        val state = SyncSettingsUiState(goneItems = listOf(place, kavita, orbit))
+        assertEquals(setOf(id, kavita.bookKey), state.discardableBooks().keys)
+        val page = SettingsPage.SourceDetail(SourceType.KAVITA, SourceTopic.SyncStatus)
+        assertEquals(mapOf(kavita.bookKey to listOf(kavita)), state.forSyncPage(page).discardableBooks())
+        assertTrue(state.copy(readingReady = false).discardableBooks().isEmpty())
+        assertTrue(SyncSettingsUiState(goneItems = gone).discardableBooks().isEmpty())
+    }
+
+    @Test
+    fun `waiting and failed uploads for a book still present have no Discard`() {
+        val rows = listOf("Queued", "Failed").map {
+            SyncSettingsItemRow("Book", artifactLabel = "Progress", stateLabel = it, itemId = id, revision = it)
+        }
+        val group = SyncSettingsSourceGroup("Grimmory", "Online", 1, 1, items = rows, sourceType = SourceType.GRIMMORY)
+        assertTrue(SyncSettingsUiState(2, 1, 1, listOf(group)).discardableBooks().isEmpty())
+    }
+
+    @Test
+    fun `confirmation names just the unsent changes for the displayed title`() {
+        val session = gone.first()
+        val place = session.copy(artifactLabel = "Progress")
+        val review = session.copy(artifactLabel = "Rating or review")
+        val message = (gone + place + review).discardMessage("River crossing")
+        assertTrue("River crossing" in message && "Grimmory" in message)
+        assertTrue("place" in message && "rating or review" in message && "reading time" in message)
+        val onlyPlace = listOf(place).discardMessage(place.title)
+        assertTrue("place" in onlyPlace && "rating" !in onlyPlace && "time" !in onlyPlace)
+    }
+
+    @Test
     fun `two removed sessions need one choice and never earn a green tick`() {
         val state = SyncSettingsUiState(goneItems = gone)
         assertEquals("1 book needs your choice", state.uploadLabel(SourceType.GRIMMORY))

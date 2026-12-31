@@ -37,6 +37,8 @@ data class RemoteSourceConnectionUiState(
     val librarySync: LibrarySyncState? = null,
     val libraryPicker: LibraryPickerRequest? = null,
     val lastFullSyncAt: Long? = null,
+    /** Cached libraries can enable Keep. Discard requires a full sync since launch and no later failure. */
+    val fullSyncThisRun: Boolean = false,
 ) {
     // A draft credential can be an API key. Never include it in diagnostic state dumps.
     override fun toString(): String = "RemoteSourceConnectionUiState(source=$source, hasStoredSession=$hasStoredSession)"

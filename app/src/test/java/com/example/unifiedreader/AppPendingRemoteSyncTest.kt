@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalMediaType
 import com.example.unifiedreader.journal.JournalReadingEvent
@@ -107,12 +108,15 @@ class AppPendingRemoteSyncTest {
     }
 
     @Test
-    fun `a session without a verified account has no discard revision in Settings`() {
+    fun `a cached catalogue alone does not enable Discard for reading time`() {
         val snapshot = JournalSnapshot(sessions = listOf(session("local:previous", GoneId)))
         val summary = buildPendingRemoteSyncSummary(
             emptyMap(), snapshot, listOf(inLibrary), emptyMap(), emptyMap(), isCatalogComplete = true,
         )
         assertNull(summary.toSyncSettingsUiState(emptyList()).goneItems.single().revision)
+        val ready = RemoteSourceConnectionUiState(SourceType.GRIMMORY, fullSyncThisRun = true)
+        val settings = summary.toSyncSettingsUiState(emptyList(), mapOf(ready.source to ready))
+        assertEquals(snapshot.sessions.single(), settings.goneItems.single().revision)
     }
 
     @Test
@@ -128,24 +132,28 @@ class AppPendingRemoteSyncTest {
     @Test
     fun `stale Settings rows cannot carry a progress deletion across a refresh`() {
         val pending = mapOf(GoneId to progress(GoneId))
+        val ready = RemoteSourceConnectionUiState(SourceType.GRIMMORY, fullSyncThisRun = true)
         fun settings(catalog: List<ReadableItem>) = buildPendingRemoteSyncSummary(
             pending, JournalSnapshot(), catalog, emptyMap(), emptyMap(), isCatalogComplete = true,
-        ).toSyncSettingsUiState(emptyList())
+        ).toSyncSettingsUiState(emptyList(), mapOf(ready.source to ready))
 
         val before = settings(listOf(inLibrary))
         val after = settings(listOf(inLibrary, inLibrary.copy(id = GoneId)))
         assertEquals(GoneId, after.sourceGroups.single().items.single().itemId)
-        assertNull(before.goneItems.single().revision)
+        assertEquals(pending[GoneId], before.goneItems.single().revision)
+        assertTrue(after.goneItems.isEmpty())
     }
 
     @Test
-    fun `an unsent rating cannot expose a synced review for deletion`() {
+    fun `a pending rating carries the displayed review through confirmation after full sync`() {
         val synced = entry(GoneId, SyncState.CLEAN).copy(reviewText = "Saved review", remoteReviewNoteId = "note")
         val snapshot = JournalSnapshot(entries = listOf(synced.copy(rating = 5, syncState = SyncState.DIRTY)))
         val summary = buildPendingRemoteSyncSummary(
             emptyMap(), snapshot, listOf(inLibrary), emptyMap(), emptyMap(), isCatalogComplete = true,
         )
-        assertNull(summary.toSyncSettingsUiState(emptyList()).goneItems.single().revision)
+        val ready = RemoteSourceConnectionUiState(SourceType.GRIMMORY, fullSyncThisRun = true)
+        val settings = summary.toSyncSettingsUiState(emptyList(), mapOf(ready.source to ready))
+        assertEquals(snapshot.entries.single(), settings.goneItems.single().revision)
     }
 
     @Test

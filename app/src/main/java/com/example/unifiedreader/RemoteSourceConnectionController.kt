@@ -59,7 +59,7 @@ class RemoteSourceConnectionController(
         // One sign-in or sync at a time: a second would interleave its progress and save over the first.
         val connection = form.connection(stateProvider())
         if (connection.isConnecting || connection.libraryPicker != null) return
-        when (val preparation = remoteSource.prepareConnect(connection)) {
+        when (val preparation = remoteSource.prepareConnect(connection.copy(fullSyncThisRun = false))) {
             is RemoteSourcePreparation.Invalid -> form.update(updateState) {
                 preparation.connection.copy(activeAction = null)
             }
@@ -165,9 +165,11 @@ class RemoteSourceConnectionController(
         val selection = refresh.selection
         val connection = form.connection(stateProvider())
         if (connection.isConnecting || connection.libraryPicker != null) return
-        when (val preparation = remoteSource.prepareRefresh(connection)) {
+        when (val preparation = remoteSource.prepareRefresh(connection.copy(fullSyncThisRun = false))) {
             RemoteSourcePreparation.MissingSession -> form.update(updateState) { current ->
-                current.copy(message = remoteSource.missingSessionMessage(action), activeAction = null, isError = true)
+                current.copy(
+                    message = remoteSource.missingSessionMessage(action), activeAction = null, isError = true, fullSyncThisRun = false,
+                )
             }
             is RemoteSourcePreparation.Invalid -> form.update(updateState) {
                 preparation.connection.copy(activeAction = null)
@@ -234,12 +236,16 @@ class RemoteSourceConnectionController(
             is SourceSyncExecutionResult.Success -> {
                 if (result.connection.librarySync == null) sourceSyncTimes.markSynced(source)
                 libraries.remember(preparation.request, result.availableLibraries, clearPages = result.hasCatalogChanges)
-                val synced = result.connection.copy(activeAction = null, availableLibraries = result.availableLibraries)
+                val synced = result.connection.copy(
+                    activeAction = null, availableLibraries = result.availableLibraries,
+                    fullSyncThisRun = before.fullSyncThisRun ||
+                        action == ServerConnectionAction.Sync || action == ServerConnectionAction.FullSync,
+                )
                 updateState { state -> form.afterSync(state, synced, stayInPlace) }
             }
             // The catalog stays as it was, and its libraries' reading defaults with it.
             is SourceSyncExecutionResult.Failure -> form.update(updateState) { current ->
-                result.connection.copy(activeAction = null, availableLibraries = current.availableLibraries)
+                result.connection.copy(activeAction = null, availableLibraries = current.availableLibraries, fullSyncThisRun = false)
             }
         }
     }

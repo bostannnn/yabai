@@ -76,6 +76,7 @@ import com.example.unifiedreader.feature.navigation.sourceNavigationUsesDock
 import com.example.unifiedreader.feature.navigation.sourceNavigationUsesRail
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
+import com.example.unifiedreader.feature.settings.RemoteSourceConnectionUiState
 import com.example.unifiedreader.feature.settings.SettingsPage
 import com.example.unifiedreader.feature.settings.SettingsPageSaver
 import com.example.unifiedreader.feature.settings.SettingsScreen
@@ -595,9 +596,9 @@ fun UnifiedReaderScaffold(
                             onThemeModeSelected = viewModel::onThemeModeSelected,
                             onSourceOrderChanged = viewModel::reorderSources,
                             onLibraryFilterPanelsChanged = viewModel::onLibraryFilterPanelsChanged,
-                            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder)
+                            syncSettings = uiState.pendingRemoteSyncSummary.toSyncSettingsUiState(uiState.sourceOrder, uiState.connections)
                                 .withAdditionalUploads(viewModel.additionalUploads?.collectAsState()?.value)
-                                .copy(journal = uiState.journalSnapshot),
+                                .copy(journal = uiState.journalSnapshot, discardReading = viewModel.discardReading),
                             onRetrySync = viewModel::retryPendingRemoteSync,
                             onKeepUploadsOnDevice = viewModel::keepGoneUploadsOnDevice,
                             onLibraryDirectionSelected = viewModel::onLibraryDirectionSelected,
@@ -835,7 +836,10 @@ private fun SettingsRoute(
     }
 }
 
-internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List<SourceType>): SyncSettingsUiState {
+internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(
+    sourceOrder: List<SourceType>,
+    connections: Map<SourceType, RemoteSourceConnectionUiState> = emptyMap(),
+): SyncSettingsUiState {
     val order = groups.map { it.sourceType }.inRailOrder(sourceOrder)
     return SyncSettingsUiState(
         pendingCount = totalCount, readingReady = readingReady,
@@ -867,8 +871,8 @@ internal fun AppPendingRemoteSyncSummary.toSyncSettingsUiState(sourceOrder: List
             .map { item ->
                 SyncSettingsGoneItem(
                     bookKey = item.itemId, title = item.itemTitle,
-                    sourceLabel = item.sourceType.displayName(),
-                    artifactLabel = item.settingsLabel(),
+                    sourceLabel = item.sourceType.displayName(), artifactLabel = item.settingsLabel(),
+                    revision = item.revision.takeIf { connections[item.sourceType]?.fullSyncThisRun == true },
                 )
             },
     )
