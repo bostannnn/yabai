@@ -34,7 +34,10 @@ fun librarySeriesRead(
     val called = number?.replaceFirstChar(Char::lowercase) ?: name
     val started = progress?.takeIf { it.readingStatus() == LibraryReadingStatus.IN_PROGRESS }
     val place = if (started == null) "$name is next" else "$name is ${started.percentLabel} read"
-    return if (issues.all { progressByItemId[it.id]?.isComplete == true }) LibrarySeriesRead(
+    return if (progress?.setAside != null) {
+        val action = if (progress.hasStarted) "Continue $called" else "Read $called"
+        LibrarySeriesRead(item, action, "$name · ${progress.setAside.label}", state = null, detail = null)
+    } else if (issues.all { progressByItemId[it.id]?.isComplete == true }) LibrarySeriesRead(
         item = item,
         action = "Read $called again",
         line = if (issues.size == 1) "$name is read" else "All ${formatCount(issues.size)} read",

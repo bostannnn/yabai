@@ -45,7 +45,18 @@ const ACTS = {
   clear: () => { const at = topLayer(); Library.shown.clear(); at ? at.update() : Library.deal() },
   // One book
   detail: b => openDetail(+b.dataset.id, b),
-  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Lists, under Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
+  readingStatus: b => {
+    const { i } = topLayer(), options = onKavita(i) ? ['Not started','Finished'] : ['Not started','In progress','On hold','Dropped','Finished']
+    new Menu(b, 'Reading status', options.map(t => '<button data-act="setStatus" data-id="' + i + '" data-v="' + t + '" aria-pressed="' + (progress(i) === t) + '"' + (t === progress(i) || (t === 'In progress' && !B(i).aside) ? ' disabled' : '') + '>' + icon(t,19) + t + icon('check',17) + '</button>').join('')).show(MENU)
+  },
+  setStatus: b => {
+    const i = +b.dataset.id, t = b.dataset.v
+    back()
+    if (t === progress(i)) return
+    if (t === 'Finished' || t === 'Not started') State.put(i, t === 'Finished' ? 100 : 0)
+    else B(i).aside = t === 'In progress' ? null : t
+    changed(i)
+  },
   download: () => topLayer().download(),
   addlist: () => SHEETS.addlist(topLayer().i).show(),
   inlist: b => { const at = topLayer(), { ids } = LISTS[+b.dataset.n], k = ids.indexOf(at.i); k < 0 ? ids.push(at.i) : ids.splice(k, 1); at.update() },

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppBookType
@@ -72,7 +72,8 @@ private fun RecentSearchCover(
     val colors = LocalLoopColors.current
     Column(modifier.clickable(role = Role.Button, onClick = onOpen)) {
         BookCover(
-            book, isDownloaded = isDownloaded, isRead = progress?.isComplete == true,
+            book, isDownloaded = isDownloaded, showReadBadge = false,
+            isRead = progress.readingStatus() == LibraryReadingStatus.FINISHED,
             modifier = Modifier.fillMaxWidth().aspectRatio(LibraryCoverAspectRatio),
         )
         Text(
@@ -80,16 +81,8 @@ private fun RecentSearchCover(
             style = AppBookType.title(itemPrimaryText(book)).copy(fontSize = 17.sp, lineHeight = 20.sp),
             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        progress?.let { RecentLine("${it.percentLabel} read") }
+        StatusByline(null, progress)
     }
-}
-
-@Composable
-private fun RecentLine(text: String) {
-    Text(
-        text, color = LocalLoopColors.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-    )
 }
 
 private const val PhoneColumns = 3

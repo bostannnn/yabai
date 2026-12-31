@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
@@ -61,6 +62,7 @@ import com.example.unifiedreader.feature.library.LibrarySearchPanel
 import com.example.unifiedreader.feature.library.LibrarySearchPanelOutcome
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibrarySelectionTopBar
+import com.example.unifiedreader.feature.library.LibraryStatusActions
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -112,10 +114,12 @@ class LoopCatalogTest {
                         )
                     }
                     if (selecting.value) LibrarySelectionBottomBar(
-                        selected.value.size, onDownload = {}, onMarkRead = { read ->
-                            if (read) marked = selected.value
-                            selecting.value = false
-                        }, onAddToList = {},
+                        selected.value.size, onDownload = {}, onAddToList = {},
+                        selectedItems = { books.asSequence().filter { it.id in selected.value } },
+                        statusActions = LibraryStatusActions(supports = { true }) { scope, status ->
+                            if (status == LibraryReadingStatus.FINISHED) marked = scope.targets(status).map { it.id }
+                        },
+                        onStatusChosen = { selecting.value = false },
                     )
                 }
             }
@@ -170,9 +174,9 @@ class LoopCatalogTest {
         rule.onNodeWithText("2 selected").assertIsDisplayed()
         rule.onRoot().captureLoop("picking")
         rule.onNodeWithText("Select all").performClick()
-        rule.onNodeWithContentDescription("More for the selected books").performClick()
-        rule.onNode(isDialog()).captureLoop("bulk")
-        rule.onNodeWithText("Mark finished").performClick()
+        rule.onNodeWithContentDescription("Reading status, Not started").performClick()
+        rule.onNode(isPopup()).captureLoop("bulk")
+        rule.onNode(hasText("Finished") and isSelectable()).performClick()
         rule.runOnIdle {
             assertEquals(books.map { it.id }, marked)
             assertEquals(0, opened)

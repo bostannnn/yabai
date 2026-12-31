@@ -20,7 +20,7 @@ data class LibraryItemActionContext(
     val onSeriesReaderModeSelected: (ReadableItem, ComicReaderMode) -> Unit = { _, _ -> },
     val onDownloadItem: (ReadableItem) -> Unit = {},
     val onDeleteDownloadedItem: (ReadableItem) -> Unit = {},
-    val onSetReadStatus: (ReadableItem, Boolean) -> Unit = { _, _ -> },
+    val statusActions: LibraryStatusActions = LibraryStatusActions(),
     // The "•••" under a cover and the reading card's Details open the item's book page.
     val onOpenItemPage: (ReadableItem) -> Unit = {},
     // The book page's Add to list; null where lists aren't offered.

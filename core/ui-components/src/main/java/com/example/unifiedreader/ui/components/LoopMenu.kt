@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -110,11 +112,13 @@ fun LoopMenuChoice(
     modifier: Modifier = Modifier,
     count: String? = null,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
 ) = LoopMenuRow(
     text, selected, modifier,
     (if (selected) LocalMenuFocus.current?.let { Modifier.focusRequester(it.chosen()) } ?: Modifier else Modifier)
+        .then(if (selected && !enabled) Modifier.focusable() else Modifier)
         .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
-    count, enabled,
+    count, enabled, icon,
 )
 
 /** Something of its own after the choices, that is on or off. */
@@ -135,6 +139,7 @@ private fun LoopMenuRow(
     touchModifier: Modifier = Modifier,
     count: String? = null,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
 ) {
     val colors = LocalLoopColors.current
     Row(
@@ -142,12 +147,13 @@ private fun LoopMenuRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(LoopMenuDefaults.rowRadius))
             .then(touchModifier)
-            .alpha(if (enabled) 1f else LoopMenuDefaults.disabledAlpha)
+            .alpha(if (enabled || checked) 1f else LoopMenuDefaults.disabledAlpha)
             .heightIn(min = LoopMenuDefaults.rowHeight)
             .padding(horizontal = LoopMenuDefaults.rowInset),
         horizontalArrangement = Arrangement.spacedBy(LoopMenuDefaults.countGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        icon?.let { Icon(it, null, Modifier.size(LoopMenuDefaults.checkSize), tint = if (checked) colors.action else colors.onBackground) }
         Row(Modifier.weight(1f), Arrangement.spacedBy(LoopMenuDefaults.countGap), Alignment.CenterVertically) {
             Text(
                 text, Modifier.weight(1f, fill = false), color = colors.onBackground,

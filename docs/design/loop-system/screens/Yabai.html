@@ -2306,9 +2306,11 @@ body:not(.inJournal) main aside #views{display:flex}
 .flow .statusChart i:before{content:'';display:block;width:var(--level);height:100%;background:var(--stripe);border-radius:inherit}
 .flow .statusChart b{font:770 30px/1 Manrope;letter-spacing:-1.6px}
 .flow .statusChart span{font-size:13px;color:var(--subtle);letter-spacing:-.3px}
-.flow .statusChart svg{display:none;position:absolute;right:4px;top:17px}
+.device.s2 .flow .statusChart{grid-template-columns:repeat(5,minmax(0,1fr))}
+.flow .statusChart span{display:flex;align-items:center;gap:4px}
+.flow .statusChart button>svg{display:none;position:absolute;right:4px;top:17px}
 .flow .statusChart button[aria-pressed=true] :is(b,span){color:var(--stripe)}
-.flow .statusChart button[aria-pressed=true] svg{display:block;color:var(--stripe);stroke-width:3}
+.flow .statusChart button[aria-pressed=true]>svg{display:block;color:var(--stripe);stroke-width:3}
 .flow .genreChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 16px}
 .flow .genreChoices button,.flow .pickerChoice{display:flex;align-items:center;justify-content:flex-start;gap:9px;font-size:14px;letter-spacing:-.32px;text-align:left;min-height:50px}
 .flow .genreChoices button>span:not(.jacketGroup){flex:1}
@@ -2703,7 +2705,7 @@ const icons={home:'M3 5v15M8 5v15m5-15v15m3-15 5 15',list:'M9 6h12M9 12h12M9 18h
 const I=(k,n=22,on=false)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[k]}"/></svg>`
 const btn=(t,js,cl='',a='')=>`<button class="${cl}" onclick="${js}" ${a?'aria-label="'+a+'"':''}>${t}</button>`
 const B=id=>books[id-1],num=i=>String(i).padStart(2,'0'),all=books.map(x=>x.id),fresh=all.filter(i=>!B(i).percent),reading=[5,3,20,4,9,17,23,30],byProgress=reading.slice().sort((a,b)=>B(b).percent-B(a).percent)
-const pct=i=>B(i).percent,page=i=>B(i).spot||({5:225,20:271,3:196,4:215,17:85})[i]||Math.max(1,Math.round(B(i).pages*pct(i)/100)),left=i=>B(i).pages-page(i),status=i=>pct(i)===100?'Finished':pct(i)?pct(i)+'% read':B(i).format,action=i=>pct(i)===100?'Read again':pct(i)?'Resume':'Read'
+const pct=i=>B(i).percent,page=i=>B(i).spot||({5:225,20:271,3:196,4:215,17:85})[i]||Math.max(1,Math.round(B(i).pages*pct(i)/100)),left=i=>B(i).pages-page(i),status=i=>B(i).aside?[B(i).aside,pct(i)&&pct(i)+'%'].filter(Boolean).join(' · '):pct(i)===100?'Finished':pct(i)?pct(i)+'% read':B(i).format,action=i=>pct(i)===100?'Read again':pct(i)?'Resume':'Read'
 const statusBar='<div class="bar ios">9:41<svg width="73" height="14" viewBox="0 0 73 14" fill="currentColor"><path d="M0 13v-4h3v4m2 0V6h3v7m2 0V3h3v10m2 0V1h3v12M23 4Q31 -3 39 4L37 6Q31 1 25 6M26 7Q31 3 36 7L34 9Q31 7 28 9M29 10Q31 9 33 10L31 13Z"/><rect x="45" y="1" width="24" height="12" rx="3" stroke="currentColor" fill="none"/><rect x="47" y="3" width="20" height="8" rx="2"/><rect x="71" y="5" width="2" height="4"/></svg></div>'
 Object.assign(icons,{download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',cloud:'M7 18h11a4 4 0 0 0 0-8 6 6 0 0 0-12-1 4.5 4.5 0 0 0 1 9',more:'M5 12h.2M12 12h.2M19 12h.2',filter:'M3 6h18M6 12h12M10 18h4',sort:'M4 7h3m4 0h9M4 17h9m4 0h3M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',history:'M4 5v5h5M4 10a8.5 8.5 0 1 1 1 8m7-11v5l3 2',gear:'M10 2h4l.6 3.1 2.4 1.4 3-.8 2 3.4-2.4 2.2v2.2l2.2 1.9-2 3.3-3-.8-2.3 1.4L14 22h-4l-.6-2.9L7 17.7l-3 .8-2-3.4 2.2-2v-2.4L2 8.8l2-3.4 3 .9L9.4 5ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',collapse:'M10 4v6H4m16 0h-6V4M4 14h6v6m4 0v-6h6'})
 const $=(q,d=document)=>d.querySelector(q),$$=(q,d=document)=>Array.from(d.querySelectorAll(q)),M=[0,0],themes=LOOP.palettes
@@ -3841,6 +3843,7 @@ function flip(a,x){a.includes(x)?a.splice(a.indexOf(x),1):a.push(x);paint()}
 
 // The book, its metadata and the actions beside it share one set of marks.
 Object.assign(icons,{
+ emptyRing:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
  finish:'M21 12a9 9 0 1 1-9-9q2 0 3.5.7M8 11l4 4 9-10',
  saved:'M5 4v16h14M5 4h14v16M9 10l2 2 4-4M5 16h14',
  addlist:'M4 5h16M4 11h10M4 17h6M18 14v8m-4-4h8',
@@ -4055,13 +4058,26 @@ const summaries={
 3:'After seven years at sea, Elin returns to a coast where fruit grows white with salt and the orchards are slowly walking inland.'}
 function detail(i,group=false){push('detail',{i,group})}
 function detailClose(){while(has('detail'))trail.pop();paint()}
-function mark(ids,p){
- ids.forEach(i=>{B(i).percent=p;B(i).spot=p?B(i).pages:1})
- syncShelves();paint();toast(ids.length+' marked '+(p?'finished':'unread'))
+const statusIcons={'Not started':'emptyRing','In progress':'book','On hold':'pause','Dropped':'stopY','Finished':'finish'}
+function readingState(i){return B(i).aside||(pct(i)===100?'Finished':pct(i)?'In progress':'Not started')}
+function commonState(ids){return ids.every(i=>readingState(i)===readingState(ids[0]))?readingState(ids[0]):'Mixed'}
+function statusButton(ids){
+ if(!ids.length)return ''
+ const t=commonState(ids)
+ return act(I(statusIcons[t]||'book',19)+t+I('down',15),()=>push('bulk',{ids}),'linkY','Reading status, '+t)
+}
+function changeStatus(ids,t){
+ ids.forEach(i=>{
+   const b=B(i)
+   delete b.aside
+   if(t==='Finished'||t==='Not started'){b.percent=t==='Finished'?100:0;b.spot=b.percent?b.pages:1}
+   else if(t!=='In progress')b.aside=t
+ })
+ syncShelves();pop();toast(ids.length+' · '+t)
 }
 function syncShelves(){
- const active=order.filter(i=>pct(i)>0&&pct(i)<100)
- reading.splice(0,reading.length,...active);done=order.filter(i=>pct(i)===100)
+ const active=order.filter(i=>readingState(i)==='In progress')
+ reading.splice(0,reading.length,...active);done=order.filter(i=>readingState(i)==='Finished')
  if(!active.includes(current)&&active.length)selectBook(active[0])
  shelfIds=active.filter(i=>i!==current);switchShelf(2,states[1].finished,true)
 }
@@ -4078,10 +4094,11 @@ views.detail=o=>{
  const next=()=>push('issues',{i})
  const main=group?'Show issues':p===100?'Read again':p?'Continue · page '+page(i):'Start reading'
  const headline='<div class="bookTop">'+cover(i,group?'pile':'')+'<div>'+over(head)+'<h2>'+title+'</h2>'+hint(b.author)+(s.length&&!group?act(b.series+' · '+(s.indexOf(i)+1)+' of '+s.length+I('right',13),next,'linkY'):'')+'</div></div>'
- const actions='<div class="bookActions">'+(!group?actionKey(p===100?'redo':'finish',p===100?'Mark unread':'Mark finished',()=>mark([i],p===100?0:100)):'')+
+ const actions='<div class="bookActions">'+
  (!here?actionKey(waiting?'history':available.length===ids.length?'saved':'download',waiting?'In queue':available.length===ids.length?'On device':'Download',()=>waiting||available.length===ids.length?push('downloads'):enqueue(ids)):'')+
  actionKey('addlist','Add to list',()=>membership(ids))+'</div>'
- const progress=group?hint(available.length+' of '+ids.length+' issues on device'):p?'<div class="readMark">'+tools('<b>'+p+'%</b><small class="grow">'+(p===100?'Finished':'Read yesterday')+'</small>',p<100?act('Mark unread',()=>mark([i],0),'linkY'):'')+bar(p)+'</div>':''
+ const started=ids.filter(k=>pct(k)>0&&pct(k)<100)
+ const progress=group?hint(available.length+' of '+ids.length+' issues on device')+(started.length?tools(hint(started.length+' started, unfinished '+(started.length===1?'issue':'issues')),statusButton(started)):''):'<div class="readMark">'+tools('<b>'+p+'%</b>',statusButton(ids))+bar(p)+'</div>'
  const about=summaries[i]||(comic(i)?'The last courier out of Port Meridian finds a message addressed to a star that went dark a hundred years ago. The delivery window closes at dawn.':'No description from '+source+'.')
  const metadata=[['Genre',b.genres],['About',b.tags],['Mood',b.moods]].map(([k,a])=>a?.length?'<div class="facts"><span>'+k+'</span><div>'+a.map(v=>act(v+I('diagonal',12),()=>applyValue(k,v),'linkY')).join('')+'</div></div>':'').join('')
  const names=collections.filter(l=>l.name!=='Stalled'&&l.ids.some(k=>ids.includes(k)))
@@ -4101,9 +4118,9 @@ views.detail=o=>{
 }
 views.issues=o=>{
  const b=B(o.i),a=siblings(o.i),q=(o.q||'').toLowerCase(),items=a.filter(k=>B(k).title.toLowerCase().includes(q))
- return pageView('Series',heading(b.series)+hint(a.length+' titles · '+a.filter(i=>pct(i)===100).length+' finished · '+a.filter(i=>pct(i)&&pct(i)<100).length+' in progress')+field('Search this series',o,'q','Title or number','search',true)+(items.length?grid(items):empty('Nothing found','Try another issue number','Clear search',()=>{o.q='';paint()})),icon('more',()=>detail(o.i,true),'Series details'))
+ return pageView('Series',heading(b.series)+hint(a.length+' titles · '+a.filter(i=>pct(i)===100).length+' finished · '+a.filter(i=>readingState(i)==='In progress').length+' in progress')+field('Search this series',o,'q','Title or number','search',true)+(items.length?grid(items):empty('Nothing found','Try another issue number','Clear search',()=>{o.q='';paint()})),icon('more',()=>detail(o.i,true),'Series details'))
 }
-views.quick=({i})=>sheet('Book actions',bookLabel(i,B(i).author+' · '+status(i))+menuLink('pageY','Book details',()=>replace('detail',{i}))+menuLink('book','Read',()=>openReader(i))+menuLink('addlist','Add to list',()=>membership([i]))+menuLink('finish','Select',()=>replace('select',{ids:[i]})))
+views.quick=({i})=>sheet('Book actions',bookLabel(i,B(i).author+' · '+status(i))+menuLink('pageY','Book details',()=>replace('detail',{i}))+menuLink('book','Read',()=>openReader(i))+menuLink(statusIcons[readingState(i)],'Reading status',()=>push('bulk',{ids:[i]}),'',readingState(i)+I('down',16))+menuLink('addlist','Add to list',()=>membership([i]))+menuLink('finish','Select',()=>replace('select',{ids:[i]})))
 Object.assign(scenes,{book:()=>detail(5),about:()=>{detail(5);select('.detail .roll').scrollTop=392},related:()=>{detail(5);detail(17)},long:()=>{B(19).title='The Mapmaker’s Daughter and the Vanishing Islands of the Southern Sea';detail(19)},missing:()=>{missing=true;detail(5);selectBook(5,true)},unread:()=>detail(10),complete:()=>detail(1),comic:()=>detail(6),series:()=>{connectDemo();detail(25,true)},issues:()=>{connectDemo();push('issues',{i:25})},local:()=>{changeSource('Local');detail(7)},remove:()=>{scenes.local();deleteLocal(7)},quick:()=>push('quick',{i:5}),membership:()=>{detail(5);membership([5])}})
 
 let libState='',picks={}, fade={}, facetOrder={},hiddenFacets={}, mapped={}, sortBy=0
@@ -4113,7 +4130,7 @@ const facets=s=>facetOrder[s]??=fields.filter(t=>s==='Local'?['Library','Reading
 const pool=()=>source==='Local'?localIds:source==='Kavita'?[25,12,7,9,24,36]:order
 function values(i,k){
  const b=B(i),n=b.pages
- const result={'Library':comic(i)?'Comics':i%2?'Fiction':'Collected works','Reading status':pct(i)===100?'Finished':pct(i)?'In progress':'Not started',Language:b.language==='en'?'English':'Russian',Format:b.format,Location:local(i)||readyBooks.has(i)?'On device':'Server',Genre:b.genres,About:b.tags.filter(v=>!mapped[v]),Mood:b.moods,Author:b.author,Series:b.series,'Set in':[[['Portugal','Lisbon'],['Japan','Kyoto'],['England','London'],['Japan','Tokyo']][i%4],b.tags.filter(v=>mapped[v]==='Set in')].flat(),When:[[ '1800s','1920s','1960s','Present day'][i%4],...b.tags.filter(v=>mapped[v]==='When')],Publisher:publisher(i),Pages:n<150?'Short':n<300?'Medium':n<500?'Long':'Very long','Grimmory shelf':collections.filter(l=>l.place==='Grimmory'&&l.ids.includes(i)).map(l=>l.name),Source:localIds.includes(i)?'Local':comic(i)?'Kavita':'Grimmory',Downloaded:readyBooks.has(i)?'Yes':'No'}
+ const result={'Library':comic(i)?'Comics':i%2?'Fiction':'Collected works','Reading status':readingState(i),Language:b.language==='en'?'English':'Russian',Format:b.format,Location:local(i)||readyBooks.has(i)?'On device':'Server',Genre:b.genres,About:b.tags.filter(v=>!mapped[v]),Mood:b.moods,Author:b.author,Series:b.series,'Set in':[[['Portugal','Lisbon'],['Japan','Kyoto'],['England','London'],['Japan','Tokyo']][i%4],b.tags.filter(v=>mapped[v]==='Set in')].flat(),When:[[ '1800s','1920s','1960s','Present day'][i%4],...b.tags.filter(v=>mapped[v]==='When')],Publisher:publisher(i),Pages:n<150?'Short':n<300?'Medium':n<500?'Long':'Very long','Grimmory shelf':collections.filter(l=>l.place==='Grimmory'&&l.ids.includes(i)).map(l=>l.name),Source:localIds.includes(i)?'Local':comic(i)?'Kavita':'Grimmory',Downloaded:readyBooks.has(i)?'Yes':'No'}
  return [result[k]].flat().filter(Boolean)
 }
 const tagsFor=(ids,k)=>[...new Set(ids.flatMap(i=>values(i,k)))].sort()
@@ -4163,9 +4180,10 @@ function facetBlock(o,k){
  const open=()=>facetOpen(k,o)
  const status=k==='Reading status',genre=k==='Genre'
  if(status){
-   const order=['Not started','In progress','Finished']
+   const order=['Not started','In progress','Finished','On hold','Dropped']
+   if(!q)for(const t of order)if(!tags.includes(t))choices.push([t,[]])
    choices.sort(([x],[y])=>order.indexOf(x)-order.indexOf(y))
-   return '<div class="statusChart" role="group" aria-label="Reading status">'+choices.map(([t,b])=>pressed(act('<i style="--level:'+Math.round(100*b.length/Math.max(1,a.length))+'%"></i><b>'+b.length+'</b><span>'+t+'</span>'+I('check',16),()=>toggleValue(o,k,t),'part'+order.indexOf(t)),picked.includes(t))).join('')+'</div>'
+   return '<div class="statusChart" role="group" aria-label="Reading status">'+choices.map(([t,b])=>pressed(act('<i style="--level:'+Math.round(100*b.length/Math.max(1,a.length))+'%"></i><b>'+b.length+'</b><span>'+I(statusIcons[t],15)+t+'</span>'+I('check',16),b.length||picked.includes(t)?()=>toggleValue(o,k,t):null,'part'+order.indexOf(t)),picked.includes(t))).join('')+'</div>'
  }
  if(!q&&!genre&&k!=='Format'&&k!=='Library'){
    const sub=k==='Pages'&&o.f.Range?o.f.Range.join(' – '):picked.join(', ')
@@ -4285,8 +4303,11 @@ views.search=o=>{
  const body=field('Title, creator or tag',o,'q','Title, author or tag','search',true)+(suggest?band('Filter by')+suggest:'')+band(q?'Books':'Recently opened',q?String(ids.length):'')+books
  return sheet('Search '+source,body,ids.length?primary('Show '+bookCount(ids.length)+' in Library',()=>{term=q;home()}):'','searchY')
 }
-views.select=o=>pageView(o.ids.length+' picked',grid(matches,i=>flip(o.ids,i),i=>status(i),o.ids),act('Select all',()=>{o.ids=matches.slice();paint()},'linkY'),tools(primary('Add to list',o.ids.length?()=>membership(o.ids):null),icon('download',o.ids.length&&source!=='Local'?()=>enqueue(o.ids):null,'Download'),icon('more',()=>push('bulk',{ids:o.ids}),'More actions')))
-views.bulk=o=>sheet('Selected titles',jacketGroup(o.ids)+menuLink('finish','Mark finished',()=>{pop();mark(o.ids,100)})+menuLink('book','Mark unread',()=>{pop();mark(o.ids,0)}))
+views.select=o=>pageView(o.ids.length+' picked',grid(matches,i=>flip(o.ids,i),i=>status(i),o.ids),act('Select all',()=>{o.ids=matches.slice();paint()},'linkY'),tools(primary('Add to list',o.ids.length?()=>membership(o.ids):null),icon('download',o.ids.length&&source!=='Local'?()=>enqueue(o.ids):null,'Download'),statusButton(o.ids)))
+views.bulk=o=>sheet('Reading status',Object.keys(statusIcons).filter(t=>['Grimmory','BookOrbit'].includes(source)||t==='Finished'||t==='Not started').map(t=>{
+ const ids=o.ids.filter(i=>readingState(i)!==t&&(t!=='In progress'||B(i).aside))
+ return menuLink(statusIcons[t],t,ids.length?()=>changeStatus(ids,t):null,'',commonState(o.ids)===t?I('check',16):o.ids.length>1?ids.length+'':'')
+}).join(''))
 const shelfPrefs={}
 views.shelf=o=>{
  const k=o.tab||'In progress',prefs=shelfPrefs[k]??={layout:'Grid',sort:'Shelf order'},ids=k==='Finished'?done:k==='Up next'?[17,16,6]:reading
@@ -4440,7 +4461,7 @@ function exitReader(){
  const r=R();if(!r)return
  if(continuous())r.p=Math.min(10,r.p+(r.offset||0))
  if(r.backPage){r.p=r.backPage;r.backPage=0;paint();return}
- if(!r.finished&&r.changed){B(r.i).percent=Math.min(99,r.p*10);B(r.i).spot=Math.round(B(r.i).pages*r.p/10);order=[r.i,...order.filter(i=>i!==r.i)];syncShelves();minutes[r.i]??='Time estimate unavailable';selectBook(r.i)}
+ if(!r.finished&&r.changed){delete B(r.i).aside;B(r.i).percent=Math.min(99,r.p*10);B(r.i).spot=Math.round(B(r.i).pages*r.p/10);order=[r.i,...order.filter(i=>i!==r.i)];syncShelves();minutes[r.i]??='Time estimate unavailable';selectBook(r.i)}
  while(has('reader'))trail.pop()
  if(has('detail'))detailClose();else paint()
 }
@@ -4454,7 +4475,7 @@ function turn(dx){
  anim(select('.leaf'),[{opacity:.64,translate:d*15+'px 0'},{opacity:1,translate:'none'}],210)
 }
 function finishRead(){
- const r=R();r.finished=true;B(r.i).percent=100;B(r.i).spot=B(r.i).pages;syncShelves()
+ const r=R();r.finished=true;delete B(r.i).aside;B(r.i).percent=100;B(r.i).spot=B(r.i).pages;syncShelves()
  push('end',{i:r.i,l:r.l})
  if(r.l&&r.l.ids.every(i=>pct(i)===100))push('listwin',{l:r.l})
 }

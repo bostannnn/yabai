@@ -42,7 +42,6 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.ui.components.AppBookType
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppSheetDivider
@@ -64,7 +63,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
  * Everything about one book in a side sheet (a bottom sheet on phones): its cover, Continue,
- * Mark finished and Download, its progress, how it opens, its description, genres and facts,
+ * Reading status and Download, its progress, how it opens, its description, genres and facts,
  * rows of more in its series, more by its author and similar books, and at the end the quiet
  * row that removes it. [relatedPool] is
  * where those rows come from (the books of its source); a cover there shows that book's page.
@@ -250,11 +249,12 @@ private fun LibraryBookPageTop(
         if (partialDownload != null) {
             Text(partialDownload, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
-        val reading = progress?.takeIf { it.hasStarted || it.isComplete }
-        if (!item.isSeriesContainer && reading != null) {
-            BookProgressRow(item, reading, text.progressCaption, actionContext)
+        if (item.isSeriesContainer) {
+            ItemStatusRow(item, actionContext, inMenu = false)
+        } else {
+            BookProgressRow(item, progress, actionContext)
         }
-        val actions = bookPageActions(item, progress, actionContext)
+        val actions = bookPageActions(item, actionContext)
         if (actions.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
                 actions.forEach { action ->
@@ -268,8 +268,7 @@ private fun LibraryBookPageTop(
 @Composable
 private fun BookProgressRow(
     item: ReadableItem,
-    progress: ItemProgressSummary,
-    caption: String?,
+    progress: ItemProgressSummary?,
     actionContext: LibraryItemActionContext,
 ) {
     val colors = LocalLoopColors.current
@@ -280,21 +279,15 @@ private fun BookProgressRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                progress.percentLabel, style = MaterialTheme.typography.titleLarge,
+                progress?.percentLabel ?: "0%", style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp, color = colors.onBackground,
             )
-            Text(
-                caption.orEmpty(), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.muted,
-            )
-            if (libraryBookCanMarkUnread(item, progress)) {
-                AppTextButton(
-                    onClick = { actionContext.onSetReadStatus(item, false) },
-                    colors = AppButtonDefaults.textColors(contentColor = colors.muted),
-                    contentPadding = PaddingValues(),
-                ) { Text("Mark unread", fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+            val scope = remember(item, progress) {
+                LibraryStatusScope(listOf(item), progress?.let { mapOf(item.id to it) }.orEmpty())
             }
+            LibraryStatusPicker(scope, actionContext.statusActions)
         }
-        LoopProgress(progress.fraction)
+        LoopProgress(progress?.fraction ?: 0f)
     }
 }
 
@@ -305,20 +298,11 @@ internal class BookPageAction(
     val onClick: () -> Unit,
 )
 
-/** Mark finished or unread, Download, and Add to list; removing a file is the row at the page's end. */
-@Composable
+/** Download and Add to list; removing a file is the row at the page's end. */
 internal fun bookPageActions(
     item: ReadableItem,
-    progress: ItemProgressSummary?,
     actionContext: LibraryItemActionContext,
 ): List<BookPageAction> {
-    val read = when (libraryBookReadAction(item, progress)) {
-        LibraryBookReadAction.MarkFinished ->
-            BookPageAction(label = "Mark finished", icon = LoopIcons.Finish) { actionContext.onSetReadStatus(item, true) }
-        LibraryBookReadAction.MarkUnread ->
-            BookPageAction(label = "Mark unread", icon = LoopIcons.Redo) { actionContext.onSetReadStatus(item, false) }
-        null -> null
-    }
     val files = libraryBookFileActions(item, actionContext).mapNotNull { action ->
         when (action) {
             LibraryBookFileAction.Downloading ->
@@ -337,7 +321,7 @@ internal fun bookPageActions(
     val addToList = actionContext.onAddToList?.let { onAddToList ->
         BookPageAction(label = "Add to list", icon = LoopIcons.Addlist) { onAddToList(item) }
     }
-    return listOfNotNull(read) + files + listOfNotNull(saved, addToList)
+    return files + listOfNotNull(saved, addToList)
 }
 
 /**

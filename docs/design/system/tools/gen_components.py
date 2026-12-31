@@ -1283,4 +1283,41 @@ Loop's line glyphs, drawn on a 24 box with one rounded 1.75 stroke, through `App
 (function(){var root=document.getElementById("icons");var Y=window.Yabai;if(!Y)return;Y.icons.forEach(function(n){var d=document.createElement("div");d.style.cssText="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;color:var(--on-surface)";d.innerHTML=Y.icon(n,24)+'<span style="font:500 11px/14px var(--font-sans);color:var(--on-surface-variant);text-align:center;word-break:break-word">'+n+'</span>';root.appendChild(d);});})();
 </script>""")
 
+
+STATUS_PATHS = {
+    "Not started": "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0",
+    "In progress": "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14",
+    "On hold": "M8 5v14M16 5v14",
+    "Dropped": "M7 7h10v10H7Z",
+    "Finished": "M21 12a9 9 0 1 1-9-9q2 0 3.5.7M8 11l4 4 9-10",
+}
+
+
+def status_icon(name, size=20):
+    return (f'<svg aria-hidden="true" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
+            f'stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+            f'<path d="{STATUS_PATHS[name]}"/></svg>')
+
+
+def status_sample(name):
+    return (f'<div style="display:flex;align-items:center;gap:10px;min-height:48px">{status_icon(name)}{name}'
+            + ('<span style="margin-left:auto">✓</span>' if name == "On hold" else '') + '</div>')
+
+
+comp("ReadingStatusPicker", "Actions", 380, """
+# Reading status · Direction B
+
+Chosen 31 December 2026. [Family and Book](../../../../sketches/reading-status/family.html) show the control at both sizes.
+
+- **ReadingStatusGlyph** uses the empty ring for Not started, Book for In progress, Pause for On hold, StopY for Dropped and Finish for Finished. Use the same line drawing in the cover mark, byline, control, choices and filter bands. Keep selection checks separate.
+- **ReadingStatusPicker** shows the current value and down arrow. In every menu and sheet row, lead with its glyph at the neighbouring icons' size and inset. For Mixed use Book as the family icon and leave all choices unchecked.
+- Open a [LoopMenu](../LoopMenu/README.md) at the control. Each 48-unit row has a leading glyph, name, changed count for a group and a trailing check for the current state. Focus the checked choice when available. Dismiss without changes on Back, Escape or an outside tap. Apply once on selection.
+- BookOrbit and Grimmory offer all five states. In progress only resumes books set aside. Hold and Drop preserve the place. Kavita and local files show measured progress and offer only Not started and Finished. Not started resets the place.
+- Wait for server acceptance for Hold, Drop and Resume. Keep the old value and show a short error on failure. Set-aside titles leave the pile and its count. Find them in Filters.
+""", f"""
+<div class="yb yb-ground" style="padding:20px;max-width:400px;color:var(--on-surface)">
+  <div style="display:flex;align-items:center;gap:12px;min-height:56px">{status_icon('On hold', 22)} Reading status <b style="margin-left:auto">On hold ⌄</b></div>
+  <div class="yb-panel" style="padding:8px 14px;max-width:244px;margin-left:auto">{''.join(map(status_sample, STATUS_PATHS))}</div>
+</div>""")
+
 print("components written")

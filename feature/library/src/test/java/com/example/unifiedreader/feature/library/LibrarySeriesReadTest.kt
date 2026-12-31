@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
@@ -49,6 +50,16 @@ class LibrarySeriesReadTest {
         assertEquals("All 9 read", read.line)
         assertNull(read.mark(LibraryCoverSize.Large))
         assertNull(librarySeriesRead(emptyList(), emptyMap()))
+    }
+
+    @Test
+    fun setAsideSeriesNeverOffersTheCompletedFirstIssueAsNext() {
+        val progress = mapOf("1" to finished, "2" to reading.copy(setAside = LibraryReadingStatus.ON_HOLD))
+        val read = requireNotNull(librarySeriesRead(series(2), progress))
+        assertEquals("Continue issue 2", read.action)
+        assertEquals("Issue 2 · On hold", read.line)
+        assertNull(read.mark(LibraryCoverSize.Large))
+        assertEquals("Read issue 3", librarySeriesRead(series(3), progress)?.action)
     }
 
     private fun series(size: Int) = (1..size).map { number ->

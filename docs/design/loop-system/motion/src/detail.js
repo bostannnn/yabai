@@ -33,25 +33,23 @@ class Detail extends Layer {
   text(i) {
     const b = B(i), s = B(b.parent), at = s?.issues.indexOf(i), more = s ? [...s.issues.slice(at + 1), ...s.issues.slice(0, at)].slice(0, 6) : books.filter(x => x.id !== i && !x.parent && x.author === b.author).map(x => x.id).concat(onKavita(i) ? [12, 7, 36, 8, 24] : [31, 13, 19, 9]).filter((x, k, a) => x !== i && a.indexOf(x) === k).slice(0, 5)
     return '<div class="about"><small>' + b.format + ' · ' + b.pages + ' pages</small><h2>' + b.title + '</h2><p class="by">' + b.author + (s ? '<span>' + issueName(i) + ' of ' + s.issues.length + '</span>' : b.series ? '<span>' + b.series + ' · ' + b.part + '</span>' : '') + '</p><div class="state"></div>'
-      + '<div class="acts"><button data-act="finish"></button><button data-act="download"></button><button data-act="addlist">' + icon('add') + 'Add to list</button></div>'
+      + '<div class="acts"><button data-act="download"></button><button data-act="addlist">' + icon('add') + 'Add to list</button></div>'
       + '<h3>About</h3><p class="story">' + (b.about || ABOUT[i] || s?.about || 'A quiet book about a loud year, told in letters, lists and one very long train journey. The last chapter begins where the first one refused to.') + '</p><h3>' + (s ? 'In this series' : 'More like this') + '</h3><div class="row">' + more.map(x => tile(x, s ? inIssue : inTile)).join('') + '</div></div>'
   }
   /** Everything here that a button can change. */
   mark(i) {
     if (i !== this.i) return
-    const b = B(i), here = State.device.has(i), [finish, load] = $$('.acts button', this.node), was = $('.state .line i', this.node)?.style.width
-    $('.state', this.node).innerHTML = !b.percent ? '' : '<div class="facts"><b>' + percentOf(i) + '%</b><span>' + (b.percent === 100 ? when(i) : 'Page ' + pageOf(i) + ' of ' + b.pages) + '</span></div>' + line(percentOf(i), 'thick')
+    const b = B(i), here = State.device.has(i), [load] = $$('.acts button', this.node), was = $('.state .line i', this.node)?.style.width
+    $('.state', this.node).innerHTML = '<div class="facts"><b>' + (percentOf(i) || 0) + '%</b><button data-act="readingStatus" aria-label="Reading status, ' + progress(i) + '">' + icon(progress(i), 19) + progress(i) + icon('chevron', 16) + '</button></div>' + line(percentOf(i) || 0, 'thick')
     const bar = $('.state .line i', this.node)
     if (!still && was && bar && was !== bar.style.width) bar.animate([{ width: was }, { width: bar.style.width }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' })
-    finish.innerHTML = icon('done') + (b.percent === 100 ? 'Finished' : 'Mark finished')
-    finish.setAttribute('aria-pressed', b.percent === 100)
     if (!this.load) load.innerHTML = here ? icon('check') + 'Downloaded' : icon('down') + 'Download'
     load.setAttribute('aria-pressed', here)
     $('.go span', this.node).textContent = b.percent === 100 ? 'Read again' : b.percent ? 'Continue · page ' + pageOf(i) : 'Start reading'
   }
   /** The ring fills while the book comes to the device. */
   download() {
-    const { i } = this, b = $$('.acts button', this.node)[1]
+    const { i } = this, b = $('[data-act=download]', this.node)
     if (this.load) { moving.delete(this.load); this.load = null; return this.mark(i) }
     if (State.device.has(i)) { State.device.delete(i); return changed(i) }
     b.innerHTML = '<svg class="ring" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="9.5" pathLength="100"/></svg>Cancel'

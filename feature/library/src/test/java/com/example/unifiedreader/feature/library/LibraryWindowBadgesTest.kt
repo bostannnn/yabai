@@ -83,6 +83,7 @@ class LibraryWindowBadgesTest {
         val rootIds = derived.sourceItems.map(ReadableItem::id).toSet()
         assertTrue("expected at least one series container root", rootIds.isNotEmpty())
 
+        assertEquals(derived.readingStatusByItemId.filterKeys { it in rootIds }, window.readingStatusByItemId)
         assertEquals(
             derived.displayProgressByItemId.filterKeys { it in rootIds },
             window.displayProgressByItemId.filterKeys { it in rootIds },

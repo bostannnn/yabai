@@ -32,6 +32,7 @@ import com.example.unifiedreader.feature.library.LibraryReadingOrderCard
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibraryScrollPosition
 import com.example.unifiedreader.feature.library.LibrarySourcePush
+import com.example.unifiedreader.feature.library.LibraryStatusActions
 import com.example.unifiedreader.feature.library.LibraryViewMode
 import com.example.unifiedreader.feature.library.LibraryWindowBadges
 import com.example.unifiedreader.feature.library.LocalLibraryPileReturn
@@ -71,7 +72,7 @@ internal fun LibraryRoute(
     onDownloadSeries: (List<ReadableItem>) -> Unit = {},
     sizeOf: suspend (List<ReadableItem>) -> Long? = { null },
     onDeleteRemoteLocalFile: (ReadableItem) -> Unit,
-    onSetReadStatus: (ReadableItem, Boolean) -> Unit,
+    statusActions: LibraryStatusActions,
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     onClearFilters: () -> Unit,
     // Null when that screen leaves, so the bar falls back to the default for the next one.
@@ -146,7 +147,7 @@ internal fun LibraryRoute(
         onSeriesReaderModeSelected = onSeriesReaderModeSelected,
         onDownloadItem = onDownloadRemoteItem,
         onDeleteDownloadedItem = onDeleteRemoteLocalFile,
-        onSetReadStatus = onSetReadStatus,
+        statusActions = statusActions,
         onOpenItemPage = { item -> bookPageStack = listOf(item.id) },
         onAddToList = onAddToList,
         listsContaining = listsContaining,
@@ -183,7 +184,7 @@ internal fun LibraryRoute(
                 frame.uiState.isSeriesBrowseActive,
                 frame.uiState.sourceItems,
             ) { frame.uiState.libraryCatalogKind() }
-            val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads, onItemSelected)
+            val series = rememberLibrarySeriesPage(frame.uiState, onDownloadSeries, sizeOf, onOpenDownloads, onItemSelected, statusActions)
             val pile = rememberLibraryPile(frame.uiState, readingOrderCard, pileComputer)
             DisposableEffect(frame.browseContextKey) {
                 onDispose { onScrolledChanged(frame.browseContextKey, null) }
@@ -270,7 +271,7 @@ internal fun LibraryRoute(
                 }.takeUnless { frame.uiState.isSeriesBrowseActive },
                 onDownloadItem = onDownloadRemoteItem,
                 onDeleteDownloadedItem = onDeleteRemoteLocalFile,
-                onSetReadStatus = onSetReadStatus,
+                statusActions = statusActions,
                 onAddToList = onAddToList,
                 onOpenDownloads = onOpenDownloads,
                 pagedGridItems = frame.pagedGridFlow,

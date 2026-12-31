@@ -18,7 +18,7 @@ function createFamilyStudy(){
     7:'hold',11:'drop',14:'fresh',18:'fresh',19:'done',21:'active',24:'done'}
   const full = ()=>source==='full'
   const options = ()=>full()?all:['fresh','done']
-  const name = s=>s==='fresh'&&!full()?'Unread':labels[s]
+  const name = s=>labels[s]
   const glyph = (s,size=20)=>icon(glyphs[s],size)
   const partial = s=>['active','hold','drop'].includes(s)
   const noun = n=>series?(n===1?'issue':'issues'):(n===1?'book':'books')
@@ -65,7 +65,7 @@ function createFamilyStudy(){
   function changes(s,v){
     return scope().filter(id=>{
       const was=records[id]
-      if(v==='a' && s==='active') return setAside(was)
+      if(s==='active') return setAside(was)
       if(v==='a' && setAside(s) && !partial(was)) return false
       return was!==s
     })
@@ -92,7 +92,7 @@ function createFamilyStudy(){
   function control(v,compact=false){
     const s=common(), mixed=s==='mixed', open=picker===v
     const text=mixed?'Mixed':name(s)
-    const face=(mixed?'':glyph(s))+'<span>'+text+'</span>'+icon('Down',16)
+    const face=(mixed||!compact?'':glyph(s))+'<span>'+text+'</span>'+icon('Down',16)
     const trigger=button('pick:'+v,face,'status-trigger','Reading status, '+text,
       'aria-haspopup="menu" aria-expanded="'+open+'"')
     const rows = options().map(k=>{
@@ -100,12 +100,12 @@ function createFamilyStudy(){
       const amount=scope().length>1 && n ? '<small>'+n+'</small>':''
       const label=name(k)+(amount?', '+n+' '+noun(n):'')
       return button('choose:'+k,glyph(k,19)+name(k)+amount+(s===k?icon('Check',16):''),
-        'menu-row',label,'role="menuitemradio" aria-checked="'+(s===k)+'"')
+        'menu-row',label,(n?'':'aria-disabled="true" ')+'role="menuitemradio" aria-checked="'+(s===k)+'"')
     }).join('')
     const scopeLabel=panel==='series'?'<div class="scope-label">'+scopeText()+'</div>':''
     const popup=open?'<div class="popup status-options" role="menu" aria-label="Reading status">'+scopeLabel+rows+'</div>':''
     return '<div class="status-control '+(compact?'compact':'')+'">'+
-      (compact?'':'<span class="grow">Reading status</span>')+trigger+popup+'</div>'
+      (compact?'':icon(mixed?'Book':glyphs[s],panel==='item'?24:20)+'<span class="grow">Reading status</span>')+trigger+popup+'</div>'
   }
   function mark(v,s,mini=false){
     if(v==='a' && !setAside(s) && s!=='done') return ''
@@ -280,7 +280,7 @@ function createFamilyStudy(){
     const positions=[...document.querySelectorAll('.grid')].map(grid=>grid.parentElement.scrollTop)
     const titles=kit?['Kit · Reading status','Book · The Salt Orchard']:['Keep the actions','One status control']
     const captions=!full()&&!kit?['Keep Mark finished and Mark unread. A saved place still shows how far you read.',
-      'The picker offers only Unread and Finished. Progress comes from the reader.']:kit?['The same mark on the jacket, in the byline and in the count bars. Try the bars here.',
+      'The picker offers only Not started and Finished. Progress comes from the reader.']:kit?['The same mark on the jacket, in the byline and in the count bars. Try the bars here.',
       'Tap the status beside the percentage. Download and Add to list keep their keys.']:
       panel==='select'||panel==='bulk'?['More opens the same Selected titles sheet. Each action names its scope.',
         'The picker takes the place of More. Mixed means the books have different states.']:
@@ -315,7 +315,7 @@ function createFamilyStudy(){
     }).join('')
     $('#guide').innerHTML=kit?
       '<h2>ReadingStatusGlyph · ReadingStatusPicker</h2><p>Use a ring, book, pause, stop and finish. The check on the right selects an option. On the cover, leave the top corner for selection.</p><p>Finishing takes two taps on the book. The menu opens beside the percentage and applies each choice immediately. Continue still goes straight to the saved page.</p>':
-      '<p>'+(full()?'On hold and Dropped keep the saved page. Resume changes the state without opening the reader.':'Only Finished and Unread can be set here. Reading progress still comes from the reader.')+'</p>'
+      '<p>'+(full()?'On hold and Dropped keep the saved page. Resume changes the state without opening the reader.':'Only Finished and Not started can be set here. Reading progress still comes from the reader.')+'</p>'
     fit()
     boards.querySelectorAll('.grid').forEach((grid,i)=>{
       if(positions[i]) grid.parentElement.scrollTop=positions[i]
@@ -349,6 +349,7 @@ function createFamilyStudy(){
   }
   function run(cmd,board='b'){
     const [action,value]=cmd.split(':')
+    if(action==='choose' && !changes(value,'b').length) return
     const prev=picker
     if(!['size','mode','view','density'].includes(action)) picker=''
     notice=''

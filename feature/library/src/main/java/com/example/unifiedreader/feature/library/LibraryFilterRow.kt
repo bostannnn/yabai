@@ -108,7 +108,9 @@ internal fun LibraryFilterRow(
         }
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-        LibraryHeadingCommands(frame, showConnectionStatus, heading, series, download, onFilterStateChanged, commands)
+        CompositionLocalProvider(LocalSeriesStatus provides series?.status) {
+            LibraryHeadingCommands(frame, showConnectionStatus, heading, series, download, onFilterStateChanged, commands)
+        }
         if (appliedFilters.isNotEmpty()) {
             // What hangs out of the window beside the pane holds no chips.
             val room = if (frame?.slide == null) Modifier else Modifier.width(frame.commandRoom)

@@ -1,8 +1,10 @@
 package com.example.unifiedreader
 
 import android.util.Log
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.feature.library.LibraryStatusActions
 import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
@@ -13,7 +15,33 @@ import kotlinx.coroutines.launch
 class AppLibraryReadStatusController @Inject constructor(
     private val applyReadStatusChangeUseCase: ApplyReadStatusChangeUseCase,
     private val orbit: BookOrbitProgressSyncService? = null,
+    private val online: SetReadingStatusUseCase? = null,
 ) {
+    internal fun actions(
+        scope: CoroutineScope,
+        resolver: AppSeriesStackResolver?,
+        mark: (List<ReadableItem>, Boolean) -> Unit,
+        show: (AppToastMessage) -> Unit,
+    ) = LibraryStatusActions(
+        supports = { online?.supports(it) == true },
+        resolveSeries = { roots ->
+            runSuspendCatching { resolver?.statusScope(roots) }
+                .onFailure { show(journalError("Couldn't load reading status.")) }.getOrNull()
+        },
+        change = { selection, status ->
+            val books = selection.targets(status)
+            when (status) {
+                LibraryReadingStatus.NOT_STARTED -> mark(books, false)
+                LibraryReadingStatus.FINISHED -> mark(books, true)
+                else -> scope.launch {
+                    val error = if (online == null) ReadingStatusResult.UNSUPPORTED.statusFailure()
+                    else online.applyStatus(selection, books, status)
+                    error?.let(show)
+                }
+            }
+        },
+    )
+
     fun readAgain(item: ReadableItem, scope: CoroutineScope, show: (AppToastMessage) -> Unit) {
         orbit?.readAgain(item, scope) { show(journalError(it)) }
     }

@@ -4,7 +4,7 @@ const safe = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')
 const pick = (name, note, act, on, data = '') => '<button class="pickY" data-act="' + act + '" ' + (on === undefined ? '' : 'aria-pressed="' + on + '" ') + data + '><span><b>' + name + '</b><small>' + (note || '') + '</small></span>' + (on === undefined ? icon('right', 17) : icon('check', 19, 2.4)) + '</button>'
 const bookRow = (i, note) => '<button class="bookY" data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '" aria-label="' + B(i).title + ', ' + (issuesOf(i) ? 'series' : 'details') + '">' + cover(i) + '<span><b>' + B(i).title + '</b><small>' + (note || B(i).author) + '</small></span>' + icon('right', 17) + '</button>'
 const megabytes = i => (B(i).pages * (B(i).format === 'EPUB' ? .011 : .32)).toFixed(1)
-const ANY = { Genre: 'Any', Author: 'Any', Series: 'Any', Language: 'Any', Pages: 'Any length' }
+const ANY = { 'Reading status': 'Any', Genre: 'Any', Author: 'Any', Series: 'Any', Language: 'Any', Pages: 'Any length' }
 
 const SHEETS = {
   filter(list) {

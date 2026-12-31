@@ -42,6 +42,8 @@ object LoopIcons {
     val Download by loopVector(DownloadPath, 1.75f)
     private const val DragNPath = "M5 9h14M5 15h14"
     val DragN by loopVector(DragNPath, 1.75f)
+    private const val EmptyRingPath = "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0"
+    val EmptyRing by loopVector(EmptyRingPath, 1.75f)
     private const val ExitYPath = "M8 4h12v16H8M3 12h11m-4-4 4 4-4 4"
     val ExitY by loopVector(ExitYPath, 1.75f)
     private const val ExpandPath = "M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"

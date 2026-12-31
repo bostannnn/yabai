@@ -12,7 +12,6 @@ import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.normalizedAuthors
 import com.example.unifiedreader.core.model.ownIssueTitle
 import com.example.unifiedreader.core.model.shortDayLabel
-import com.example.unifiedreader.core.model.supportsManualReadStatusAction
 import com.example.unifiedreader.core.model.seriesCountLabel
 import com.example.unifiedreader.core.model.volumeNumber
 import java.time.Instant
@@ -31,8 +30,6 @@ internal data class LibraryBookPageText(
     val creators: String?,
     /** "Continue · page 3", "Start reading", "Read again", "Show issues". */
     val primaryAction: String,
-    /** The caption beside the percentage. A book with no last-read date has none. */
-    val progressCaption: String?,
     val description: String?,
     val genres: List<String>,
     val tags: List<String>,
@@ -115,12 +112,6 @@ internal fun libraryBookPageText(
         started -> listOfNotNull("Continue", progress?.positionLabel()).joinToString(" · ")
         else -> "Start reading"
     }
-    val progressCaption = when {
-        finished -> "Finished"
-        started && progress != null -> libraryLastReadLabel(progress.lastReadAtEpochMillis, nowMillis, zone)
-            ?.replaceFirstChar { it.titlecase() }
-        else -> null
-    }
     val facts = buildList {
         if (!item.isSeriesContainer) {
             val format = if (item.isStreamOnly()) item.remoteFileType ?: item.format.name else item.format.name
@@ -144,7 +135,6 @@ internal fun libraryBookPageText(
         seriesLine = seriesLine?.ifEmpty { null },
         creators = creators,
         primaryAction = primaryAction,
-        progressCaption = progressCaption,
         description = description?.let(::plainTextDescription)?.ifEmpty { null },
         genres = facets.genres,
         tags = facets.tags,
@@ -153,30 +143,6 @@ internal fun libraryBookPageText(
         facts = facts,
     )
 }
-
-/** The book page's read-state button, where the source takes one. */
-internal enum class LibraryBookReadAction { MarkFinished, MarkUnread }
-
-internal fun libraryBookReadAction(
-    item: ReadableItem,
-    progress: ItemProgressSummary?,
-): LibraryBookReadAction? = when {
-    !item.supportsManualReadStatusAction() -> null
-    progress?.isComplete == true -> LibraryBookReadAction.MarkUnread
-    else -> LibraryBookReadAction.MarkFinished
-}
-
-/**
- * A book started and not finished can go back to unread in one tap, beside Mark finished: under
- * its progress bar on the book page.
- */
-internal fun libraryBookCanMarkUnread(
-    item: ReadableItem,
-    progress: ItemProgressSummary?,
-): Boolean = item.supportsManualReadStatusAction() &&
-    progress != null &&
-    !progress.isComplete &&
-    progress.fraction > 0f
 
 /** The book page's file actions: Download at the top, the removals in a row at the end. */
 internal enum class LibraryBookFileAction {
@@ -218,16 +184,6 @@ private fun ItemProgressSummary.positionLabel(): String? {
     val chapterCount = chapterCount
     if (chapter != null && chapterCount != null && chapterCount > 0) return "chapter $chapter of $chapterCount"
     return currentPage?.takeIf { it > 0 && (pageCount == null || it <= pageCount) }?.let { "page $it" }
-}
-
-/** "read today", "read yesterday", "read 3 days ago", "read on 12 Oct" (with the year when not this one). */
-internal fun libraryLastReadLabel(
-    lastReadAtEpochMillis: Long,
-    nowMillis: Long,
-    zone: ZoneId,
-): String? {
-    val day = libraryLastReadDay(lastReadAtEpochMillis, nowMillis, zone) ?: return null
-    return if (day.isDate) "read on ${day.text}" else "read ${day.text}"
 }
 
 /** When something was last read: "today", "yesterday", "3 days ago", else the date ([isDate]). */

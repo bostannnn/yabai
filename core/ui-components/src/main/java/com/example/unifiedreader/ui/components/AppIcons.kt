@@ -47,6 +47,9 @@ object AppIcons {
     val KeyboardArrowRight: ImageVector get() = LoopIcons.Right
     val Lock: ImageVector get() = LoopIcons.LockN
     val Menu: ImageVector get() = LoopIcons.MenuN
+    val NotStarted: ImageVector get() = LoopIcons.EmptyRing
+    val OnHold: ImageVector get() = LoopIcons.Pause
+    val Finished: ImageVector get() = LoopIcons.Finish
     val MenuBook: ImageVector get() = LoopIcons.Book
     val MoreHoriz: ImageVector get() = LoopIcons.ToolbarMore
     val MoreVert: ImageVector get() = LoopIcons.ToolbarMore

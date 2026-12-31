@@ -25,7 +25,7 @@ function leftOf(i) {
 const State = {
   reset() {
     if (!sample.size) for (const b of books) if (!b.issues) sample.set(b.id, { percent: b.percent, rating: b.rating })
-    for (const [i, was] of sample) Object.assign(B(i), was)
+    for (const [i, was] of sample) Object.assign(B(i), was, { aside: null })
     for (const k of Object.keys(PLACE)) delete PLACE[k]
     Object.assign(PLACE, START)
     /** Everything that was opened, the last one first. */
@@ -44,8 +44,8 @@ const State = {
     LISTS.push(DONE)
     this.size = 1
   },
-  get reading() { return this.recent.filter(i => B(i).percent && B(i).percent < 100) },
-  get finished() { return this.recent.filter(i => B(i).percent === 100) },
+  get reading() { return this.recent.filter(i => progress(i) === 'In progress') },
+  get finished() { return this.recent.filter(i => progress(i) === 'Finished') },
   /** The place of a book or a series among the last ones opened. */
   ranks() { const all = new Map(); this.recent.forEach((i, k) => { if (!all.has(entry(i))) all.set(entry(i), k) }); return i => all.get(i) ?? 1e5 },
   /** One library, as the app keeps it: what is being read, what is finished, the rest. */
@@ -54,25 +54,24 @@ const State = {
     return books.filter(b => !b.parent && onKavita(b.id) === !!kavita).map(b => b.id).sort((a, b) => part(a) - part(b) || rank(a) - rank(b) || (kavita ? b - a : a - b))
   },
   /** The books you are reading in one library. A series lies there with the issue that comes next. */
-  pile(kavita) { return this.order(kavita).filter(i => B(i).percent && B(i).percent < 100).map(face) },
-  done() { const rank = this.ranks(); return books.filter(b => !b.parent && b.percent === 100).map(b => b.id).sort((a, b) => rank(a) - rank(b)) },
+  pile(kavita) { return this.order(kavita).filter(i => progress(i) === 'In progress').map(face) },
+  done() { const rank = this.ranks(); return books.filter(b => !b.parent && progress(b.id) === 'Finished').map(b => b.id).sort((a, b) => rank(a) - rank(b)) },
   has(i) { return issuesOf(i) ? issuesOf(i).some(x => this.device.has(x)) : this.device.has(i) },
   put(i, percent) {
+    delete B(i).aside
     B(i).percent = percent
     this.recent = this.recent.filter(x => x !== i)
     if (percent) this.recent.unshift(i)
-    if (percent === 100) { delete PLACE[i]; this.today.add(i) }
+    if (!percent || percent === 100) delete PLACE[i]
+    if (percent === 100) this.today.add(i)
   },
   /** A page was turned. An unread book is now being read, and so is a finished one that was opened again. */
   turned(i, page) {
     if (!B(i).percent || B(i).percent === 100) this.put(i, 1)
+    delete B(i).aside
     PLACE[i] = page
   },
-  finish(i) {
-    if (B(i).percent === 100) { this.put(i, sample.get(i).percent % 100); return false }
-    this.put(i, 100)
-    return true
-  }
+
 }
 
 // ---- Order and filters -------------------------------------------------------------------------
@@ -82,10 +81,10 @@ const SORTS = {
   Title: ids => ids.sort(by(b => plain(b.title))), Author: ids => ids.sort(by(b => b.author.split(' ').at(-1) + plain(b.title))),
   'Date added': ids => ids.sort((a, b) => b - a), Pages: ids => ids.sort((a, b) => B(b).pages - B(a).pages)
 }
-const progress = i => B(i).percent === 100 ? 'Finished' : B(i).percent ? 'In progress' : 'Not started'
+const progress = i => B(i).aside || (B(i).percent === 100 ? 'Finished' : B(i).percent ? 'In progress' : 'Not started')
 const LENGTHS = ['Under 200', '200 to 400', 'Over 400']
 const FACETS = {
-  Genre: i => B(i).genres, Author: i => [B(i).author], Series: i => B(i).series ? [B(i).series] : [],
+  'Reading status': i => [progress(i)], Genre: i => B(i).genres, Author: i => [B(i).author], Series: i => B(i).series ? [B(i).series] : [],
   Language: i => [B(i).language === 'ru' ? 'Russian' : 'English'], Pages: i => [LENGTHS[B(i).pages < 200 ? 0 : B(i).pages <= 400 ? 1 : 2]]
 }
 

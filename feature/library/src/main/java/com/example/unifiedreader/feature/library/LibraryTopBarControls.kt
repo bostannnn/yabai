@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,14 +42,13 @@ import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppLayout
-import com.example.unifiedreader.ui.components.AppMenuItem
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppTextButton
-import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.LoopIconButton
 import com.example.unifiedreader.ui.components.LoopIconStyle
 import com.example.unifiedreader.ui.components.LoopIcons
 import com.example.unifiedreader.ui.components.LoopOptionRow
+import com.example.unifiedreader.ui.components.ReadingStatusPlacement
 import com.example.unifiedreader.ui.components.appActionWidth
 import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -98,7 +95,7 @@ fun LibraryTopBarMoreMenu(
                 Column(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = OptionsInset),
                 ) {
-                    LibraryOptionRows(onImportFile, refresh, onSelect) { action ->
+                    LibraryOptionRows(onImportFile, refresh, onSelect, { this@AppAdaptiveSheet.dismiss() }) { action ->
                         this@AppAdaptiveSheet.dismissThen(action)
                     }
                     if (showSelectionTip) {
@@ -118,13 +115,25 @@ fun LibraryTopBarMoreMenu(
 private val OptionsInset = 22.dp
 
 @Composable
+private fun SeriesStatusOption(close: () -> Unit) {
+    val (scope, actions) = LocalSeriesStatus.current ?: return
+    if (scope.items.isEmpty()) return
+    Column {
+        LibraryStatusPicker(scope, actions, placement = ReadingStatusPlacement.Options, onChosen = close)
+        AppDivider()
+    }
+}
+
+@Composable
 private fun LibraryOptionRows(
     onImport: () -> Unit,
     refresh: LibraryRefreshAction?,
     onSelect: (() -> Unit)?,
+    close: () -> Unit,
     choose: (() -> Unit) -> Unit,
 ) {
     val header = LocalHeader.current
+    SeriesStatusOption(close)
     LocalSeriesDownload.current?.let { command ->
         val press = command.press
         LoopOptionRow(command.label, command.icon, { if (press != null) choose(press) }, enabled = press != null, showChevron = false)
@@ -229,15 +238,15 @@ fun LibrarySelectionTopBar(
 fun LibrarySelectionBottomBar(
     selectedCount: Int,
     onDownload: (() -> Unit)?,
-    onMarkRead: (Boolean) -> Unit,
+    statusActions: LibraryStatusActions,
+    onStatusChosen: () -> Unit,
     onAddToList: (() -> Unit)?,
+    selectedItems: () -> Sequence<ReadableItem>,
     modifier: Modifier = Modifier,
-    selectedItems: () -> Sequence<ReadableItem> = { emptySequence() },
-    cover: @Composable (ReadableItem, Modifier) -> Unit = { item, slot -> BookCover(item, modifier = slot) },
+    progress: Map<String, ItemProgressSummary> = emptyMap(),
 ) {
     val colors = LocalLoopColors.current
     val enabled = selectedCount > 0
-    var expanded by remember { mutableStateOf(false) }
     Row(
         modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.appSystemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
@@ -261,28 +270,10 @@ fun LibrarySelectionBottomBar(
                 Icon(LoopIcons.Download, "Download $selectedCount", tint = colors.onBackground)
             }
         }
-        AppIconButton(onClick = { expanded = true }, enabled = enabled) {
-            Icon(LoopIcons.ToolbarMore, "More for the selected books", tint = colors.onBackground)
-        }
-    }
-    if (expanded && enabled) {
-        LoopDetailSheet(onDismissRequest = { expanded = false }) {
-            AppPanelHeader("Selected titles", subtitle = "$selectedCount selected", onClose = { dismiss() })
-            Row(
-                Modifier.padding(horizontal = AppLayout.inset, vertical = AppLayout.headingGap).clearAndSetSemantics {},
-                horizontalArrangement = Arrangement.spacedBy(AppLayout.headingGap),
-            ) {
-                selectedItems().take(4).forEach { item -> cover(item, Modifier.size(width = 40.dp, height = 60.dp)) }
+        if (enabled) {
+            rememberStatusScope(selectedItems().toList(), progress, statusActions)?.let { scope ->
+                LibraryStatusPicker(scope, statusActions, onChosen = onStatusChosen)
             }
-            AppMenuItem(
-                text = { Text("Mark finished") }, leadingIcon = { Icon(LoopIcons.Check, null) },
-                onClick = { expanded = false; onMarkRead(true) },
-            )
-            AppDivider()
-            AppMenuItem(
-                text = { Text("Mark unread") }, leadingIcon = { Icon(LoopIcons.History, null) },
-                onClick = { expanded = false; onMarkRead(false) },
-            )
         }
     }
 }

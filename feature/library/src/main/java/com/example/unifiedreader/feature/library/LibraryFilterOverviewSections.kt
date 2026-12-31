@@ -34,7 +34,7 @@ import com.example.unifiedreader.ui.components.followsSheet
 import com.example.unifiedreader.ui.theme.LocalLoopColors
 
 /**
- * A section whose values stand in the overview, with their books counted. Reading status needs no label: its three
+ * A section whose values stand in the overview, with their books counted. Reading status needs no label: its five
  * words say what they are. Every section ends the same distance above the next.
  */
 @Composable
@@ -54,7 +54,7 @@ internal fun LibraryFilterOpenSection(
     Column(modifier = Modifier.fillMaxWidth()) {
         if (panel == LibraryFilterPanel.ReadingStatus) {
             LoopCountBands(
-                options = options.map { LoopCountOption(it.label, it.count, it.selected) },
+                options = options.map { LoopCountOption(it.label, it.count, it.selected, it.readingStatus?.glyph) },
                 onToggle = { onFilterStateChanged(options[it].toggled) },
                 // A band brings its own edge, for the touch and the focus around it.
                 modifier = Modifier.padding(horizontal = AppLayout.inset - AppLayout.headingGap)

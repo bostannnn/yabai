@@ -35,6 +35,8 @@ fun librarySeriesNextIssue(
 /** Untouched and fully read series show their first cover. Active series show the pile's issue. */
 fun librarySeriesFront(issues: List<ReadableItem>, progressByItemId: Map<String, ItemProgressSummary>): ReadableItem =
     librarySeriesNextIssue(issues, progressByItemId)?.item
+        ?: issues.firstOrNull { progressByItemId[it.id].readingStatus() == LibraryReadingStatus.NOT_STARTED }
+        ?: issues.firstOrNull { progressByItemId[it.id]?.setAside != null }
         ?: issues.first()
 
 /** [issues] are in reading order. */

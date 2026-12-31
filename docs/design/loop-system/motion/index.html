@@ -174,6 +174,9 @@
 .field input{display:block;width:100%;margin-top:6px;height:50px;border:0;border-radius:14px;padding:0 16px;background:var(--raised2);color:var(--fg);font:650 16px Manrope;outline-color:var(--action);outline-offset:-2px}
 .menu{position:absolute;width:214px;padding:6px;border-radius:20px;background:var(--surface2);box-shadow:0 18px 50px rgb(0 0 0/.46),0 0 0 1px var(--rim)}
 .menu button{display:flex;width:100%;height:46px;padding:0 14px;align-items:center;justify-content:space-between;font:680 15px Manrope;letter-spacing:-.3px;border-radius:14px}
+.state [data-act=readingStatus]{color:var(--action);display:flex;align-items:center;gap:7px;min-height:48px}
+.menu [data-act=setStatus] svg:first-child{opacity:1;margin-right:10px}
+.menu [data-act=setStatus] svg:last-child{margin-left:auto}
 .menu button:hover{background:var(--raised2)}
 .menu svg{opacity:0;color:var(--action)}
 .menu [aria-pressed=true] svg{opacity:1}
@@ -192,7 +195,7 @@
 .state .facts b{font-size:19px;color:var(--fg);letter-spacing:-.6px}
 .state .line{margin-top:9px}
 .acts{display:flex;justify-content:space-between;margin:20px 0 4px}
-.acts button{width:31%;display:flex;flex-direction:column;align-items:center;gap:8px;font:680 12.5px Manrope;letter-spacing:-.2px;padding:14px 0 12px;border-radius:18px;background:var(--raised)}
+.acts button{width:48%;display:flex;flex-direction:column;align-items:center;gap:8px;font:680 12.5px Manrope;letter-spacing:-.2px;padding:14px 0 12px;border-radius:18px;background:var(--raised)}
 .about h3{font:800 18px Manrope;letter-spacing:-.6px;margin:24px 0 8px}
 .about .story{font:480 18.5px/1.38 Crimson}
 .about .row{display:flex;gap:14px;margin:0 -24px;padding:4px 24px 26px}
@@ -411,7 +414,8 @@
 
 /* ---- The grid and what it shows ---- */
 .tile{position:relative}
-.here{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:rgb(10 10 14/.72);color:#fff;z-index:3}
+.jacketY{display:block;position:relative}
+.here{position:absolute;left:6px;bottom:6px;width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:rgb(10 10 14/.72);color:#fff;z-index:3}
 .cov.gone+.here,.row .here{display:none}
 /* The mark comes once the cover has landed. */
 .listpage .cov:not(.gone)+.here{animation:land .24s}
@@ -919,6 +923,8 @@ const field = i => '<i class="art" style="' + toneStyle(i) + '"></i>'
 
 // ---- Icons and small pieces --------------------------------------------------------------------
 const ICONS = {
+  'Not started':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0', 'In progress':'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14',
+  'On hold':'M8 5v14M16 5v14', Dropped:'M7 7h10v10H7Z', Finished:'M21 12a9 9 0 1 1-9-9q2 0 3.5.7M8 11l4 4 9-10',
   folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 3h8A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z', library: 'M3 4h3v16H3ZM9 4h3v16H9ZM14.5 5l3-.8 4 15-3 .8Z', lists: 'M9 6h12M9 12h12M9 18h12M3.5 6h.6M3.5 12h.6M3.5 18h.6', journal: 'M3.5 8.5a9.3 9.3 0 1 1-.2 6.5M2 4v5h5m5-2v5l3.5 2',
   search: 'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0', settings: 'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7',
   more: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M12 3v12M7 11l5 5 5-5M4 20h16', chevron: 'M6 9l6 6 6-6', right: 'M9 5l7 7-7 7', left: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M6 18L18 6',
@@ -932,21 +938,22 @@ const stars = n => '<span class="stars" role="img" aria-label="' + n + ' of 5 st
 /** One piece of the line per issue; the piece you are in fills page by page. */
 const parted = i => '<i class="line thick parted">' + issuesOf(B(i).parent).map(x => '<i><i' + (x === i ? ' class="nowY"' : '') + ' style="width:' + (B(x).percent === 100 ? 100 : percentOf(x)) + '%"></i></i>').join('') + '</i>'
 const fillOf = n => n && ($('.nowY', n) || $('.line>i', n))
-const mark = i => State.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : ''
+const mark = i => State.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : '<i class="here" aria-label="' + progress(i) + '">' + icon(progress(i), 16) + '</i>'
 /** The last word on a tile: how far, or how good it was. */
-const howFar = i => B(i).percent === 100 ? B(i).rating ? '★ ' + B(i).rating : 'Finished' : B(i).percent ? percentOf(i) + '%' : ''
+const howFar = i => B(i).aside ? [B(i).aside, B(i).percent && percentOf(i) + '%'].filter(Boolean).join(' · ') : B(i).percent === 100 ? B(i).rating ? '★ ' + B(i).rating : 'Finished' : B(i).percent ? percentOf(i) + '%' : ''
 const under = i => (B(i).percent && B(i).percent < 100 ? line(percentOf(i)) : line(0, 'none'))
 /** A series lies as a small stack: the issue that comes next, and the two after it. */
 function heap(i) {
   const ids = issuesOf(i), at = ids.indexOf(face(i)), three = [0, 1, 2].map(k => ids[(at + k) % ids.length])
   return '<span class="heap">' + three.map((x, k) => cover(x, '', 'style="--n:' + k + ';--shade:' + k * .2 + '"')).reverse().join('') + '</span>'
 }
+const jacket = i => '<span class="jacketY">' + (B(i).issues ? heap(i) : cover(i)) + mark(i) + '</span>'
 const inTile = i => {
   const b = B(i), w = howFar(i)
-  return (b.issues ? heap(i) : cover(i)) + mark(i) + under(i) + '<b>' + b.title + '</b><small><span>' + (b.issues ? b.issues.length + ' ' + issueWord(b, b.issues.length) : b.author) + '</span>' + (w ? '<em>' + w + '</em>' : '') + '</small>'
+  return jacket(i) + under(i) + '<b>' + b.title + '</b><small><span>' + (b.issues ? b.issues.length + ' ' + issueWord(b, b.issues.length) : b.author) + '</span>' + (w ? '<em>' + w + '</em>' : '') + '</small>'
 }
 /** Inside its series an issue needs only its number. */
-const inIssue = i => cover(i) + mark(i) + under(i) + '<b>' + (rightToLeft(i) ? 'Volume ' : '#') + B(i).part + '</b>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? icon('check', 15, 2.8) : 'Page ' + pageOf(i)) + '</em>' : '')
+const inIssue = i => jacket(i) + under(i) + '<b>' + (rightToLeft(i) ? 'Volume ' : '#') + B(i).part + '</b>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? icon('check', 15, 2.8) : 'Page ' + pageOf(i)) + '</em>' : '')
 const tile = (i, inside = inTile) => '<button class="tile' + (inside === inIssue ? ' issue' : '') + '" data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '" aria-label="' + B(i).title + (issuesOf(i) ? ', ' + issuesOf(i).length + ' ' + issueWord(B(i), 2) : ', details') + '">' + inside(i) + '</button>'
 
 // ---- Comics for Kavita -------------------------------------------------------------------------
@@ -1371,7 +1378,7 @@ function leftOf(i) {
 const State = {
   reset() {
     if (!sample.size) for (const b of books) if (!b.issues) sample.set(b.id, { percent: b.percent, rating: b.rating })
-    for (const [i, was] of sample) Object.assign(B(i), was)
+    for (const [i, was] of sample) Object.assign(B(i), was, { aside: null })
     for (const k of Object.keys(PLACE)) delete PLACE[k]
     Object.assign(PLACE, START)
     /** Everything that was opened, the last one first. */
@@ -1390,8 +1397,8 @@ const State = {
     LISTS.push(DONE)
     this.size = 1
   },
-  get reading() { return this.recent.filter(i => B(i).percent && B(i).percent < 100) },
-  get finished() { return this.recent.filter(i => B(i).percent === 100) },
+  get reading() { return this.recent.filter(i => progress(i) === 'In progress') },
+  get finished() { return this.recent.filter(i => progress(i) === 'Finished') },
   /** The place of a book or a series among the last ones opened. */
   ranks() { const all = new Map(); this.recent.forEach((i, k) => { if (!all.has(entry(i))) all.set(entry(i), k) }); return i => all.get(i) ?? 1e5 },
   /** One library, as the app keeps it: what is being read, what is finished, the rest. */
@@ -1400,25 +1407,24 @@ const State = {
     return books.filter(b => !b.parent && onKavita(b.id) === !!kavita).map(b => b.id).sort((a, b) => part(a) - part(b) || rank(a) - rank(b) || (kavita ? b - a : a - b))
   },
   /** The books you are reading in one library. A series lies there with the issue that comes next. */
-  pile(kavita) { return this.order(kavita).filter(i => B(i).percent && B(i).percent < 100).map(face) },
-  done() { const rank = this.ranks(); return books.filter(b => !b.parent && b.percent === 100).map(b => b.id).sort((a, b) => rank(a) - rank(b)) },
+  pile(kavita) { return this.order(kavita).filter(i => progress(i) === 'In progress').map(face) },
+  done() { const rank = this.ranks(); return books.filter(b => !b.parent && progress(b.id) === 'Finished').map(b => b.id).sort((a, b) => rank(a) - rank(b)) },
   has(i) { return issuesOf(i) ? issuesOf(i).some(x => this.device.has(x)) : this.device.has(i) },
   put(i, percent) {
+    delete B(i).aside
     B(i).percent = percent
     this.recent = this.recent.filter(x => x !== i)
     if (percent) this.recent.unshift(i)
-    if (percent === 100) { delete PLACE[i]; this.today.add(i) }
+    if (!percent || percent === 100) delete PLACE[i]
+    if (percent === 100) this.today.add(i)
   },
   /** A page was turned. An unread book is now being read, and so is a finished one that was opened again. */
   turned(i, page) {
     if (!B(i).percent || B(i).percent === 100) this.put(i, 1)
+    delete B(i).aside
     PLACE[i] = page
   },
-  finish(i) {
-    if (B(i).percent === 100) { this.put(i, sample.get(i).percent % 100); return false }
-    this.put(i, 100)
-    return true
-  }
+
 }
 
 // ---- Order and filters -------------------------------------------------------------------------
@@ -1428,10 +1434,10 @@ const SORTS = {
   Title: ids => ids.sort(by(b => plain(b.title))), Author: ids => ids.sort(by(b => b.author.split(' ').at(-1) + plain(b.title))),
   'Date added': ids => ids.sort((a, b) => b - a), Pages: ids => ids.sort((a, b) => B(b).pages - B(a).pages)
 }
-const progress = i => B(i).percent === 100 ? 'Finished' : B(i).percent ? 'In progress' : 'Not started'
+const progress = i => B(i).aside || (B(i).percent === 100 ? 'Finished' : B(i).percent ? 'In progress' : 'Not started')
 const LENGTHS = ['Under 200', '200 to 400', 'Over 400']
 const FACETS = {
-  Genre: i => B(i).genres, Author: i => [B(i).author], Series: i => B(i).series ? [B(i).series] : [],
+  'Reading status': i => [progress(i)], Genre: i => B(i).genres, Author: i => [B(i).author], Series: i => B(i).series ? [B(i).series] : [],
   Language: i => [B(i).language === 'ru' ? 'Russian' : 'English'], Pages: i => [LENGTHS[B(i).pages < 200 ? 0 : B(i).pages <= 400 ? 1 : 2]]
 }
 
@@ -1957,7 +1963,7 @@ class Menu extends Layer {
     const b = box(button)
     this.card = $('.menu', this.node)
     const high = $$('button', this.card).length * 46 + 12, below = b.y + b.h + 8 + high < screen().h - (pad() ? 14 : 96), left = b.x + b.w / 2 < screen().w / 2
-    this.card.style.top = px(below ? b.y + b.h + 8 : b.y - 8 - high)
+    this.card.style.top = px(below ? b.y + b.h + 8 : Math.max(pad() ? 30 : 50, b.y - 8 - high))
     this.card.style[left ? 'left' : 'right'] = px(Math.max(14, left ? b.x : screen().w - b.x - b.w))
     this.card.style.transformOrigin = (left ? '14%' : '86%') + (below ? ' -8px' : ' calc(100% + 8px)')
   }
@@ -2442,25 +2448,23 @@ class Detail extends Layer {
   text(i) {
     const b = B(i), s = B(b.parent), at = s?.issues.indexOf(i), more = s ? [...s.issues.slice(at + 1), ...s.issues.slice(0, at)].slice(0, 6) : books.filter(x => x.id !== i && !x.parent && x.author === b.author).map(x => x.id).concat(onKavita(i) ? [12, 7, 36, 8, 24] : [31, 13, 19, 9]).filter((x, k, a) => x !== i && a.indexOf(x) === k).slice(0, 5)
     return '<div class="about"><small>' + b.format + ' · ' + b.pages + ' pages</small><h2>' + b.title + '</h2><p class="by">' + b.author + (s ? '<span>' + issueName(i) + ' of ' + s.issues.length + '</span>' : b.series ? '<span>' + b.series + ' · ' + b.part + '</span>' : '') + '</p><div class="state"></div>'
-      + '<div class="acts"><button data-act="finish"></button><button data-act="download"></button><button data-act="addlist">' + icon('add') + 'Add to list</button></div>'
+      + '<div class="acts"><button data-act="download"></button><button data-act="addlist">' + icon('add') + 'Add to list</button></div>'
       + '<h3>About</h3><p class="story">' + (b.about || ABOUT[i] || s?.about || 'A quiet book about a loud year, told in letters, lists and one very long train journey. The last chapter begins where the first one refused to.') + '</p><h3>' + (s ? 'In this series' : 'More like this') + '</h3><div class="row">' + more.map(x => tile(x, s ? inIssue : inTile)).join('') + '</div></div>'
   }
   /** Everything here that a button can change. */
   mark(i) {
     if (i !== this.i) return
-    const b = B(i), here = State.device.has(i), [finish, load] = $$('.acts button', this.node), was = $('.state .line i', this.node)?.style.width
-    $('.state', this.node).innerHTML = !b.percent ? '' : '<div class="facts"><b>' + percentOf(i) + '%</b><span>' + (b.percent === 100 ? when(i) : 'Page ' + pageOf(i) + ' of ' + b.pages) + '</span></div>' + line(percentOf(i), 'thick')
+    const b = B(i), here = State.device.has(i), [load] = $$('.acts button', this.node), was = $('.state .line i', this.node)?.style.width
+    $('.state', this.node).innerHTML = '<div class="facts"><b>' + (percentOf(i) || 0) + '%</b><button data-act="readingStatus" aria-label="Reading status, ' + progress(i) + '">' + icon(progress(i), 19) + progress(i) + icon('chevron', 16) + '</button></div>' + line(percentOf(i) || 0, 'thick')
     const bar = $('.state .line i', this.node)
     if (!still && was && bar && was !== bar.style.width) bar.animate([{ width: was }, { width: bar.style.width }], { duration: 700, easing: 'cubic-bezier(.3,0,.2,1)' })
-    finish.innerHTML = icon('done') + (b.percent === 100 ? 'Finished' : 'Mark finished')
-    finish.setAttribute('aria-pressed', b.percent === 100)
     if (!this.load) load.innerHTML = here ? icon('check') + 'Downloaded' : icon('down') + 'Download'
     load.setAttribute('aria-pressed', here)
     $('.go span', this.node).textContent = b.percent === 100 ? 'Read again' : b.percent ? 'Continue · page ' + pageOf(i) : 'Start reading'
   }
   /** The ring fills while the book comes to the device. */
   download() {
-    const { i } = this, b = $$('.acts button', this.node)[1]
+    const { i } = this, b = $('[data-act=download]', this.node)
     if (this.load) { moving.delete(this.load); this.load = null; return this.mark(i) }
     if (State.device.has(i)) { State.device.delete(i); return changed(i) }
     b.innerHTML = '<svg class="ring" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="9.5" pathLength="100"/></svg>Cancel'
@@ -2537,7 +2541,7 @@ const safe = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')
 const pick = (name, note, act, on, data = '') => '<button class="pickY" data-act="' + act + '" ' + (on === undefined ? '' : 'aria-pressed="' + on + '" ') + data + '><span><b>' + name + '</b><small>' + (note || '') + '</small></span>' + (on === undefined ? icon('right', 17) : icon('check', 19, 2.4)) + '</button>'
 const bookRow = (i, note) => '<button class="bookY" data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '" aria-label="' + B(i).title + ', ' + (issuesOf(i) ? 'series' : 'details') + '">' + cover(i) + '<span><b>' + B(i).title + '</b><small>' + (note || B(i).author) + '</small></span>' + icon('right', 17) + '</button>'
 const megabytes = i => (B(i).pages * (B(i).format === 'EPUB' ? .011 : .32)).toFixed(1)
-const ANY = { Genre: 'Any', Author: 'Any', Series: 'Any', Language: 'Any', Pages: 'Any length' }
+const ANY = { 'Reading status': 'Any', Genre: 'Any', Author: 'Any', Series: 'Any', Language: 'Any', Pages: 'Any length' }
 
 const SHEETS = {
   filter(list) {
@@ -3204,7 +3208,18 @@ const ACTS = {
   clear: () => { const at = topLayer(); Library.shown.clear(); at ? at.update() : Library.deal() },
   // One book
   detail: b => openDetail(+b.dataset.id, b),
-  finish: () => { const { i } = topLayer(), done = State.finish(i); changed(i); hint(done ? 'Now in Lists, under Finished' : B(i).percent ? 'Back in In progress' : 'Marked as not started') },
+  readingStatus: b => {
+    const { i } = topLayer(), options = onKavita(i) ? ['Not started','Finished'] : ['Not started','In progress','On hold','Dropped','Finished']
+    new Menu(b, 'Reading status', options.map(t => '<button data-act="setStatus" data-id="' + i + '" data-v="' + t + '" aria-pressed="' + (progress(i) === t) + '"' + (t === progress(i) || (t === 'In progress' && !B(i).aside) ? ' disabled' : '') + '>' + icon(t,19) + t + icon('check',17) + '</button>').join('')).show(MENU)
+  },
+  setStatus: b => {
+    const i = +b.dataset.id, t = b.dataset.v
+    back()
+    if (t === progress(i)) return
+    if (t === 'Finished' || t === 'Not started') State.put(i, t === 'Finished' ? 100 : 0)
+    else B(i).aside = t === 'In progress' ? null : t
+    changed(i)
+  },
   download: () => topLayer().download(),
   addlist: () => SHEETS.addlist(topLayer().i).show(),
   inlist: b => { const at = topLayer(), { ids } = LISTS[+b.dataset.n], k = ids.indexOf(at.i); k < 0 ? ids.push(at.i) : ids.splice(k, 1); at.update() },

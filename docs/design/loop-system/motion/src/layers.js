@@ -123,7 +123,7 @@ class Menu extends Layer {
     const b = box(button)
     this.card = $('.menu', this.node)
     const high = $$('button', this.card).length * 46 + 12, below = b.y + b.h + 8 + high < screen().h - (pad() ? 14 : 96), left = b.x + b.w / 2 < screen().w / 2
-    this.card.style.top = px(below ? b.y + b.h + 8 : b.y - 8 - high)
+    this.card.style.top = px(below ? b.y + b.h + 8 : Math.max(pad() ? 30 : 50, b.y - 8 - high))
     this.card.style[left ? 'left' : 'right'] = px(Math.max(14, left ? b.x : screen().w - b.x - b.w))
     this.card.style.transformOrigin = (left ? '14%' : '86%') + (below ? ' -8px' : ' calc(100% + 8px)')
   }

@@ -42,6 +42,7 @@ import com.example.unifiedreader.core.model.LibrarySearchSnippet
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.LibraryTagKind
 import com.example.unifiedreader.core.model.LibraryTagSorting
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.filterPanel
@@ -178,7 +179,7 @@ internal fun LibrarySearchResultRow(
             BookCover(
                 item = item,
                 isDownloaded = isDownloaded,
-                isRead = progress?.isComplete == true,
+                isRead = progress.readingStatus() == LibraryReadingStatus.FINISHED,
                 showReadBadge = false,
                 modifier = Modifier
                     .width(42.dp)
@@ -187,8 +188,7 @@ internal fun LibrarySearchResultRow(
         },
         supporting = {
             val second = item.librarySecondaryText()?.takeUnless { item.repeatsNumber(title, it) }
-            val line = listOfNotNull(second, librarySearchReadState(progress)).joinToString(" · ")
-            if (line.isNotEmpty()) AppBookRowLine(text = line)
+            StatusByline(second, progress)
             snippet?.let { LibrarySearchReason(it, item.sourceType) }
         },
     ) {
@@ -240,6 +240,7 @@ private fun LibrarySearchReasonText(text: AnnotatedString, maxLines: Int) {
 /** How far a result is read: "Finished", "12% read", or nothing before it is begun. */
 internal fun librarySearchReadState(progress: ItemProgressSummary?): String? = when {
     progress == null -> null
+    progress.setAside != null -> listOfNotNull(progress.setAside.label, progress.tileLabel).joinToString(" · ")
     progress.isComplete -> "Finished"
     progress.isJustStarted -> null
     else -> "${progress.percentLabel} read"

@@ -169,7 +169,7 @@ fun LibraryScreen(
     onFilterByTag: ((LibraryBrowseChip) -> Unit)? = null,
     onDownloadItem: (ReadableItem) -> Unit = {},
     onDeleteDownloadedItem: (ReadableItem) -> Unit = {},
-    onSetReadStatus: (ReadableItem, Boolean) -> Unit = { _, _ -> },
+    statusActions: LibraryStatusActions = LibraryStatusActions(),
     // When non-null, the grid body renders from this Room-backed paging flow instead of [items]; the
     // rest of the screen (filter summary, sort, dialogs) is unchanged. Existing callers pass
     // null and behave exactly as before.
@@ -294,7 +294,7 @@ fun LibraryScreen(
         onSeriesReaderModeSelected = onSeriesReaderModeSelected,
         onDownloadItem = onDownloadItem,
         onDeleteDownloadedItem = onDeleteDownloadedItem,
-        onSetReadStatus = onSetReadStatus,
+        statusActions = statusActions,
         onOpenItemPage = details,
         onAddToList = onAddToList,
         onOpenDownloads = onOpenDownloads,
@@ -521,6 +521,7 @@ fun LibraryScreen(
                 GridCoverCard(
                     item = item,
                     progress = effectiveProgressByItemId[item.id],
+                    status = readingStatusByItemId[item.id] ?: windowBadges.readingStatusByItemId[item.id],
                     rating = effectiveRatingByItemId[item.id],
                     isDownloaded = itemActionContext.isDownloaded(item),
                     fadeRead = fadeReadItems,

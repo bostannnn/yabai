@@ -32,6 +32,7 @@ fun LoopOptionRow(
     enabled: Boolean = true,
     busy: Boolean = false,
     showChevron: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalLoopColors.current
     Row(
@@ -50,6 +51,7 @@ fun LoopOptionRow(
             Text(title, fontSize = 16.sp, fontWeight = FontWeight(650), letterSpacing = (-0.3).sp, color = colors.onBackground)
             if (supporting != null) Text(supporting, fontSize = 13.sp, lineHeight = 17.sp, color = colors.muted)
         }
+        trailing?.invoke()
         if (showChevron) Icon(LoopIcons.Right, null, Modifier.size(16.dp), tint = colors.muted.copy(alpha = 0.65f))
     }
 }

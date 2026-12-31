@@ -241,14 +241,14 @@ class LibraryItemCardsTest {
     }
 
     @Test
-    fun `series containers do not expose read status toggle`() {
+    fun `series containers are never sent as individual books`() {
         val seriesItem = buildSeriesContainer(
             sourceType = SourceType.KAVITA,
             seriesKey = "kavita:library:k-comics::series-7",
             issues = listOf(kavitaIssue(id = "chapter-1", title = "Akira 001", seriesKey = "series-7")),
         )
 
-        assertNull(libraryBookReadAction(item = seriesItem, progress = null))
+        assertTrue(LibraryStatusScope(listOf(seriesItem), emptyMap()).items.isEmpty())
     }
 }
 

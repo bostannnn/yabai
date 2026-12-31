@@ -9,6 +9,7 @@ import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryBrowseChip
 import com.example.unifiedreader.core.model.LibraryBrowseRow
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import org.junit.Assert.assertEquals
@@ -47,7 +48,9 @@ class LibraryBookPageTest {
                     actionContext = LibraryItemActionContext(
                         downloadableItemIds = setOf(book.id),
                         onDownloadItem = { downloaded = it },
-                        onSetReadStatus = { _, read -> markedRead = read },
+                        statusActions = LibraryStatusActions(supports = { true }) { _, status ->
+                            markedRead = status == LibraryReadingStatus.FINISHED
+                        },
                     ),
                     onOpen = { opened = it },
                     onShowBook = {},
@@ -64,7 +67,8 @@ class LibraryBookPageTest {
         composeRule.onNodeWithText("English").assertExists()
 
         composeRule.onNodeWithText("Download").performClick()
-        composeRule.onNodeWithText("Mark finished").performClick()
+        composeRule.onNodeWithText("Not started").performClick()
+        composeRule.onNodeWithText("Finished").performClick()
         // A genre filters the library by it and closes the page.
         composeRule.onNodeWithText("Fantasy").performClick()
         composeRule.runOnIdle {

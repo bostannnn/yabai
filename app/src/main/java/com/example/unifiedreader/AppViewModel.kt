@@ -684,14 +684,14 @@ class AppViewModel @Inject constructor(
         )
     }
 
+    internal val statusActions = libraryReadStatusController.actions(viewModelScope, seriesStackResolver, ::onSetReadStatus, toasts::show)
     fun onSetReadStatus(item: ReadableItem, markAsRead: Boolean) = onSetReadStatus(listOf(item), markAsRead)
     fun onReadAgain(item: ReadableItem) = libraryReadStatusController.readAgain(item, viewModelScope, toasts::show)
-    fun onSetReadStatus(items: List<ReadableItem>, markAsRead: Boolean) {
+    fun onSetReadStatus(items: List<ReadableItem>, markAsRead: Boolean) =
         libraryReadStatusController.setReadStatus(items, markAsRead, journalActions.writes, viewModelScope) { message ->
             refreshProgress()
             toasts.show(message)
         }
-    }
 
     fun dismissProgressSyncNotice(noticeId: Long) {
         progressSyncNoticeController.dismissNotice(

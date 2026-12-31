@@ -5,7 +5,7 @@ const facets=s=>facetOrder[s]??=fields.filter(t=>s==='Local'?['Library','Reading
 const pool=()=>source==='Local'?localIds:source==='Kavita'?[25,12,7,9,24,36]:order
 function values(i,k){
  const b=B(i),n=b.pages
- const result={'Library':comic(i)?'Comics':i%2?'Fiction':'Collected works','Reading status':pct(i)===100?'Finished':pct(i)?'In progress':'Not started',Language:b.language==='en'?'English':'Russian',Format:b.format,Location:local(i)||readyBooks.has(i)?'On device':'Server',Genre:b.genres,About:b.tags.filter(v=>!mapped[v]),Mood:b.moods,Author:b.author,Series:b.series,'Set in':[[['Portugal','Lisbon'],['Japan','Kyoto'],['England','London'],['Japan','Tokyo']][i%4],b.tags.filter(v=>mapped[v]==='Set in')].flat(),When:[[ '1800s','1920s','1960s','Present day'][i%4],...b.tags.filter(v=>mapped[v]==='When')],Publisher:publisher(i),Pages:n<150?'Short':n<300?'Medium':n<500?'Long':'Very long','Grimmory shelf':collections.filter(l=>l.place==='Grimmory'&&l.ids.includes(i)).map(l=>l.name),Source:localIds.includes(i)?'Local':comic(i)?'Kavita':'Grimmory',Downloaded:readyBooks.has(i)?'Yes':'No'}
+ const result={'Library':comic(i)?'Comics':i%2?'Fiction':'Collected works','Reading status':readingState(i),Language:b.language==='en'?'English':'Russian',Format:b.format,Location:local(i)||readyBooks.has(i)?'On device':'Server',Genre:b.genres,About:b.tags.filter(v=>!mapped[v]),Mood:b.moods,Author:b.author,Series:b.series,'Set in':[[['Portugal','Lisbon'],['Japan','Kyoto'],['England','London'],['Japan','Tokyo']][i%4],b.tags.filter(v=>mapped[v]==='Set in')].flat(),When:[[ '1800s','1920s','1960s','Present day'][i%4],...b.tags.filter(v=>mapped[v]==='When')],Publisher:publisher(i),Pages:n<150?'Short':n<300?'Medium':n<500?'Long':'Very long','Grimmory shelf':collections.filter(l=>l.place==='Grimmory'&&l.ids.includes(i)).map(l=>l.name),Source:localIds.includes(i)?'Local':comic(i)?'Kavita':'Grimmory',Downloaded:readyBooks.has(i)?'Yes':'No'}
  return [result[k]].flat().filter(Boolean)
 }
 const tagsFor=(ids,k)=>[...new Set(ids.flatMap(i=>values(i,k)))].sort()
@@ -55,9 +55,10 @@ function facetBlock(o,k){
  const open=()=>facetOpen(k,o)
  const status=k==='Reading status',genre=k==='Genre'
  if(status){
-   const order=['Not started','In progress','Finished']
+   const order=['Not started','In progress','Finished','On hold','Dropped']
+   if(!q)for(const t of order)if(!tags.includes(t))choices.push([t,[]])
    choices.sort(([x],[y])=>order.indexOf(x)-order.indexOf(y))
-   return '<div class="statusChart" role="group" aria-label="Reading status">'+choices.map(([t,b])=>pressed(act('<i style="--level:'+Math.round(100*b.length/Math.max(1,a.length))+'%"></i><b>'+b.length+'</b><span>'+t+'</span>'+I('check',16),()=>toggleValue(o,k,t),'part'+order.indexOf(t)),picked.includes(t))).join('')+'</div>'
+   return '<div class="statusChart" role="group" aria-label="Reading status">'+choices.map(([t,b])=>pressed(act('<i style="--level:'+Math.round(100*b.length/Math.max(1,a.length))+'%"></i><b>'+b.length+'</b><span>'+I(statusIcons[t],15)+t+'</span>'+I('check',16),b.length||picked.includes(t)?()=>toggleValue(o,k,t):null,'part'+order.indexOf(t)),picked.includes(t))).join('')+'</div>'
  }
  if(!q&&!genre&&k!=='Format'&&k!=='Library'){
    const sub=k==='Pages'&&o.f.Range?o.f.Range.join(' – '):picked.join(', ')
@@ -177,8 +178,11 @@ views.search=o=>{
  const body=field('Title, creator or tag',o,'q','Title, author or tag','search',true)+(suggest?band('Filter by')+suggest:'')+band(q?'Books':'Recently opened',q?String(ids.length):'')+books
  return sheet('Search '+source,body,ids.length?primary('Show '+bookCount(ids.length)+' in Library',()=>{term=q;home()}):'','searchY')
 }
-views.select=o=>pageView(o.ids.length+' picked',grid(matches,i=>flip(o.ids,i),i=>status(i),o.ids),act('Select all',()=>{o.ids=matches.slice();paint()},'linkY'),tools(primary('Add to list',o.ids.length?()=>membership(o.ids):null),icon('download',o.ids.length&&source!=='Local'?()=>enqueue(o.ids):null,'Download'),icon('more',()=>push('bulk',{ids:o.ids}),'More actions')))
-views.bulk=o=>sheet('Selected titles',jacketGroup(o.ids)+menuLink('finish','Mark finished',()=>{pop();mark(o.ids,100)})+menuLink('book','Mark unread',()=>{pop();mark(o.ids,0)}))
+views.select=o=>pageView(o.ids.length+' picked',grid(matches,i=>flip(o.ids,i),i=>status(i),o.ids),act('Select all',()=>{o.ids=matches.slice();paint()},'linkY'),tools(primary('Add to list',o.ids.length?()=>membership(o.ids):null),icon('download',o.ids.length&&source!=='Local'?()=>enqueue(o.ids):null,'Download'),statusButton(o.ids)))
+views.bulk=o=>sheet('Reading status',Object.keys(statusIcons).filter(t=>['Grimmory','BookOrbit'].includes(source)||t==='Finished'||t==='Not started').map(t=>{
+ const ids=o.ids.filter(i=>readingState(i)!==t&&(t!=='In progress'||B(i).aside))
+ return menuLink(statusIcons[t],t,ids.length?()=>changeStatus(ids,t):null,'',commonState(o.ids)===t?I('check',16):o.ids.length>1?ids.length+'':'')
+}).join(''))
 const shelfPrefs={}
 views.shelf=o=>{
  const k=o.tab||'In progress',prefs=shelfPrefs[k]??={layout:'Grid',sort:'Shelf order'},ids=k==='Finished'?done:k==='Up next'?[17,16,6]:reading

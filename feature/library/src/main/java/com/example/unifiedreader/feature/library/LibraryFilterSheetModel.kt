@@ -41,6 +41,7 @@ internal data class LibraryFilterChipOption(
     val selected: Boolean,
     /** The filter state with this chip toggled. */
     val toggled: LibraryFilterState,
+    val readingStatus: LibraryReadingStatus? = null,
 ) {
     /** False for a value no book has under the other filters: picking it would leave nothing. */
     val available: Boolean get() = selected || count != 0
@@ -60,6 +61,7 @@ internal fun libraryFilterChipOptions(
         LibraryFilterPanel.ReadingStatus -> LibraryReadingStatus.entries.map { status ->
             LibraryFilterChipOption(
                 key = status.name,
+                readingStatus = status,
                 label = status.label,
                 count = counts?.let { it.readingStatuses[status] ?: 0 },
                 selected = status in state.readingStatuses,

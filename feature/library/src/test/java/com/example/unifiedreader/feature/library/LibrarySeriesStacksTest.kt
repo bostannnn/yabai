@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.buildSeriesContainer
@@ -61,7 +62,8 @@ class LibrarySeriesStacksTest {
         val series = root(1)
         assertNull(series.gridByline(LibraryCoverImageVariant.GridLarge, series.title))
         assertNull(root(3).gridByline(LibraryCoverImageVariant.GridExtraLarge, series.title))
-        assertEquals("1 issue", gridLabels(LibraryCoverSize.Large, null, null, series.seriesCountLabel(), null).metadata)
+        val labels = LibraryReadingStatus.NOT_STARTED.gridLabels(LibraryCoverSize.Large, null, null, series.seriesCountLabel(), null)
+        assertEquals("1 issue", labels.metadata)
     }
 
     @Test

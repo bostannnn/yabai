@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -163,21 +164,23 @@ private fun Modifier.adjustableCoverSize(labels: List<String>, index: Int, onSel
     }
 }
 
-data class LoopCountOption(val label: String, val count: Int?, val selected: Boolean)
+data class LoopCountOption(val label: String, val count: Int?, val selected: Boolean, val icon: ImageVector? = null)
 
 @Composable
 fun LoopCountBands(options: List<LoopCountOption>, onToggle: (Int) -> Unit, modifier: Modifier = Modifier) {
     val total = options.sumOf { it.count ?: 0 }.coerceAtLeast(1)
-    if (LocalDensity.current.fontScale > 1.3f) {
-        Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
-            options.forEachIndexed { index, option ->
-                CountBand(index, option, total, Modifier.fillMaxWidth()) { onToggle(index) }
-            }
-        }
-    } else {
-        Row(modifier) {
-            options.forEachIndexed { index, option ->
-                CountBand(index, option, total, Modifier.weight(1f)) { onToggle(index) }
+    val columns = when {
+        LocalDensity.current.fontScale > 1.3f -> 1
+        currentAppWindowWidth() == AppWindowWidth.Compact -> 3
+        else -> options.size.coerceAtLeast(1)
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppLayout.headingGap)) {
+        options.indices.chunked(columns).forEach { indices ->
+            Row(Modifier.fillMaxWidth()) {
+                indices.forEach { index ->
+                    CountBand(index, options[index], total, Modifier.weight(1f)) { onToggle(index) }
+                }
+                if (indices.size < columns) Box(Modifier.weight((columns - indices.size).toFloat()))
             }
         }
     }
@@ -191,9 +194,10 @@ private fun CountBand(index: Int, option: LoopCountOption, total: Int, modifier:
         1 -> colors.positive
         else -> colors.spot
     }
+    val available = option.selected || option.count != 0
     Column(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .toggleable(value = option.selected, role = Role.Checkbox, onValueChange = { toggle() })
+        modifier.clip(RoundedCornerShape(LoopLayout.controlRadius)).alpha(if (available) 1f else LoopMenuDefaults.disabledAlpha)
+            .toggleable(value = option.selected, enabled = available, role = Role.Checkbox, onValueChange = { toggle() })
             .padding(AppLayout.headingGap),
     ) {
         Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.hair)) {
@@ -208,10 +212,11 @@ private fun CountBand(index: Int, option: LoopCountOption, total: Int, modifier:
             )
             if (option.selected) Icon(LoopIcons.Check, null, Modifier.size(16.dp), tint = accent)
         }
-        Text(
-            option.label, color = if (option.selected) accent else colors.muted,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
-        )
+        val ink = if (option.selected) accent else colors.muted
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LoopLayout.readingLabelGap)) {
+            option.icon?.let { Icon(it, null, Modifier.size(AppLayout.gridGap), tint = ink) }
+            Text(option.label, color = ink, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp))
+        }
     }
 }
 

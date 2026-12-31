@@ -284,14 +284,6 @@ fun UnifiedReaderScaffold(
         updateLibraryDownloadSelectionMode(false)
     }
 
-    fun markSelectedLibraryItemsRead(markAsRead: Boolean) {
-        val selectedItems = effectiveSelectableDownloadItems
-            .filter { item -> item.id in selectedDownloadItemIdSet }
-        if (selectedItems.isEmpty()) return
-        viewModel.onSetReadStatus(selectedItems, markAsRead)
-        updateLibraryDownloadSelectionMode(false)
-    }
-
     val comicSources = SourceType.entries.filter { SourceCapability.COMIC_PAGE_STREAMING in it.profile.capabilities }
     val readingDirectionLibrariesBySource = comicSources.associateWith { source ->
         remember(uiState.connection(source).availableLibraries, uiState.comicReadingDirectionPreferences) {
@@ -393,11 +385,12 @@ fun UnifiedReaderScaffold(
                         selectedItems = {
                             effectiveSelectableDownloadItems.asSequence().filter { it.id in selectedDownloadItemIdSet }
                         },
-                        cover = rememberListCover(),
+                        progress = uiState.displayProgressByItemId,
+                        statusActions = viewModel.statusActions,
                         onDownload = if (uiState.selectedSource == SourceType.LOCAL) null else ({
                             downloadSelectedLibraryItems(effectiveSelectableDownloadItems.filter { it.id in selectedDownloadItemIdSet })
                         }),
-                        onMarkRead = ::markSelectedLibraryItemsRead,
+                        onStatusChosen = { updateLibraryDownloadSelectionMode(false) },
                         onAddToList = listsViewModel?.let {
                             {
                                 val selectedItems = effectiveSelectableDownloadItems
@@ -496,7 +489,7 @@ fun UnifiedReaderScaffold(
                             onDownloadSeries = ::downloadSelectedLibraryItems, sizeOf = viewModel.seriesSizeOf,
                             onOpenDownloads = viewModel::showDownloadsSheet,
                             onDeleteRemoteLocalFile = viewModel::onDeleteRemoteLocalFile,
-                            onSetReadStatus = viewModel::onSetReadStatus,
+                            statusActions = viewModel.statusActions,
                             onFilterStateChanged = { filters -> viewModel.onLibraryFiltersChanged(filters, persist = listMode == null) },
                             // A list's library mode doesn't keep its picks, so clearing them there must not clear the Library's own.
                             onClearFilters = {

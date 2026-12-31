@@ -20,11 +20,13 @@ import androidx.compose.ui.test.performTouchInput
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryFilterState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
+import com.example.unifiedreader.feature.library.LibraryStatusActions
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
 import com.example.unifiedreader.feature.reader.preferences.ComicReadingDirection
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -224,12 +226,16 @@ class LoopBookHostTest {
             LibraryItemActionContext(
                 downloadableItemIds = setOf(novel.id), onDownloadItem = { downloaded.add(it.id) },
                 progressByItemId = mapOf(novel.id to ItemProgressSummary("33%", 0.33f, 225, 684)),
-                onSetReadStatus = { _, read -> changes.add(read) },
+                statusActions = LibraryStatusActions(supports = { true }) { _, status ->
+                    changes.add(status == LibraryReadingStatus.FINISHED)
+                },
             ),
         )
         rule.onNodeWithText("Continue · page 225").assertIsDisplayed()
-        rule.onNodeWithText("Mark unread").performClick()
-        rule.onNodeWithText("Mark finished").performClick()
+        rule.onNodeWithContentDescription("Reading status, In progress").performClick()
+        rule.onNodeWithText("Not started").performClick()
+        rule.onNodeWithContentDescription("Reading status, In progress").performClick()
+        rule.onNodeWithText("Finished").performClick()
         rule.onNodeWithText("Download").performClick()
         detailList().performScrollToKey("about")
         rule.onNodeWithText("Dark").assertExists()

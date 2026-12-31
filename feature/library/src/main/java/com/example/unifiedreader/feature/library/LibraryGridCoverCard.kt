@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.seriesCountLabel
@@ -64,8 +65,10 @@ internal fun GridCoverCard(
     menuContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewport: BookCoverViewport? = null,
+    status: LibraryReadingStatus? = null,
 ) {
-    val labels = gridLabels(coverSize, progress, lengthLabel, item.seriesCountLabel(), rating)
+    val state = status ?: progress?.readingStatus() ?: item.setAside ?: LibraryReadingStatus.NOT_STARTED
+    val labels = state.gridLabels(coverSize, progress, lengthLabel, item.seriesCountLabel(), rating)
     // A picked cover steps back a little inside an accent ring.
     val picked = isSelectionMode && isSelected
     val coverScale = animateFloatAsState(
@@ -83,7 +86,7 @@ internal fun GridCoverCard(
         viewport = viewport,
         imageVariant = imageVariant,
         isDownloaded = false, // LibraryCoverMarks resolves status priority on grid jackets.
-        isRead = progress?.isComplete == true,
+        isRead = state == LibraryReadingStatus.FINISHED,
         fadeRead = fadeRead,
         outOfReach = outOfReach,
         showReadBadge = false,
@@ -108,11 +111,11 @@ internal fun GridCoverCard(
         pileToStart = comicPile && seriesReadingDirectionFor(item) == ComicReadingDirection.RTL,
         stack = stack,
         reserveTopBadge = isSelectionMode,
-        reserveBottomBadge = isDownloaded || labels.countOnCover != null,
+        reserveBottomBadge = true,
         coverOverlay = {
             LibraryCoverMarks(
                 item, rating = rating, selected = isSelected.takeIf { isSelectionMode },
-                downloaded = isDownloaded, read = progress?.isComplete == true, seriesCount = labels.countOnCover,
+                downloaded = isDownloaded, status = state, seriesCount = labels.countOnCover,
             )
         },
     )
@@ -128,7 +131,7 @@ internal fun ReadableItem.gridTitle(preferIssueLabels: Boolean, includeSeries: B
 /** [countOnCover] only without a caption: a comic prints its number where that badge lies. */
 internal data class GridLabels(val metadata: String?, val spokenProgress: String?, val countOnCover: String?)
 
-internal fun gridLabels(
+internal fun LibraryReadingStatus.gridLabels(
     coverSize: LibraryCoverSize,
     progress: ItemProgressSummary?,
     lengthLabel: String?,
@@ -141,9 +144,16 @@ internal fun gridLabels(
         coverSize <= LibraryCoverSize.Small && progress.tileBarFraction != null && it.endsWith("%")
     }
     val progressLabel = progress?.tileLabel?.takeUnless { it == barLabel }
-    val ratingLabel = rating?.mark?.takeIf { progress?.isComplete == true }
-    val metaLabel = lengthLabel ?: listOfNotNull(seriesCount, progressLabel, ratingLabel).joinToString(" · ").ifEmpty { null }
+    val ratingLabel = rating?.mark?.takeIf { this == LibraryReadingStatus.FINISHED }
+    val stateLabel = caption(ratingLabel)
+    val metaLabel = lengthLabel ?: listOfNotNull(seriesCount, stateLabel, progressLabel, ratingLabel).joinToString(" · ").ifEmpty { null }
     return GridLabels(metaLabel, barLabel, countOnCover = seriesCount.takeUnless { coverSize.showsTitle })
+}
+
+private fun LibraryReadingStatus.caption(score: String?): String? = when (this) {
+    LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED -> label
+    LibraryReadingStatus.FINISHED -> label.takeIf { score == null }
+    else -> null
 }
 
 internal fun ReadableItem.gridByline(variant: LibraryCoverImageVariant, title: String): String? =
@@ -183,18 +193,17 @@ private fun Modifier.gridInteraction(
 @Composable
 fun BoxScope.LibraryCoverMarks(
     item: ReadableItem,
+    status: LibraryReadingStatus,
     modifier: Modifier = Modifier,
     rating: LibraryRatingBadgeState? = null,
     selected: Boolean? = null,
     downloaded: Boolean = false,
-    read: Boolean = false,
     seriesCount: String? = null,
 ) {
     Box(modifier.matchParentSize()) {
-        LibraryReadStatusBadge(
-            downloaded, read,
-            modifier = Modifier.align(Alignment.BottomStart).padding(CoverMarkInset),
-            rating = rating, seriesCount = seriesCount,
+        ReadingCoverMark(
+            status, seriesCount, downloaded && !item.isLocalImport, rating,
+            Modifier.align(Alignment.BottomStart).padding(CoverMarkInset),
         )
         if (selected == null) return@Box
         val accent = LocalLoopColors.current.action

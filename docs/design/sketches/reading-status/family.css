@@ -122,3 +122,6 @@ article { display:flex; flex-direction:column }
 #source { flex-wrap:wrap }
 .status-options .scope-label { margin:6px 6px 4px; padding:0; font-size:13px }
 .screen:has(.status-options) :is(.body-scroll,.book-scroll) { overflow:hidden }
+
+.screen .series-actions .status-control { gap:13px }
+.status-options [aria-disabled=true]:not([aria-checked=true]) { opacity:.4 }

@@ -281,3 +281,5 @@ hr { margin:8px }
 /* A heading menu can extend above the list, in front of all five covers. */
 .catalog { z-index:1 }
 .reading { isolation:isolate }
+
+.scene-filters .band span:last-child { display:flex; gap:4px; align-items:center }

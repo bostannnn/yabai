@@ -135,9 +135,11 @@
 .flow .statusChart i:before{content:'';display:block;width:var(--level);height:100%;background:var(--stripe);border-radius:inherit}
 .flow .statusChart b{font:770 30px/1 Manrope;letter-spacing:-1.6px}
 .flow .statusChart span{font-size:13px;color:var(--subtle);letter-spacing:-.3px}
-.flow .statusChart svg{display:none;position:absolute;right:4px;top:17px}
+.device.s2 .flow .statusChart{grid-template-columns:repeat(5,minmax(0,1fr))}
+.flow .statusChart span{display:flex;align-items:center;gap:4px}
+.flow .statusChart button>svg{display:none;position:absolute;right:4px;top:17px}
 .flow .statusChart button[aria-pressed=true] :is(b,span){color:var(--stripe)}
-.flow .statusChart button[aria-pressed=true] svg{display:block;color:var(--stripe);stroke-width:3}
+.flow .statusChart button[aria-pressed=true]>svg{display:block;color:var(--stripe);stroke-width:3}
 .flow .genreChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 16px}
 .flow .genreChoices button,.flow .pickerChoice{display:flex;align-items:center;justify-content:flex-start;gap:9px;font-size:14px;letter-spacing:-.32px;text-align:left;min-height:50px}
 .flow .genreChoices button>span:not(.jacketGroup){flex:1}

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberUpdatedState
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.SourceType
@@ -24,6 +25,7 @@ data class LibraryWindowBadges(
     val displayRatingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     val downloadActionAvailability: RemoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
     val locallyAvailableItemIds: Set<String> = emptySet(),
+    val readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
 )
 
 /**
@@ -140,6 +142,12 @@ fun computeLibraryWindowBadges(
         downloadingItemIds = downloadingItemIds,
     )
     return LibraryWindowBadges(
+        readingStatusByItemId = rootItems.associate { item ->
+            val members = if (item.isSeriesContainer) item.remoteId?.let(issuesBySeriesKey::get) else null
+            val status = if (members.isNullOrEmpty()) progressByItemId[item.id].readingStatus()
+            else seriesReadingStatus(members.map { progressByItemId[it.id] })
+            item.id to status
+        },
         displayProgressByItemId = displayProgressByItemId,
         displayRatingByItemId = displayRatingByItemId,
         downloadActionAvailability = downloadActionAvailability,

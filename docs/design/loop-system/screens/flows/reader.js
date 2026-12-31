@@ -76,7 +76,7 @@ function exitReader(){
  const r=R();if(!r)return
  if(continuous())r.p=Math.min(10,r.p+(r.offset||0))
  if(r.backPage){r.p=r.backPage;r.backPage=0;paint();return}
- if(!r.finished&&r.changed){B(r.i).percent=Math.min(99,r.p*10);B(r.i).spot=Math.round(B(r.i).pages*r.p/10);order=[r.i,...order.filter(i=>i!==r.i)];syncShelves();minutes[r.i]??='Time estimate unavailable';selectBook(r.i)}
+ if(!r.finished&&r.changed){delete B(r.i).aside;B(r.i).percent=Math.min(99,r.p*10);B(r.i).spot=Math.round(B(r.i).pages*r.p/10);order=[r.i,...order.filter(i=>i!==r.i)];syncShelves();minutes[r.i]??='Time estimate unavailable';selectBook(r.i)}
  while(has('reader'))trail.pop()
  if(has('detail'))detailClose();else paint()
 }
@@ -90,7 +90,7 @@ function turn(dx){
  anim(select('.leaf'),[{opacity:.64,translate:d*15+'px 0'},{opacity:1,translate:'none'}],210)
 }
 function finishRead(){
- const r=R();r.finished=true;B(r.i).percent=100;B(r.i).spot=B(r.i).pages;syncShelves()
+ const r=R();r.finished=true;delete B(r.i).aside;B(r.i).percent=100;B(r.i).spot=B(r.i).pages;syncShelves()
  push('end',{i:r.i,l:r.l})
  if(r.l&&r.l.ids.every(i=>pct(i)===100))push('listwin',{l:r.l})
 }

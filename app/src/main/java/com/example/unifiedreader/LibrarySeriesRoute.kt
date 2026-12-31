@@ -11,6 +11,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.LibrarySeriesDownloads
 import com.example.unifiedreader.feature.library.LibrarySeriesOffers
 import com.example.unifiedreader.feature.library.LibrarySeriesPage
+import com.example.unifiedreader.feature.library.LibraryStatusActions
+import com.example.unifiedreader.feature.library.LibraryStatusScope
 import com.example.unifiedreader.feature.library.librarySeriesDownloadOffer
 import com.example.unifiedreader.feature.library.librarySeriesGrid
 import com.example.unifiedreader.feature.library.librarySeriesKind
@@ -27,6 +29,7 @@ internal fun rememberLibrarySeriesPage(
     sizeOf: suspend (List<ReadableItem>) -> Long?,
     openQueue: (() -> Unit)?,
     onRead: (ReadableItem) -> Unit,
+    statusActions: LibraryStatusActions,
 ): LibrarySeriesPage? {
     if (!state.isSeriesBrowseActive) return null
     val issues = state.sourceItems
@@ -52,7 +55,10 @@ internal fun rememberLibrarySeriesPage(
         grid = grid.orEmpty(),
         unreadFirst = unreadFirst,
         loading = grid == null,
-        offers = LibrarySeriesOffers(read, onRead, rememberSeriesDownloads(state, download, sizeOf, openQueue)),
+        offers = LibrarySeriesOffers(
+            read, onRead, rememberSeriesDownloads(state, download, sizeOf, openQueue),
+            status = remember(issues, progress, statusActions) { LibraryStatusScope.series(issues, progress) to statusActions },
+        ),
     )
 }
 

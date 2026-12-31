@@ -10,7 +10,6 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,7 +39,6 @@ class LibraryBookPageModelTest {
         assertEquals("Continue · page 225", action(percent.copy(currentPage = 225)))
         assertEquals("Continue · chapter 4 of 10", action(percent.copy(chapter = 4, chapterCount = 10)))
         val finished = libraryBookPageText(title, percent.copy(isFinished = true), null)
-        assertEquals("Finished", finished.progressCaption)
         assertEquals("Read again", finished.primaryAction)
     }
 
@@ -59,7 +57,6 @@ class LibraryBookPageModelTest {
         assertEquals("Neon Ronin · 2 of 3", text.seriesLine)
         assertEquals("Kira Vance, Dax Moreno", text.creators)
         assertEquals("Continue · page 3", text.primaryAction)
-        assertEquals("Read yesterday", text.progressCaption)
         assertEquals(listOf("Format" to "CBZ", "Pages" to "8"), text.facts.take(2))
     }
 
@@ -229,15 +226,6 @@ class LibraryBookPageModelTest {
     }
 
     @Test
-    fun `last read reads as a day, not a timestamp`() {
-        assertEquals("read today", libraryLastReadLabel(now - 60_000L, now, zone))
-        assertEquals("read yesterday", libraryLastReadLabel(yesterday, now, zone))
-        assertEquals("read 3 days ago", libraryLastReadLabel(now - 3 * DayMillis, now, zone))
-        assertTrue(libraryLastReadLabel(now - 30 * DayMillis, now, zone)!!.startsWith("read on 23 "))
-        assertNull(libraryLastReadLabel(0L, now, zone))
-    }
-
-    @Test
     fun `related rows show the series in order, then the author, then similar books`() {
         val first = issue(id = "1", number = "1", genres = listOf("Action", "Cyberpunk"))
         val second = issue(id = "2", number = "2", genres = listOf("Action", "Cyberpunk"))
@@ -271,29 +259,9 @@ class LibraryBookPageModelTest {
     }
 
     @Test
-    fun `a book started and not finished can go back to unread`() {
+    fun `file actions follow the source and the file`() {
         val grimmory = book(id = "g", title = "Book").copy(sourceType = SourceType.GRIMMORY, isLocalImport = false)
-        assertTrue(libraryBookCanMarkUnread(grimmory, ItemProgressSummary(label = "", fraction = 0.4f)))
-        assertFalse(libraryBookCanMarkUnread(grimmory, null))
-        assertFalse(libraryBookCanMarkUnread(grimmory, ItemProgressSummary(label = "", fraction = 0f)))
-        // Finished: the tile itself says Mark unread.
-        assertFalse(libraryBookCanMarkUnread(grimmory, ItemProgressSummary(label = "", fraction = 1f, isFinished = true)))
-    }
-
-    @Test
-    fun `read and file actions follow the source and the file`() {
-        val grimmory = book(id = "g", title = "Book").copy(sourceType = SourceType.GRIMMORY, isLocalImport = false)
-        assertEquals(LibraryBookReadAction.MarkFinished, libraryBookReadAction(grimmory, null))
-        assertEquals(
-            LibraryBookReadAction.MarkFinished,
-            libraryBookReadAction(grimmory, ItemProgressSummary(label = "", fraction = 0.4f)),
-        )
-        assertEquals(
-            LibraryBookReadAction.MarkUnread,
-            libraryBookReadAction(grimmory, ItemProgressSummary(label = "", fraction = 1f, isFinished = true)),
-        )
         val local = book(id = "l", title = "Local")
-        assertEquals(LibraryBookReadAction.MarkFinished, libraryBookReadAction(local, null))
         assertEquals(listOf(LibraryBookFileAction.RemoveImported), libraryBookFileActions(local, LibraryItemActionContext()))
         assertEquals(
             listOf(LibraryBookFileAction.Downloading),
@@ -302,8 +270,6 @@ class LibraryBookPageModelTest {
         assertTrue(libraryBookFileActions(grimmory, LibraryItemActionContext()).isEmpty())
     }
 }
-
-private const val DayMillis = 24L * 60 * 60 * 1000
 
 private fun issue(
     id: String,

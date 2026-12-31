@@ -438,7 +438,7 @@ for (const [device, size] of Object.entries(SIZE)) group('spread ' + device, {},
   const c = await p.evaluate(() => ({ words: [...D().querySelectorAll('.library .words .say')].filter(n => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden').map(n => n.innerText.split('\n')[0]), covers: [...D().querySelectorAll('.library .reel .cov')].filter(n => getComputedStyle(n).visibility !== 'hidden').map(n => +n.dataset.book), layers: lab.state().layers, gone: D().querySelectorAll('.gone').length, tiles: tiles('.library').length }))
   ok(c.words.join() === 'Neon Ronin' && c.covers.every(i => i > 1000) && !c.layers && !c.gone && c.tiles === 13, 'fast taps leave a mess: ' + JSON.stringify(c))
   // Nothing in progress: say so, and offer nothing to spread out.
-  await p.evaluate(() => { lab.Library.to(0, true); for (const i of lab.State.pile(0)) { lab.State.finish(i); lab.Library.refresh(i) } }); await wait(500); await rest()
+  await p.evaluate(() => { lab.Library.to(0, true); for (const i of lab.State.pile(0)) { lab.State.put(i, 100); lab.Library.refresh(i) } }); await wait(500); await rest()
   ok(await p.evaluate(() => { const w = [...D().querySelectorAll('.library .words .say')].filter(n => getComputedStyle(n).visibility !== 'hidden'); return w.length === 1 && /Nothing in progress/.test(w[0].innerText) && !seen('.library [data-act=seeall]') }), 'an empty pile')
 })
 for (const [device, size] of Object.entries(SIZE)) group('views ' + device, {}, async ({ p, ok, open, rest, wait, tap }) => {
@@ -501,7 +501,7 @@ for (const [device, size] of Object.entries(SIZE)) group('series ' + device, {},
   ok(await p.evaluate(() => [10112, 10113, 10114].every(i => lab.State.device.has(i)) && !lab.State.device.has(10111) && D().querySelectorAll('.listpage .tile .here').length === 3 && /3 issues on this device/.test(D().querySelector('.toast').textContent)), 'Download what is left')
   await tap('.listpage [data-act=loadall]'); await wait(100); ok(await p.evaluate(() => !lab.State.has(101) && !D().querySelector('.library .tile[data-id="101"] .here')), 'and take it away again')
   // An issue is finished from its details: the next one takes its place everywhere.
-  await tap('.listpage .tile[data-id="10112"]'); await rest(); await tap('.detail [data-act=finish]'); await wait(200); await p.keyboard.press('Escape'); await rest(); await wait(600)
+  await tap('.listpage .tile[data-id="10112"]'); await rest(); await tap('.detail [data-act=readingStatus]'); await rest(); await tap('.menu [data-act=setStatus][data-v="Finished"]'); await rest(); await wait(200); await p.keyboard.press('Escape'); await rest(); await wait(600)
   ok(await order() === '13,14,12,11,10,9,8,7,6,5,4,3,2,1', 'the finished issue keeps its place: ' + await order())
   ok(await p.evaluate(phone => /Issue 13/.test(D().querySelector(phone ? '.listpage .resume' : '.listpage .words').innerText), phone), 'the page does not go on with issue 13')
   await p.keyboard.press('Escape'); await rest(); await wait(100)
@@ -573,8 +573,8 @@ for (const [device, size] of Object.entries(SIZE)) group('changes ' + device, {}
   await open({ size, speed: 3 })
   const st = () => p.evaluate(() => ({ reading: [...lab.State.reading], finished: [...lab.State.finished], device: [...lab.State.device], counts: [lab.State.pile(0).length, lab.State.done().length].join(), pill: parseInt(D().querySelector('.library .pileY').textContent) }))
   await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest()
-  await tap('.detail [data-act=finish]'); await wait(200)
-  const a = await st(); ok(a.finished[0] === 17 && !a.reading.includes(17) && a.counts === '7,14' && a.pill === 7 && await p.evaluate(() => lab.LISTS.at(-1).ids[0] === 17 && +[...D().querySelectorAll('.lists .folder')].find(n => /^Finished/.test(n.innerText)).querySelector('.cov').dataset.book === 17) && await p.evaluate(() => /Finished today/.test(D().querySelector('.detail').innerText) && /Read again/.test(D().querySelector('.detail .go').innerText)), 'Mark finished: ' + JSON.stringify(a))
+  await tap('.detail [data-act=readingStatus]'); await rest(); await tap('.menu [data-act=setStatus][data-v="Finished"]'); await rest(); await wait(200)
+  const a = await st(); ok(a.finished[0] === 17 && !a.reading.includes(17) && a.counts === '7,14' && a.pill === 7 && await p.evaluate(() => lab.LISTS.at(-1).ids[0] === 17 && +[...D().querySelectorAll('.lists .folder')].find(n => /^Finished/.test(n.innerText)).querySelector('.cov').dataset.book === 17) && await p.evaluate(() => /Finished/.test(D().querySelector('.detail').innerText) && /Read again/.test(D().querySelector('.detail .go').innerText)), 'Finished: ' + JSON.stringify(a))
   ok(await p.evaluate(() => { const b = D().querySelector('.detail [data-act=download]'); b.click(); return /Cancel/.test(b.innerText) && !!b.querySelector('.ring') }), 'a download shows nothing'); await rest(); await wait(60)
   ok((await st()).device.includes(17) && await p.evaluate(() => /Downloaded/.test(D().querySelector('.detail [data-act=download]').innerText) && !!D().querySelector('.library .tile[data-id="17"] .here')), 'Download')
   await tap('.detail [data-act=addlist]'); await rest(); await tap('.layer:last-child .hits .pickY:nth-child(3)')
@@ -583,9 +583,9 @@ for (const [device, size] of Object.entries(SIZE)) group('changes ' + device, {}
   await p.fill('.device .layer:last-child input', 'Sea & <salt>'); await tap('.layer:last-child footer .go'); await rest(); await wait(100)
   ok(await p.evaluate(() => lab.LISTS.length === 11 && lab.LISTS[0].ids.join() === '17' && D().querySelector('.lists .folder b').textContent === 'Sea & <salt>' && D().querySelector('.layer:last-child .hits b').textContent === 'Sea & <salt>'), 'New list')
   await p.keyboard.press('Escape'); await rest(); await p.keyboard.press('Escape'); await rest(); await wait(80)
-  // Finished by mistake: the same button takes it back to where it was.
-  await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest(); await tap('.detail [data-act=finish]'); await wait(200)
-  const b = await st(); ok(b.reading[0] === 17 && b.counts === '8,13' && b.pill === 8, 'taking Finished back: ' + JSON.stringify(b)); await p.keyboard.press('Escape'); await rest(); await wait(80)
+  // Not started clears the saved place.
+  await p.evaluate(() => D().querySelector('.library .tile[data-id="17"]').click()); await rest(); await tap('.detail [data-act=readingStatus]'); await rest(); await tap('.menu [data-act=setStatus][data-v="Not started"]'); await rest(); await wait(200)
+  const b = await st(); ok(!b.reading.includes(17) && b.counts === '7,13' && b.pill === 7, 'taking Finished back: ' + JSON.stringify(b)); await p.keyboard.press('Escape'); await rest(); await wait(80)
   // An unread book that is opened and read is now in progress.
   const fresh = await p.evaluate(() => lab.State.order(0).find(i => !lab.B(i).percent))
   await p.evaluate(i => D().querySelector('.library .tile[data-id="' + i + '"]').click(), fresh); await rest(); await tap('.detail .go'); await p.waitForFunction(() => lab.Reading.reader); await wait(300)
@@ -596,7 +596,7 @@ for (const [device, size] of Object.entries(SIZE)) group('changes ' + device, {}
   const big = await p.evaluate(() => { const run = D().querySelector('.pg:nth-child(2) .run'); return { size: parseFloat(getComputedStyle(run).fontSize), end: D().querySelector('.reader [data-act=larger]').disabled, foot: at(run).y + at(run).h } })
   ok(big.size > small * 1.25 && big.end && big.foot < (size === '0' ? 800 : 740), 'the text size: ' + small + ' ' + JSON.stringify(big))
   await p.keyboard.press('Escape'); await rest(); await wait(100); await p.keyboard.press('Escape'); await rest(); await wait(100)
-  const c = await st(); ok(c.reading[0] === fresh && c.counts === '9,13' && page > 1 && await p.evaluate(i => D().querySelector('.library .tile').dataset.id === String(i), fresh), 'reading a new book: ' + JSON.stringify(c))
+  const c = await st(); ok(c.reading[0] === fresh && c.counts === '8,13' && page > 1 && await p.evaluate(i => D().querySelector('.library .tile').dataset.id === String(i), fresh), 'reading a new book: ' + JSON.stringify(c))
   // Search leads to the book and back.
   await p.evaluate(() => lab.ACTS.search()); await rest(); await p.keyboard.type('okafor'); await wait(60)
   const hits = await p.evaluate(() => [...D().querySelectorAll('.layer .hits .bookY')].map(n => lab.B(+n.dataset.id).author)); ok(hits.length > 1 && hits.every(a => /Okafor/.test(a)), 'search: ' + hits)

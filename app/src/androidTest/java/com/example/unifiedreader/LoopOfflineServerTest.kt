@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -375,7 +376,8 @@ class LoopOfflineServerTest {
         waitFor("Island Notes")
         showBookPage(hasTestTag("library-grid-card-kavita:item:21"))
         fixture("unreachable")
-        open("Mark finished")
+        rule.onNode(hasContentDescription("Reading status,", substring = true) and hasAnyAncestor(isDialog())).performClick()
+        rule.onNode(hasText("Finished") and isSelectable()).performClick()
         open("Close book page")
         open("Settings")
         waitFor("Reading progress sync")

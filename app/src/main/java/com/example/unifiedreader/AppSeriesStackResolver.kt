@@ -5,6 +5,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.deriveSeriesGrouping
 import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.LibrarySeriesStack
+import com.example.unifiedreader.feature.library.LibraryStatusScope
 import com.example.unifiedreader.feature.library.isComicSeries
 import com.example.unifiedreader.feature.library.librarySeriesStack
 import com.example.unifiedreader.feature.library.sortedInCanonicalSeriesIssueOrder
@@ -20,6 +21,18 @@ class AppSeriesStackResolver @Inject constructor(
     private val readerSessionStore: ReaderSessionStore,
     private val appDispatchers: AppDispatchers = AppDispatchers(),
 ) {
+    /** Fetch all members of just the selected roots, including issues hidden by the current filters. */
+    suspend fun statusScope(roots: List<ReadableItem>): LibraryStatusScope = withContext(appDispatchers.default) {
+        val members = readableItemLookup.getMemberItemsForRoots(roots.first().sourceType, roots.map { it.id })
+        val issues = readableItemLookup.getItemsByIds(members.map { it.id })
+        val progress = libraryStateAssembler.buildProgressSummaries(
+            items = issues,
+            progressByItemId = readerSessionStore.progressByItemIdFlow.value,
+            sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
+        )
+        LibraryStatusScope.series(issues, progress)
+    }
+
     suspend fun resolve(roots: List<ReadableItem>): Map<String, LibrarySeriesStack> = withContext(appDispatchers.default) {
         val start = LibraryPerfLog.startNanos()
         var memberCount = 0

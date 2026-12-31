@@ -36,6 +36,7 @@ const books = {
 }
 // Corresponding LoopIcons paths, in a 24-unit view box.
 const paths = {
+  EmptyRing:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
   Addlist: 'M4 5h16M4 11h10M4 17h6M18 14v8m-4-4h8',
   Book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14',
   Check: 'M4 12l5 5L20 6',
@@ -285,7 +286,7 @@ function filters(v,keys){
     const yes = picks.has(k)
     const count = counts[k]
     const tick = yes?icon('Check',16):''
-    const face = bands ? `${bar(100*count/120)}<span><b>${count}</b>${tick}</span>${labels[k]}`
+    const face = bands ? `${bar(100*count/120)}<span><b>${count}</b>${tick}</span><span>${icon(['EmptyRing','Book','Finish','Pause','StopY'][statuses.indexOf(k)],16)}${labels[k]}</span>`
       : `${labels[k]} ${tick || `<small>${count}</small>`}`
     return button('toggle:'+k,face,bands?'band '+k:'facet',`${labels[k]}, ${count} books`,`aria-pressed="${yes}"`)
   }).join('')

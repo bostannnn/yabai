@@ -1,5 +1,6 @@
 // The book, its metadata and the actions beside it share one set of marks.
 Object.assign(icons,{
+ emptyRing:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
  finish:'M21 12a9 9 0 1 1-9-9q2 0 3.5.7M8 11l4 4 9-10',
  saved:'M5 4v16h14M5 4h14v16M9 10l2 2 4-4M5 16h14',
  addlist:'M4 5h16M4 11h10M4 17h6M18 14v8m-4-4h8',

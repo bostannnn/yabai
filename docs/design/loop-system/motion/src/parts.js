@@ -80,6 +80,8 @@ const field = i => '<i class="art" style="' + toneStyle(i) + '"></i>'
 
 // ---- Icons and small pieces --------------------------------------------------------------------
 const ICONS = {
+  'Not started':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0', 'In progress':'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10 1V5q-6-2-10 1v14',
+  'On hold':'M8 5v14M16 5v14', Dropped:'M7 7h10v10H7Z', Finished:'M21 12a9 9 0 1 1-9-9q2 0 3.5.7M8 11l4 4 9-10',
   folder: 'M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 3h8A1.5 1.5 0 0 1 21 9.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z', library: 'M3 4h3v16H3ZM9 4h3v16H9ZM14.5 5l3-.8 4 15-3 .8Z', lists: 'M9 6h12M9 12h12M9 18h12M3.5 6h.6M3.5 12h.6M3.5 18h.6', journal: 'M3.5 8.5a9.3 9.3 0 1 1-.2 6.5M2 4v5h5m5-2v5l3.5 2',
   search: 'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0', settings: 'M12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7',
   more: 'M5 12h.01M12 12h.01M19 12h.01', down: 'M12 3v12M7 11l5 5 5-5M4 20h16', chevron: 'M6 9l6 6 6-6', right: 'M9 5l7 7-7 7', left: 'M15 5l-7 7 7 7', close: 'M6 6l12 12M6 18L18 6',
@@ -93,19 +95,20 @@ const stars = n => '<span class="stars" role="img" aria-label="' + n + ' of 5 st
 /** One piece of the line per issue; the piece you are in fills page by page. */
 const parted = i => '<i class="line thick parted">' + issuesOf(B(i).parent).map(x => '<i><i' + (x === i ? ' class="nowY"' : '') + ' style="width:' + (B(x).percent === 100 ? 100 : percentOf(x)) + '%"></i></i>').join('') + '</i>'
 const fillOf = n => n && ($('.nowY', n) || $('.line>i', n))
-const mark = i => State.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : ''
+const mark = i => State.has(i) ? '<i class="here" aria-label="On this device">' + icon('down', 13, 2.6) + '</i>' : '<i class="here" aria-label="' + progress(i) + '">' + icon(progress(i), 16) + '</i>'
 /** The last word on a tile: how far, or how good it was. */
-const howFar = i => B(i).percent === 100 ? B(i).rating ? '★ ' + B(i).rating : 'Finished' : B(i).percent ? percentOf(i) + '%' : ''
+const howFar = i => B(i).aside ? [B(i).aside, B(i).percent && percentOf(i) + '%'].filter(Boolean).join(' · ') : B(i).percent === 100 ? B(i).rating ? '★ ' + B(i).rating : 'Finished' : B(i).percent ? percentOf(i) + '%' : ''
 const under = i => (B(i).percent && B(i).percent < 100 ? line(percentOf(i)) : line(0, 'none'))
 /** A series lies as a small stack: the issue that comes next, and the two after it. */
 function heap(i) {
   const ids = issuesOf(i), at = ids.indexOf(face(i)), three = [0, 1, 2].map(k => ids[(at + k) % ids.length])
   return '<span class="heap">' + three.map((x, k) => cover(x, '', 'style="--n:' + k + ';--shade:' + k * .2 + '"')).reverse().join('') + '</span>'
 }
+const jacket = i => '<span class="jacketY">' + (B(i).issues ? heap(i) : cover(i)) + mark(i) + '</span>'
 const inTile = i => {
   const b = B(i), w = howFar(i)
-  return (b.issues ? heap(i) : cover(i)) + mark(i) + under(i) + '<b>' + b.title + '</b><small><span>' + (b.issues ? b.issues.length + ' ' + issueWord(b, b.issues.length) : b.author) + '</span>' + (w ? '<em>' + w + '</em>' : '') + '</small>'
+  return jacket(i) + under(i) + '<b>' + b.title + '</b><small><span>' + (b.issues ? b.issues.length + ' ' + issueWord(b, b.issues.length) : b.author) + '</span>' + (w ? '<em>' + w + '</em>' : '') + '</small>'
 }
 /** Inside its series an issue needs only its number. */
-const inIssue = i => cover(i) + mark(i) + under(i) + '<b>' + (rightToLeft(i) ? 'Volume ' : '#') + B(i).part + '</b>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? icon('check', 15, 2.8) : 'Page ' + pageOf(i)) + '</em>' : '')
+const inIssue = i => jacket(i) + under(i) + '<b>' + (rightToLeft(i) ? 'Volume ' : '#') + B(i).part + '</b>' + (B(i).percent ? '<em>' + (B(i).percent === 100 ? icon('check', 15, 2.8) : 'Page ' + pageOf(i)) + '</em>' : '')
 const tile = (i, inside = inTile) => '<button class="tile' + (inside === inIssue ? ' issue' : '') + '" data-act="' + (issuesOf(i) ? 'series' : 'detail') + '" data-id="' + i + '" aria-label="' + B(i).title + (issuesOf(i) ? ', ' + issuesOf(i).length + ' ' + issueWord(B(i), 2) : ', details') + '">' + inside(i) + '</button>'

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.feature.downloads.DownloadsToolbarButton
 import com.example.unifiedreader.feature.library.LibraryBrowseOptionsMenu
@@ -430,11 +431,16 @@ private fun MarkSample(label: String, modifier: Modifier = Modifier) {
                 "Rated" -> 1
                 else -> 5
             }
-            BookCover(book, isDownloaded = label == "Downloaded", isRead = label == "Finished", modifier = jacket,
+            val status = when (label) {
+                "Rated", "Finished" -> LibraryReadingStatus.FINISHED
+                "Progress" -> LibraryReadingStatus.IN_PROGRESS
+                else -> LibraryReadingStatus.NOT_STARTED
+            }
+            BookCover(book, showReadBadge = false, isRead = status == LibraryReadingStatus.FINISHED, modifier = jacket,
                 emptyCoverContent = sampleArt(coverId),
                 jacketOverlay = {
                     LibraryCoverMarks(book, rating = ratingBadgeState(10).takeIf { label == "Rated" },
-                        selected = true.takeIf { label == "Selected" }, read = label == "Rated")
+                        selected = true.takeIf { label == "Selected" }, downloaded = label == "Downloaded", status = status)
                     if (label != "Selected") {
                         LibraryItemMenuButton({}, Modifier.align(Alignment.TopEnd))
                     }

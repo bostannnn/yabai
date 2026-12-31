@@ -46,6 +46,7 @@ class LibrarySeriesOffers(
     val read: LibrarySeriesRead? = null,
     val onRead: (ReadableItem) -> Unit = {},
     val downloads: LibrarySeriesDownloads? = null,
+    val status: Pair<LibraryStatusScope, LibraryStatusActions>? = null,
 )
 
 /** [grid] is only for display. Selection and opening the reader still use the original items. */
@@ -60,6 +61,7 @@ class LibrarySeriesPage(
     val read get() = offers.read
     val onRead get() = offers.onRead
     val downloads get() = offers.downloads
+    internal val status get() = offers.status
 
     internal fun heading(counted: Boolean) = LibraryGridHeading(
         title = title,

@@ -69,31 +69,32 @@ fun LibraryItemPageButton(
                     },
                     supporting = {
                         val progress = actionContext.progressByItemId[item.id]
-                        val status = when {
-                            item.isSeriesContainer -> null
-                            progress?.isComplete == true -> "Finished"
-                            progress?.hasStarted == true -> progress.percentLabel
-                            else -> "Unread"
-                        }
-                        AppBookRowLine(listOfNotNull(itemSecondaryText(item) ?: item.format.name, status).joinToString(" · "))
+                        val byline = itemSecondaryText(item) ?: item.format.name
+                        if (item.isSeriesContainer) AppBookRowLine(byline) else StatusByline(byline, progress)
                     },
                 )
-                val actions = listOf(
-                    BookPageAction("Book details", LoopIcons.PageY, onClick = details),
-                    BookPageAction(if (item.isSeriesContainer) item.showSeriesLabel else "Read", LoopIcons.Book, onClick = onRead),
-                ) + bookPageActions(item, actionContext.progressByItemId[item.id], actionContext) +
-                    listOfNotNull(onSelect?.let { BookPageAction("Select", LoopIcons.Finish, onClick = it) })
-                actions.forEach { action ->
-                    AppSheetDivider()
-                    AppSettingsRow(
-                        title = action.label,
-                        modifier = Modifier.padding(horizontal = AppLayout.headingGap),
-                        icon = action.icon,
-                        enabled = action.enabled,
-                        onClick = { showActions = false; action.onClick() },
-                    )
-                }
+                val close = { showActions = false }
+                BookActionRow(BookPageAction("Book details", LoopIcons.PageY, onClick = details), close)
+                val read = if (item.isSeriesContainer) item.showSeriesLabel else "Read"
+                BookActionRow(BookPageAction(read, LoopIcons.Book, onClick = onRead), close)
+                ItemStatusRow(item, actionContext, inMenu = true, onChosen = close)
+                bookPageActions(item, actionContext).forEach { BookActionRow(it, close) }
+                onSelect?.let { BookActionRow(BookPageAction("Select", LoopIcons.Finish, onClick = it), close) }
             }
         }
+    }
+}
+
+@Composable
+private fun BookActionRow(action: BookPageAction, close: () -> Unit) {
+    Column {
+        AppSheetDivider()
+        AppSettingsRow(
+            title = action.label,
+            modifier = Modifier.padding(horizontal = AppLayout.headingGap),
+            icon = action.icon,
+            enabled = action.enabled,
+            onClick = { close(); action.onClick() },
+        )
     }
 }
