@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,20 +40,17 @@ import com.example.unifiedreader.feature.library.BookCover
 import com.example.unifiedreader.ui.components.AppBookRow
 import com.example.unifiedreader.ui.components.AppBookRowDefaults
 import com.example.unifiedreader.ui.components.AppBookRowLine
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppChip
-import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSegment
 import com.example.unifiedreader.ui.components.AppSegmentedRow
 import com.example.unifiedreader.ui.components.AppSheetDivider
+import com.example.unifiedreader.ui.components.AppSheetDoneButton
 import com.example.unifiedreader.ui.components.AppSheetLabel
 import com.example.unifiedreader.ui.components.AppTextButton
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.components.appCount
-import com.example.unifiedreader.ui.theme.LocalLoopColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -195,15 +190,7 @@ fun LibraryTagSortSheet(
                 }
             }
         }
-        val colors = LocalLoopColors.current
-        AppButton(
-            onClick = { dismiss() },
-            colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-            modifier = Modifier.fillMaxWidth().padding(AppLayout.inset).heightIn(min = 52.dp),
-        ) {
-            Text("Done", fontWeight = FontWeight.Bold)
-            Icon(AppIcons.Check, null, modifier = Modifier.padding(start = AppLayout.headingGap))
-        }
+        AppSheetDoneButton(onClick = { dismiss() })
     }
 }
 

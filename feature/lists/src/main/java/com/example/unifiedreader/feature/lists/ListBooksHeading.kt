@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,8 +33,6 @@ import com.example.unifiedreader.core.model.displayName
 import com.example.unifiedreader.feature.library.LibraryFiltersChip
 import com.example.unifiedreader.feature.library.libraryAppliedFilterCount
 import com.example.unifiedreader.feature.library.librarySortIsMenu
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
 import com.example.unifiedreader.ui.components.AppLayout
@@ -44,6 +41,7 @@ import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppRoundCheck
 import com.example.unifiedreader.ui.components.AppSectionHeading
 import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.AppSheetDoneButton
 import com.example.unifiedreader.ui.components.AppSwitchRow
 import com.example.unifiedreader.ui.components.LoopCatalogCommand
 import com.example.unifiedreader.ui.components.LoopCatalogCommands
@@ -196,13 +194,7 @@ private fun ListOrderCommand(
                     onCheckedChange = onSetHideFinished,
                 )
             }
-            AppButton(
-                onClick = { dismiss() }, modifier = Modifier.fillMaxWidth().padding(AppLayout.inset),
-                colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-            ) {
-                Text("Done")
-                Icon(AppIcons.Check, null, Modifier.padding(start = AppLayout.headingGap))
-            }
+            AppSheetDoneButton(onClick = { dismiss() }, fontWeight = null)
         }
     }
 }

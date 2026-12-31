@@ -750,6 +750,27 @@ Use the [Loop actions example](../../../../loop-system/screens/Yabai.html?view=a
   </div>
 </div>""")
 
+comp("AppSheetDoneButton", "Actions", 332, """
+# AppSheetDoneButton
+
+Use this Done button at the foot of a sheet where choices take effect immediately. Place it after the scrolling body and pass the sheet's dismiss action to `onClick`.
+
+- The filled `AppButton` spans the sheet with `AppLayout.inset` (20) on every side. It keeps the action colours, press feedback and minimum height of 52. The label can grow with text size.
+- Tag sorting and What Lists shows use the default Bold label (700). List order passes `fontWeight = null` to inherit ExtraBold (800) from `AppButton`.
+- The decorative `AppIcons.Check` follows Done at its natural size (24), with `AppLayout.headingGap` (8) between them. The whole button has one action. Set `enabled = false` to disable it.
+- `LoopPrimaryAction` adds depth, uses `appActionWidth()` and ends a Done action with a smaller, lighter check.
+""", f"""
+<div class="yb yb-ground" style="padding:24px;display:grid;gap:20px">
+  <div class="yb-sheet" style="padding:20px">
+    <span class="yb-group-label">Tag sorting and What Lists shows</span>
+    <button class="yb-btn is-filled" style="margin-top:20px;min-height:52px;padding:10px 19px;font:700 16px/22px var(--font-sans);letter-spacing:-.42px">Done{ic("check", 24)}</button>
+  </div>
+  <div class="yb-sheet" style="padding:20px">
+    <span class="yb-group-label">List order</span>
+    <button class="yb-btn is-filled" style="margin-top:20px;min-height:52px;padding:10px 19px;font:800 16px/22px var(--font-sans);letter-spacing:-.42px">Done{ic("check", 24)}</button>
+  </div>
+</div>""", width=448)
+
 comp("AppChip", "Actions", 180, """
 # AppChip
 

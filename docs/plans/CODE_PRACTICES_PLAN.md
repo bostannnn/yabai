@@ -18,9 +18,19 @@ existed.
   `bookCountLabel` and `clockLabel` in `core:model`, `IdentityBox` and `mapNotNullValues` in `core:common`, Kavita's one page
   conversion, `JournalTestData`. New rule tests: `BookCountRuleTest`, `ClockLabelRuleTest`, `SharedHelpersRuleTest`.
 - Every Codex brief carries the three lines at the end of the audit's section 2.3.
-- Next: job 7 (the app catalogue test harness), then wave 2 (pace, switch rows, sheet footer, list deletion, reader end
-  swipe, catalogue worker bridge, download states, library projection). Anything that changes what the user sees needs the
-  owner's word and a design page first.
+- Done on `refactor/reuse-wave2` (1 January 2027, after 0.65.7; not released): job 7 and all of wave 2. One
+  `ReadingPaceAccumulator` (the Journal's reading log keeps its own 30-minute rule), `ListDeleteConfirmation`,
+  `ReaderEndSwipe`, the download status sets, `AppSwitchRow` and `AppSheetDoneButton` in the kit with system pages and
+  instrumented tests (`core/ui-components/src/androidTest`, run by `am instrument` on the test APK of that module),
+  `CatalogWork`, `LibraryVisibleProjection` (`LibraryDerivedStateComputer` 574 to 394 lines), `AppCatalogTestHarness`.
+  New rule tests: `ReadingPaceRuleTest`, `ReaderEndSwipeRuleTest`, `DownloadStatusPolicyRuleTest`, `CatalogWorkRuleTest`,
+  `LibraryVisibleProjectionRuleTest`.
+- Left for the owner to decide (they change what is seen): the three custom switch rows (`LibraryCoverLook`,
+  `ReaderSettingsPanel`, `ThemeSettingsPage`), one weight for the Done button (`ListBooksHeading` is ExtraBold, the others
+  Bold), and the daggered rows of the audit's part 1.2.
+- Next: wave 3 (comic preference twins, database ordering and mapping, connection preparation, BookOrbit page checks,
+  shared source fakes), then wave 4 (pending semantics, progress conversion, zoom pill, comic previews, cover sampling,
+  lists ownership), which touch sync and rendering and get merged one at a time.
 
 **Done (branch `claude/code-practices-review-17d4be`)**
 

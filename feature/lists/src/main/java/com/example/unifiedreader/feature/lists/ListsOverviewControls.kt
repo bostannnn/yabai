@@ -3,29 +3,21 @@ package com.example.unifiedreader.feature.lists
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.example.unifiedreader.ui.components.AppButton
-import com.example.unifiedreader.ui.components.AppButtonDefaults
 import com.example.unifiedreader.ui.components.AppDivider
 import com.example.unifiedreader.ui.components.AppIconButton
 import com.example.unifiedreader.ui.components.AppIcons
-import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.AppPanelHeader
 import com.example.unifiedreader.ui.components.AppSettingsRow
+import com.example.unifiedreader.ui.components.AppSheetDoneButton
 import com.example.unifiedreader.ui.components.LoopMembershipRow
 import com.example.unifiedreader.ui.components.LoopDetailSheet
 import com.example.unifiedreader.ui.theme.LocalLoopColors
@@ -91,13 +83,5 @@ internal fun ListsPicker(
 
 @Composable
 internal fun ListsDoneButton(onDone: () -> Unit) {
-    val colors = LocalLoopColors.current
-    AppButton(
-        onClick = onDone,
-        colors = AppButtonDefaults.filledColors(containerColor = colors.action, contentColor = colors.onAction),
-        modifier = Modifier.fillMaxWidth().padding(AppLayout.inset).heightIn(min = 52.dp),
-    ) {
-        Text("Done", fontWeight = FontWeight.Bold)
-        Icon(AppIcons.Check, null, modifier = Modifier.padding(start = AppLayout.headingGap))
-    }
+    AppSheetDoneButton(onClick = onDone)
 }

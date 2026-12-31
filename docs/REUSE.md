@@ -17,6 +17,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | A detail sheet that opens from a cover | [`LoopDetailSheet`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopBookControls.kt) | `core:ui-components` |
 | A sheet or panel header | [`AppPanelHeader`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppPanelHeader.kt) | `core:ui-components` |
 | Sections inside a sheet | [`AppSheetLabel`, `AppSheetDivider`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSheetSections.kt) | `core:ui-components` |
+| Done at the foot of a sheet (pass `fontWeight = null` for List order) | [`AppSheetDoneButton`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSheetDoneButton.kt) | `core:ui-components` |
 | To run an action after a sheet closes | [`dismissThen`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppSideSheet.kt) | `core:ui-components` |
 | A plain empty result | [`LoopEmptyMessage`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/LoopEmptyMessage.kt) | `core:ui-components` |
 | An illustrated empty state | [`AppEmptyState`](../core/ui-components/src/main/java/com/example/unifiedreader/ui/components/AppEmptyState.kt) | `core:ui-components` |
