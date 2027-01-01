@@ -160,6 +160,7 @@ internal fun LibrarySearchResultRow(
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
 ) {
     val snippet = remember(item, query) { librarySearchSnippet(item, query) }
+    val status = item.shownReadingStatus(progress.readingStatus())
     val action = LocalLoopColors.current.action
     val marked = remember(title, query, action) {
         buildAnnotatedString {
@@ -179,7 +180,7 @@ internal fun LibrarySearchResultRow(
             BookCover(
                 item = item,
                 isDownloaded = isDownloaded,
-                isRead = progress.readingStatus() == LibraryReadingStatus.FINISHED,
+                isRead = status == LibraryReadingStatus.FINISHED,
                 showReadBadge = false,
                 modifier = Modifier
                     .width(42.dp)
@@ -188,7 +189,7 @@ internal fun LibrarySearchResultRow(
         },
         supporting = {
             val second = item.librarySecondaryText()?.takeUnless { item.repeatsNumber(title, it) }
-            StatusByline(second, progress)
+            StatusByline(second, progress, status = status)
             snippet?.let { LibrarySearchReason(it, item.sourceType) }
         },
     ) {
@@ -238,12 +239,14 @@ private fun LibrarySearchReasonText(text: AnnotatedString, maxLines: Int) {
 }
 
 /** How far a result is read: "Finished", "12% read", or nothing before it is begun. */
-internal fun librarySearchReadState(progress: ItemProgressSummary?): String? = when {
-    progress == null -> null
-    progress.setAside != null -> listOfNotNull(progress.setAside.label, progress.tileLabel).joinToString(" · ")
-    progress.isComplete -> "Finished"
-    progress.isJustStarted -> null
-    else -> "${progress.percentLabel} read"
+internal fun librarySearchReadState(
+    progress: ItemProgressSummary?,
+    status: LibraryReadingStatus = progress.readingStatus(),
+): String? = when (status) {
+    LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED -> listOfNotNull(status.label, progress?.tileLabel).joinToString(" · ")
+    LibraryReadingStatus.FINISHED -> status.label
+    LibraryReadingStatus.NOT_STARTED -> null
+    LibraryReadingStatus.IN_PROGRESS -> progress?.let { "${it.percentLabel} read" }
 }
 
 /** The section a tag or genre snippet belongs to, as you sorted the tag. */

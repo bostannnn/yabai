@@ -30,19 +30,27 @@ internal val LibraryReadingStatus.glyph: ImageVector
 
 internal val LocalSeriesStatus = compositionLocalOf<Pair<LibraryStatusScope, LibraryStatusActions>?> { null }
 
+/** A point lookup for book labels only. Never feed these values to filters or series aggregation. */
+val LocalAcceptedReadingStatus = compositionLocalOf<(String) -> LibraryReadingStatus?> { { null } }
+
+@Composable
+internal fun ReadableItem.shownReadingStatus(fallback: LibraryReadingStatus): LibraryReadingStatus =
+    if (isSeriesContainer) fallback else LocalAcceptedReadingStatus.current(id) ?: fallback
+
 @Composable
 internal fun LibraryStatusPicker(
     scope: LibraryStatusScope,
     actions: LibraryStatusActions,
     modifier: Modifier = Modifier,
     placement: ReadingStatusPlacement = ReadingStatusPlacement.Inline,
+    current: LibraryReadingStatus? = scope.current,
     onChosen: () -> Unit = {},
 ) {
     if (scope.items.isEmpty()) return
     fun choice(status: LibraryReadingStatus) = ReadingStatusChoice(status.label, status.glyph, scope.changeCount(status))
     val options = scope.choices(actions.supports).associateBy(::choice)
     ReadingStatusPicker(
-        current = scope.current?.let(::choice),
+        current = current?.let(::choice),
         choices = options.keys.toList(),
         onChoose = { picked ->
             val status = options.getValue(picked)

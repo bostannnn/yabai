@@ -1,30 +1,96 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
+import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryDerivedState
+import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.settings.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLog
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppCatalogSnapshotWorkTest {
     @Test
+    fun publishingAcceptedStatusDoesNoCatalogOrProgressWork() = runTest {
+        val books = CountingBooks(List(20) { sampleItem(id = "book-$it", format = FormatType.EPUB) })
+        val harness = AppCatalogTestHarness(this, books)
+        val progress = CountingProgress<ReaderProgressSnapshot>()
+        val coordinator = harness.coordinator(emptyList(), reader = FakeReaderSessionStore(initialProgress = progress))
+        var state = harness.recomputeCoordinator.initialize(AppUiState())
+        val update = harness.recomputingUpdater(backgroundScope, { state }) { state = it }
+        coordinator.observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        fun computes() = ShadowLog.getLogsForTag("LibraryPerf").count { it.msg.orEmpty().startsWith("derived.compute ") }
+        val before = computes()
+        assertTrue(before > 0)
+        assertTrue(progress.lookups > 0)
+        val summaries = CountingProgress<ItemProgressSummary>()
+        val held = state.copy(
+            items = books, sourceItems = books, visibleItems = books,
+            progressByItemId = summaries, displayProgressByItemId = summaries,
+        )
+        books.reads = 0
+        progress.lookups = 0
+        val publish = acceptedStatuses(backgroundScope) { held }
+        LibraryStatusPerf.tap(1) {
+            launch(LibraryStatusPerf.context) { publish(listOf("book-1"), LibraryReadingStatus.FINISHED) }
+        }
+        runCurrent()
+        val line = ShadowLog.getLogsForTag("LibraryPerf").map { it.msg.orEmpty() }.single { "overlayMs=" in it }
+        assertTrue(line.startsWith("status op=") && line.endsWith("rows=1"))
+        assertEquals(LibraryReadingStatus.FINISHED, state.acceptedReadingStatuses("book-1"))
+        assertEquals(0, books.reads)
+        assertEquals(0, summaries.lookups)
+        assertEquals(0, progress.lookups)
+        assertEquals(before, computes())
+    }
+
+    @Test
+    fun sameCatalogNeedsAMatchAndExpiryCannotEraseALaterChange() = runTest {
+        val state = AppUiState()
+        val publish = acceptedStatuses(backgroundScope) { state }
+        val ids = listOf("one", "two")
+        val finished = LibraryReadingStatus.FINISHED
+        val derived = LibraryDerivedState(readingStatusByItemId = mapOf("one" to finished, "two" to LibraryReadingStatus.NOT_STARTED))
+        publish(ids, finished)
+        state.withLibraryDerivedState(derived) // A speculative preparation has not been published.
+        assertEquals(finished, state.acceptedReadingStatuses("one"))
+        val shown = state.withPublishedLibraryDerivedState(derived)
+        assertNull(shown.acceptedReadingStatuses("one"))
+        assertEquals(finished, shown.acceptedReadingStatuses("two"))
+        advanceTimeBy(1_000)
+        publish(listOf("two"), LibraryReadingStatus.DROPPED)
+        advanceTimeBy(29_000)
+        runCurrent()
+        assertEquals(LibraryReadingStatus.DROPPED, shown.acceptedReadingStatuses("two"))
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertTrue(shown.acceptedReadingStatuses.isEmpty)
+    }
+
+    @Test
     fun `theme and readiness keep the same books without another catalog pass`() = runTest {
         val books = CountingBooks(List(20) { sampleItem(id = "book-$it", format = FormatType.EPUB) })
         val harness = AppCatalogTestHarness(this, books, initialHydrated = false, withRemoteCovers = false)
-        val progress = CountingProgress()
+        val progress = CountingProgress<ReaderProgressSnapshot>()
         val downloads = CountingDownloads()
         val coordinator = harness.coordinator(
             downloads = listOf(downloads),
@@ -63,7 +129,7 @@ class AppCatalogSnapshotWorkTest {
     fun `a snapshot that only carries a setting tries a failed scan again`() = runTest {
         val books = CountingBooks(List(20) { sampleItem(id = "book-$it", format = FormatType.EPUB) })
         val harness = AppCatalogTestHarness(this, books, initialHydrated = false, withRemoteCovers = false)
-        val progress = CountingProgress()
+        val progress = CountingProgress<ReaderProgressSnapshot>()
         val downloads = CountingDownloads()
         val coordinator = harness.coordinator(
             downloads = listOf(downloads),
@@ -92,9 +158,9 @@ private class CountingBooks(private val books: List<ReadableItem>) : AbstractLis
     }
 }
 
-private class CountingProgress : Map<String, ReaderProgressSnapshot> by emptyMap<String, ReaderProgressSnapshot>() {
+private class CountingProgress<T> : Map<String, T> by emptyMap<String, T>() {
     var lookups = 0
-    override fun get(key: String): ReaderProgressSnapshot? {
+    override fun get(key: String): T? {
         lookups++
         return null
     }

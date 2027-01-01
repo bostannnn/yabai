@@ -18,8 +18,12 @@ import com.example.unifiedreader.journal.JournalRepository
 import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.ui.components.AppToastMessage
 import java.io.IOException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppOnlineReadStatusTest {
     private val db = Room.inMemoryDatabaseBuilder(
@@ -53,15 +58,77 @@ class AppOnlineReadStatusTest {
     fun close() = db.close()
 
     @Test
+    fun acceptedStatusBridgesObservationUntilTheSameOrConflictingSnapshot() = runTest {
+        val harness = AppCatalogTestHarness(this, listOf(book))
+        var state = harness.recomputeCoordinator.initialize(AppUiState(selectedSource = book.sourceType))
+        val update = harness.recomputingUpdater(backgroundScope, { state }) { state = it }
+        harness.coordinator(emptyList()).observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        // Real Room IO must not let runTest advance the overlay's expiry clock.
+        val expiry = TestScope()
+        val accepted = acceptedStatuses(expiry.backgroundScope) { state }
+        val controller = controller { _, _ -> assertTrue(state.acceptedReadingStatuses.isEmpty) }
+        val dropped = LibraryReadingStatus.DROPPED
+        fun shown() = state.acceptedReadingStatuses(book.id) ?: state.displayReadingStatusByItemId[book.id]
+        for (settled in listOf(dropped, null, book.setAside)) {
+            harness.repository.emitItems(listOf(book))
+            runCurrent()
+            db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+            coroutineScope {
+                val actions = controller.actions(this, null, { _, _ -> error("Unexpected mark") }, accepted) { error(it.text) }
+                actions.change(LibraryStatusScope(listOf(book), state.displayProgressByItemId), dropped)
+            }
+            assertEquals(book.setAside, state.displayReadingStatusByItemId[book.id])
+            assertEquals(dropped, shown())
+            if (settled != dropped) db.readingStatusDao().setAside(listOf(book.id), settled)
+            val row = checkNotNull(db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull())
+            harness.repository.emitItems(listOf(book.copy(setAside = row.setAside)))
+            runCurrent()
+            if (settled == book.setAside) {
+                // A -> B -> A before observation. The repository conflates the equal final list.
+                assertEquals(dropped, shown())
+                expiry.advanceTimeBy(30_000)
+                expiry.runCurrent()
+            }
+            assertTrue(state.acceptedReadingStatuses.isEmpty)
+            assertEquals(settled ?: LibraryReadingStatus.NOT_STARTED, shown())
+        }
+    }
+
+    @Test
+    fun queuedMarksPublishOnlySuccessfulJournalWritesTogether() = runTest {
+        val first = book.copy(setAside = null)
+        val second = first.copy(id = "2")
+        val failing = object : JournalRepository by FakeJournalRepository() {
+            override suspend fun recordReaderProgress(input: JournalProgressInput) {
+                if (input.item.id == first.id) throw IOException()
+            }
+        }
+        val controller = AppLibraryReadStatusController(ApplyReadStatusChangeUseCase(ReaderSessionProgressStoreAdapter(reader), failing))
+        val batches = mutableListOf<List<String>>()
+        coroutineScope {
+            controller.setReadStatus(listOf(first, second), true, JournalWriteQueue(this), this, { ids, status ->
+                assertEquals(LibraryReadingStatus.FINISHED, status)
+                batches += ids
+            }) { assertTrue(it.isError) }
+        }
+        assertEquals(listOf(listOf(second.id)), batches)
+    }
+
+    @Test
     fun successfulOrbitSelectionReportsAllAcknowledgedTitles() = runTest {
         val books = listOf(book, book.copy(id = "2", remoteId = "2"))
         db.remoteCatalogDao().insertOrReplaceItems(books.map { it.toEntity(1) })
         val messages = mutableListOf<AppToastMessage>()
         val controller = controller { items, _ -> check(items.size == 1) }
+        val batches = mutableListOf<List<String>>()
         coroutineScope {
-            val actions = controller.actions(this, null, { _, _ -> error("Unexpected mark") }) { messages += it }
+            val actions = controller.actions(this, null, { _, _ -> error("Unexpected mark") }, { ids, _ -> batches += ids }) {
+                messages += it
+            }
             actions.change(LibraryStatusScope(books, emptyMap()), LibraryReadingStatus.DROPPED)
         }
+        assertEquals(listOf(books.map { it.id }), batches)
         assertEquals("Changed 2 titles", messages.single().text)
         assertTrue(!messages.single().isError)
     }
@@ -86,6 +153,8 @@ class AppOnlineReadStatusTest {
     @Test
     fun rejectedResetOrFinishKeepsSetAsidePlaceAndJournal() = runTest {
         val controller = controller { _, _ -> throw IOException() }
+        val state = AppUiState(displayReadingStatusByItemId = mapOf(book.id to LibraryReadingStatus.ON_HOLD))
+        val accepted = acceptedStatuses(backgroundScope) { state }
         for (source in listOf(SourceType.BOOKORBIT, SourceType.GRIMMORY)) {
             val item = book.copy(sourceType = source)
             db.remoteCatalogDao().insertOrReplaceItems(listOf(item.toEntity(1)))
@@ -94,8 +163,10 @@ class AppOnlineReadStatusTest {
             for (finish in listOf(false, true)) {
                 val messages = mutableListOf<AppToastMessage>()
                 coroutineScope {
-                    controller.setReadStatus(listOf(item), finish, JournalWriteQueue(this), this) { messages += it }
+                    controller.setReadStatus(listOf(item), finish, JournalWriteQueue(this), this, accepted) { messages += it }
                 }
+                assertTrue(state.acceptedReadingStatuses.isEmpty)
+                assertEquals(item.setAside, state.acceptedReadingStatuses(item.id) ?: state.displayReadingStatusByItemId[item.id])
                 assertEquals(saved, reader.getProgress(item))
                 assertEquals(0, journalUpdates)
                 assertEquals(item.setAside, db.remoteCatalogDao().getLibraryItemById(item.id)?.toDomainOrNull()?.setAside)
@@ -142,10 +213,14 @@ class AppOnlineReadStatusTest {
         for (scope in listOf(LibraryStatusScope.series(books, progress), LibraryStatusScope(books, progress))) {
             db.remoteCatalogDao().insertOrReplaceItems(books.map { it.toEntity(1) })
             val messages = mutableListOf<AppToastMessage>()
+            val batches = mutableListOf<List<String>>()
             coroutineScope {
-                val actions = controller.actions(this, null, { _, _ -> error("Unexpected mark") }) { messages += it }
+                val actions = controller.actions(this, null, { _, _ -> error("Unexpected mark") }, { ids, _ -> batches += ids }) {
+                    messages += it
+                }
                 actions.change(scope, LibraryReadingStatus.DROPPED)
             }
+            assertEquals(listOf(listOf(book.id)), batches)
             assertEquals("Changed 1 title. Server unavailable.", messages.single().text)
             assertEquals(LibraryReadingStatus.DROPPED, db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside)
         }

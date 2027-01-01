@@ -70,10 +70,11 @@ private fun RecentSearchCover(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLoopColors.current
+    val status = book.shownReadingStatus(progress.readingStatus())
     Column(modifier.clickable(role = Role.Button, onClick = onOpen)) {
         BookCover(
             book, isDownloaded = isDownloaded, showReadBadge = false,
-            isRead = progress.readingStatus() == LibraryReadingStatus.FINISHED,
+            isRead = status == LibraryReadingStatus.FINISHED,
             modifier = Modifier.fillMaxWidth().aspectRatio(LibraryCoverAspectRatio),
         )
         Text(
@@ -81,7 +82,7 @@ private fun RecentSearchCover(
             style = AppBookType.title(itemPrimaryText(book)).copy(fontSize = 17.sp, lineHeight = 20.sp),
             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        StatusByline(null, progress)
+        StatusByline(null, progress, status = status)
     }
 }
 

@@ -59,6 +59,10 @@ internal fun AppUiState.withLibraryDerivedState(
     libraryBrowseContextKey = derivedState.libraryBrowseContextKey,
 )
 
+/** Only reconcile the visible projection. Speculative warmup also uses withLibraryDerivedState. */
+internal fun AppUiState.withPublishedLibraryDerivedState(derived: LibraryDerivedState): AppUiState =
+    withLibraryDerivedState(derived).also(acceptedReadingStatuses::reconcile)
+
 /**
  * [withLibraryDerivedState] for a quick compute, which leaves the download availability out. When
  * [previousState] showed the same server and series with all its badges, its availability (over every
@@ -72,8 +76,8 @@ internal fun AppUiState.withQuickLibraryDerivedState(
     val keepsAvailability = previousState.libraryHasAllBadges &&
         previousState.selectedSource == selectedSource &&
         previousState.selectedSeriesKeys == selectedSeriesKeys
-    if (!keepsAvailability) return withLibraryDerivedState(derivedState)
-    return withLibraryDerivedState(
+    if (!keepsAvailability) return withPublishedLibraryDerivedState(derivedState)
+    return withPublishedLibraryDerivedState(
         derivedState.copy(
             remoteDownloadActionAvailability = previousState.remoteDownloadActionAvailability,
             hasAllBadges = true,

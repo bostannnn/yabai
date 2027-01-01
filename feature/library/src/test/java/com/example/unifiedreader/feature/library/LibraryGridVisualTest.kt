@@ -2,6 +2,7 @@ package com.example.unifiedreader.feature.library
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
@@ -48,6 +50,37 @@ class LibraryGridVisualTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val book = ReadableItem("1", SourceType.KAVITA, "library", title = "A", format = FormatType.EPUB)
+
+    @Test
+    fun acceptedStatusChangesPickerCoverAndSearchWhileTheirInputsStayOld() {
+        val item = book.copy(sourceType = SourceType.GRIMMORY, remoteId = book.id)
+        val old = ItemProgressSummary("", 0.4f, setAside = LibraryReadingStatus.ON_HOLD)
+        var accepted by mutableStateOf<LibraryReadingStatus?>(null)
+        val lookup: (String) -> LibraryReadingStatus? = { id -> accepted.takeIf { id == item.id } }
+        rule.setContent {
+            CompositionLocalProvider(LocalAcceptedReadingStatus provides lookup) {
+                Column {
+                    BookProgressRow(item, old, LibraryItemActionContext(statusActions = LibraryStatusActions(supports = { true })))
+                    GridCoverCard(
+                        item, old, rating = null, isDownloaded = false, fadeRead = false,
+                        imageVariant = LibraryCoverImageVariant.Grid, stack = null, seriesReadingDirectionFor = { null },
+                        coverSize = LibraryCoverSize.Small, onClick = {}, status = old.setAside, modifier = Modifier.width(100.dp),
+                    )
+                    LibrarySearchResultRow(item, item.title, "A", old, false, null, {})
+                }
+            }
+        }
+        fun checkShown(label: String) {
+            rule.onNodeWithContentDescription("Reading status, $label").assertExists()
+            rule.onNodeWithContentDescription(label, useUnmergedTree = true).assertExists()
+            rule.onNodeWithText("$label · 40%", useUnmergedTree = true).assertExists()
+        }
+        checkShown("On hold")
+        rule.runOnIdle { accepted = LibraryReadingStatus.DROPPED }
+        checkShown("Dropped")
+        rule.runOnIdle { accepted = null }
+        checkShown("On hold")
+    }
 
     @Test
     fun `first load and paging reserve the grid card height at each cover size and text scale`() {

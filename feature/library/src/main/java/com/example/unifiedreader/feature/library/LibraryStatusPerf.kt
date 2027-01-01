@@ -9,6 +9,10 @@ import kotlin.coroutines.EmptyCoroutineContext
  * No books or source information travel with it. Room can combine several writes into one emission.
  */
 class LibraryStatusPerf private constructor(val number: Long) : AbstractCoroutineContextElement(Key) {
+    private val tapped = LibraryPerfLog.startNanos()
+
+    fun overlay(rows: Int) = LibraryPerfLog.status(number) { "overlayMs=${LibraryPerfLog.elapsed(tapped)} rows=$rows" }
+
     class Write internal constructor(val operation: Long, val start: Long) {
         @Volatile var committed: Long? = null
             internal set

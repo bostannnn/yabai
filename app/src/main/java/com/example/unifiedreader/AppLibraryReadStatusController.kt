@@ -23,6 +23,7 @@ class AppLibraryReadStatusController @Inject constructor(
         scope: CoroutineScope,
         resolver: AppSeriesStackResolver?,
         mark: (List<ReadableItem>, Boolean) -> Unit,
+        onAccepted: StatusAccepted = { _, _ -> },
         show: (AppToastMessage) -> Unit,
     ) = LibraryStatusActions(
         supports = { online?.supports(it) == true },
@@ -37,7 +38,7 @@ class AppLibraryReadStatusController @Inject constructor(
                 LibraryReadingStatus.FINISHED -> mark(books, true)
                 else -> scope.launch(LibraryStatusPerf.context) {
                     val message = if (online == null) ReadingStatusResult.UNSUPPORTED.statusFailure()
-                    else online.applyStatus(books, status)
+                    else online.applyStatus(books, status, onAccepted)
                     message?.let(show)
                 }
             }
@@ -67,9 +68,11 @@ class AppLibraryReadStatusController @Inject constructor(
         markAsRead: Boolean,
         writes: JournalWriteQueue,
         scope: CoroutineScope,
+        onAccepted: StatusAccepted = { _, _ -> },
         onProgressChanged: (AppToastMessage) -> Unit,
     ) {
         val updates = mutableListOf<Deferred<Result<Unit>>>()
+        val ids = mutableListOf<String>()
         var localFailure = false
         fun mark(item: ReadableItem) {
             val updateJournal = runSuspendCatching { applyReadStatusChangeUseCase.begin(item, markAsRead) }
@@ -79,6 +82,7 @@ class AppLibraryReadStatusController @Inject constructor(
                 }
                 .getOrNull() ?: return
             updates += writes.submit(item.id, "update journal read status", updateJournal)
+            ids += item.id
         }
 
         // Ordinary marks still reserve their journal writes at the tap.
@@ -88,6 +92,10 @@ class AppLibraryReadStatusController @Inject constructor(
             val action = if (markAsRead) ReadingStatusAction.FINISH else ReadingStatusAction.RESET
             val failure = confirmMarks(held, action, ::mark)
             val results = updates.awaitAll()
+            val accepted = ids.filterIndexed { index, _ -> results[index].isSuccess }
+            if (accepted.isNotEmpty()) {
+                onAccepted(accepted, if (markAsRead) LibraryReadingStatus.FINISHED else LibraryReadingStatus.NOT_STARTED)
+            }
             val error = failure?.statusFailure(results.size)
             if (error != null) {
                 onProgressChanged(error)

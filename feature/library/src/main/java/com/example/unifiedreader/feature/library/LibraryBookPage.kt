@@ -266,7 +266,7 @@ private fun LibraryBookPageTop(
 }
 
 @Composable
-private fun BookProgressRow(
+internal fun BookProgressRow(
     item: ReadableItem,
     progress: ItemProgressSummary?,
     actionContext: LibraryItemActionContext,
@@ -285,7 +285,7 @@ private fun BookProgressRow(
             val scope = remember(item, progress) {
                 LibraryStatusScope(listOf(item), progress?.let { mapOf(item.id to it) }.orEmpty())
             }
-            LibraryStatusPicker(scope, actionContext.statusActions)
+            LibraryStatusPicker(scope, actionContext.statusActions, current = scope.current?.let { item.shownReadingStatus(it) })
         }
         LoopProgress(progress?.fraction ?: 0f)
     }

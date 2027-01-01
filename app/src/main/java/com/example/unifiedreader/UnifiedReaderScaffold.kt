@@ -51,6 +51,7 @@ import com.example.unifiedreader.feature.downloads.rememberQueuedFiles
 import com.example.unifiedreader.feature.journal.JournalScreen
 import com.example.unifiedreader.feature.library.LibrarySelectionBottomBar
 import com.example.unifiedreader.feature.library.LibraryViewMode
+import com.example.unifiedreader.feature.library.LocalAcceptedReadingStatus
 import com.example.unifiedreader.feature.library.LocalLibraryReadAgain
 import com.example.unifiedreader.feature.library.LocalLibraryCoverAsPrinted
 import com.example.unifiedreader.feature.library.LocalLibrarySearchPage
@@ -310,6 +311,7 @@ fun UnifiedReaderScaffold(
     CompositionLocalProvider(
         LocalAppGlassState provides glassState,
         LocalLibraryReadAgain provides viewModel::onReadAgain,
+        LocalAcceptedReadingStatus provides uiState.acceptedReadingStatuses,
         LocalLibraryTagSorting provides tagSorting,
         LocalLibraryListSelection provides adding?.selection,
         LocalLibrarySearchPage provides librarySearchPage(librarySearchPanel, uiState, viewModel, listMode == null),

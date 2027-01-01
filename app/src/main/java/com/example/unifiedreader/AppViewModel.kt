@@ -684,21 +684,20 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    internal val statusActions = libraryReadStatusController.actions(viewModelScope, seriesStackResolver, ::onSetReadStatus, toasts::show)
+    private val statusAccepted = acceptedStatuses(viewModelScope) { uiState }
+    internal val statusActions = libraryReadStatusController.actions(
+        viewModelScope, seriesStackResolver, ::onSetReadStatus, statusAccepted, toasts::show,
+    )
     fun onSetReadStatus(item: ReadableItem, markAsRead: Boolean) = onSetReadStatus(listOf(item), markAsRead)
     fun onReadAgain(item: ReadableItem) = libraryReadStatusController.readAgain(item, viewModelScope, toasts::show)
     fun onSetReadStatus(items: List<ReadableItem>, markAsRead: Boolean) =
-        libraryReadStatusController.setReadStatus(items, markAsRead, journalActions.writes, viewModelScope) { message ->
+        libraryReadStatusController.setReadStatus(items, markAsRead, journalActions.writes, viewModelScope, statusAccepted) { message ->
             refreshProgress()
             toasts.show(message)
         }
 
     fun dismissProgressSyncNotice(noticeId: Long) {
-        progressSyncNoticeController.dismissNotice(
-            noticeId = noticeId,
-            stateProvider = { uiState },
-            updateState = ::updateUiState,
-        )
+        progressSyncNoticeController.dismissNotice(noticeId, { uiState }, ::updateUiState)
     }
 
     fun showDownloadsSheet() {

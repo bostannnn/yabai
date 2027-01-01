@@ -115,6 +115,7 @@ data class AppUiState(
     val displayRatingByItemId: Map<String, LibraryRatingBadgeState> = emptyMap(),
     val displayPageCountByItemId: Map<String, Int> = emptyMap(),
     val displayReadingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
+    val acceptedReadingStatuses: AppReadingStatus = AppReadingStatus(),
     val remoteDownloadActionAvailability: RemoteDownloadActionAvailability = RemoteDownloadActionAvailability(),
     // The badge maps above are a full compute's (download availability included); see LibraryDerivedState.hasAllBadges.
     val libraryHasAllBadges: Boolean = false,

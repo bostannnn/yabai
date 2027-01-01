@@ -266,7 +266,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
                 deferredSeed = null
             }
             appliedDerivedState?.let { derivedState ->
-                mergedState = mergedState.withLibraryDerivedState(derivedState)
+                mergedState = mergedState.withPublishedLibraryDerivedState(derivedState)
             }
         }
         if (state.libraryShelvesStateSignature() == appliedShelvesSignature) {
