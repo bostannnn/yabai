@@ -41,8 +41,19 @@ existed.
   object per catalogue row; the rule tests declare what they scan as Gradle inputs; four rule tests narrowed so that they
   do not fail on unrelated code), all unit tests, detekt and lint, eight app-test classes (64 tests) and all 16 walks.
   Deferred: the two rule tests for `AppSwitchRow` and `AppSheetDoneButton` (a text check cannot do it reliably).
-- Next: wave 4 (pending semantics, progress conversion, zoom pill, comic previews, cover sampling, lists ownership). These
-  touch sync and rendering: one at a time, each merged alone, with the upload-race tests between 25 and 26.
+- Done on `refactor/reuse-wave4` (1 January 2027, after 0.65.8; not on main, not released): all of wave 4, one job at a
+  time, each with all unit tests, detekt and lint before the next. `ListMembershipActions` (out of `AppListsModule`),
+  `ReaderZoomOverlay` (PDF keeps whole pixels, comics fractions), `CoverPaletteSampler` in `library-covers` (palette file
+  names pinned), `SyncState.isPendingUpload` (queued or failed; the places that also count in-flight or local-only work keep
+  that beside it, see the table in the commit's tests), `toProgressSyncSnapshot` (the newer-server comparison leaves out
+  the set-aside mark on purpose), `ComicPreviewJobs` (local and remote keep their five differences as parameters). The
+  preview scheduler got its own Codex review (`research/comic-preview-scheduler-review.md`): equal to the old code, keep.
+- **Found by that review, older than the refactoring, not fixed (the owner decides):** a comic preview that was cleared can
+  still be returned and shown (both loaders check the generation before caching, not before returning), and a persistent
+  cache hit or a late write can publish under a stale generation. Also: the ten new scheduler tests would not catch a
+  missing cache check or wrong exception handling.
+- The audit's 30 jobs are done. Not done from it: the two kit rule tests, the visual choices marked with a dagger in its
+  part 1.2, `DuplicateBlockRuleTest` and `AppOwnershipRuleTest` (section 2.1), and the "further small jobs" of Appendix A.
 
 **Done (branch `claude/code-practices-review-17d4be`)**
 
