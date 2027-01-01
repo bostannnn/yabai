@@ -62,6 +62,18 @@ abstract class RemoteCatalogDao {
     @Query(READABLE_ITEM_LIBRARY_SELECT + " WHERE id IN (:itemIds)")
     abstract fun getLibraryItemsByIds(itemIds: List<String>): List<ReadableItemLibraryEntity>
 
+    // Saved grid ids can be synthetic. Read their members in one query, retaining direct ids even
+    // before the roots table has been backfilled. Match the full catalog's issue order.
+    @Query(
+        READABLE_ITEM_LIBRARY_SELECT + """
+         WHERE sourceType = :sourceType AND (id IN (:rootIds) OR id IN (
+             SELECT itemId FROM library_root_members WHERE sourceType = :sourceType AND rootId IN (:rootIds)
+         ))
+         ORDER BY title COLLATE NOCASE ASC
+        """,
+    )
+    abstract fun getLibraryItemsForGridRoots(sourceType: String, rootIds: List<String>): List<ReadableItemLibraryEntity>
+
     @Query(READABLE_ITEM_LIBRARY_SELECT + " WHERE id = :itemId LIMIT 1")
     abstract fun getLibraryItemById(itemId: String): ReadableItemLibraryEntity?
 

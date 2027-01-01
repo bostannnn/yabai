@@ -43,7 +43,9 @@ internal class AppLibraryPendingRecompute(
         if (covers(derivedKey, shelvesKey)) {
             return if (offMain) null else state.withLibraryPresentation(previous.libraryPresentation())
         }
-        return if ((offMain && shelvesKey != null) || !computers.tryLock()) null else try {
+        // Dropping a saved order can sort the entire catalog even when the shelves haven't changed.
+        val defer = offMain && (shelvesKey != null || previous.coldStartGridOrder() != state.coldStartGridOrder())
+        return if (defer || !computers.tryLock()) null else try {
             compute()
         } finally {
             computers.unlock()

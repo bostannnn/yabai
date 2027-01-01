@@ -141,6 +141,34 @@ class LibraryGridVisualTest {
     }
 
     @Test
+    fun `an empty grid offers sync only after the catalog is known to be empty`() {
+        var count by mutableStateOf<Int?>(null)
+        var loading by mutableStateOf(true)
+        rule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    selectedSource = SourceType.BOOKORBIT, browseContextKey = "cold-start",
+                    items = emptyList(), viewMode = LibraryViewMode.Grid, onItemSelected = {},
+                    catalogCountKnown = count != null, totalItemCount = count ?: 0, isLoadingSource = loading, onSyncLibrary = {},
+                )
+            }
+        }
+        fun assertLoading() {
+            rule.onNodeWithTag(LibraryGridLoadingTag).assertExists()
+            rule.onNodeWithText("No books yet").assertDoesNotExist()
+            rule.onNodeWithText("Sync now").assertDoesNotExist()
+        }
+        assertLoading()
+        rule.runOnIdle { loading = false }
+        assertLoading()
+        rule.runOnIdle { count = 1 }
+        assertLoading()
+        rule.runOnIdle { count = 0 }
+        rule.onNodeWithText("No books yet").assertExists()
+        rule.onNodeWithText("Sync now").assertExists()
+    }
+
+    @Test
     fun `a short first sync header waits for the grid before announcing an empty pile`() {
         var loading by mutableStateOf(true)
         rule.setContent {

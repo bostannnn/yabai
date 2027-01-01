@@ -126,8 +126,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         val derivedSignature = nextBaseState.libraryDerivedStateSignature()
         val shelvesSignature = nextBaseState.libraryShelvesStateSignature()
         if (shelvesSignature != appliedShelvesSignature || nextBaseState.isSelectedSourceHydrated) deferredSeed = null
-        val shouldComputeDerived = isLibraryPresentationActive &&
-            derivedSignature != appliedDerivedSignature
+        val shouldComputeDerived = isLibraryPresentationActive && derivedSignature != appliedDerivedSignature
         val shouldComputeShelves = isLibraryPresentationActive &&
             nextBaseState.shouldReserveLibraryShelvesSlot &&
             shelvesSignature != appliedShelvesSignature
@@ -318,16 +317,15 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
 }
 
 internal data class AppLibraryDerivedStateSignature(
-    val selectedSource: com.example.unifiedreader.core.model.SourceType,
+    val selectedSource: SourceType,
     val libraries: IdentityBox<List<*>>,
     val items: IdentityBox<List<*>>,
     val selectedLibraryFilters: com.example.unifiedreader.core.model.LibraryFilterState,
     val selectedLibrarySearchQuery: String,
     val selectedLibrarySortMode: com.example.unifiedreader.core.model.LibrarySortMode,
     val selectedLibrarySortReversed: Boolean,
-    // Compared by content (not instance identity): these small maps/sets are frequently rebuilt with
-    // identical content (e.g. a new JournalSnapshot on every reading event rebuilds entryByItemId),
-    // and identity comparison would force a full catalog recompute for a change that isn't there.
+    val coldStartOrder: List<String>?,
+    // Compare rebuilt maps and sets by content so identical journal snapshots reuse the projection.
     val progressByItemId: Map<*, *>,
     val journalEntryByItemId: Map<*, *>,
     val downloadedRemoteItemIds: Set<*>,
@@ -350,6 +348,7 @@ internal fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSi
     selectedLibrarySearchQuery = selectedLibrarySearchQuery,
     selectedLibrarySortMode = selectedLibrarySortMode,
     selectedLibrarySortReversed = selectedLibrarySortReversed,
+    coldStartOrder = coldStartGridOrder(),
     progressByItemId = progressByItemId,
     journalEntryByItemId = journalSnapshot.entryByItemId,
     downloadedRemoteItemIds = downloadedRemoteItemIds,

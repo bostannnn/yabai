@@ -13,7 +13,8 @@ internal class LibraryVisibleProjection(
     private val sourceIndex: LibrarySourceIndex,
     private val fullPass: Boolean,
 ) {
-    val sourceItems = sourceIndex.sourceItems(input)
+    private val orderedItems = input.orderedItemScope?.let { scope -> sourceIndex.orderedItems(input, scope) }
+    val sourceItems = orderedItems ?: sourceIndex.sourceItems(input.selectedSource, input.selectedSeriesKeys)
     val displayProgressByItemId = buildDisplayProgressByItemId()
     val readingStatusByItemId = buildReadingStatusByItemId(input, sourceIndex, sourceItems, displayProgressByItemId)
     val pageCountByItemId = section({ "derived.pageCounts" }) {
@@ -35,7 +36,7 @@ internal class LibraryVisibleProjection(
                 readingStatusByItemId = readingStatusByItemId,
                 pageCountByItemId = pageCountByItemId,
                 forceSeriesIssueOrder = input.isSeriesBrowseActive,
-                preserveInputOrder = input.orderedItemScope != null,
+                preserveInputOrder = orderedItems != null,
             )
         }
     }
@@ -55,19 +56,20 @@ internal class LibraryVisibleProjection(
     }
 }
 
-private fun LibrarySourceIndex.sourceItems(
+private fun LibrarySourceIndex.orderedItems(
     input: LibraryDerivedStateInput,
-): List<ReadableItem> {
-    input.orderedItemScope?.let { scope ->
-        return scope.itemIds
-            .mapNotNull(::itemById)
-            .filter { item -> item.sourceType == input.selectedSource }
-            .distinctBy(ReadableItem::id)
+    scope: LibraryOrderedItemScope,
+): List<ReadableItem>? {
+    // A saved grid contains roots, including synthetic series. Explicit lists can contain individual issues.
+    if (scope.isColdStart) {
+        val requested = scope.itemIds.toSet()
+        val roots = sourceItems(input.selectedSource, input.selectedSeriesKeys)
+            .asSequence().filter { it.id in requested }.associateBy(ReadableItem::id)
+        return requested.mapNotNull(roots::get).takeIf { it.isNotEmpty() }
     }
-    return sourceItems(
-        selectedSource = input.selectedSource,
-        selectedSeriesKeys = input.selectedSeriesKeys,
-    )
+    return scope.itemIds.mapNotNull(::itemById)
+        .filter { item -> item.sourceType == input.selectedSource }
+        .distinctBy(ReadableItem::id)
 }
 
 private fun buildReadingStatusByItemId(

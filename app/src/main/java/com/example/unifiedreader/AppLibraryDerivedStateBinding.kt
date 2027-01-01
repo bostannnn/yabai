@@ -4,6 +4,12 @@ import com.example.unifiedreader.feature.library.LibraryDerivedState
 import com.example.unifiedreader.feature.library.LibraryDerivedStateInput
 import com.example.unifiedreader.feature.library.LibraryOrderedItemScope
 
+/** Only the landing grid uses the saved order. Search and an open series have their own membership. */
+internal fun AppUiState.coldStartGridOrder(): List<String>? {
+    if (isSelectedSourceHydrated || isSeriesBrowseActive || selectedLibrarySearchQuery.isNotBlank()) return null
+    return coldStartOrderedItemIdsBySource[selectedSource]?.takeIf { it.isNotEmpty() && items.isNotEmpty() }
+}
+
 internal fun AppUiState.toLibraryDerivedStateInput(): LibraryDerivedStateInput = LibraryDerivedStateInput(
     selectedSource = selectedSource,
     libraries = libraries,
@@ -22,17 +28,7 @@ internal fun AppUiState.toLibraryDerivedStateInput(): LibraryDerivedStateInput =
     // `visibleItems` (M2). A filtered paged view still pages its grid from Room, but keeps `visibleItems`
     // as the filtered in-memory set (computed async) so its consumers stay correct.
     pagedGridActive = LibraryPagingFeature.isPageable(this) && selectedLibraryFilters.isEmpty,
-    orderedItemScope = coldStartOrderedItemIdsBySource[selectedSource]
-        // Show all applies the panel's query to the whole source, even during cold start.
-        ?.takeIf { orderedItemIds ->
-            !isSelectedSourceHydrated && orderedItemIds.isNotEmpty() && selectedLibrarySearchQuery.isBlank()
-        }
-        ?.let { orderedItemIds ->
-            LibraryOrderedItemScope(
-                key = "coldstart:${selectedSource.name}",
-                itemIds = orderedItemIds,
-            )
-        },
+    orderedItemScope = coldStartGridOrder()?.let { LibraryOrderedItemScope.coldStart(selectedSource, it) },
 )
 
 /** Per-item ratings drawn from the journal — the rating badge source for both the in-memory recompute

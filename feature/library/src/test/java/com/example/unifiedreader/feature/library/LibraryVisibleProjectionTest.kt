@@ -66,6 +66,23 @@ class LibraryVisibleProjectionTest {
     }
 
     @Test
+    fun `cold start resolves series roots in saved order before normal sorting resumes`() {
+        val saved = LibraryOrderedItemScope.coldStart(source, listOf(blame, akira))
+        val input = root.copy(selectedLibrarySortMode = LibrarySortMode.ISSUE_COUNT)
+        assertPasses(input.copy(orderedItemScope = saved), blame, akira)
+        assertPasses(input, akira, blame, book.id)
+    }
+
+    @Test
+    fun `only a stale cold start order falls back to sorted roots`() {
+        val stale = listOf("missing", foreign.id)
+        assertPasses(root.copy(orderedItemScope = LibraryOrderedItemScope.coldStart(source, stale)), blame, akira, book.id)
+        assertPasses(root.copy(orderedItemScope = LibraryOrderedItemScope("list", stale)))
+        val flat = root.copy(selectedSource = books.sourceType)
+        assertPasses(flat.copy(orderedItemScope = LibraryOrderedItemScope.coldStart(books.sourceType, listOf("missing"))), foreign.id)
+    }
+
+    @Test
     fun `quick and full keep canonical issue order and explicit list order distinct`() {
         val series = root.copy(selectedSeriesKeys = mapOf(source to akiraKey))
         assertPasses(series, first.id, second.id)

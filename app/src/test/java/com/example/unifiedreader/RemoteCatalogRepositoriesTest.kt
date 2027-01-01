@@ -621,6 +621,9 @@ private class FakeRemoteCatalogDao(
             .map(ReadableItemEntity::toLibraryEntity)
     }
 
+    override fun getLibraryItemsForGridRoots(sourceType: String, rootIds: List<String>): List<ReadableItemLibraryEntity> =
+        getLibraryItemsByIds((rootIds + rootIds.flatMap(::getMemberItemIds)).distinct()).filter { it.sourceType == sourceType }
+
     override fun getLibraryItemById(itemId: String): ReadableItemLibraryEntity? =
         itemsState.value.firstOrNull { it.id == itemId }?.toLibraryEntity()
 

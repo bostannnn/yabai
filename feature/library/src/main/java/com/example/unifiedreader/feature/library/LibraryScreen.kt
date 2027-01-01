@@ -321,14 +321,16 @@ fun LibraryScreen(
     val alphabetRailVisible = showSortControl && searchQuery.isBlank() && alphabet.letters.isNotEmpty()
     // When paged, the grid body's emptiness/loading come from the paging flow, not [items].
     val gridIsEmpty = if (isPaged) pagedItems!!.itemCount == 0 else visibleItems.isEmpty()
-    val showGridLoading = isLoadingSource || (isPaged && pagedItems!!.loadState.refresh is LoadState.Loading)
+    val catalogEmpty = catalogCountKnown && totalItemCount == 0
     val emptyReason = libraryEmptyReason(
         searchActive = searchQuery.isNotBlank(),
         // Filters kept from before the library was emptied don't explain why it is empty.
-        filtersActive = !filterState.isEmpty && !(catalogCountKnown && totalItemCount == 0),
+        filtersActive = !filterState.isEmpty && !catalogEmpty,
         sourceUnreachable = sourceUnreachable,
         sourceNotConnected = sourceNotConnected,
     )
+    val waitingForBooks = gridIsEmpty && emptyReason == LibraryEmptyReason.Empty && !catalogEmpty
+    val showGridLoading = isLoadingSource || waitingForBooks || (isPaged && pagedItems!!.loadState.refresh is LoadState.Loading)
     val listSelection = if (selectAnyItem) LocalLibraryListSelection.current else null
     val selectionItems = if (isPaged) renderedItems else items
     fun canSelect(item: ReadableItem) = selectAnyItem || item.canSelectInLibrary(selectedSource, downloadableItemIds, downloadingItemIds)
