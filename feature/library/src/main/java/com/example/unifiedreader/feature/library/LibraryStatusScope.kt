@@ -10,6 +10,7 @@ class LibraryStatusScope(
     books: List<ReadableItem>,
     val progress: Map<String, ItemProgressSummary>,
     private val seriesKind: LibrarySeriesKind? = null,
+    private val readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
 ) {
     val items = books.distinctBy { it.id }.filter { it.supportsManualReadStatusAction() }
 
@@ -19,9 +20,7 @@ class LibraryStatusScope(
         "${formatCount(items.size)} started, unfinished ${it.countNoun(items.size)}"
     }
 
-    private fun setAside(item: ReadableItem) = progress[item.id]?.setAside
-
-    private fun status(item: ReadableItem) = progress[item.id].readingStatus()
+    private fun status(item: ReadableItem) = readingStatusByItemId[item.id] ?: progress[item.id].readingStatus()
 
     private val counts = items.groupingBy(::status).eachCount()
     val current = counts.keys.singleOrNull()
@@ -34,10 +33,12 @@ class LibraryStatusScope(
 
     private fun changes(item: ReadableItem, to: LibraryReadingStatus): Boolean {
         val place = progress[item.id]
+        val currentStatus = status(item)
+        val setAside = currentStatus == LibraryReadingStatus.ON_HOLD || currentStatus == LibraryReadingStatus.DROPPED
         return when (to) {
-            LibraryReadingStatus.NOT_STARTED -> setAside(item) != null || place?.canReset() == true
-            LibraryReadingStatus.IN_PROGRESS -> setAside(item) != null && place.progressStatus() == LibraryReadingStatus.IN_PROGRESS
-            else -> status(item) != to
+            LibraryReadingStatus.NOT_STARTED -> setAside || place?.canReset() == true
+            LibraryReadingStatus.IN_PROGRESS -> setAside && place.progressStatus() == LibraryReadingStatus.IN_PROGRESS
+            else -> currentStatus != to
         }
     }
 

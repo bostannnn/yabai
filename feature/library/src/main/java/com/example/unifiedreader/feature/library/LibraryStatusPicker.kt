@@ -70,25 +70,60 @@ internal fun LibraryStatusPicker(
     )
 }
 
-/** Resolve containers only on demand. A stack is a preview and may omit the issues we want to change. */
+/** The selection bar lives outside the grid. Lend it the same status and place as the visible cards. */
 @Composable
-internal fun rememberStatusScope(
+internal fun rememberReadingBadges(
+    window: LibraryWindowBadges,
+    progress: Map<String, ItemProgressSummary>,
+    statuses: Map<String, LibraryReadingStatus>,
+): LibraryWindowBadges {
+    val places = remember(window.displayProgressByItemId, progress) {
+        window.displayProgressByItemId.overlaidBy(progress)
+    }
+    val effective = remember(window.readingStatusByItemId, statuses) {
+        window.readingStatusByItemId.overlaidBy(statuses)
+    }
+    val badges = remember(places, effective) {
+        LibraryWindowBadges(displayProgressByItemId = places, readingStatusByItemId = effective)
+    }
+    LocalHeader.current?.let { LendWhileShown(it::selectionBadges, badges) }
+    return badges
+}
+
+@Composable
+internal fun rememberSelectionScope(
     items: List<ReadableItem>,
     progress: Map<String, ItemProgressSummary>,
     actions: LibraryStatusActions,
 ): LibraryStatusScope? {
+    val badges = LocalHeader.current?.selectionBadges
+    return rememberStatusScope(items, badges?.displayProgressByItemId ?: progress, actions, badges?.readingStatusByItemId.orEmpty())
+}
+
+/** Resolve containers only on demand. A stack is a preview and may omit the issues we want to change. */
+@Composable
+private fun rememberStatusScope(
+    items: List<ReadableItem>,
+    progress: Map<String, ItemProgressSummary>,
+    actions: LibraryStatusActions,
+    statuses: Map<String, LibraryReadingStatus>,
+): LibraryStatusScope? {
     val roots = remember(items) { items.filter { it.isSeriesContainer } }
-    if (roots.isEmpty()) return remember(items, progress) { LibraryStatusScope(items, progress) }
+    if (roots.isEmpty()) return remember(items, progress, statuses) {
+        LibraryStatusScope(items, progress, readingStatusByItemId = statuses)
+    }
     val request = remember(items, progress) { Any() }
-    return key(request) {
-        val resolved by produceState<LibraryStatusScope?>(null, actions) {
-            val series = actions.resolveSeries(roots) ?: return@produceState
+    val series by key(request) {
+        produceState<LibraryStatusScope?>(null, actions) { value = actions.resolveSeries(roots) }
+    }
+    return remember(request, series, statuses) {
+        series?.let { resolved ->
             val singles = items.filterNot { it.isSeriesContainer }
-            value = if (singles.isEmpty()) series else LibraryStatusScope(
-                singles + series.items, series.progress + singles.mapNotNull { item -> progress[item.id]?.let { item.id to it } },
+            if (singles.isEmpty()) resolved else LibraryStatusScope(
+                singles + resolved.items, resolved.progress + singles.mapNotNull { item -> progress[item.id]?.let { item.id to it } },
+                readingStatusByItemId = singles.mapNotNull { item -> statuses[item.id]?.let { item.id to it } }.toMap(),
             )
         }
-        resolved
     }
 }
 
@@ -100,7 +135,7 @@ internal fun ItemStatusRow(
     modifier: Modifier = Modifier,
     onChosen: () -> Unit = {},
 ) {
-    val scope = rememberStatusScope(listOf(item), context.progressByItemId, context.statusActions)
+    val scope = rememberStatusScope(listOf(item), context.progressByItemId, context.statusActions, context.readingStatusByItemId)
     if (scope == null || scope.items.isEmpty()) return
     Column(modifier) {
         if (inMenu) AppSheetDivider()

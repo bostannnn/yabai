@@ -259,11 +259,7 @@ fun LibraryScreen(
     } else {
         LibraryWindowBadges()
     }
-    // Kept across screen updates: the recompute's maps hold a whole server's items, so copying them on
-    // every recomposition costs more than the comparison of the keys.
-    val effectiveProgressByItemId = remember(windowBadges.displayProgressByItemId, progressByItemId) {
-        windowBadges.displayProgressByItemId.overlaidBy(progressByItemId)
-    }
+    val badges = rememberReadingBadges(windowBadges, progressByItemId, readingStatusByItemId)
     val effectiveRatingByItemId = remember(windowBadges.displayRatingByItemId, ratingByItemId) {
         windowBadges.displayRatingByItemId.overlaidBy(ratingByItemId)
     }
@@ -282,7 +278,8 @@ fun LibraryScreen(
         downloadingItemIds.unionWith(windowDownloads.activeDownloadingItemIds)
     }
     val itemActionContext = LibraryItemActionContext(
-        progressByItemId = effectiveProgressByItemId,
+        progressByItemId = badges.displayProgressByItemId,
+        readingStatusByItemId = badges.readingStatusByItemId,
         locallyAvailableItemIds = effectiveLocallyAvailableItemIds,
         downloadableItemIds = effectiveDownloadableItemIds,
         deletableDownloadedItemIds = effectiveDeletableDownloadedItemIds,
@@ -510,8 +507,8 @@ fun LibraryScreen(
                 } else null
                 GridCoverCard(
                     item = item,
-                    progress = effectiveProgressByItemId[item.id],
-                    status = readingStatusByItemId[item.id] ?: windowBadges.readingStatusByItemId[item.id],
+                    progress = badges.displayProgressByItemId[item.id],
+                    status = badges.readingStatusByItemId[item.id],
                     rating = effectiveRatingByItemId[item.id],
                     isDownloaded = itemActionContext.isDownloaded(item),
                     fadeRead = fadeReadItems,

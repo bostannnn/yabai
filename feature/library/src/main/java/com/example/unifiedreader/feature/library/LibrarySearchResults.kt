@@ -158,9 +158,10 @@ internal fun LibrarySearchResultRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = AppBookRowDefaults.contentPadding,
+    readingStatus: LibraryReadingStatus? = null,
 ) {
     val snippet = remember(item, query) { librarySearchSnippet(item, query) }
-    val status = item.shownReadingStatus(progress.readingStatus())
+    val status = item.shownReadingStatus(readingStatus ?: progress.readingStatus())
     val action = LocalLoopColors.current.action
     val marked = remember(title, query, action) {
         buildAnnotatedString {

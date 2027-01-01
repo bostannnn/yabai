@@ -70,7 +70,9 @@ fun LibraryItemPageButton(
                     supporting = {
                         val progress = actionContext.progressByItemId[item.id]
                         val byline = itemSecondaryText(item) ?: item.format.name
-                        if (item.isSeriesContainer) AppBookRowLine(byline) else StatusByline(byline, progress)
+                        if (item.isSeriesContainer) AppBookRowLine(byline) else StatusByline(
+                            byline, progress, status = actionContext.readingStatusByItemId[item.id] ?: progress.readingStatus(),
+                        )
                     },
                 )
                 val close = { showActions = false }

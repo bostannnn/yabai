@@ -270,10 +270,8 @@ fun LibrarySelectionBottomBar(
                 Icon(LoopIcons.Download, "Download $selectedCount", tint = colors.onBackground)
             }
         }
-        if (enabled) {
-            rememberStatusScope(selectedItems().toList(), progress, statusActions)?.let { scope ->
-                LibraryStatusPicker(scope, statusActions, onChosen = onStatusChosen)
-            }
+        if (enabled) rememberSelectionScope(selectedItems().toList(), progress, statusActions)?.let { scope ->
+            LibraryStatusPicker(scope, statusActions, onChosen = onStatusChosen)
         }
     }
 }

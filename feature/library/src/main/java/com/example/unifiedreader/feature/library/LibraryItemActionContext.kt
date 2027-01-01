@@ -1,6 +1,7 @@
 package com.example.unifiedreader.feature.library
 
 import com.example.unifiedreader.core.model.LibraryFilterPanel
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.preferences.ComicReaderMode
@@ -33,6 +34,7 @@ data class LibraryItemActionContext(
     val onOpenDownloads: (() -> Unit)? = null,
     // The issues on the page of a comic series, where its cover in the library hasn't already said.
     val seriesStackResolver: LibrarySeriesStackResolver? = null,
+    val readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
 )
 
 /**

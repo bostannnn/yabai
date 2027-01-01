@@ -23,6 +23,8 @@ import com.example.unifiedreader.ui.components.LocalAppRailRoom
 import com.example.unifiedreader.ui.components.LocalAppToastState
 import com.example.unifiedreader.ui.components.rememberAppBackLayer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +54,40 @@ class LibraryHandleUndoTest {
     @Test
     @Config(qualifiers = "w1280dp-h800dp-land")
     fun tabletNoticeRestoresViewPicksSearchAndScroll() = checkUndo(tablet = true)
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp")
+    fun reopeningLiveSearchWithdrawsTheShowAllHandleUntilCancel() {
+        var live by mutableStateOf(false)
+        val panel: LibrarySearchPage = { _ -> }
+        lateinit var header: HeaderState
+        rule.setContent {
+            CompositionLocalProvider(LocalLibrarySearchPage provides if (live) panel else null) {
+                ReadingHeaderHost {
+                    header = checkNotNull(LocalHeader.current)
+                    LibraryScreen(
+                        selectedSource = source, browseContextKey = query, items = items, viewMode = LibraryViewMode.Grid,
+                        catalogKind = LibraryCatalogKind.Books, pile = pile, searchQuery = query,
+                        onClearSearch = { query = "" }, onItemSelected = {},
+                    )
+                    LibraryBrowseTopBarSearchField(query, { query = it }, onClick = {})
+                }
+            }
+        }
+        fun handle() = checkNotNull(header.listSheet).cover.handle
+        rule.runOnIdle {
+            assertNotNull(handle())
+            live = true
+        }
+        rule.runOnIdle {
+            assertNull(handle())
+            live = false
+        }
+        rule.runOnIdle {
+            assertEquals("  Lantern ", query)
+            assertNotNull(handle())
+        }
+    }
 
     private fun checkUndo(tablet: Boolean) {
         var initial = LibraryScrollPosition(if (tablet) 61 else 62, 19)

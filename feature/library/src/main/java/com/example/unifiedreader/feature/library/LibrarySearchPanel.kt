@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import com.example.unifiedreader.core.model.LibraryBrowseChip
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySearchTagSuggestion
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -54,6 +55,7 @@ fun LibrarySearchPanel(
     progressByItemId: Map<String, ItemProgressSummary>,
     locallyAvailableItemIds: Set<String>,
     onClosed: (LibrarySearchPanelOutcome) -> Unit,
+    readingStatusByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
     // Published with the books, including while the previous complete result is still shown.
     tagSuggestions: List<LibrarySearchTagSuggestion> = emptyList(),
     anchor: Rect? = null,
@@ -83,9 +85,7 @@ fun LibrarySearchPanel(
                 SearchSection.RecentlyRead -> item {
                     Column {
                         SearchLabel("Recently read")
-                        RecentSearchCovers(
-                            rows.books, progressByItemId, locallyAvailableItemIds, ::open,
-                        )
+                        RecentSearchCovers(rows.books, progressByItemId, readingStatusByItemId, locallyAvailableItemIds, ::open)
                     }
                 }
                 SearchSection.FilterBy -> searchTags(tagSuggestions, covers) { onClosed(LibrarySearchPanelOutcome.FilterByTag(it)) }
@@ -95,7 +95,7 @@ fun LibrarySearchPanel(
                     LibrarySearchResultRow(
                         item, searchResultTitle(item, inSeries), query, progressByItemId[item.id],
                         item.id in locallyAvailableItemIds, picks?.isSelected(item.id),
-                        onClick = { open(item) },
+                        readingStatus = readingStatusByItemId[item.id], onClick = { open(item) },
                     )
                 }
             }

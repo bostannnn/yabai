@@ -41,6 +41,7 @@ internal class HeaderState(
     val position: LibraryListPosition,
 ) {
     var tools by mutableStateOf<TabletLibraryTools?>(null)
+    var selectionBadges by mutableStateOf<LibraryWindowBadges?>(null)
     /** The applied search field lends its existing query setter to Undo. */
     var setQuery by mutableStateOf<((String) -> Unit)?>(null)
     var takeParked: ((SourceType) -> (() -> Unit)?)? = null

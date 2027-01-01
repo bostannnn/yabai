@@ -88,6 +88,7 @@ internal fun LibrarySearchPanelHost(
         tagPool = tagPool,
         tagSuggestions = found.suggestions.takeUnless { query.isBlank() }.orEmpty(),
         progressByItemId = uiState.displayProgressByItemId,
+        readingStatusByItemId = uiState.displayReadingStatusByItemId,
         locallyAvailableItemIds = uiState.locallyAvailableRemoteItemIds,
         anchor = controller.openedFrom,
         issues = issues,

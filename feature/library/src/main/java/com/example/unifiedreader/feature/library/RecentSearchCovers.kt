@@ -33,6 +33,7 @@ import com.example.unifiedreader.ui.theme.LocalLoopColors
 internal fun RecentSearchCovers(
     books: List<ReadableItem>,
     progress: Map<String, ItemProgressSummary>,
+    readingStatusByItemId: Map<String, LibraryReadingStatus>,
     localIds: Set<String>,
     onOpen: (ReadableItem) -> Unit,
 ) {
@@ -51,7 +52,7 @@ internal fun RecentSearchCovers(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 row.forEach { book ->
                     RecentSearchCover(
-                        book, progress[book.id], book.id in localIds,
+                        book, progress[book.id], readingStatusByItemId[book.id], book.id in localIds,
                         onOpen = { onOpen(book) }, modifier = Modifier.weight(1f),
                     )
                 }
@@ -65,12 +66,13 @@ internal fun RecentSearchCovers(
 private fun RecentSearchCover(
     book: ReadableItem,
     progress: ItemProgressSummary?,
+    readingStatus: LibraryReadingStatus?,
     isDownloaded: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalLoopColors.current
-    val status = book.shownReadingStatus(progress.readingStatus())
+    val status = book.shownReadingStatus(readingStatus ?: progress.readingStatus())
     Column(modifier.clickable(role = Role.Button, onClick = onOpen)) {
         BookCover(
             book, isDownloaded = isDownloaded, showReadBadge = false,
