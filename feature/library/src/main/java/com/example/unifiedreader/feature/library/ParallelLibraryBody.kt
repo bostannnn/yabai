@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.ui.components.AppWindowWidth
+import com.example.unifiedreader.ui.components.LocalAppScreenLeaving
 import com.example.unifiedreader.ui.components.appGutter
 import com.example.unifiedreader.ui.components.appSystemBars
 import com.example.unifiedreader.ui.theme.AppMotion
@@ -111,8 +112,10 @@ internal fun LibraryListBesidePane(
     val tools = joinedPaneTools(joinTools)
     // Not while books are picked, nor while the sheet is on its way over the books.
     val stable = !over.covers || over.isThere || over.dragging
-    val held = !picking && stable
-    val grip = animateFloatAsState(if (held) 1f else 0f, AppMotion.effects(), label = "grip")
+    // Live search replaces the grid immediately, so the grip disappears without a fade.
+    val liveSearch = LocalLibrarySearchPage.current != null && !LocalAppScreenLeaving.current
+    val held = !liveSearch && !picking && stable
+    val grip = if (liveSearch) null else animateFloatAsState(if (held) 1f else 0f, AppMotion.effects(), label = "grip")
     Box(
         Modifier.fillMaxSize().startingAtRail(places.rail)
             .librarySlideDrag(slide, enabled = held, onLetGo = change),
@@ -123,7 +126,7 @@ internal fun LibraryListBesidePane(
             }
             Box(Modifier.fillMaxSize().padding(start = places.rail)) { LibraryPane(slide, metrics, pane) }
         }
-        Box(Modifier.fillMaxSize().librarySlidWith(slide).libraryListSheet(slide, grip = { grip.value })) {
+        Box(Modifier.fillMaxSize().librarySlidWith(slide).libraryListSheet(slide, grip)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Decided beside the open pane and kept in the other places, so the covers don't change height on the way.
                 val narrowest = places.shown(if (pane == null) LibraryWidth.Rail else LibraryWidth.Pane) - margins

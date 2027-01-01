@@ -21,8 +21,11 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.DownloadsButtonState
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryCatalogKind
 import com.example.unifiedreader.feature.library.LibraryPile
+import com.example.unifiedreader.feature.library.LibraryPileBook
+import com.example.unifiedreader.feature.library.LibraryPileEntry
 import com.example.unifiedreader.feature.library.LibraryScreen
 import com.example.unifiedreader.feature.library.LibrarySearchPage
 import com.example.unifiedreader.feature.library.LibraryViewMode
@@ -45,11 +48,11 @@ class LibraryTopBarSearchTest {
     private val applied = mutableStateOf("")
     private var opened: ReadableItem? = null
 
-    private fun library() {
+    private fun library(pile: LibraryPile = LibraryPile()) {
         composeRule.setContent {
             UnifiedReaderTheme(ThemeMode.Graphite) {
                 val state = AppUiState(selectedSource = source, sourceItems = listOf(book), visibleItems = listOf(book))
-                TestSearchLibrary(controller, state, applied.value, onOpen = { opened = it }) { applied.value = it }
+                TestSearchLibrary(controller, state, applied.value, pile = pile, onOpen = { opened = it }) { applied.value = it }
             }
         }
     }
@@ -85,10 +88,15 @@ class LibraryTopBarSearchTest {
     fun backLeavesAppliedWordsUntouched() {
         controller.open("akira")
         applied.value = "akira"
-        library()
+        val entry = LibraryPileEntry(book, ItemProgressSummary("Resume", 0.5f), lastReadAtEpochMillis = 1L)
+        library(LibraryPile(listOf(LibraryPileBook(entry))))
+        val grip = composeRule.onNodeWithContentDescription("Library handle")
+        grip.assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Clear search").performClick()
+        grip.assertDoesNotExist()
         composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.onNodeWithText("Cancel").assertDoesNotExist()
+        grip.assertExists()
         composeRule.runOnIdle { assertEquals("akira", applied.value) }
         composeRule.onNodeWithContentDescription("Clear search").performClick()
         composeRule.onNodeWithContentDescription("Search Local").assertExists()
@@ -121,6 +129,7 @@ internal fun TestSearchLibrary(
     controller: LibrarySearchPanelController,
     state: AppUiState,
     query: String,
+    pile: LibraryPile = LibraryPile(),
     onOpen: (ReadableItem) -> Unit = {},
     onQuery: (String) -> Unit,
 ) {
@@ -128,7 +137,7 @@ internal fun TestSearchLibrary(
         LibraryPage {
             LibraryScreen(
                 selectedSource = state.selectedSource, browseContextKey = "sample", items = state.visibleItems,
-                viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books, pile = LibraryPile(),
+                viewMode = LibraryViewMode.Grid, catalogKind = LibraryCatalogKind.Books, pile = pile, onClearSearch = { onQuery("") },
                 searchQuery = query, totalItemCount = state.sourceItems.size, onItemSelected = {}, gridCellSizeDp = 140,
             )
         }

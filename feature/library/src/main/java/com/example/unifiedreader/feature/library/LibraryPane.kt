@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -211,7 +212,7 @@ private fun BoxScope.PaneTouches(slide: LibrarySlide, metrics: LibraryPaneMetric
  * says: not at all while it doesn't answer.
  */
 @Composable
-internal fun Modifier.libraryListSheet(slide: LibrarySlide, grip: () -> Float): Modifier = libraryPushedList {
+internal fun Modifier.libraryListSheet(slide: LibrarySlide, grip: State<Float>?): Modifier = libraryPushedList {
     val colors = LocalLoopColors.current
     val edges = LocalLibraryEdges.current
     drawWithCache {
@@ -248,7 +249,7 @@ internal fun Modifier.libraryListSheet(slide: LibrarySlide, grip: () -> Float): 
                 }
                 val fromStart = (slide.edge + slide.places.rail + slide.places.inset).toPx()
                 drawRect(colors.background, Offset(-fromStart, -clock), Size(fromStart + wide, clock), alpha = slide.clockBand)
-                drawRoundRect(ink, handleAt, handle, CornerRadius(handle.width / 2), alpha = GripAlpha * grip())
+                if (grip != null) drawRoundRect(ink, handleAt, handle, CornerRadius(handle.width / 2), alpha = GripAlpha * grip.value)
             }
         }
     }
