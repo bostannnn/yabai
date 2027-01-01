@@ -12,35 +12,39 @@ import com.example.unifiedreader.ui.components.AppToastMessage
 import javax.inject.Inject
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal class MarkResult(
+    val acceptedId: String? = null,
+    val rejection: ReadingStatusResult? = null,
+    val localError: String? = null,
+)
 
 internal class ReadStatusCallbacks(
     val onAccepted: StatusAccepted = { _, _ -> },
     private val onProgressChanged: (AppToastMessage) -> Unit,
 ) {
     suspend fun marksCompleted(
-        results: List<Result<String?>>,
+        results: List<Result<MarkResult>>,
         markAsRead: Boolean,
-        failure: ReadingStatusResult?,
-        localFailure: Boolean,
     ) {
-        val accepted = results.mapNotNull { it.getOrNull() }
+        val accepted = results.mapNotNull { it.getOrNull()?.acceptedId }
         if (accepted.isNotEmpty()) {
             onAccepted(accepted, if (markAsRead) LibraryReadingStatus.FINISHED else LibraryReadingStatus.NOT_STARTED)
         }
-        val error = failure?.statusFailure(accepted.size)
+        val error = results.firstNotNullOfOrNull { it.getOrNull()?.rejection?.statusFailure(accepted.size) }
+        val localError = results.firstNotNullOfOrNull { it.getOrNull()?.localError }
         when {
             error != null -> progressChanged(error)
-            localFailure -> progressChanged(journalError("Couldn't update reading progress on this device"))
+            localError != null -> progressChanged(journalError(localError))
             results.any { it.isFailure } -> progressChanged(journalError("Couldn't update reading status in your journal"))
             accepted.isNotEmpty() -> progressChanged(AppToasts.readStatus(markedAsRead = markAsRead, count = accepted.size))
         }
     }
 
-    suspend fun progressChanged(message: AppToastMessage) {
+    private suspend fun progressChanged(message: AppToastMessage) {
         val tap = if (LibraryPerfLog.active) coroutineContext[LibraryStatusPerf] else null
         if (tap == null) onProgressChanged(message) else LibraryStatusPerf.dispatchWith(tap) { onProgressChanged(message) }
     }
@@ -82,20 +86,6 @@ class AppLibraryReadStatusController @Inject constructor(
         orbit?.readAgain(item, scope) { show(journalError(it)) }
     }
 
-    private suspend fun confirmMarks(
-        held: List<ReadableItem>,
-        action: ReadingStatusAction,
-        mark: (ReadableItem) -> Unit,
-    ): ReadingStatusResult? {
-        for (books in held.groupBy { it.sourceType }.values) {
-            val result = online?.applyBooks(books, action) { accepted ->
-                accepted.forEach(mark)
-            } ?: ReadingStatusResult.UNSUPPORTED
-            if (result != ReadingStatusResult.APPLIED) return result
-        }
-        return null
-    }
-
     internal fun setReadStatus(
         items: List<ReadableItem>,
         markAsRead: Boolean,
@@ -103,40 +93,35 @@ class AppLibraryReadStatusController @Inject constructor(
         scope: CoroutineScope,
         callbacks: ReadStatusCallbacks,
     ) {
-        scope.launch(LibraryStatusPerf.context, start = CoroutineStart.UNDISPATCHED) {
-            // Reserve in tap order before the Room read. Rejected books release an empty slot.
-            val pending = items.associateBy({ it.id }, { CompletableDeferred<(suspend () -> Unit)?>() })
-            val updates = pending.map { (id, ready) ->
-                writes.submit(id, "update journal read status") {
-                    ready.await()?.let { write ->
-                        write()
-                        id
-                    }
-                }
+        val tap = LibraryStatusPerf.context
+        val updates = items.distinctBy { it.id }.map { item ->
+            writes.submit(item.id, "update journal read status") {
+                withContext(tap) { mark(item, markAsRead) }
             }
-            var localFailure = false
-            fun mark(item: ReadableItem) {
-                val write = runSuspendCatching { applyReadStatusChangeUseCase.begin(item, markAsRead) }
-                    .onFailure { error ->
-                        localFailure = true
-                        Log.w("LibraryReadStatus", "Could not update local reading progress", error)
-                    }.getOrNull()
-                pending.getValue(item.id).complete(write)
-            }
+        }
+        scope.launch(tap) { callbacks.marksCompleted(updates.awaitAll(), markAsRead) }
+    }
 
-            val failure = try {
-                val statuses = runSuspendCatching { catalog?.statusesFor(items).orEmpty() }.getOrElse {
-                    callbacks.progressChanged(journalError("Couldn't load reading status."))
-                    return@launch
-                }
-                val (held, ordinary) = items.partition { it.id in statuses }
-                ordinary.forEach(::mark)
-                val action = if (markAsRead) ReadingStatusAction.FINISH else ReadingStatusAction.RESET
-                confirmMarks(held, action, ::mark)
-            } finally {
-                pending.values.forEach { it.complete(null) }
+    private suspend fun mark(item: ReadableItem, markAsRead: Boolean): MarkResult {
+        val held = runSuspendCatching { item.id in catalog?.statusesFor(listOf(item)).orEmpty() }.getOrNull()
+            ?: return MarkResult(localError = "Couldn't load reading status.")
+        val action = if (markAsRead) ReadingStatusAction.FINISH else ReadingStatusAction.RESET
+        val result = if (held) online?.book(item, action) ?: ReadingStatusResult.UNSUPPORTED else ReadingStatusResult.APPLIED
+        return if (result == ReadingStatusResult.APPLIED) applyMark(item, markAsRead) else MarkResult(rejection = result)
+    }
+
+    private suspend fun applyMark(item: ReadableItem, markAsRead: Boolean): MarkResult {
+        val begun = runSuspendCatching { applyReadStatusChangeUseCase.begin(item, markAsRead) }.onFailure {
+            Log.w("LibraryReadStatus", "Could not update local reading progress", it)
+        }
+        val write = begun.getOrNull()
+        return when {
+            begun.isFailure -> MarkResult(localError = "Couldn't update reading progress on this device")
+            write == null -> MarkResult()
+            else -> {
+                write()
+                MarkResult(acceptedId = item.id)
             }
-            callbacks.marksCompleted(updates.awaitAll(), markAsRead, failure, localFailure)
         }
     }
 }

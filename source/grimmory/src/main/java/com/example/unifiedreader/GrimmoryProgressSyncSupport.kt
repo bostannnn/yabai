@@ -23,8 +23,6 @@ internal suspend fun pushDirtyGrimmoryProgress(
 ): GrimmoryTokenRefreshResult<List<Throwable>> {
     val tokens = RefreshingTokens(initial.accessToken, initial.refreshToken, api.tokenRenewal)
     val itemsById = items.associateBy(ReadableItem::id)
-    // The store samples the confirmed status on its IO save job, before this batch takes its snapshot.
-    readerSessionStore.flushPendingWrites()
     val failures = pushDirtyProgress(readerSessionStore) { progress ->
         val item = itemsById[progress.itemId] ?: return@pushDirtyProgress ProgressPushPlan.Leave
         val remoteItemId = item.remoteId ?: return@pushDirtyProgress ProgressPushPlan.Leave

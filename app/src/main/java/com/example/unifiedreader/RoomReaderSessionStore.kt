@@ -9,6 +9,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
@@ -34,7 +35,7 @@ class RoomReaderSessionStore(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val appStartupTasks: AppStartupTasks = AppStartupTasks {},
     private val writeScope: CoroutineScope,
-    private val catalog: ReadingStatusLookup? = null,
+    private val catalog: ReadableItemRepository? = null,
 ) : ReaderSessionStore, ReaderSessionHydrator, StartupReaderSessionCacheSeeder {
     private val progressWriteMutex = Mutex()
     private val sessionWriteMutex = Mutex()
@@ -130,6 +131,9 @@ class RoomReaderSessionStore(
             isExplicitUnreadReset = isExplicitUnreadReset,
             syncState = syncState,
             updatedAtEpochMillis = updatedAtEpochMillis,
+            setAsideAtSave = if (syncState == SyncState.DIRTY && item.sourceType == SourceType.GRIMMORY) {
+                catalog?.getCatalog()?.statuses?.get(item.id)
+            } else null,
         )
         val origin = snapshot.bookOrbitPositionPreferences(item)
         val accepted = synchronized(stateMonitor) {
@@ -144,7 +148,6 @@ class RoomReaderSessionStore(
         }
         if (!accepted) return
         trackWriteJob(writeScope.launch {
-            captureStatusAtSave(item, snapshot)
             appStartupTasks.initialize()
             progressWriteMutex.withLock {
                 val snapshotToPersist = synchronized(stateMonitor) {
@@ -154,18 +157,6 @@ class RoomReaderSessionStore(
             }
         })
         if (pageCount != null && origin.isEmpty()) updateSession(item, pageCount)
-    }
-
-    private suspend fun captureStatusAtSave(item: ReadableItem, snapshot: ReaderProgressSnapshot) {
-        if (snapshot.syncState != SyncState.DIRTY || item.sourceType != SourceType.GRIMMORY) return
-        val status = runSuspendCatching { catalog?.statusesFor(listOf(item))?.get(item.id) }
-            .onFailure { Log.w("ReaderSessionStore", "Unable to check status at save", it) }
-            .getOrNull() ?: return
-        synchronized(stateMonitor) {
-            if (progressState.value[item.id] === snapshot) {
-                progressState.value = progressState.value + (item.id to snapshot.copy(setAsideAtSave = status))
-            }
-        }
     }
 
     // A surviving reader can turn a page, but stop/dispose can also replay its last

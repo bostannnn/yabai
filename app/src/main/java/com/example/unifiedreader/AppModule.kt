@@ -401,7 +401,7 @@ object AppModule {
     fun provideReaderSessionStore(
         readingProgressDao: ReadingProgressDao,
         readerSessionStateDao: ReaderSessionStateDao,
-        catalog: ReadableItemLookup,
+        catalog: ReadableItemRepository,
         appStartupTasks: AppStartupTasks,
         @ApplicationScope applicationScope: CoroutineScope,
         appDispatchers: AppDispatchers,

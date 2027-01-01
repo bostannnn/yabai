@@ -11,7 +11,6 @@ class AppGrimmoryCoordinator @Inject constructor(
     private val grimmoryCatalogSyncer: GrimmoryCatalogSyncer,
     private val grimmoryCredentialStore: GrimmoryCredentialStore,
     private val remoteSourceConnectivityPolicy: RemoteSourceConnectivityPolicy,
-    private val catalog: RemoteCatalogWriter? = null,
 ) {
     private val connectionPreparation = PasswordConnectionPreparation<GrimmoryCatalogSyncRequest, GrimmoryStoredSession>(
         source = SourceType.GRIMMORY,
@@ -131,7 +130,6 @@ class AppGrimmoryCoordinator @Inject constructor(
     ): SourceConnectExecutionResult = runSuspendCatching {
         val result = grimmoryCatalogSyncer.connect(preparation.request)
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
-        val previous = grimmoryCredentialStore.sessionFlow.value
         persistRemoteSession(
             sessionStore = grimmoryCredentialStore,
             session = result.session,
@@ -160,7 +158,6 @@ class AppGrimmoryCoordinator @Inject constructor(
                 )
             },
         )
-        retirePreviousCatalog(previous)
         remoteSourceConnectivityPolicy.markReachable(SourceType.GRIMMORY)
         SourceConnectExecutionResult.Success(
             libraryCount = result.libraryCount,
@@ -181,15 +178,6 @@ class AppGrimmoryCoordinator @Inject constructor(
                 isError = true,
             ).withCurrentStoredFlag(grimmoryCredentialStore.sessionFlow.value),
         )
-    }
-
-    private suspend fun retirePreviousCatalog(previous: GrimmoryStoredSession?) {
-        val saved = grimmoryCredentialStore.sessionFlow.value ?: return
-        if (previous != null && !previous.matchesServerIdentity(saved.baseUrl, saved.backupBaseUrl, saved.username)) {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                catalog?.replaceSourceCatalog(SourceType.GRIMMORY, emptyList(), emptyList())
-            }
-        }
     }
 
     private fun matchingStoredSession(

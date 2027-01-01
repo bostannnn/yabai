@@ -24,6 +24,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,7 +63,7 @@ class AppJournalActionsTest {
     }
 
     @Test
-    fun `mark unread takes effect at the tap and leaves a later reader save alone`() = runTest {
+    fun `mark unread waits for the earlier journal edit and leaves a subsequent reader save alone`() = runTest {
         val release = CompletableDeferred<Unit>()
         val cutoffs = mutableListOf<Long>()
         val repository = object : JournalRepository by FakeJournalRepository() {
@@ -79,16 +80,18 @@ class AppJournalActionsTest {
             runCurrent()
             model.onSetReadStatus(book, markAsRead = false)
             val store = model.readerSessionStore
-            val reset = checkNotNull(store.getProgress(book))
-            assertTrue(reset.isExplicitUnreadReset)
-            store.saveProgress(book, ReaderLocator(LocatorType.PAGE, page = 8))
-            val saved = checkNotNull(store.getProgress(book))
             runCurrent()
+            assertNull(store.getProgress(book))
             assertTrue(cutoffs.isEmpty())
 
             release.complete(Unit)
             runCurrent()
+            val reset = checkNotNull(store.getProgress(book))
+            assertTrue(reset.isExplicitUnreadReset)
             assertEquals(listOf(reset.updatedAtEpochMillis - 24L * 60 * 60 * 1000), cutoffs)
+            store.saveProgress(book, ReaderLocator(LocatorType.PAGE, page = 8))
+            val saved = checkNotNull(store.getProgress(book))
+            runCurrent()
             assertEquals(saved, store.getProgress(book))
         }
     }
