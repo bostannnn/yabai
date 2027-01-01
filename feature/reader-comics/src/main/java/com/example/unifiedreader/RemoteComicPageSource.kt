@@ -258,34 +258,38 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
                 readerWorkCoordinator.awaitReaderBestEffortWorkAllowed()
                 memory.pagePreviewCache[previewCacheKey]?.let { return@withPermit it }
                 val bytes = try {
-                    fetchPreviewBytes(
-                        item = item,
-                        page = page,
-                        pageCacheKey = cacheKey,
-                        previewCacheKey = previewCacheKey,
-                        session = session,
-                        byteSource = previewByteSource,
-                    )
+                    when (previewByteSource) {
+                        RemoteComicPreviewByteSource.DedicatedPreview ->
+                            fetchDedicatedPreviewBytes(item, page, previewCacheKey, requestGeneration)
+                        RemoteComicPreviewByteSource.CachedPage ->
+                            cachedPageBytesOrInFlight(cacheKey, cacheGeneration.get())
+                        RemoteComicPreviewByteSource.PageImage ->
+                            fetchPageBytes(item, page, cacheKey, session, ComicPageLoadPriority.Prefetch)
+                    }
                 } catch (cancellation: CancellationException) {
                     currentCoroutineContext().ensureActive()
                     null
                 } ?: return@withPermit ComicPagePreviewResult.Unavailable
                 if (previewByteSource != RemoteComicPreviewByteSource.DedicatedPreview) {
-                    decodeComicPageMetadata(bytes)?.let { metadata ->
-                        if (cacheGeneration.get() == requestGeneration) {
-                            memory.pageMetadataCache.put(cacheKey, metadata)
-                        }
-                    }
+                    cachePageMetadata(bytes, cacheKey, requestGeneration)
                 }
                 decodeComicPagePreview(bytes, options) ?: ComicPagePreviewResult.Unavailable
             }
         }
-        if (result is ComicPagePreviewResult.Success && cacheGeneration.get() == requestGeneration) {
-            memory.pagePreviewCache.put(previewCacheKey, result)
-            if (previewByteSource != RemoteComicPreviewByteSource.DedicatedPreview) {
-                previewJobs.incrementVersion(previewCacheKey)
-            }
+        return cachePreviewResult(result, previewCacheKey, previewByteSource, requestGeneration)
+    }
+
+    private fun cachePreviewResult(
+        result: ComicPagePreviewResult,
+        key: String,
+        byteSource: RemoteComicPreviewByteSource,
+        requestGeneration: Int,
+    ): ComicPagePreviewResult {
+        if (result !is ComicPagePreviewResult.Success || cacheGeneration.get() != requestGeneration) {
+            return ComicPagePreviewResult.Unavailable
         }
+        memory.pagePreviewCache.put(key, result)
+        if (byteSource != RemoteComicPreviewByteSource.DedicatedPreview) previewJobs.incrementVersion(key)
         return result
     }
 
@@ -321,13 +325,9 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
             options = options,
             byteSource = RemoteComicPreviewByteSource.CachedPage,
         )
-        val bytes = memory.previewBytesCache[previewCacheKey]
-            ?: previewStore?.readBytes(previewCacheKey)
-            ?: return null
-        memory.previewBytesCache.put(previewCacheKey, bytes)
-        return decodeComicPageMetadata(bytes)?.also { metadata ->
-            memory.pageMetadataCache.put(pageCacheKey, metadata)
-        }
+        val requestGeneration = cacheGeneration.get()
+        val bytes = cachedPreviewBytes(previewCacheKey, requestGeneration) ?: return null
+        return cachePageMetadata(bytes, pageCacheKey, requestGeneration)
     }
 
     override fun prefetchPagePreviews(
@@ -434,11 +434,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
                 session = session,
                 priority = priority,
             ) ?: return@withPermit ComicPageLoadResult.Failure("Unable to load this page.")
-            decodeComicPageMetadata(bytes)?.let { metadata ->
-                if (cacheGeneration.get() == requestGeneration) {
-                    memory.pageMetadataCache.put(cacheKey, metadata)
-                }
-            }
+            cachePageMetadata(bytes, cacheKey, requestGeneration)
             decodeComicPageImage(bytes) ?: ComicPageLoadResult.Failure("Unable to decode this page.")
         }
     }
@@ -511,35 +507,10 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         }
     }
 
-    private suspend fun fetchPreviewBytes(
-        item: ReadableItem,
-        page: ComicPageSpec,
-        pageCacheKey: String,
-        previewCacheKey: String,
-        session: Session,
-        byteSource: RemoteComicPreviewByteSource,
-    ): ByteArray? {
-        val requestGeneration = cacheGeneration.get()
-        return when (byteSource) {
-            RemoteComicPreviewByteSource.DedicatedPreview -> fetchDedicatedPreviewBytes(
-                item = item,
-                page = page,
-                previewCacheKey = previewCacheKey,
-                requestGeneration = requestGeneration,
-            )
-            RemoteComicPreviewByteSource.CachedPage -> cachedPageBytesOrInFlight(
-                cacheKey = pageCacheKey,
-                requestGeneration = requestGeneration,
-            )
-            RemoteComicPreviewByteSource.PageImage -> fetchPageBytes(
-                item = item,
-                page = page,
-                cacheKey = pageCacheKey,
-                session = session,
-                priority = ComicPageLoadPriority.Prefetch,
-            )
+    private fun cachePageMetadata(bytes: ByteArray, cacheKey: String, requestGeneration: Int): ComicPageMetadata? =
+        decodeComicPageMetadata(bytes)?.also { metadata ->
+            if (cacheGeneration.get() == requestGeneration) memory.pageMetadataCache.put(cacheKey, metadata)
         }
-    }
 
     private suspend fun cachedPageBytesOrInFlight(
         cacheKey: String,
@@ -555,17 +526,18 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         return inFlight?.await()
     }
 
+    private suspend inline fun cachedPreviewBytes(key: String, requestGeneration: Int): ByteArray? =
+        memory.previewBytesCache[key] ?: previewStore?.readBytes(key)?.also { bytes ->
+            if (cacheGeneration.get() == requestGeneration) memory.previewBytesCache.put(key, bytes)
+        }
+
     private suspend fun fetchDedicatedPreviewBytes(
         item: ReadableItem,
         page: ComicPageSpec,
         previewCacheKey: String,
         requestGeneration: Int,
     ): ByteArray? {
-        memory.previewBytesCache[previewCacheKey]?.let { return it }
-        previewStore?.readBytes(previewCacheKey)?.let { cachedBytes ->
-            memory.previewBytesCache.put(previewCacheKey, cachedBytes)
-            return cachedBytes
-        }
+        cachedPreviewBytes(previewCacheKey, requestGeneration)?.let { return it }
         val requestKey = RemoteComicPageByteRequestKey(
             cacheKey = previewCacheKey,
             generation = requestGeneration,
@@ -574,6 +546,8 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
             memory.previewBytesCache[previewCacheKey]?.let { cachedBytes ->
                 return cachedBytes
             }
+            // A cleared caller must not start a second download alongside the current generation.
+            if (cacheGeneration.get() != requestGeneration) return null
             inFlightPreviewByteRequests[requestKey]?.deferred ?: scope.async {
                 downloadAndCacheDedicatedPreviewBytes(
                     item = item,
@@ -609,11 +583,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         previewCacheKey: String,
         requestGeneration: Int,
     ): ByteArray? {
-        memory.previewBytesCache[previewCacheKey]?.let { return it }
-        previewStore?.readBytes(previewCacheKey)?.let { cachedBytes ->
-            memory.previewBytesCache.put(previewCacheKey, cachedBytes)
-            return cachedBytes
-        }
+        cachedPreviewBytes(previewCacheKey, requestGeneration)?.let { return it }
         val requestKey = RemoteComicPageByteRequestKey(
             cacheKey = previewCacheKey,
             generation = requestGeneration,
@@ -668,15 +638,21 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         }
         currentCoroutineContext().ensureActive()
         if (bytes != null && cacheGeneration.get() == requestGeneration) {
-            synchronized(byteRequestLock) {
-                if (cacheGeneration.get() == requestGeneration) {
-                    memory.previewBytesCache.put(previewCacheKey, bytes)
-                }
-            }
-            previewStore?.writeBytes(previewCacheKey, bytes)
-            previewJobs.incrementVersion(previewCacheKey)
+            publishPreviewBytes(previewCacheKey, requestGeneration, bytes)
         }
         return bytes
+    }
+
+    private suspend inline fun publishPreviewBytes(key: String, requestGeneration: Int, bytes: ByteArray) {
+        synchronized(byteRequestLock) {
+            if (cacheGeneration.get() != requestGeneration) return
+            memory.previewBytesCache.put(key, bytes)
+        }
+        if (previewStore != null) {
+            previewStore.writeBytes(key, bytes)
+            if (cacheGeneration.get() != requestGeneration) return
+        }
+        previewJobs.incrementVersion(key)
     }
 
     private suspend fun fetchPageBytes(

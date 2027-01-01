@@ -12,11 +12,12 @@ import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewResult
 import com.example.unifiedreader.feature.reader.comics.PersistentComicPagePreviewStore
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import java.io.File
+import java.util.concurrent.Executor
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,29 +27,78 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class LocalComicPageLoaderTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private var afterStoreIo: () -> Unit = {}
+    private val store by lazy {
+        // Invalidate after the real disk operation, before the loader gets control back.
+        val io = Executor { task ->
+            task.run()
+            afterStoreIo()
+        }
+        PersistentComicPagePreviewStore(folder.root, io.asCoroutineDispatcher())
+    }
+
     @Test
     fun `preview waiting behind a visible load cannot publish after its item is cleared`() = runTest {
-        with(PreviewFixture(this)) {
-            coordinator.runVisiblePageLoad(item.id) {
-                launch { loader.loadPagePreview(item, record, "0.png", options) }
+        with(PreviewFixture(this, store)) {
+            val preview = coordinator.runVisiblePageLoad(item.id) {
+                val pending = async { loader.loadPagePreview(item, record, "0.png", options) }
                 runCurrent()
                 assertTrue(codec.requestedEntryNames.isEmpty())
                 loader.clear(item.id)
+                pending
             }
-            advanceUntilIdle()
+            assertEquals(ComicPagePreviewResult.Unavailable, preview.await())
             assertEquals(listOf("0.png"), codec.requestedEntryNames)
+            assertTrue(folder.root.listFiles().orEmpty().isEmpty())
             assertEquals(0L, version.first())
             prefetch(listOf("0.png"))
             advanceUntilIdle()
             assertEquals(listOf("0.png", "0.png"), codec.requestedEntryNames)
             assertEquals(1L, version.first())
+        }
+    }
+
+    @Test
+    fun `a persistent hit cleared during the read cannot repopulate local memory`() = runTest {
+        with(PreviewFixture(this, store)) {
+            val entries = listOf("0.png")
+            prefetch(entries)
+            advanceUntilIdle()
+            loader.clear(item.id)
+            afterStoreIo = { loader.clear(item.id) }
+            val preview = loader.loadPagePreview(item, record, entries.single(), options)
+            afterStoreIo = {}
+            assertEquals(ComicPagePreviewResult.Unavailable, preview)
+            assertEquals(entries, codec.requestedEntryNames)
+            store.clear()
+            prefetch(entries)
+            advanceUntilIdle()
+            assertEquals(entries + entries, codec.requestedEntryNames)
+            assertEquals(2L, version.first())
+        }
+    }
+
+    @Test
+    fun `clear at local store write completion prevents a version increment`() = runTest {
+        with(PreviewFixture(this, store)) {
+            afterStoreIo = {
+                if (folder.root.listFiles().orEmpty().isNotEmpty()) loader.clear(item.id)
+            }
+            val preview = loader.loadPagePreview(item, record, "0.png", options)
+            assertTrue(folder.root.listFiles().orEmpty().isNotEmpty())
+            assertEquals(ComicPagePreviewResult.Unavailable, preview)
+            assertEquals(0L, version.first())
         }
     }
 
@@ -109,7 +159,7 @@ class LocalComicPageLoaderTest {
         }
     }
 
-    private class PreviewFixture(scope: TestScope) {
+    private class PreviewFixture(scope: TestScope, store: PersistentComicPagePreviewStore? = null) {
         val item = sampleLocalComic(pageCount = 5)
         val record = sampleLocalRecord(pageCount = 5)
         val options = ComicPagePreviewOptions()
@@ -119,6 +169,7 @@ class LocalComicPageLoaderTest {
             context = ApplicationProvider.getApplicationContext(),
             comicArchiveCodecs = listOf(codec),
             scope = scope,
+            previewStore = store,
             readerWorkCoordinator = coordinator,
             ioDispatcher = StandardTestDispatcher(scope.testScheduler),
         )

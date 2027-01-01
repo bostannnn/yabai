@@ -207,10 +207,10 @@ internal class LocalComicPageLoader(
                 } ?: ComicPagePreviewResult.Unavailable
             }
         }
-        if (loadedResult is ComicPagePreviewResult.Success && generationFor(item.id) == requestGeneration) {
+        return if (loadedResult is ComicPagePreviewResult.Success && generationFor(item.id) == requestGeneration) {
             memory.pagePreviewCache.put(previewCacheKey, loadedResult)
-        }
-        return loadedResult
+            loadedResult
+        } else ComicPagePreviewResult.Unavailable
     }
 
     private fun decodePreviewResult(
@@ -276,7 +276,7 @@ internal class LocalComicPageLoader(
             val cacheKey = pageCacheKey(item.id, record, entryName)
             val previewCacheKey = pagePreviewCacheKey(cacheKey, options)
             memory.warmPreviewIfMissing(previewCacheKey, readerWorkCoordinator) {
-                warmPreviewBytes(
+                loadPreviewBytes(
                     itemId = item.id,
                     cacheKey = cacheKey,
                     previewCacheKey = previewCacheKey,
@@ -285,6 +285,7 @@ internal class LocalComicPageLoader(
                     codec = codec,
                     entryName = entryName,
                     options = options,
+                    priority = ComicPageLoadPriority.Prefetch,
                 )
             }
         }
@@ -612,7 +613,7 @@ internal class LocalComicPageLoader(
                 cachedBytes.hasJpegSignature() && decodeComicPageMetadata(cachedBytes) != null
             }
             ?.let { cachedBytes ->
-                memory.previewBytesCache.put(previewCacheKey, cachedBytes)
+                cachePreviewBytesIfCurrent(itemId, requestGeneration, previewCacheKey, cachedBytes)
                 return cachedBytes
             }
         val requestKey = LocalPageByteRequestKey(
@@ -642,13 +643,7 @@ internal class LocalComicPageLoader(
                 ) { it.previewBytes(options) }
                 currentCoroutineContext().ensureActive()
                 if (bytes != null && generationFor(itemId) == requestGeneration) {
-                    synchronized(byteRequestLock) {
-                        if (generationFor(itemId) == requestGeneration) {
-                            memory.previewBytesCache.put(previewCacheKey, bytes)
-                        }
-                    }
-                    previewStore?.writeBytes(previewCacheKey, bytes)
-                    previewJobs.incrementVersion(previewCacheKey)
+                    publishPreviewBytes(itemId, requestKey, bytes)
                 }
                 bytes
             }.also { deferred ->
@@ -669,26 +664,29 @@ internal class LocalComicPageLoader(
         return request.await()
     }
 
-    private suspend fun warmPreviewBytes(
+    private fun cachePreviewBytesIfCurrent(
         itemId: String,
-        cacheKey: String,
-        previewCacheKey: String,
         requestGeneration: Int,
-        record: LocalDocumentRecord,
-        codec: ComicArchiveCodec,
-        entryName: String,
-        options: ComicPagePreviewOptions,
-    ): ByteArray? = loadPreviewBytes(
-        itemId = itemId,
-        cacheKey = cacheKey,
-        previewCacheKey = previewCacheKey,
-        requestGeneration = requestGeneration,
-        record = record,
-        codec = codec,
-        entryName = entryName,
-        options = options,
-        priority = ComicPageLoadPriority.Prefetch,
-    )
+        key: String,
+        bytes: ByteArray,
+    ): Boolean = synchronized(byteRequestLock) {
+        if (generationForLocked(itemId) != requestGeneration) return@synchronized false
+        memory.previewBytesCache.put(key, bytes)
+        true
+    }
+
+    private suspend inline fun publishPreviewBytes(
+        itemId: String,
+        request: LocalPageByteRequestKey,
+        bytes: ByteArray,
+    ) {
+        if (!cachePreviewBytesIfCurrent(itemId, request.generation, request.cacheKey, bytes)) return
+        if (previewStore != null) {
+            previewStore.writeBytes(request.cacheKey, bytes)
+            if (generationFor(itemId) != request.generation) return
+        }
+        previewJobs.incrementVersion(request.cacheKey)
+    }
 
     private fun pageCacheKey(
         itemId: String,
@@ -701,11 +699,9 @@ internal class LocalComicPageLoader(
         options: ComicPagePreviewOptions,
     ): String = "$pageCacheKey::preview:${options.targetLongEdge}:${options.maxPixelCount}"
 
-    private fun generationFor(
-        itemId: String,
-    ): Int = synchronized(byteRequestLock) {
-        cacheGenerationByItemId[itemId] ?: baseCacheGeneration
-    }
+    private fun generationFor(itemId: String): Int = synchronized(byteRequestLock) { generationForLocked(itemId) }
+
+    private fun generationForLocked(itemId: String): Int = cacheGenerationByItemId[itemId] ?: baseCacheGeneration
 
     private fun advanceAllCacheGenerationsLocked() {
         baseCacheGeneration = maxOf(
