@@ -1,7 +1,6 @@
 package com.example.unifiedreader.core.database.entity
 
 import com.example.unifiedreader.core.model.FormatType
-import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.SourceType
@@ -11,16 +10,15 @@ import org.junit.Test
 
 class RemoteSeriesStorageTest {
     @Test
-    fun statusSurvivesSeriesRegroupingWithoutChangingReaderFileType() {
+    fun regroupingPreservesReaderFileTypeAndRootSeries() {
         val series = RemoteSeries(7, 1.5, grouped = true)
         val item = ReadableItem("id", SourceType.BOOKORBIT, "a", title = "Sample", format = FormatType.CBZ,
-            remoteFileType = "CB7", remoteSeries = series, setAside = LibraryReadingStatus.ON_HOLD)
+            remoteFileType = "CB7", remoteSeries = series)
         val row = checkNotNull(item.toEntity(1).withSeriesGrouping(false))
         val decoded = checkNotNull(row.toDomainOrNull())
         assertEquals(series.copy(grouped = false), decoded.remoteSeries)
         assertEquals("CB7", decoded.remoteFileType)
-        assertEquals(item.setAside, decoded.setAside)
-        assertEquals(item.setAside, decoded.toGridRootEntity().toDomainOrNull()?.setAside)
+        assertEquals(decoded.remoteSeries, decoded.toGridRootEntity().toDomainOrNull()?.remoteSeries)
     }
 
     @Test

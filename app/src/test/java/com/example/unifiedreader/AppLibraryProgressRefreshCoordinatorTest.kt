@@ -25,14 +25,27 @@ class AppLibraryProgressRefreshCoordinatorTest {
         val firstItem = sampleItem(id = "first", format = FormatType.EPUB)
         val secondItem = sampleItem(id = "second", format = FormatType.EPUB)
         assertRefreshDiscarded(firstItem, secondItem)
+        assertRefreshDiscarded(firstItem, secondItem, pendingProjection = true)
     }
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
     fun `stale refresh is ignored when the same book changes from on hold to dropped`() = runTest {
-        val held = sampleItem(format = FormatType.EPUB).copy(setAside = LibraryReadingStatus.ON_HOLD)
-        val dropped = held.copy(setAside = LibraryReadingStatus.DROPPED)
-        assertRefreshDiscarded(held, dropped)
-        assertRefreshDiscarded(held, dropped, pendingProjection = true)
+        val book = sampleItem(format = FormatType.EPUB).copy(sourceType = SourceType.BOOKORBIT)
+        val items = listOf(book)
+        val held = AppUiState(items = items, setAsideByItemId = mapOf(book.id to LibraryReadingStatus.ON_HOLD))
+        var pending = held.copy(setAsideByItemId = mapOf(book.id to LibraryReadingStatus.DROPPED))
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val refresh = AppLibraryProgressRefreshCoordinator(
+            AppLibraryStateAssembler(FakeLocalDocumentRepository(), emptyList()), FakeReaderSessionStore(),
+            AppDispatchers(io = dispatcher, default = dispatcher),
+        )
+        refresh.refresh(this, { held }, { reduce ->
+            pending = reduce(pending)
+            assertNull(pending.progressByItemId[book.id]?.setAside?.takeIf { it == LibraryReadingStatus.ON_HOLD })
+        }) { error("Unexpected scan") }
+        advanceUntilIdle()
+        assertEquals(LibraryReadingStatus.DROPPED, pending.progressByItemId.getValue(book.id).setAside)
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

@@ -86,8 +86,8 @@ class LibraryStatusScopeTest {
 
     @Test
     fun aServerStatusSurvivesAnEmptyProgressWindow() {
-        val item = book("a").copy(setAside = LibraryReadingStatus.ON_HOLD)
-        val scope = LibraryStatusScope(listOf(item), emptyMap())
+        val item = book("a")
+        val scope = LibraryStatusScope(listOf(item), mapOf(item.id to held.copy(fraction = 0f)))
         assertEquals(LibraryReadingStatus.ON_HOLD, scope.current)
         assertEquals(0, scope.changeCount(LibraryReadingStatus.IN_PROGRESS))
         assertEquals(1, scope.changeCount(LibraryReadingStatus.NOT_STARTED))

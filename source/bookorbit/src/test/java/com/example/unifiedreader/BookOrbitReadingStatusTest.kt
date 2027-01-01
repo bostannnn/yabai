@@ -1,6 +1,5 @@
 package com.example.unifiedreader
 
-import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
@@ -19,21 +18,41 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitReadingStatusTest {
-    private val book = orbitItem().copy(setAside = LibraryReadingStatus.ON_HOLD)
+    private val book = orbitItem()
     private val saved = ReaderProgressSnapshot(
         book.id, LocatorType.PERCENT, percent = 0.4, updatedAtEpochMillis = 100L, syncState = SyncState.DIRTY,
     )
     private val patch = "PATCH books/2351/status"
 
-    private fun OrbitReadingDevice.stored() = db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside
+    private fun OrbitReadingDevice.stored() = db.readingStatusDao().current()[book.id]
 
     @Test
-    fun detailAppliesANewerServerDropAndSkipsAnUnchangedObservation() = runTest {
-        val active = book.copy(setAside = null)
-        var status = """{"status":"abandoned"}"""
+    fun unchangedOrdinaryDetailCannotEraseAHoldAcceptedDuringTheRequest() = runTest {
         OrbitReadingDevice { call ->
             when (call.route) {
-                "GET books/2351" -> """{"id":2351,"readStatus":$status}"""
+                "GET books/2351" -> """{"id":2351,"readStatus":null}"""
+                "GET reading-progress" -> """{"items":[]}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+            device.beforeResponse = { call ->
+                if (call.route == "GET books/2351") {
+                    device.db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.ON_HOLD)
+                }
+            }
+            device.sync.syncItem(book)
+            assertEquals(LibraryReadingStatus.ON_HOLD, device.stored())
+        }
+    }
+
+    @Test
+    fun detailAppliesANewerServerDropAndAnExplicitClear() = runTest {
+        val active = book
+        var detail = """{"id":2351,"readStatus":{"status":"abandoned"}}"""
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET books/2351" -> detail
                 "GET reading-progress" -> """{"items":[]}"""
                 else -> error(call.route)
             }
@@ -46,11 +65,40 @@ class BookOrbitReadingStatusTest {
             }
             device.sync.syncItem(active)
             assertEquals(LibraryReadingStatus.DROPPED, device.stored())
-            // A detail matching the original item must leave the newer stored status alone.
+            // A fresh explicit clear is authoritative even when the structural item did not change.
             device.beforeResponse = {}
-            status = "null"
+            detail = """{"id":2351}"""
             device.sync.syncItem(active)
             assertEquals(LibraryReadingStatus.DROPPED, device.stored())
+            detail = """{"id":2351,"readStatus":null}"""
+            device.sync.syncItem(active)
+            assertNull(device.stored())
+        }
+    }
+
+    @Test
+    fun ordinaryUploadAndResetDoNotClearAHoldAcceptedDuringTheStatusRead() = runTest {
+        for (reset in listOf(false, true)) {
+            OrbitReadingDevice { call ->
+                when (call.route) {
+                    "GET books/2351" -> """{"id":2351,"readStatus":{"status":"reading"}}"""
+                    "GET reading-progress" -> """{"items":[]}"""
+                    "PUT reading-progress" -> call.savedProgress()
+                    patch -> null
+                    else -> error(call.route)
+                }
+            }.use { device ->
+                device.db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+                device.reader.put(saved.copy(isExplicitUnreadReset = reset))
+                device.beforeResponse = { call ->
+                    if (call.route == "GET books/2351") {
+                        device.db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.ON_HOLD)
+                    }
+                }
+                assertTrue(device.sync.pushPendingProgress(listOf(book)).isEmpty())
+                assertEquals(LibraryReadingStatus.ON_HOLD, device.stored())
+                assertEquals(reset, device.calls.any { it.route == patch })
+            }
         }
     }
 
@@ -67,6 +115,7 @@ class BookOrbitReadingStatusTest {
             }
         }.use { device ->
             device.db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+            device.db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.ON_HOLD)
             device.reader.put(saved)
             assertTrue(device.sync.pushPendingProgress(listOf(book)).isEmpty())
             assertEquals(LibraryReadingStatus.DROPPED, device.stored())
@@ -76,7 +125,7 @@ class BookOrbitReadingStatusTest {
 
     @Test
     fun acknowledgedManualHoldRemovesWantToReadEvenWithNoResponseBody() = runTest {
-        val active = book.copy(setAside = null)
+        val active = book
         OrbitReadingDevice { null }.use { device ->
             val lists = OrbitLists(device, active)
             val wanted = BookOrbitReadStatus("want_to_read")
@@ -92,7 +141,7 @@ class BookOrbitReadingStatusTest {
     @Test
     fun successfulHoldSurvivesRestartAndAServerResumeClearsIt() = runTest {
         val name = java.util.UUID.randomUUID().toString()
-        val active = book.copy(setAside = null)
+        val active = book
         OrbitReadingDevice(name) { null }.use { device ->
             device.db.remoteCatalogDao().insertOrReplaceItems(listOf(active.toEntity(1)))
             val writer = BookOrbitReadingStatusWriter(device.queue, OrbitLists(device).wanted)
@@ -107,7 +156,7 @@ class BookOrbitReadingStatusTest {
                 else -> error(call.route)
             }
         }.use { device ->
-            assertEquals(book.setAside, device.stored())
+            assertEquals(LibraryReadingStatus.ON_HOLD, device.stored())
             device.sync.syncItem(book)
             assertNull(device.stored())
         }
@@ -128,7 +177,7 @@ class BookOrbitReadingStatusTest {
             assertEquals(listOf(patch, "PATCH books/7/status"), device.calls.map { it.route })
             assertEquals("""{"status":"abandoned"}""", device.calls.first().body)
             assertEquals(LibraryReadingStatus.DROPPED, device.stored())
-            assertNull(device.db.remoteCatalogDao().getLibraryItemById(books.last().id)?.toDomainOrNull()?.setAside)
+            assertNull(device.db.readingStatusDao().current()[books.last().id])
         }
     }
 
@@ -149,9 +198,10 @@ class BookOrbitReadingStatusTest {
             }
         }.use { device ->
             device.db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+            device.db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.ON_HOLD)
             device.reader.put(saved)
             assertTrue(device.sync.pushPendingProgress(listOf(book)).isEmpty())
-            assertEquals(book.setAside, device.stored())
+            assertEquals(LibraryReadingStatus.ON_HOLD, device.stored())
             assertEquals(SyncState.CLEAN, device.reader.getProgress(book)?.syncState)
             offline = false
             for (time in listOf(200L, 300L)) {
@@ -174,11 +224,11 @@ class BookOrbitReadingStatusTest {
                 else -> error(call.route)
             }
         }.use { device ->
-            val active = book.copy(setAside = null)
+            val active = book
             device.db.remoteCatalogDao().insertOrReplaceItems(listOf(active.toEntity(1)))
             device.reader.put(saved)
             assertTrue(device.sync.pushPendingProgress(listOf(active)).isEmpty())
-            assertEquals(book.setAside, device.stored())
+            assertEquals(LibraryReadingStatus.ON_HOLD, device.stored())
             assertTrue(device.calls.none { it.route == patch })
         }
     }

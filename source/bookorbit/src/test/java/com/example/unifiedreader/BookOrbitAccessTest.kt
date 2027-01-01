@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.entity.toEntity
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.runSuspendCatching
 import java.util.UUID
 import org.junit.Assert.assertEquals
@@ -73,6 +75,28 @@ class BookOrbitAccessTest {
         val result = sync() as SourceSyncExecutionResult.Success
         assertEquals(DOWNLOAD_PERMISSION, result.connection.downloadWarning)
         assertEquals(setOf(library), store.sessionFlow.value?.librarySync?.ids)
+    }
+
+    @Test
+    fun replacingAnOwnerOrInstanceClearsStatusesButKeepsBooksUntilConfirmedSync() = orbitTest {
+        connect()
+        val book = orbitItem()
+        val rows = StoredRemoteCatalog(emptyList(), listOf(book.toEntity(1)), mapOf(book.id to LibraryReadingStatus.ON_HOLD))
+        val session = checkNotNull(store.sessionFlow.value)
+        writer.rows = rows
+        val renewed = session.copy(accessToken = UUID.randomUUID().toString())
+        for (old in listOf(session, renewed, session.copy(baseUrl = "https://other.invalid"))) {
+            store.save(old)
+            assertTrue(connect() is SourceConnectExecutionResult.Success)
+            assertEquals(rows, writer.rows)
+        }
+        for (old in listOf(session.copy(userId = 99L), session.copy(instanceId = "other"))) {
+            writer.rows = rows
+            store.save(old)
+            assertTrue(connect() is SourceConnectExecutionResult.Success)
+            assertEquals(rows.items, writer.rows.items)
+            assertTrue(writer.rows.statuses.isEmpty())
+        }
     }
 
     @Test

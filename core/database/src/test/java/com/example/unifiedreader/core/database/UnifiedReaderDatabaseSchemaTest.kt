@@ -115,6 +115,77 @@ class UnifiedReaderDatabaseSchemaTest {
     }
 
     @Test
+    fun migration39To40MovesOnlyBookStatusesAndPreservesPositions() {
+        val name = "schema-39-40-${System.nanoTime()}"
+        val suffix = "CBZ|series1|73|1.50|7|true"
+        helper.createDatabase(name, 39).use { db ->
+            for (table in listOf("readable_items", "library_grid_roots")) {
+                val time = if (table == "readable_items") ", updatedAtEpochMillis" else ""
+                val value = if (time.isEmpty()) "" else ", 1"
+                fun insert(id: String, source: String, type: String?) {
+                    db.execSQL(
+                        "INSERT INTO $table (id,sourceType,libraryId,isLocalImport,title,format,kind,remoteFileType$time) " +
+                            "VALUES (?,?,'library',0,'Book','EPUB','BOOK',?$value)",
+                        arrayOf(id, source, type),
+                    )
+                }
+                insert("a", "BOOKORBIT", if (time.isEmpty()) "|drop|$suffix" else "|hold|$suffix")
+                insert("b", "GRIMMORY", "|drop|")
+                insert("c", "BOOKORBIT", null)
+                insert("d", "KAVITA", "|hold|EPUB")
+                insert("e", "GRIMMORY", if (time.isEmpty()) "|hold|PDF" else "PDF")
+            }
+            db.execSQL(
+                "INSERT INTO reading_progress (itemId,locatorType,percent,isFinished,syncState,updatedAtEpochMillis) " +
+                    "VALUES ('a','PERCENT',0.42,0,'DIRTY',123)",
+            )
+        }
+        helper.runMigrationsAndValidate(name, 40, true, MIGRATION_39_40).use { db ->
+            fun rows(query: String) = db.query(query).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getString(1)) }
+            }
+            assertEquals(listOf("a" to "ON_HOLD", "b" to "DROPPED"), rows("SELECT * FROM reading_set_aside ORDER BY itemId"))
+            for (table in listOf("readable_items", "library_grid_roots")) {
+                assertEquals(
+                    listOf("a" to suffix, "b" to null, "c" to null, "d" to "|hold|EPUB", "e" to "PDF"),
+                    rows("SELECT id,remoteFileType FROM $table ORDER BY id"),
+                )
+            }
+            assertEquals(listOf("a" to "DIRTY"), rows(
+                "SELECT itemId,syncState FROM reading_progress WHERE percent=0.42 AND updatedAtEpochMillis=123 AND isFinished=0",
+            ))
+        }
+    }
+
+    @Test
+    fun migrationStripsThirtyFiveThousandTagsAndRepeatingItPreservesTheRows() {
+        val name = "schema-bulk-39-40-${System.nanoTime()}"
+        helper.createDatabase(name, 39).use { db ->
+            db.execSQL(
+                """
+                WITH RECURSIVE books(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM books WHERE n < 35000)
+                INSERT INTO readable_items (id,sourceType,libraryId,isLocalImport,title,format,kind,remoteFileType,updatedAtEpochMillis)
+                SELECT 'book-' || n,'BOOKORBIT','library',0,'Book','EPUB','BOOK','|hold|EPUB',1 FROM books
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(name, 40, true, MIGRATION_39_40).use { db ->
+            fun verify() {
+                db.query(
+                    "SELECT count(*) FROM readable_items b JOIN reading_set_aside s ON b.id=s.itemId " +
+                        "WHERE b.remoteFileType='EPUB' AND s.status='ON_HOLD'",
+                ).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals(35_000, cursor.getInt(0))
+                }
+            }
+            verify()
+            MIGRATION_39_40.migrate(db)
+            verify()
+        }
+    }
+
+    @Test
     fun `room opens a version 36 database at the current version with every migration`() {
         val name = "schema-36-current-${System.nanoTime()}"
         helper.createDatabase(name, 36).close()

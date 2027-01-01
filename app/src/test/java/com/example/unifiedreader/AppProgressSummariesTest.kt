@@ -22,13 +22,15 @@ class AppProgressSummariesTest {
     @Test
     fun aServerStatusSurvivesWithoutAPlaceAndNeverReplacesThePlace() {
         for (status in listOf(LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED)) {
-            val item = book.copy(sourceType = SourceType.GRIMMORY, setAside = status)
-            val empty = buildProgressSummaries(listOf(item), emptyMap(), emptyMap()) { 0 }
+            val item = book.copy(sourceType = SourceType.GRIMMORY)
+            val statuses = mapOf(item.id to status)
+            val empty = buildProgressSummaries(listOf(item), emptyMap(), emptyMap(), statuses) { 0 }
             assertEquals(status, empty[item.id].readingStatus())
             val place = ReaderProgressSnapshot(item.id, LocatorType.PERCENT, percent = 0.4)
-            assertEquals(status, summary(item, place).readingStatus())
-            assertEquals(0.4f, summary(item, place).fraction, 0f)
-            assertEquals(LibraryReadingStatus.IN_PROGRESS, summary(item.copy(setAside = null), place).readingStatus())
+            val saved = buildProgressSummaries(listOf(item), mapOf(item.id to place), emptyMap(), statuses) { 0 }
+            assertEquals(status, saved[item.id].readingStatus())
+            assertEquals(0.4f, saved.getValue(item.id).fraction, 0f)
+            assertEquals(LibraryReadingStatus.IN_PROGRESS, summary(item, place).readingStatus())
         }
     }
 

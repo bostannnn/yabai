@@ -6,6 +6,7 @@ import com.example.unifiedreader.core.model.LibraryFilterState
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.toListRules
+import com.example.unifiedreader.data.repository.CatalogBooks
 import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.lists.SmartListSpec
@@ -31,8 +32,8 @@ import org.robolectric.shadows.ShadowLog
 @RunWith(RobolectricTestRunner::class)
 class AppCatalogPerfTest {
     private val book = sampleItem(format = FormatType.EPUB).copy(sourceType = SourceType.BOOKORBIT)
-    private val held = book.copy(setAside = LibraryReadingStatus.ON_HOLD)
-    private val rows = listOf(held.toEntity(1L).toLibraryEntity())
+    private val held = LibraryReadingStatus.ON_HOLD
+    private val rows = listOf(book.toEntity(1L).toLibraryEntity())
     private val initial = AppUiState(selectedSource = book.sourceType)
 
     @Test
@@ -131,16 +132,18 @@ class AppCatalogPerfTest {
 
     @Test
     fun disablingLoggingLeavesSnapshotAndReducedStateIdentical() = runTest {
-        suspend fun observe(): Pair<AppCatalogSnapshot, AppUiState> {
+        fun observe(): Pair<AppCatalogSnapshot, AppUiState> {
             val items = AppCatalogPerf.map(rows)
             val snapshot = AppLibraryStateAssembler(FakeLocalDocumentRepository(), emptyList()).buildSnapshot(
-                emptyList(), items, emptyList(), emptyMap(), emptyMap(), true, true, ThemeMode.FollowDevice,
+                CatalogBooks(items), emptyList(), emptyMap(), emptyMap(),
+                CatalogPresentation(emptyList(), hydratedCatalogSources(true, true), ThemeMode.FollowDevice),
             )
             val harness = AppCatalogTestHarness(this, items)
+            harness.repository.emitStatuses(mapOf(book.id to held))
             var state = initial
             harness.coordinator(emptyList()).observeCatalog(backgroundScope, { state }) { state = it(state) }
             runCurrent()
-            assertEquals(held.setAside, state.progressByItemId.getValue(book.id).setAside)
+            assertEquals(held, state.progressByItemId.getValue(book.id).setAside)
             return snapshot to state
         }
         val logged = observe()
@@ -162,9 +165,9 @@ class AppCatalogPerfTest {
         harness.coordinator(emptyList()).observeCatalog(backgroundScope, { state }, update)
         runCurrent()
         val op = write()
-        harness.repository.emitItems(AppCatalogPerf.map(rows))
+        harness.repository.emitStatuses(mapOf(book.id to held))
         runCurrent()
-        assertEquals(held.setAside, state.displayReadingStatusByItemId[book.id])
+        assertEquals(held, state.displayReadingStatusByItemId[book.id])
         harness.recomputeCoordinator.warmup.start(this)
         advanceUntilIdle()
         return "$op" to state

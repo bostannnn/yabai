@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.statusFor
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.isComicReaderFormat
@@ -83,10 +84,11 @@ class BookOrbitJournalPull @Inject constructor(
         progress: ProgressSyncStore,
         upload: UploadState,
     ): OrbitJournal {
+        val before = rows.database.readingStatusDao().statusFor(card.item.id)
         val book = catalog.getBook(card.item.bookId)
         requireOrbit(book.id == card.item.bookId)
         val status = if (book.hasReadStatus) book.readStatus else card.readStatus
-        rows.observeReadingStatus(card.item, book)
+        rows.observeReadingStatus(card.item, book, before)
         val active = history.active(card, previous) ||
             status?.status?.let { it != BookOrbitStatus.UNREAD.value } == true
         val sessions = sessionsFor(card.item, active, history, previous)

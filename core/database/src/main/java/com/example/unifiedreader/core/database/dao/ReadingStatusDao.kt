@@ -1,63 +1,70 @@
 package com.example.unifiedreader.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Update
-import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
-import com.example.unifiedreader.core.database.entity.ReadableItemEntity
-import com.example.unifiedreader.core.database.entity.storedStatus
+import com.example.unifiedreader.core.database.entity.ReadingSetAsideEntity
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
-/** Update only the descriptor, including a standalone book's paged root. Series roots derive status from members. */
 @Dao
 abstract class ReadingStatusDao {
-    data class Descriptor(val id: String, val remoteFileType: String?)
+    data class Existing(val id: String, val status: String?)
 
-    @Query("SELECT id, remoteFileType FROM readable_items WHERE id IN (:ids) AND sourceType IN ('GRIMMORY', 'BOOKORBIT')")
-    protected abstract fun descriptors(ids: List<String>): List<Descriptor>
+    // Room emits on every invalidation, even when the answer stays true. The collector reads
+    // the rows once, in the same short transaction as the catalog revision.
+    @Query("SELECT EXISTS(SELECT 1 FROM reading_set_aside)")
+    abstract fun observeChanges(): Flow<Boolean>
 
-    @Update(entity = ReadableItemEntity::class)
-    protected abstract fun updateBooks(rows: List<Descriptor>)
+    @Query("SELECT * FROM reading_set_aside")
+    protected abstract fun rows(): List<ReadingSetAsideEntity>
 
-    @Update(entity = LibraryGridRootEntity::class)
-    protected abstract fun updateRoots(rows: List<Descriptor>)
+    fun current(): Map<String, LibraryReadingStatus> = rows().associate { it.itemId to LibraryReadingStatus.valueOf(it.status) }
 
-    suspend fun setAside(ids: List<String>, status: LibraryReadingStatus?) =
-        withContext(Dispatchers.IO) { writeSetAside(ids, status) }
+    @Query("SELECT * FROM reading_set_aside WHERE itemId IN (:ids)")
+    protected abstract fun byIds(ids: List<String>): List<ReadingSetAsideEntity>
 
     @Transaction
-    protected open fun writeSetAside(ids: List<String>, status: LibraryReadingStatus?) {
-        updateDescriptors(ids) { status }
-    }
+    open fun forItems(ids: List<String>): Map<String, LibraryReadingStatus> =
+        ids.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).flatMap(::byIds).associate { it.itemId to LibraryReadingStatus.valueOf(it.status) }
 
-    internal fun catalogRows(
-        items: List<ReadableItemEntity>,
-        statuses: CatalogStatuses,
-    ): List<ReadableItemEntity> {
-        val updates = statuses.updates
-        val ids = items.mapTo(hashSetOf()) { it.id }
-        updateDescriptors(updates.keys - ids) { updates.getValue(it) }
-        return items.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).flatMap { batch ->
-            val keep = batch.mapNotNull { if (it.id in updates) null else it.id }
-            val old = if (keep.isEmpty()) emptyMap() else descriptors(keep).associateBy { it.id }
-            batch.map { it.withCatalogStatus(old[it.id]?.remoteFileType, updates) }
-        }
-    }
+    @Query(
+        """SELECT b.id, s.status FROM readable_items b LEFT JOIN reading_set_aside s ON s.itemId = b.id
+           WHERE b.id IN (:ids) AND b.sourceType IN ('GRIMMORY','BOOKORBIT')""",
+    )
+    protected abstract fun existing(ids: List<String>): List<Existing>
 
-    private fun updateDescriptors(ids: Collection<String>, statusFor: (String) -> LibraryReadingStatus?) {
-        for (batch in ids.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE)) {
-            val changes = descriptors(batch).mapNotNull { row ->
-                val status = statusFor(row.id)
-                val old = row.remoteFileType.storedStatus()
-                if (old == status) null else Descriptor(row.id, row.remoteFileType.replacingStatus(status))
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract fun upsert(rows: List<ReadingSetAsideEntity>)
+
+    @Query("DELETE FROM reading_set_aside WHERE itemId IN (:ids)")
+    protected abstract fun delete(ids: List<String>)
+
+    suspend fun setAside(ids: List<String>, status: LibraryReadingStatus?) =
+        withContext(Dispatchers.IO) { applyChanges(CatalogStatuses(ids.associateWith { status })) }
+
+    @Transaction
+    open fun applyChanges(changes: CatalogStatuses) {
+        for (ids in changes.updates.keys.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE)) {
+            val removed = mutableListOf<String>()
+            val changed = mutableListOf<ReadingSetAsideEntity>()
+            for ((id, previous) in existing(ids)) {
+                val status = changes.updates[id]
+                if (previous == status?.name) continue
+                if (status == null) removed += id else {
+                    require(status == LibraryReadingStatus.ON_HOLD || status == LibraryReadingStatus.DROPPED)
+                    changed += ReadingSetAsideEntity(id, status.name)
+                }
             }
-            if (changes.isNotEmpty()) {
-                updateBooks(changes)
-                updateRoots(changes)
-            }
+            if (removed.isNotEmpty()) delete(removed)
+            if (changed.isNotEmpty()) upsert(changed)
         }
     }
 }
+
+suspend fun ReadingStatusDao.statusFor(id: String): LibraryReadingStatus? =
+    withContext(Dispatchers.IO) { forItems(listOf(id))[id] }

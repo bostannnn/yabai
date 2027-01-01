@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.CatalogStatuses
+import com.example.unifiedreader.data.bookorbit.setAsideStatus
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
@@ -77,7 +78,7 @@ internal class OrbitLightCatalog(private val writer: RemoteCatalogWriter, val pa
         if (delta != null) writer.applySourceCatalogDelta(delta)
         val result = byId + delta?.upsertItems.orEmpty().associateBy { it.id }
         val counts = result.values.groupingBy { FormatType.valueOf(it.format) }.eachCount()
-        return RemoteCatalogSyncOutcome(old.libraries.size, result.size, counts, null, emptyList(), delta != null)
+        return RemoteCatalogSyncOutcome(old.libraries.size, result.size, counts, null, emptyList(), delta?.hasCatalogChanges == true)
     }
 }
 
@@ -89,5 +90,5 @@ private fun ReadableItem.storedCard() = BookOrbitCatalogEntry(this, null, null, 
 
 // Stored siblings and cards without readStatus keep the value in Room. An explicit null clears it.
 internal fun List<BookOrbitCatalogEntry>.orbitStatuses() = CatalogStatuses(
-    asSequence().filter { it.hasReadStatus }.associate { it.item.id to it.item.setAside },
+    asSequence().filter { it.hasReadStatus }.associate { it.item.id to it.readStatus.setAsideStatus() },
 )

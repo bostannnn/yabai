@@ -62,10 +62,10 @@ class BookOrbitMappingTest {
         for ((raw, status) in mapOf("on_hold" to LibraryReadingStatus.ON_HOLD, "abandoned" to LibraryReadingStatus.DROPPED)) {
             val book = pdf.copy(readStatus = BookOrbitReadStatus(raw), readingProgress = 40.0)
             val card = checkNotNull(book.toCatalogEntry { "" })
-            assertEquals(status, card.item.setAside)
+            assertEquals(status, card.readStatus.setAsideStatus())
             assertEquals(0.4, card.progress?.percent)
         }
-        assertNull(pdf.toCatalogEntry { "" }?.item?.setAside)
+        assertNull(pdf.toCatalogEntry { "" }?.readStatus.setAsideStatus())
     }
 
     @Test

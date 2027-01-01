@@ -11,6 +11,7 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @ViewModelScoped
 class AppLibraryStateRecomputeCoordinator @Inject constructor(
@@ -62,13 +63,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         }
     }
 
-    /**
-     * Computes the shelves from the DB-sourced input (Kavita) at cold start and publishes them, so the
-     * shelves don't sit in the loading state for the ~seconds it takes the full catalog to hydrate into
-     * memory. No-op when there is no DB-sourced input, when shelves aren't shown, when the DB has no
-     * shelf content, or once the catalog has already hydrated (the signature-driven recompute owns
-     * shelves from then on).
-     */
+    /** Publish bounded DB shelves while the full catalog hydrates. Recompute takes over after hydration. */
     fun seedColdStartShelves(
         scope: CoroutineScope,
         publishState: (AppUiState) -> Unit,
@@ -76,25 +71,23 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         val state = latestState ?: return
         if (!state.shouldReserveLibraryShelvesSlot || state.isSelectedSourceHydrated) return
         scope.launch {
-            val input = shelvesInputResolver.resolve(state) ?: return@launch
-            val shelvesState = pendingRecompute.shelves(input)
+            val shelvesState = withContext(appDispatchers.default) {
+                val input = shelvesInputResolver.resolve(state) ?: return@withContext null
+                if (input.items.any { input.progressByItemId[it.id]?.setAside != state.setAsideByItemId[it.id] }) return@withContext null
+                pendingRecompute.shelves(input)
+            } ?: return@launch
             if (!shelvesState.hasContent) return@launch
             val latest = latestState ?: return@launch
-            // A pending switch can still carry the previous server's grid until its recompute lands.
-            if (latest.isSelectedSourceHydrated ||
-                !latest.shouldReserveLibraryShelvesSlot ||
-                latest.selectedSource != state.selectedSource
-            ) {
-                return@launch
-            }
+            val signature = state.libraryShelvesStateSignature()
+            if (latest.isSelectedSourceHydrated || !latest.shouldReserveLibraryShelvesSlot ||
+                latest.libraryShelvesStateSignature() != signature
+            ) return@launch
             if (latest.libraryDerivedStateSignature() != appliedDerivedSignature) {
                 // A grid-only recompute won't supply shelves. Keep its seed until the grid matches.
-                if (latest.libraryShelvesStateSignature() == appliedShelvesSignature) deferredSeed = shelvesState
+                if (signature == appliedShelvesSignature) deferredSeed = shelvesState
                 return@launch
             }
-            // Key to the current state's signature so the merge below applies the seeded shelves, and
-            // pre-hydration updates (same signature) keep showing them instead of the empty placeholder.
-            appliedShelvesSignature = latest.libraryShelvesStateSignature()
+            appliedShelvesSignature = signature
             appliedShelvesState = shelvesState
             val mergedState = mergeAppliedLibraryState(latest)
             val nextState = presentShelvesState(
@@ -325,6 +318,7 @@ internal data class AppLibraryDerivedStateSignature(
     val selectedLibrarySortMode: com.example.unifiedreader.core.model.LibrarySortMode,
     val selectedLibrarySortReversed: Boolean,
     val coldStartOrder: List<String>?,
+    val hydrated: Boolean,
     // Compare rebuilt maps and sets by content so identical journal snapshots reuse the projection.
     val progressByItemId: Map<*, *>,
     val journalEntryByItemId: Map<*, *>,
@@ -338,6 +332,7 @@ internal data class AppLibraryShelvesStateSignature(
     val selectedSource: com.example.unifiedreader.core.model.SourceType,
     val items: IdentityBox<List<*>>,
     val progressByItemId: Map<*, *>,
+    val coldStatuses: Map<*, *>,
 )
 
 internal fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSignature = AppLibraryDerivedStateSignature(
@@ -349,6 +344,7 @@ internal fun AppUiState.libraryDerivedStateSignature(): AppLibraryDerivedStateSi
     selectedLibrarySortMode = selectedLibrarySortMode,
     selectedLibrarySortReversed = selectedLibrarySortReversed,
     coldStartOrder = coldStartGridOrder(),
+    hydrated = isSelectedSourceHydrated,
     progressByItemId = progressByItemId,
     journalEntryByItemId = journalSnapshot.entryByItemId,
     downloadedRemoteItemIds = downloadedRemoteItemIds,
@@ -361,6 +357,7 @@ internal fun AppUiState.libraryShelvesStateSignature(): AppLibraryShelvesStateSi
     selectedSource = selectedSource,
     items = IdentityBox(items),
     progressByItemId = progressByItemId,
+    coldStatuses = setAsideByItemId.takeUnless { isSelectedSourceHydrated }.orEmpty(),
 )
 
 private val AppUiState.shouldShowLibraryShelvesLoading: Boolean

@@ -16,6 +16,34 @@ import org.junit.Test
 
 class AppGrimmoryCoordinatorTest {
     @Test
+    fun onlyAConfirmedOwnerOrServerChangeRetiresThePreviousCatalog() = runTest {
+        val saved = GrimmoryStoredSession("Books", "https://one.example", username = "reader", accessToken = "old", refreshToken = "")
+        val store = FakeGrimmoryCredentialStore(saved)
+        val writer = RecordingRemoteCatalogWriter()
+        val syncer = FakeGrimmoryCatalogSyncer(
+            connectionResult = GrimmoryCatalogConnectionResult(
+                libraryCount = 1, session = com.example.unifiedreader.data.grimmory.GrimmorySession("new", "refresh"),
+            ),
+        )
+        val coordinator = AppGrimmoryCoordinator(syncer, store, RemoteSourceConnectivityPolicy(), writer)
+        suspend fun connect(username: String, address: String) {
+            val form = RemoteSourceConnectionUiState(
+                SourceType.GRIMMORY, displayName = "Books", baseUrl = address, username = username, password = "test",
+            )
+            val ready = coordinator.prepareConnect(form) as SourceSyncPreparation.Ready
+            assertTrue(coordinator.executeConnect(ready) is SourceConnectExecutionResult.Success)
+        }
+        connect(saved.username, saved.baseUrl)
+        assertEquals(0, writer.replaceCalls)
+        connect("other", saved.baseUrl)
+        assertEquals(1, writer.replaceCalls)
+        connect("other", "https://two.example")
+        assertEquals(2, writer.replaceCalls)
+        assertEquals(SourceType.GRIMMORY, writer.replacedSourceType)
+        assertTrue(writer.items.isEmpty() && writer.libraries.isEmpty())
+    }
+
+    @Test
     fun `saved Grimmory sign-in follows swapped addresses and keeps edits out of storage until connect`() = runTest {
         val saved = GrimmoryStoredSession(
             displayName = "Old",

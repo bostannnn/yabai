@@ -4,7 +4,6 @@ import android.net.Uri
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
-import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -69,10 +68,11 @@ class AppCatalogImportOrderTest {
     @Test
     fun lateCatalogAfterSyncKeepsTheNewStatusAndRefreshedProgressWhileProjectionIsPending() = runTest {
         val book = remoteBook.copy(sourceType = SourceType.BOOKORBIT)
-        val held = book.copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val held = LibraryReadingStatus.ON_HOLD
         val reader = FakeReaderSessionStore()
         reader.saveProgress(book, ReaderLocator(LocatorType.PERCENT, percent = 0.25))
-        val harness = AppCatalogTestHarness(this, listOf(held), withRemoteCovers = false)
+        val harness = AppCatalogTestHarness(this, listOf(book), withRemoteCovers = false)
+        harness.repository.emitStatuses(mapOf(book.id to held))
         val documents = FakeLocalDocumentRepository()
         val catalog = harness.coordinator(emptyList(), documents, reader)
         val assembler = AppLibraryStateAssembler(documents, emptyList())
@@ -108,10 +108,34 @@ class AppCatalogImportOrderTest {
         assertEquals(0.75f, latest.progressByItemId.getValue(book.id).fraction)
         runCurrent() // Allow a stale sample to be renewed on the snapshot worker.
         delivery.runHeld()
-        assertEquals(held, latest.items.single())
+        assertEquals(book, latest.items.single())
         val summary = latest.progressByItemId.getValue(book.id)
-        assertEquals(held.setAside, summary.setAside)
+        assertEquals(held, summary.setAside)
         assertEquals(0.75f, summary.fraction)
+    }
+
+    @Test
+    fun queuedStatusCannotUndoANewerValueWhileAProjectionIsWaiting() = runTest {
+        val book = remoteBook.copy(sourceType = SourceType.BOOKORBIT)
+        val harness = AppCatalogTestHarness(this, listOf(book))
+        val delivery = HeldDispatcher()
+        val updates = mutableListOf<LibraryReadingStatus?>()
+        var state = AppUiState()
+        harness.repository.emitStatuses(mapOf(book.id to LibraryReadingStatus.ON_HOLD))
+        harness.coordinator(emptyList()).observeCatalog(backgroundScope + delivery, { state }) {
+            state = it(state)
+            updates += state.progressByItemId[book.id]?.setAside
+        }
+        while (delivery.heldCount > 0) delivery.runHeld()
+        runCurrent()
+        assertTrue(delivery.heldCount > 0)
+        harness.repository.emitStatuses(mapOf(book.id to LibraryReadingStatus.DROPPED))
+        while (delivery.heldCount > 0) {
+            delivery.runHeld()
+            runCurrent()
+        }
+        assertTrue(updates.isNotEmpty())
+        assertTrue(updates.all { it == LibraryReadingStatus.DROPPED })
     }
 
     @Test

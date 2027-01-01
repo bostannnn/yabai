@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.data.repository.CatalogBooks
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.feature.library.LibraryPerfLog
@@ -36,12 +37,12 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         settingsPreferencesStore.preferencesFlow,
         combine(
             libraryRepository.observeLibraries(),
-            readableItemRepository.observeItems(),
+            readableItemRepository.observeCatalog(),
             remoteCatalogReadiness.isHydratedFlow,
         ) { libraries, catalogItems, isRemoteCatalogHydrated ->
             RemoteCatalogObservation(
                 libraries = libraries,
-                catalogItems = catalogItems,
+                catalog = catalogItems,
                 isRemoteCatalogHydrated = isRemoteCatalogHydrated,
             )
         },
@@ -62,15 +63,19 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         // synchronous delivery to the reducer. On a retry sample() reuses the books and cached files.
         val deliveredItems = last.snapshot?.items
         var snapshot: AppCatalogSnapshot
+        var remote = remoteObservation
         do {
             snapshot = withContext(appDispatchers.default) {
-                sample(last, remoteObservation, localObservation, preferences.themeMode, deliveredItems)
+                sample(last, remote, localObservation, preferences.themeMode, deliveredItems)
             }
-        } while (!last.isCurrent(readerSessionStore))
+            val current = readableItemRepository.getCatalog()
+            if (remote.catalog == current && last.isCurrent(readerSessionStore)) break
+            remote = remote.copy(catalog = current)
+        } while (true)
         snapshot
     }
 
-    private suspend fun sample(
+    private fun sample(
         last: LastCatalogSample,
         remoteObservation: RemoteCatalogObservation,
         localObservation: LocalCatalogObservation,
@@ -82,39 +87,40 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         val sessions = readerSessionStore.sessionByItemIdFlow.value
         val previous = last.snapshot
         val imports = localObservation.importedItems
-        val catalog = remoteObservation.catalogItems
-        val pass = AppCatalogPerf.pass(catalog)
+        val books = remoteObservation.catalog
+        val catalog = books.items
+        val statusChanged = previous != null && previous.setAsideByItemId !== books.statuses
+        val pass = if (statusChanged) AppCatalogPerf.status(catalog) else AppCatalogPerf.pass(catalog)
         val start = LibraryPerfLog.startNanos()
         val same = previous != null && previous.catalogItems.sameBooks(catalog) && last.imports.sameBooks(imports)
         pass?.line("snapshotMs=${LibraryPerfLog.elapsed(start)} rows=${catalog.size} same=$same")
+        val presentation = CatalogPresentation(
+            remoteObservation.libraries,
+            hydratedCatalogSources(remoteObservation.isRemoteCatalogHydrated, localObservation.isLocalCatalogHydrated),
+            themeMode,
+        )
         val snapshot = if (previous != null && same) {
             var summariesMs = 0.0
-            val summaries = if (last.progress === progress && last.sessions === sessions) {
+            val summaries = if (!statusChanged && last.progress === progress && last.sessions === sessions) {
                 previous.progressByItemId
             } else timedLibraryStep({ summariesMs = it }) {
-                libraryStateAssembler.buildProgressSummaries(previous.items, progress, sessions)
+                libraryStateAssembler.buildProgressSummaries(previous.items, progress, sessions, books.statuses)
             }
             previous.copy(
                 libraries = remoteObservation.libraries,
                 catalogItems = catalog,
                 progressByItemId = summaries,
-                hydratedSources = hydratedCatalogSources(
-                    remoteObservation.isRemoteCatalogHydrated,
-                    localObservation.isLocalCatalogHydrated,
-                ),
-                themeMode = themeMode,
+                setAsideByItemId = books.statuses,
+                hydratedSources = presentation.hydrated,
+                themeMode = presentation.theme,
             ).also { it.timing?.summariesMs = summariesMs }
         } else {
             libraryStateAssembler.buildSnapshot(
-                libraries = remoteObservation.libraries,
-                catalogItems = catalog,
+                catalog = books,
                 importedItems = imports,
                 progressByItemId = progress,
                 sessionByItemId = sessions,
-                isRemoteCatalogHydrated = remoteObservation.isRemoteCatalogHydrated,
-                isLocalCatalogHydrated = localObservation.isLocalCatalogHydrated,
-                themeMode = themeMode,
-                includeRemoteItemLocalState = false,
+                presentation = presentation,
             )
         }
         if (snapshot.items !== deliveredItems) {
@@ -123,10 +129,7 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
             snapshot.timing?.scopesMs = LibraryPerfLog.elapsed(before)
         }
         pass?.follow(snapshot.items, snapshot.progressByItemId)
-        last.snapshot = snapshot
-        last.imports = imports
-        last.progress = progress
-        last.sessions = sessions
+        last.record(snapshot, imports, progress, sessions)
         snapshot.timing?.ready(pass, sampling)
         return snapshot
     }
@@ -138,21 +141,22 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
      * ARCHITECTURE_RULES "Runtime performance boundaries". When the in-memory catalog is still
      * empty on a cold start, [observe] publishes the real catalog once [AppStateHydrator] finishes.
      */
-    internal fun initialSnapshot(): AppCatalogSnapshot = libraryStateAssembler.buildInitialSnapshot(
-        libraries = libraryRepository.getLibraries(),
-        catalogItems = readableItemRepository.getItems(),
+    internal fun initialSnapshot(): AppCatalogSnapshot = libraryStateAssembler.buildSnapshot(
+        catalog = readableItemRepository.getCatalog(),
         importedItems = localDocumentRepository.getImportedItems(),
         progressByItemId = readerSessionStore.progressByItemIdFlow.value,
         sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
-        isRemoteCatalogHydrated = remoteCatalogReadiness.isHydratedFlow.value,
-        isLocalCatalogHydrated = localDocumentRepository.isHydratedFlow.value,
-        themeMode = settingsPreferencesStore.preferencesFlow.value.themeMode,
+        presentation = CatalogPresentation(
+            libraryRepository.getLibraries(),
+            hydratedCatalogSources(remoteCatalogReadiness.isHydratedFlow.value, localDocumentRepository.isHydratedFlow.value),
+            settingsPreferencesStore.preferencesFlow.value.themeMode,
+        ),
     )
 }
 
 private data class RemoteCatalogObservation(
     val libraries: List<com.example.unifiedreader.core.model.Library>,
-    val catalogItems: List<com.example.unifiedreader.core.model.ReadableItem>,
+    val catalog: CatalogBooks,
     val isRemoteCatalogHydrated: Boolean,
 )
 
@@ -166,6 +170,18 @@ private class LastCatalogSample {
     var imports: List<ReadableItem>? = null
     var progress: Map<String, ReaderProgressSnapshot>? = null
     var sessions: Map<String, ReaderSessionSnapshot>? = null
+
+    fun record(
+        snapshot: AppCatalogSnapshot,
+        imports: List<ReadableItem>,
+        progress: Map<String, ReaderProgressSnapshot>,
+        sessions: Map<String, ReaderSessionSnapshot>,
+    ) {
+        this.snapshot = snapshot
+        this.imports = imports
+        this.progress = progress
+        this.sessions = sessions
+    }
 
     fun isCurrent(reader: ReaderSessionStore): Boolean =
         progress === reader.progressByItemIdFlow.value && sessions === reader.sessionByItemIdFlow.value

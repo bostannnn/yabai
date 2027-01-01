@@ -3,7 +3,6 @@ package com.example.unifiedreader
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
-import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
@@ -43,7 +42,7 @@ class SetReadingStatusUseCaseTest {
         db.remoteCatalogDao().replaceSourceCatalog(source.name, emptyList(), books.map { it.toEntity(1) })
     }
 
-    private fun saved(book: ReadableItem) = db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside
+    private fun saved(book: ReadableItem) = db.readingStatusDao().current()[book.id]
 
     @After
     fun close() = db.close()

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.statusFor
 import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
@@ -22,6 +23,8 @@ internal suspend fun pushDirtyGrimmoryProgress(
 ): GrimmoryTokenRefreshResult<List<Throwable>> {
     val tokens = RefreshingTokens(initial.accessToken, initial.refreshToken, api.tokenRenewal)
     val itemsById = items.associateBy(ReadableItem::id)
+    // The store samples the confirmed status on its IO save job, before this batch takes its snapshot.
+    readerSessionStore.flushPendingWrites()
     val failures = pushDirtyProgress(readerSessionStore) { progress ->
         val item = itemsById[progress.itemId] ?: return@pushDirtyProgress ProgressPushPlan.Leave
         val remoteItemId = item.remoteId ?: return@pushDirtyProgress ProgressPushPlan.Leave
@@ -36,8 +39,9 @@ internal suspend fun pushDirtyGrimmoryProgress(
         ProgressPushPlan.Push(
             push = { isCurrent ->
                 tokens.run { token ->
+                    val before = statuses?.statusFor(item.id)
                     val entry = api.getBookEntry(accessToken = token, bookId = remoteItemId)
-                    val held = statuses.observeGrimmoryStatus(item, entry?.readStatus)
+                    val held = statuses.observeGrimmoryStatus(item, entry?.readStatus, before)
                     val serverCopy = progress.newerServerCopy(remote = entry?.progress)
                     if (serverCopy != null) return@run PendingProgressPush.ServerNewer(serverCopy)
                     if (!isCurrent()) return@run PendingProgressPush.Skipped
@@ -57,9 +61,11 @@ internal suspend fun pushDirtyGrimmoryProgress(
     return tokens.result(failures)
 }
 
-private suspend fun ReadingStatusDao?.observeGrimmoryStatus(item: ReadableItem, status: String?): LibraryReadingStatus? {
+private suspend fun ReadingStatusDao?.observeGrimmoryStatus(
+    item: ReadableItem, status: String?, before: LibraryReadingStatus?,
+): LibraryReadingStatus? {
     val held = status.grimmorySetAside()
-    if (held != null || (item.setAside != null && status != null)) this?.setAside(listOf(item.id), held)
+    if (held != null || (before != null && status != null)) this?.setAside(listOf(item.id), held)
     return held
 }
 

@@ -31,6 +31,8 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.deriveGridRootsWithMembers
 import com.example.unifiedreader.core.model.profile
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 
 internal const val SQLITE_BIND_SAFE_CHUNK_SIZE = 900
 
@@ -56,6 +58,30 @@ abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
 
     @Query(READABLE_ITEM_LIBRARY_SELECT + " ORDER BY title COLLATE NOCASE ASC")
     abstract fun observeLibraryItems(): Flow<List<ReadableItemLibraryEntity>>
+
+    // The full query can take seconds. Bracket it with short transactions so a bounded startup
+    // read and writes can proceed. A concurrent structural commit invalidates the query again.
+    private var revision = 0L
+    private var readOrder = 0L
+
+    @Transaction
+    open fun catalogRevision(): Long = revision
+
+    @Transaction
+    open fun statusSnapshot(): CatalogStatusSnapshot =
+        CatalogStatusSnapshot(revision, ++readOrder, database?.readingStatusDao()?.current().orEmpty())
+
+    fun statusesFor(ids: List<String>) = database?.readingStatusDao()?.forItems(ids).orEmpty()
+
+    // Treat asynchronous emissions as wakeups. A delayed Room payload cannot undo a later read.
+    fun observeStatusSnapshots(): Flow<CatalogStatusSnapshot> =
+        database?.readingStatusDao()?.observeChanges()?.map { statusSnapshot() } ?: emptyFlow()
+
+    @Query("SELECT EXISTS(SELECT 1 FROM readable_items)")
+    protected abstract fun observeStructure(): Flow<Boolean>
+
+    open fun observeCatalogRows(): Flow<Pair<Long, List<ReadableItemLibraryEntity>>> =
+        observeStructure().map { catalogRevision() to getLibraryItems() }
 
     @Query(READABLE_ITEM_LIBRARY_SELECT + " WHERE sourceType = :sourceType ORDER BY title COLLATE NOCASE ASC")
     abstract fun getLibraryItemsForSourceType(sourceType: String): List<ReadableItemLibraryEntity>
@@ -255,7 +281,13 @@ abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
     abstract fun insertOrReplaceLibraries(libraries: List<LibraryEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    abstract fun insertOrReplaceItems(items: List<ReadableItemEntity>)
+    protected abstract fun insertBooks(items: List<ReadableItemEntity>)
+
+    @Transaction
+    open fun insertOrReplaceItems(items: List<ReadableItemEntity>) {
+        insertBooks(items)
+        if (items.isNotEmpty()) revision++
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract fun insertOrReplaceCatalogSyncGroups(groups: List<RemoteCatalogSyncGroupEntity>)
@@ -263,14 +295,24 @@ abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract fun insertOrReplaceCachedLibraries(entries: List<RemoteLibraryCacheEntity>)
 
+    // Clean up after reinsertion so a replacement keeps the surviving books' overrides.
+    @Query("DELETE FROM reading_set_aside WHERE NOT EXISTS (SELECT 1 FROM readable_items WHERE id = reading_set_aside.itemId)")
+    protected abstract fun removeMissingStatuses()
+
+    @Query(
+        """DELETE FROM reading_set_aside WHERE EXISTS
+           (SELECT 1 FROM readable_items WHERE id = reading_set_aside.itemId AND sourceType = :sourceType)""",
+    )
+    abstract fun clearSourceStatuses(sourceType: String)
+
     @Query("DELETE FROM readable_items WHERE sourceType = :sourceType")
-    protected abstract fun deleteItemsForSourceType(sourceType: String)
+    protected abstract fun deleteItemsForSourceType(sourceType: String): Int
 
     @Query("DELETE FROM readable_items WHERE sourceType = :sourceType AND id IN (:itemIds)")
     protected abstract fun deleteItemsForSourceTypeByIds(
         sourceType: String,
         itemIds: List<String>,
-    )
+    ): Int
 
     @Query("DELETE FROM libraries WHERE sourceType = :sourceType")
     protected abstract fun deleteLibrariesForSourceType(sourceType: String)
@@ -334,6 +376,7 @@ abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
         if (plan.updates.isEmpty()) return
         updateSeriesFiles(plan.updates)
         rebuildBatch(SourceType.BOOKORBIT, plan.libraries)
+        revision++
     }
 
     /** A global series can cross libraries. Rebuild the connected libraries together, including
@@ -388,36 +431,32 @@ abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
         syncGroups: List<RemoteCatalogSyncGroupEntity> = emptyList(),
         statuses: CatalogStatuses? = null,
     ) {
-        val rows = if (statuses == null) items else catalogRows(sourceType, items, statuses)
-        deleteItemsForSourceType(sourceType)
+        val removed = deleteItemsForSourceType(sourceType)
         deleteLibrariesForSourceType(sourceType)
         deleteCatalogSyncGroupsForSourceType(sourceType)
         insertOrReplaceLibraries(libraries)
-        insertOrReplaceItems(rows)
+        insertBooks(items)
+        if (removed > 0) removeMissingStatuses()
+        if (statuses != null) applyStatuses(sourceType, statuses)
         if (syncGroups.isNotEmpty()) {
             insertOrReplaceCatalogSyncGroups(syncGroups)
         }
         rebuildGridRootsForSourceType(sourceType)
+        if (removed > 0 || items.isNotEmpty()) revision++
     }
 
     @Transaction
     open fun applyCatalogChanges(delta: CatalogDelta) {
-        val source = delta.sourceType.name
-        val rows = catalogRows(source, delta.upsertItems, delta.statuses)
-        val groupsChanged = delta.syncGroups.isNotEmpty() || delta.removeSyncGroupIds.isNotEmpty()
-        val booksChanged = rows.isNotEmpty() || delta.removeItemIds.isNotEmpty()
-        if (delta.librariesChanged || groupsChanged || booksChanged) {
-            applySourceCatalogDelta(
-                source, delta.libraries, rows, delta.removeItemIds.toList(), delta.syncGroups, delta.removeSyncGroupIds.toList(),
-            )
-        }
+        val changed = delta.hasCatalogChanges && writeCatalogRows(delta)
+        applyStatuses(delta.sourceType.name, delta.statuses)
+        if (changed) revision++
     }
 
-    private fun catalogRows(source: String, items: List<ReadableItemEntity>, statuses: CatalogStatuses): List<ReadableItemEntity> =
-        when (source) {
-            SourceType.BOOKORBIT.name, SourceType.GRIMMORY.name -> database?.readingStatusDao()?.catalogRows(items, statuses) ?: items
-            else -> items
+    private fun applyStatuses(source: String, statuses: CatalogStatuses) {
+        if (source == SourceType.BOOKORBIT.name || source == SourceType.GRIMMORY.name) {
+            database?.readingStatusDao()?.applyChanges(statuses)
         }
+    }
 
     @Transaction
     open fun applySourceCatalogDelta(
@@ -428,43 +467,49 @@ abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
         syncGroups: List<RemoteCatalogSyncGroupEntity> = emptyList(),
         removeSyncGroupIds: List<String> = emptyList(),
     ) {
+        applyCatalogChanges(
+            CatalogDelta(
+                SourceType.valueOf(sourceType), libraries, upsertItems, removeItemIds.toSet(), syncGroups, removeSyncGroupIds.toSet(),
+            ),
+        )
+    }
+
+    private fun writeCatalogRows(delta: CatalogDelta): Boolean {
+        val sourceType = delta.sourceType.name
+        val upsertItems = delta.upsertItems
         // Capture the libraries touched by this delta (including the pre-image libraryId of each
         // upserted/removed item, so a library that loses its last item — or an item that moves
         // libraries — is recomputed too) before the item rows change.
         val affectedLibraryIds = mutableSetOf<String>()
-        val preImageItemIds = upsertItems.map(ReadableItemEntity::id) + removeItemIds
+        val preImageItemIds = upsertItems.map(ReadableItemEntity::id) + delta.removeItemIds
         preImageItemIds.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).forEach { chunk ->
             getLibraryItemsByIds(chunk).forEach { item -> affectedLibraryIds.add(item.libraryId) }
         }
         upsertItems.forEach { item -> affectedLibraryIds.add(item.libraryId) }
         if (preImageItemIds.isNotEmpty()) {
-            SourceType.entries.firstOrNull { it.name == sourceType }?.let { source ->
-                val linked = linkedLibraries(source, affectedLibraryIds)
-                if (linked !== affectedLibraryIds) affectedLibraryIds.addAll(linked)
-            }
+            val linked = linkedLibraries(delta.sourceType, affectedLibraryIds)
+            if (linked !== affectedLibraryIds) affectedLibraryIds.addAll(linked)
         }
 
         deleteLibrariesForSourceType(sourceType)
-        insertOrReplaceLibraries(libraries)
-        if (removeItemIds.isNotEmpty()) {
-            removeItemIds.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).forEach { chunk ->
-                deleteItemsForSourceTypeByIds(sourceType, chunk)
-            }
+        insertOrReplaceLibraries(delta.libraries)
+        val removed = delta.removeItemIds.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).sumOf { chunk ->
+            deleteItemsForSourceTypeByIds(sourceType, chunk)
         }
-        if (upsertItems.isNotEmpty()) {
-            insertOrReplaceItems(upsertItems)
-        }
-        if (removeSyncGroupIds.isNotEmpty()) {
-            removeSyncGroupIds.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).forEach { chunk ->
+        if (upsertItems.isNotEmpty()) insertBooks(upsertItems)
+        if (removed > 0) removeMissingStatuses()
+        if (delta.removeSyncGroupIds.isNotEmpty()) {
+            delta.removeSyncGroupIds.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).forEach { chunk ->
                 deleteCatalogSyncGroupsForSourceTypeByIds(sourceType, chunk)
             }
         }
-        if (syncGroups.isNotEmpty()) {
-            insertOrReplaceCatalogSyncGroups(syncGroups)
+        if (delta.syncGroups.isNotEmpty()) {
+            insertOrReplaceCatalogSyncGroups(delta.syncGroups)
         }
         if (affectedLibraryIds.isNotEmpty()) {
             rebuildGridRootsForLibraries(sourceType, affectedLibraryIds)
         }
+        return removed > 0 || upsertItems.isNotEmpty()
     }
 
     @Transaction

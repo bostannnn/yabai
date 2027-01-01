@@ -1,6 +1,9 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.data.repository.CatalogBooks
+import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
@@ -32,6 +35,7 @@ class AppLibraryStateAssembler @Inject constructor(
     private val localDocumentRepository: LocalDocumentDataSource,
     private val remoteDownloadDataSources: List<@JvmSuppressWildcards RemoteItemDownloadDataSource>,
     private val remoteItemLocalStateCache: RemoteItemLocalStateCache = EmptyRemoteItemLocalStateCache,
+    private val repository: ReadableItemRepository? = null,
 ) {
     private val cacheWrites = Mutex()
 
@@ -39,10 +43,12 @@ class AppLibraryStateAssembler @Inject constructor(
         items: List<ReadableItem>,
         progressByItemId: Map<String, ReaderProgressSnapshot>,
         sessionByItemId: Map<String, ReaderSessionSnapshot>,
+        statuses: Map<String, LibraryReadingStatus> = repository?.getCatalog()?.statuses.orEmpty(),
     ): Map<String, ItemProgressSummary> = buildProgressSummaries(
         items = items,
         progressByItemId = progressByItemId,
         sessionByItemId = sessionByItemId,
+        statuses = statuses,
         localPageCountProvider = localDocumentRepository::getPageCount,
     )
 
@@ -127,110 +133,43 @@ class AppLibraryStateAssembler @Inject constructor(
      * already-in-memory catalog plus the synchronous local-state cache (no fresh download scan, no
      * catalog disk read), so it is safe to call from ViewModel construction without blocking.
      */
-    internal fun buildInitialSnapshot(
-        libraries: List<Library>,
-        catalogItems: List<ReadableItem>,
+    internal fun buildSnapshot(
+        catalog: CatalogBooks,
         importedItems: List<ReadableItem>,
         progressByItemId: Map<String, ReaderProgressSnapshot>,
         sessionByItemId: Map<String, ReaderSessionSnapshot>,
-        isRemoteCatalogHydrated: Boolean,
-        isLocalCatalogHydrated: Boolean,
-        themeMode: ThemeMode,
+        presentation: CatalogPresentation,
     ): AppCatalogSnapshot {
         val start = LibraryPerfLog.startNanos()
-        val items = catalogItems + importedItems
+        val items = catalog.items + importedItems
         val concatenated = LibraryPerfLog.startNanos()
-        val cachedRemoteItemLocalState = loadCachedRemoteItemLocalState(items)
+        val cached = loadCachedRemoteItemLocalState(items)
         val loaded = LibraryPerfLog.startNanos()
-        return assembleSnapshot(
-            libraries = libraries,
-            catalogItems = catalogItems,
-            items = items,
-            remoteItemLocalState = cachedRemoteItemLocalState ?: RemoteItemLocalState(
-                downloadedItemIds = emptySet(),
-                locallyAvailableItemIds = emptySet(),
-                knownSourceLibraryScopeIds = emptySet(),
-            ),
-            remoteItemLocalStateKnownSourceLibraryScopeIds =
-                cachedRemoteItemLocalState?.knownSourceLibraryScopeIds ?: emptySet(),
-            progressByItemId = progressByItemId,
-            sessionByItemId = sessionByItemId,
-            isRemoteCatalogHydrated = isRemoteCatalogHydrated,
-            isLocalCatalogHydrated = isLocalCatalogHydrated,
-            themeMode = themeMode,
-        ).also { snapshot ->
-            snapshot.timing?.concatMs = LibraryPerfLog.elapsed(start, concatenated)
-            snapshot.timing?.cacheLoadMs = LibraryPerfLog.elapsed(concatenated, loaded)
-        }
-    }
-
-    internal suspend fun buildSnapshot(
-        libraries: List<Library>,
-        catalogItems: List<ReadableItem>,
-        importedItems: List<ReadableItem>,
-        progressByItemId: Map<String, ReaderProgressSnapshot>,
-        sessionByItemId: Map<String, ReaderSessionSnapshot>,
-        isRemoteCatalogHydrated: Boolean,
-        isLocalCatalogHydrated: Boolean,
-        themeMode: ThemeMode,
-        includeRemoteItemLocalState: Boolean = false,
-    ): AppCatalogSnapshot {
-        if (!includeRemoteItemLocalState) {
-            return buildInitialSnapshot(
-                libraries = libraries,
-                catalogItems = catalogItems,
-                importedItems = importedItems,
-                progressByItemId = progressByItemId,
-                sessionByItemId = sessionByItemId,
-                isRemoteCatalogHydrated = isRemoteCatalogHydrated,
-                isLocalCatalogHydrated = isLocalCatalogHydrated,
-                themeMode = themeMode,
-            )
-        }
-        val items = catalogItems + importedItems
-        return assembleSnapshot(
-            libraries = libraries,
-            catalogItems = catalogItems,
-            items = items,
-            remoteItemLocalState = loadRemoteItemLocalState(items),
-            remoteItemLocalStateKnownSourceLibraryScopeIds = items.remoteItemLocalStateSourceLibraryScopeIds(),
-            progressByItemId = progressByItemId,
-            sessionByItemId = sessionByItemId,
-            isRemoteCatalogHydrated = isRemoteCatalogHydrated,
-            isLocalCatalogHydrated = isLocalCatalogHydrated,
-            themeMode = themeMode,
-        )
-    }
-
-    private fun assembleSnapshot(
-        libraries: List<Library>,
-        catalogItems: List<ReadableItem>,
-        items: List<ReadableItem>,
-        remoteItemLocalState: RemoteItemLocalState,
-        remoteItemLocalStateKnownSourceLibraryScopeIds: Set<String>,
-        progressByItemId: Map<String, ReaderProgressSnapshot>,
-        sessionByItemId: Map<String, ReaderSessionSnapshot>,
-        isRemoteCatalogHydrated: Boolean,
-        isLocalCatalogHydrated: Boolean,
-        themeMode: ThemeMode,
-    ): AppCatalogSnapshot {
+        val known = cached?.knownSourceLibraryScopeIds.orEmpty()
         var summariesMs = 0.0
         return AppCatalogSnapshot(
-            libraries = libraries,
-            catalogItems = catalogItems,
+            libraries = presentation.libraries,
+            catalogItems = catalog.items,
             items = items,
-            downloadedRemoteItemIds = remoteItemLocalState.downloadedItemIds,
-            locallyAvailableRemoteItemIds = remoteItemLocalState.locallyAvailableItemIds,
-            includesRemoteItemLocalState = remoteItemLocalStateKnownSourceLibraryScopeIds.isNotEmpty(),
-            remoteItemLocalStateKnownSourceLibraryScopeIds = remoteItemLocalStateKnownSourceLibraryScopeIds,
+            downloadedRemoteItemIds = cached?.downloadedItemIds.orEmpty(),
+            locallyAvailableRemoteItemIds = cached?.locallyAvailableItemIds.orEmpty(),
+            includesRemoteItemLocalState = known.isNotEmpty(),
+            remoteItemLocalStateKnownSourceLibraryScopeIds = known,
+            setAsideByItemId = catalog.statuses,
             progressByItemId = timedLibraryStep({ summariesMs = it }) {
-                buildProgressSummaries(items, progressByItemId, sessionByItemId)
+                buildProgressSummaries(items, progressByItemId, sessionByItemId, catalog.statuses)
             },
-            hydratedSources = hydratedCatalogSources(isRemoteCatalogHydrated, isLocalCatalogHydrated),
-            themeMode = themeMode,
-        ).also { it.timing?.summariesMs = summariesMs }
+            hydratedSources = presentation.hydrated,
+            themeMode = presentation.theme,
+        ).also {
+            it.timing?.concatMs = LibraryPerfLog.elapsed(start, concatenated)
+            it.timing?.cacheLoadMs = LibraryPerfLog.elapsed(concatenated, loaded)
+            it.timing?.summariesMs = summariesMs
+        }
     }
 }
+
+internal class CatalogPresentation(val libraries: List<Library>, val hydrated: Set<SourceType>, val theme: ThemeMode)
 
 internal fun hydratedCatalogSources(remote: Boolean, local: Boolean): Set<SourceType> = buildSet {
     if (remote) addAll(SourceType.entries.filterNot { it == SourceType.LOCAL })
@@ -256,6 +195,7 @@ internal class CatalogSnapshotScopes(items: List<ReadableItem>, knownLibraries: 
 internal fun AppUiState.withCatalogMetadata(snapshot: AppCatalogSnapshot): AppUiState = copy(
     libraries = snapshot.libraries,
     progressByItemId = snapshot.progressByItemId,
+    setAsideByItemId = snapshot.setAsideByItemId,
     hydratedSources = snapshot.hydratedSources,
     themeMode = snapshot.themeMode,
     selectedSeriesKeys = if (selectedSource !in hydratedSources && selectedSource in snapshot.hydratedSources) {

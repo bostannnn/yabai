@@ -1,11 +1,11 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.CatalogStatuses
-import com.example.unifiedreader.core.database.dao.structuralRow
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.withSeriesGrouping
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 
@@ -21,6 +21,7 @@ typealias RemoteCatalogDelta = com.example.unifiedreader.core.database.dao.Catal
 data class StoredRemoteCatalog(
     val libraries: List<LibraryEntity>,
     val items: List<ReadableItemEntity>,
+    val statuses: Map<String, LibraryReadingStatus> = emptyMap(),
 ) {
     val byId by lazy { items.associateBy(ReadableItemEntity::id) }
 }
@@ -38,11 +39,16 @@ interface RemoteCatalogWriter {
         sourceType: SourceType,
     ): StoredRemoteCatalog? = null
 
+    /** A change of owner invalidates the source's overrides before the next confirmed sync. */
+    suspend fun clearSourceStatuses(sourceType: SourceType) {
+        error("Status removal is unavailable for $sourceType")
+    }
+
     /** Room overrides this with a partial update in the same transaction as the grid roots. */
     suspend fun regroupLibrary(sourceType: SourceType, libraryId: String, grouped: Boolean) {
         val stored = checkNotNull(getStoredSourceCatalog(sourceType))
         val changed = stored.items.filter { it.libraryId == libraryId }.mapNotNull {
-            it.withSeriesGrouping(grouped)?.structuralRow(sourceType)
+            it.withSeriesGrouping(grouped)
         }
         if (changed.isNotEmpty()) applySourceCatalogDelta(RemoteCatalogDelta(sourceType, stored.libraries, changed))
     }

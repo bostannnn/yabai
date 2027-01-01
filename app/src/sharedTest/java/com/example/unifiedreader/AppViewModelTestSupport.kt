@@ -16,6 +16,8 @@ import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.data.repository.JournalEntrySaveUseCase
 import com.example.unifiedreader.data.repository.FlushPendingRemoteArtifactsUseCase
 import com.example.unifiedreader.data.repository.LibraryRepository
+import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.data.repository.CatalogBooks
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.repository.RemoteJournalPusherRegistry
 import com.example.unifiedreader.feature.downloads.DownloadCompletionSideEffect
@@ -73,6 +75,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -140,6 +143,7 @@ internal fun createViewModel(
         localDocumentRepository = importedRepository,
         remoteDownloadDataSources = remoteDownloadDataSources,
         remoteItemLocalStateCache = remoteItemLocalStateCache,
+        repository = readableItemRepository,
     )
     val libraryProgressRefreshCoordinator = AppLibraryProgressRefreshCoordinator(
         libraryStateAssembler = libraryStateAssembler,
@@ -267,6 +271,9 @@ internal fun createViewModel(
     )
     val remoteJournalPusher = RemoteJournalPusherRegistry(sourcePushers = emptyList())
     val readableItemLookup = object : ReadableItemLookup {
+        override suspend fun statusesFor(items: List<ReadableItem>) =
+            readableItemRepository.getCatalog().statuses.filterKeys { id -> items.any { it.id == id } }
+
         override suspend fun getItemById(itemId: String): ReadableItem? =
             readableItemRepository.getItems().firstOrNull { item -> item.id == itemId }
 
@@ -324,6 +331,7 @@ internal fun createViewModel(
         catalogStateCoordinator = catalogStateCoordinator,
         libraryActionsCoordinator = libraryActionsCoordinator,
         libraryReadStatusController = AppLibraryReadStatusController(
+            catalog = readableItemLookup,
             applyReadStatusChangeUseCase = ApplyReadStatusChangeUseCase(
                 progressSyncStore = ReaderSessionProgressStoreAdapter(readerSessionStore),
                 journalRepository = journalRepository,
@@ -958,16 +966,24 @@ class FakeLibraryRepository(
 }
 
 class FakeReadableItemRepository(
-    private val items: List<ReadableItem> = emptyList(),
+    items: List<ReadableItem> = emptyList(),
 ) : ReadableItemRepository {
-    private val itemsState = MutableStateFlow(items)
+    private val catalog = MutableStateFlow(CatalogBooks(items))
 
-    override fun getItems(): List<ReadableItem> = itemsState.value
+    override fun getCatalog() = catalog.value
 
-    override fun observeItems(): Flow<List<ReadableItem>> = itemsState
+    override fun observeCatalog() = catalog
+
+    override fun getItems(): List<ReadableItem> = catalog.value.items
+
+    override fun observeItems(): Flow<List<ReadableItem>> = catalog.map { it.items }.distinctUntilChanged()
 
     fun emitItems(items: List<ReadableItem>) {
-        itemsState.value = items
+        catalog.value = catalog.value.copy(items = items)
+    }
+
+    fun emitStatuses(statuses: Map<String, LibraryReadingStatus>) {
+        catalog.value = catalog.value.copy(statuses = statuses)
     }
 }
 

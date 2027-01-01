@@ -126,6 +126,8 @@ internal fun LibraryRoute(
     // from its rows of covers on top: Back returns to the book before, × closes them all.
     var bookPageStack by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     val bookPageItemId = bookPageStack.lastOrNull()
+    var pagedBook by remember(uiState.selectedSource) { mutableStateOf<ReadableItem?>(null) }
+    var window by remember(uiState.selectedSource, uiState.libraryHasAllBadges) { mutableStateOf(LibraryWindowBadges()) }
     LaunchedEffect(bookPageRequest, uiState.sourceItems, uiState.items) {
         val requested = bookPageRequest ?: return@LaunchedEffect
         if (uiState.sourceItems.any { it.id == requested } || uiState.items.any { it.id == requested }) {
@@ -135,7 +137,7 @@ internal fun LibraryRoute(
     }
     val sourceUnreachable = rememberSourceUnreachable(uiState)
     fun itemActionContextFor(state: AppUiState) = LibraryItemActionContext(
-        progressByItemId = state.displayProgressByItemId,
+        progressByItemId = state.bookPageProgress(bookPageItemId, window),
         locallyAvailableItemIds = state.locallyAvailableRemoteItemIds,
         downloadableItemIds = state.remoteDownloadActionAvailability.downloadableItemIds,
         deletableDownloadedItemIds = state.remoteDownloadActionAvailability.deletableDownloadedItemIds,
@@ -201,14 +203,17 @@ internal fun LibraryRoute(
                 progressByItemId = frame.uiState.displayProgressByItemId,
                 ratingByItemId = frame.uiState.displayRatingByItemId,
                 pageCountByItemId = frame.uiState.displayPageCountByItemId,
-                readingStatusByItemId = frame.uiState.displayReadingStatusByItemId,
+                readingStatusByItemId = remember(
+                    frame.uiState.hasPagedSeed,
+                    IdentityBox(frame.uiState.setAsideByItemId),
+                    IdentityBox(frame.uiState.displayReadingStatusByItemId),
+                ) { frame.uiState.windowReadingStatuses() },
                 fadeReadItems = frame.uiState.libraryFadeReadItems,
                 locallyAvailableItemIds = frame.uiState.locallyAvailableRemoteItemIds,
                 downloadableItemIds = frame.uiState.remoteDownloadActionAvailability.downloadableItemIds,
                 deletableDownloadedItemIds = frame.uiState.remoteDownloadActionAvailability.deletableDownloadedItemIds,
                 downloadingItemIds = frame.uiState.remoteDownloadActionAvailability.activeDownloadingItemIds,
-                isLoadingSource = series?.loading == true || !frame.uiState.isSelectedSourceHydrated ||
-                    frame.uiState.isSelectedLibraryLocalAvailabilityPending || frame.uiState.isEmptyCatalogSyncing(),
+                isLoadingSource = frame.uiState.isLibrarySourceLoading(series?.loading == true),
                 filterState = frame.uiState.selectedLibraryFilters,
                 filterPanels = frame.uiState.selectedLibraryFilterPanels,
                 filterFacets = frame.uiState.selectedLibraryFilterFacets,
@@ -260,7 +265,10 @@ internal fun LibraryRoute(
                 onSeriesDirectionSelected = onSeriesDirectionSelected,
                 seriesReaderModeFor = seriesReaderModeFor,
                 onSeriesReaderModeSelected = onSeriesReaderModeSelected,
-                onOpenItemPage = { item -> bookPageStack = listOf(item.id) },
+                onOpenItemPage = { item ->
+                    pagedBook = item
+                    bookPageStack = listOf(item.id)
+                },
                 searchPool = frame.uiState.sourceItems,
                 // A tag the search names becomes a filter on the library, and the search makes way.
                 onFilterByTag = { chip: LibraryBrowseChip ->
@@ -275,7 +283,13 @@ internal fun LibraryRoute(
                 onAddToList = onAddToList,
                 onOpenDownloads = onOpenDownloads,
                 pagedGridItems = frame.pagedGridFlow,
-                pagedWindowBadgeResolver = pagedWindowBadgeResolver, seriesStackResolver = seriesStackResolver,
+                pagedWindowBadgeResolver = pagedWindowBadgeResolver?.let { resolve ->
+                    val resolveForPage: suspend (List<ReadableItem>) -> LibraryWindowBadges = { items ->
+                        resolve(items).also { window = it }
+                    }
+                    resolveForPage
+                },
+                seriesStackResolver = seriesStackResolver,
                 pagedAlphabetSectionsProvider = pagedAlphabetSectionsProvider,
                 // Series browse is non-paged but bounded (one series' issues); resolve its badges early
                 // too so download status commits with the grid instead of waiting for the async recompute.
@@ -288,6 +302,7 @@ internal fun LibraryRoute(
         LibraryBookPageHost(
             uiState = uiState,
             itemId = itemId,
+            pagedBook = pagedBook.takeUnless { uiState.libraryHasAllBadges },
             actionContext = itemActionContextFor(uiState).copy(seriesStackResolver = seriesStackResolver),
             onItemSelected = onItemSelected,
             onShowItem = { item -> bookPageStack = bookPageStack + item.id },
@@ -338,6 +353,9 @@ private class LibraryRouteFrame(
 
 internal fun AppUiState.libraryCatalogKind(): LibraryCatalogKind? =
     if (isSeriesBrowseActive) null else libraryCatalogKind(sourceItems)
+
+private fun AppUiState.isLibrarySourceLoading(seriesLoading: Boolean): Boolean =
+    seriesLoading || !isSelectedSourceHydrated || isSelectedLibraryLocalAvailabilityPending || isEmptyCatalogSyncing()
 
 private fun AppUiState.availableLibrarySync(sync: () -> Unit): (() -> Unit)? {
     val refresh = libraryRefreshTopBarState()

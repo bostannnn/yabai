@@ -19,9 +19,9 @@ class LibraryStatusScope(
         "${formatCount(items.size)} started, unfinished ${it.countNoun(items.size)}"
     }
 
-    private fun setAside(item: ReadableItem) = progress[item.id]?.setAside ?: item.setAside
+    private fun setAside(item: ReadableItem) = progress[item.id]?.setAside
 
-    private fun status(item: ReadableItem) = setAside(item) ?: progress[item.id].progressStatus()
+    private fun status(item: ReadableItem) = progress[item.id].readingStatus()
 
     private val counts = items.groupingBy(::status).eachCount()
     val current = counts.keys.singleOrNull()
@@ -45,10 +45,7 @@ class LibraryStatusScope(
 
     internal fun changeCount(to: LibraryReadingStatus) = items.count { changes(it, to) }
 
-    fun targets(to: LibraryReadingStatus) = items.filter { changes(it, to) }.map { item ->
-        val held = setAside(item)
-        if (held == item.setAside) item else item.copy(setAside = held)
-    }
+    fun targets(to: LibraryReadingStatus) = items.filter { changes(it, to) }
 
     companion object {
         private val allStatuses = listOf(

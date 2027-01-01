@@ -282,14 +282,10 @@ object AppModule {
     )
 
     @Provides
-    fun provideRemoteCatalogWriter(
-        repository: RoomRemoteCatalogRepository,
-    ): RemoteCatalogWriter = repository
+    fun provideRemoteCatalogWriter(repository: RoomRemoteCatalogRepository): RemoteCatalogWriter = repository
 
     @Provides
-    fun provideRemoteCatalogReadiness(
-        repository: RoomRemoteCatalogRepository,
-    ): RemoteCatalogReadiness = repository
+    fun provideRemoteCatalogReadiness(repository: RoomRemoteCatalogRepository): RemoteCatalogReadiness = repository
 
     @Provides
     fun provideRemoteCatalogHydrator(
@@ -405,10 +401,12 @@ object AppModule {
     fun provideReaderSessionStore(
         readingProgressDao: ReadingProgressDao,
         readerSessionStateDao: ReaderSessionStateDao,
+        catalog: ReadableItemLookup,
         appStartupTasks: AppStartupTasks,
         @ApplicationScope applicationScope: CoroutineScope,
         appDispatchers: AppDispatchers,
     ): RoomReaderSessionStore = RoomReaderSessionStore(
+        catalog = catalog,
         readingProgressDao = readingProgressDao,
         readerSessionStateDao = readerSessionStateDao,
         appStartupTasks = appStartupTasks,

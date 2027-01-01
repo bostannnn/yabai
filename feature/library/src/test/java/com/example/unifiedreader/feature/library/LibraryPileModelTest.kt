@@ -29,7 +29,7 @@ class LibraryPileModelTest {
         val shown = libraryPileOf(emptyList(), order("one").copy(progress = dropped))
         assertEquals(0, shown.books.size)
         assertEquals(0, shown.inProgress)
-        val withoutPlace = order("two").copy(item = book("two").copy(setAside = LibraryReadingStatus.ON_HOLD))
+        val withoutPlace = order("two").copy(progress = ItemProgressSummary("", 0f, setAside = LibraryReadingStatus.ON_HOLD))
         assertEquals(0, libraryPileOf(emptyList(), withoutPlace).books.size)
     }
 

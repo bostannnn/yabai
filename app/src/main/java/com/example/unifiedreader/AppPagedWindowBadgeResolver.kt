@@ -57,6 +57,7 @@ class AppPagedWindowBadgeResolver @Inject constructor(
         // source the shelf cold-start seed uses (see AppLibraryShelvesInputResolver).
         val progressByItemId = libraryStateAssembler.buildProgressSummaries(
             items = windowItems,
+            statuses = readableItemLookup.statusesFor(windowItems),
             progressByItemId = readerSessionStore.progressByItemIdFlow.value,
             sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
         )

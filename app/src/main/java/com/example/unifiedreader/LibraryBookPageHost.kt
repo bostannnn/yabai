@@ -11,8 +11,18 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.facetMetadata
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
+import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryBookPage
 import com.example.unifiedreader.feature.library.LibraryItemActionContext
+import com.example.unifiedreader.feature.library.LibraryWindowBadges
+
+internal fun AppUiState.bookPageProgress(itemId: String?, window: LibraryWindowBadges): Map<String, ItemProgressSummary> {
+    if (itemId == null || libraryHasAllBadges || itemId in displayProgressByItemId) return displayProgressByItemId
+    val summary = window.displayProgressByItemId[itemId]
+        ?: setAsideByItemId[itemId]?.takeUnless { itemId in window.readingStatusByItemId }
+            ?.let { ItemProgressSummary("", 0f, setAside = it) }
+    return if (summary == null) displayProgressByItemId else displayProgressByItemId + (itemId to summary)
+}
 
 /**
  * The book page over the library for [itemId], opened by the "•••" under a cover or the reading
@@ -31,12 +41,14 @@ internal fun LibraryBookPageHost(
     onFilterStateChanged: (LibraryFilterState) -> Unit,
     // Where a series is a filter and not a screen: the library with that series, and nothing that hides a part of it.
     onShowWholeSeries: (LibraryFilterState) -> Unit = onFilterStateChanged,
+    pagedBook: ReadableItem? = null,
     onDismiss: () -> Unit,
 ) {
-    val item = remember(itemId, uiState.items, uiState.sourceItems, uiState.libraryShelvesState) {
+    val item = remember(itemId, uiState.items, uiState.sourceItems, uiState.libraryShelvesState, pagedBook) {
         uiState.sourceItems.firstOrNull { it.id == itemId }
             ?: uiState.items.firstOrNull { it.id == itemId }
             ?: uiState.libraryShelvesState.allItems().firstOrNull { it.id == itemId }
+            ?: pagedBook?.takeIf { it.id == itemId }
     }
     if (item == null) {
         LaunchedEffect(itemId) { onDismiss() }

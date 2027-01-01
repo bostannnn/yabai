@@ -14,4 +14,10 @@ data class CatalogDelta(
     val removeSyncGroupIds: Set<String> = emptySet(),
     val statuses: CatalogStatuses = CatalogStatuses(),
     val librariesChanged: Boolean = true,
-)
+) {
+    val hasCatalogChanges: Boolean
+        get() = librariesChanged || booksChanged || groupsChanged
+
+    private val booksChanged get() = upsertItems.isNotEmpty() || removeItemIds.isNotEmpty()
+    private val groupsChanged get() = syncGroups.isNotEmpty() || removeSyncGroupIds.isNotEmpty()
+}

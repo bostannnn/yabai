@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadingProgress
@@ -458,6 +459,7 @@ internal class ProgressSyncTestGrimmoryCredentialStore(
 }
 
 internal class ProgressSyncTestReaderSessionStore : ReaderSessionStore {
+    var setAsideAtSave: LibraryReadingStatus? = null
     private val progressState = MutableStateFlow<Map<String, ReaderProgressSnapshot>>(emptyMap())
     private val sessionState = MutableStateFlow<Map<String, ReaderSessionSnapshot>>(emptyMap())
 
@@ -485,7 +487,7 @@ internal class ProgressSyncTestReaderSessionStore : ReaderSessionStore {
                 percent = locator.percent,
                 isFinished = isFinished,
                 isExplicitUnreadReset = isExplicitUnreadReset,
-                setAsideAtSave = item.setAside,
+                setAsideAtSave = setAsideAtSave,
                 syncState = syncState,
                 updatedAtEpochMillis = updatedAtEpochMillis,
             )

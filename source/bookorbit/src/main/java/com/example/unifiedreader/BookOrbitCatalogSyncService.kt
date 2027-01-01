@@ -85,7 +85,14 @@ class BookOrbitCatalogSyncService @Inject constructor(
         catalogLock.withLock {
             val previous = store.sessionFlow.value
             try {
-                suspend fun publishReading() = if (reading == null) save() else reading.publish(next, current, save)
+                suspend fun saveOwner() {
+                    save()
+                    if (previous != null && !previous.sameOwner(next)) withContext(NonCancellable) {
+                        // Keep the last catalog until confirmed sync, but IDs can recur under the new owner.
+                        writer.clearSourceStatuses(SourceType.BOOKORBIT)
+                    }
+                }
+                suspend fun publishReading() = if (reading == null) saveOwner() else reading.publish(next, current, ::saveOwner)
                 if (shelves == null) publishReading() else shelves.publish(previous, next, ::publishReading)
             } finally {
                 if (previous != null && previous.pageCacheIdentity != next.pageCacheIdentity &&

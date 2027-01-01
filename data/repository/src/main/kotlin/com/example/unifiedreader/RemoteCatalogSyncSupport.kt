@@ -41,7 +41,7 @@ data class RemoteCatalogSyncOutcome<Session>(
     val supportedFormatCounts: Map<FormatType, Int>,
     val session: Session?,
     val progressPushFailures: List<Throwable>,
-    // False only when a write of the changes found none, so nothing was written.
+    // A status-only commit leaves the structural catalog and cover state intact.
     val hasCatalogChanges: Boolean = true,
 )
 
@@ -89,7 +89,7 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
                 if (delta != null) remoteCatalogWriter.applySourceCatalogDelta(delta)
             }
         }
-        delta != null
+        delta?.hasCatalogChanges == true
     } else {
         // The old rows identify removals, but their positions still belong to them until the write succeeds.
         val staleItemIds = staleRemoteItemIds(sourceType, items, remoteCatalogWriter, progressSyncStore)

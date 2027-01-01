@@ -24,10 +24,12 @@ import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.runSuspendCatching
+import com.example.unifiedreader.data.repository.CatalogBooks
 import com.example.unifiedreader.data.repository.LibraryRepository
 import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.repository.SampleCatalogRepository
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.library.LibraryPerfLog
 import kotlinx.coroutines.CoroutineScope
@@ -38,14 +40,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+interface ReadingStatusLookup {
+    suspend fun statusesFor(items: List<ReadableItem>): Map<String, LibraryReadingStatus> = emptyMap()
+}
 
 interface RemoteCatalogReadiness {
     // Real catalog libraries (never the sample libraries), even if the last book was removed.
@@ -59,7 +67,7 @@ interface RemoteCatalogReadiness {
  * next-item, series titles, cover preload, downloads) can resolve specific items without scanning
  * the whole in-memory catalog. The migration foundation for retiring `AppUiState.items` (Stage E).
  */
-interface ReadableItemLookup {
+interface ReadableItemLookup : ReadingStatusLookup {
     suspend fun getItemById(itemId: String): ReadableItem?
 
     suspend fun getItemsByIds(itemIds: List<String>): List<ReadableItem>
@@ -84,7 +92,7 @@ interface ReadableItemLookup {
  * siblings (`RemoteCatalogDao.getShelvesInputItems`) — so the shelves computer runs over a small set
  * instead of scanning the whole in-memory catalog. Lets shelves stop depending on `AppUiState.items`.
  */
-interface LibraryShelvesInputSource {
+interface LibraryShelvesInputSource : ReadingStatusLookup {
     suspend fun shelvesInputItems(source: SourceType): List<ReadableItem>
 }
 
@@ -175,7 +183,7 @@ class RoomRemoteCatalogRepository(
     LibraryShelvesInputSource,
     RemoteLibraryCacheStore {
     private val librariesState = MutableStateFlow<List<Library>>(emptyList())
-    private val itemsState = MutableStateFlow<List<ReadableItem>>(emptyList())
+    private val publication = CatalogPublication()
     private val hydrationState = MutableStateFlow(false)
     private val hydrationMutex = kotlinx.coroutines.sync.Mutex()
     override val isHydratedFlow: StateFlow<Boolean> = hydrationState.asStateFlow()
@@ -198,11 +206,36 @@ class RoomRemoteCatalogRepository(
         }
         scope.launch {
             var ready = LibraryPerfLog.startNanos()
-            remoteCatalogDao.observeLibraryItems().collect { items ->
-                itemsState.value = AppCatalogPerf.map(items, ready)
-                catalogItemsLoaded.value = true
+            remoteCatalogDao.observeCatalogRows().collect { (revision, rows) ->
+                val items = AppCatalogPerf.map(rows, ready)
+                publishFull(revision, items)
                 ready = LibraryPerfLog.startNanos()
             }
+        }
+        scope.launch {
+            remoteCatalogDao.observeStatusSnapshots().collect { snapshot ->
+                if (!publication.status(snapshot)) readFullCatalog()
+            }
+        }
+    }
+
+    private fun publishFull(revision: Long, items: List<ReadableItem>): Boolean {
+        val snapshot = remoteCatalogDao.statusSnapshot()
+        val accepted = revision == snapshot.revision && publication.full(items, snapshot)
+        if (accepted) catalogItemsLoaded.value = true
+        return accepted
+    }
+
+    private suspend fun readFullCatalog() {
+        runSuspendCatching {
+            while (true) {
+                val revision = remoteCatalogDao.catalogRevision()
+                val items = remoteCatalogDao.getLibraryItems().mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+                if (publishFull(revision, items)) break
+                yield()
+            }
+        }.onFailure { throwable ->
+            logSeedFailure("Unable to seed remote catalog items.", throwable)
         }
     }
 
@@ -210,27 +243,15 @@ class RoomRemoteCatalogRepository(
         if (hydrationState.value) return
         hydrationMutex.withLock {
             if (hydrationState.value) return@withLock
-            try {
-                runSuspendCatching {
-                    remoteCatalogDao.getLibraries()
-                        .mapNotNull(LibraryEntity::toDomainOrNull)
-                }.onSuccess { libraries ->
-                    librariesState.value = libraries
-                }.onFailure { throwable ->
-                    logSeedFailure("Unable to seed remote catalog libraries.", throwable)
-                }
-                runSuspendCatching {
-                    remoteCatalogDao.getLibraryItems()
-                        .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
-                }.onSuccess { items ->
-                    itemsState.value = items
-                    catalogItemsLoaded.value = true
-                }.onFailure { throwable ->
-                    logSeedFailure("Unable to seed remote catalog items.", throwable)
-                }
-            } finally {
-                hydrationState.value = true
+            runSuspendCatching {
+                remoteCatalogDao.getLibraries().mapNotNull(LibraryEntity::toDomainOrNull)
+            }.onSuccess { libraries ->
+                librariesState.value = libraries
+            }.onFailure { throwable ->
+                logSeedFailure("Unable to seed remote catalog libraries.", throwable)
             }
+            readFullCatalog()
+            hydrationState.value = true
         }
     }
 
@@ -253,14 +274,7 @@ class RoomRemoteCatalogRepository(
                 logSeedFailure("Unable to seed startup remote catalog libraries.", throwable)
             }
             runSuspendCatching {
-                remoteCatalogDao.getLibraryItemsForSourceType(sourceType.name)
-                    .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
-            }.onSuccess { items ->
-                itemsState.value = itemsState.value.replaceSource(
-                    sourceType = sourceType,
-                    replacement = items,
-                    sourceSelector = ReadableItem::sourceType,
-                )
+                seed(sourceType) { remoteCatalogDao.getLibraryItemsForSourceType(sourceType.name) }
             }.onFailure { throwable ->
                 logSeedFailure("Unable to seed startup remote catalog items.", throwable)
             }
@@ -272,7 +286,7 @@ class RoomRemoteCatalogRepository(
         orderedItemIds: List<String>,
     ) {
         if (sourceType == SourceType.LOCAL || orderedItemIds.isEmpty()) return
-        if (hydrationState.value || itemsState.value.any { item -> item.sourceType == sourceType }) return
+        if (hydrationState.value || getItems().any { item -> item.sourceType == sourceType }) return
         withContext(ioDispatcher) {
             runSuspendCatching {
                 remoteCatalogDao.getLibraries()
@@ -290,19 +304,8 @@ class RoomRemoteCatalogRepository(
                 logSeedFailure("Unable to seed cold-start remote catalog libraries.", throwable)
             }
             runSuspendCatching {
-                remoteCatalogDao.getLibraryItemsByIds(orderedItemIds)
-                    .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
-                    .filter { item -> item.sourceType == sourceType }
-            }.onSuccess { items ->
-                // Only publish while the source is still empty; the full catalog (once loaded)
-                // always wins so the bounded cold-start set never shrinks it.
-                val current = itemsState.value
-                if (current.none { item -> item.sourceType == sourceType }) {
-                    itemsState.value = current.replaceSource(
-                        sourceType = sourceType,
-                        replacement = items,
-                        sourceSelector = ReadableItem::sourceType,
-                    )
+                seed(sourceType, onlyIfEmpty = true) {
+                    orderedItemIds.chunked(ITEM_ID_LOOKUP_CHUNK_SIZE).flatMap(remoteCatalogDao::getLibraryItemsByIds)
                 }
             }.onFailure { throwable ->
                 logSeedFailure("Unable to seed cold-start remote catalog items.", throwable)
@@ -310,13 +313,26 @@ class RoomRemoteCatalogRepository(
         }
     }
 
+    private fun seed(source: SourceType, onlyIfEmpty: Boolean = false, read: () -> List<ReadableItemLibraryEntity>) {
+        val ticket = publication.ticket()
+        if (onlyIfEmpty && (hydrationState.value || getItems().any { it.sourceType == source })) return
+        val revision = remoteCatalogDao.catalogRevision()
+        val items = read().mapNotNull(ReadableItemLibraryEntity::toDomainOrNull).filter { it.sourceType == source }
+        val snapshot = remoteCatalogDao.statusSnapshot()
+        if (revision == snapshot.revision) publication.seed(ticket, source, items, snapshot)
+    }
+
     override fun getLibraries(): List<Library> = librariesState.value
 
     override fun observeLibraries(): Flow<List<Library>> = librariesState.asStateFlow()
 
-    override fun getItems(): List<ReadableItem> = itemsState.value
+    override fun getCatalog() = publication.state.value
 
-    override fun observeItems(): Flow<List<ReadableItem>> = itemsState.asStateFlow()
+    override fun observeCatalog() = publication.state
+
+    override fun getItems(): List<ReadableItem> = getCatalog().items
+
+    override fun observeItems(): Flow<List<ReadableItem>> = observeCatalog().map { it.items }.distinctUntilChanged()
 
     override fun gridRootsPagingData(
         source: SourceType,
@@ -405,13 +421,24 @@ class RoomRemoteCatalogRepository(
     override suspend fun regroupLibrary(sourceType: SourceType, libraryId: String, grouped: Boolean) =
         withContext(ioDispatcher) { remoteCatalogDao.regroupLibrary(sourceType.name, libraryId, grouped) }
 
+    override suspend fun clearSourceStatuses(sourceType: SourceType) =
+        withContext(ioDispatcher) { remoteCatalogDao.clearSourceStatuses(sourceType.name) }
+
     override suspend fun getStoredSourceCatalog(
         sourceType: SourceType,
     ): StoredRemoteCatalog = withContext(ioDispatcher) {
         StoredRemoteCatalog(
             libraries = remoteCatalogDao.getLibraries().filter { library -> library.sourceType == sourceType.name },
             items = remoteCatalogDao.getItemsForSourceType(sourceType.name),
+            statuses = remoteCatalogDao.statusSnapshot().statuses,
         )
+    }
+
+    override suspend fun statusesFor(items: List<ReadableItem>) = withContext(ioDispatcher) {
+        val ids = items.mapNotNull { item ->
+            item.id.takeIf { item.sourceType == SourceType.BOOKORBIT || item.sourceType == SourceType.GRIMMORY }
+        }
+        if (ids.isEmpty()) emptyMap() else remoteCatalogDao.statusesFor(ids)
     }
 
     override suspend fun getItemById(
@@ -550,6 +577,16 @@ class CompositeCatalogRepository(
     ) { sampleLibraries, remoteLibraries ->
         sampleLibraries + remoteLibraries
     }
+
+    override fun getCatalog() = remoteCatalogRepository.getCatalog().withSamples(sampleCatalogRepository.getItems())
+
+    override fun observeCatalog() = combine(
+        sampleCatalogRepository.observeItems(),
+        remoteCatalogRepository.observeCatalog(),
+    ) { samples, catalog -> catalog.withSamples(samples) }
+
+    private fun CatalogBooks.withSamples(samples: List<ReadableItem>): CatalogBooks =
+        if (samples.isEmpty()) this else copy(items = samples + items)
 
     override fun getItems(): List<ReadableItem> =
         sampleCatalogRepository.getItems() + remoteCatalogRepository.getItems()

@@ -327,7 +327,6 @@ internal fun GrimmoryBookDto.toCatalogEntry(
         sourceType = SourceType.GRIMMORY,
         libraryId = SourceType.GRIMMORY.remoteLibraryId(libraryId),
         remoteId = bookId,
-        setAside = readStatus.grimmorySetAside(),
         remoteFileId = primaryFile?.id?.toString(),
         remoteFileType = primaryFile?.bookType?.takeIf(String::isNotBlank) ?: format.name,
         title = itemTitle,
@@ -357,7 +356,7 @@ internal fun GrimmoryBookDto.toCatalogEntry(
     return GrimmoryBookCatalogEntry(
         item = item,
         progress = progress,
-        isExplicitUnreadReset = progressStateIncluded && progress == null && item.setAside == null,
+        isExplicitUnreadReset = progressStateIncluded && progress == null && readStatus.grimmorySetAside() == null,
         personalRating = personalRating,
         readStatus = readStatus,
         dateFinished = dateFinished ?: dateFinishedSnake,

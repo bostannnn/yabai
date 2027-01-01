@@ -27,6 +27,7 @@ class AppSeriesStackResolver @Inject constructor(
         val issues = readableItemLookup.getItemsByIds(members.map { it.id })
         val progress = libraryStateAssembler.buildProgressSummaries(
             items = issues,
+            statuses = readableItemLookup.statusesFor(issues),
             progressByItemId = readerSessionStore.progressByItemIdFlow.value,
             sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
         )
@@ -46,6 +47,7 @@ class AppSeriesStackResolver @Inject constructor(
             val series = deriveSeriesGrouping(source, members).issuesBySeriesKey
             val progress = libraryStateAssembler.buildProgressSummaries(
                 items = members,
+                statuses = readableItemLookup.statusesFor(members),
                 progressByItemId = readerSessionStore.progressByItemIdFlow.value,
                 sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
             )

@@ -117,7 +117,6 @@ private fun CatalogItemColumns.decodeItem(
     issueCount: Int? = null,
 ): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
-    val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
@@ -126,8 +125,7 @@ private fun CatalogItemColumns.decodeItem(
         remoteId = remoteId,
         isLocalImport = isLocalImport,
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
-        setAside = status,
+        remoteFileType = remoteFileType.fileType(series),
         remoteSeries = series,
         title = title,
         format = format.toFormatType(),
@@ -206,7 +204,6 @@ fun LibraryGridRootEntity.toDomainOrNull(): ReadableItem? = decodeItem(issueCoun
  */
 fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
     val source = sourceType.toSourceTypeOrNull() ?: return null
-    val status = remoteFileType.storedStatus(source)
     val series = remoteFileType.storedSeries(source)
     return ReadableItem(
         id = id,
@@ -216,8 +213,7 @@ fun LibraryMemberBadgeProjection.toDomainOrNull(): ReadableItem? {
         // Part of the downloaded-file name ({id}-{remoteFileId}.{ext}); required so the window's download
         // scan finds members' downloaded files (else container download status lags to the full-catalog scan).
         remoteFileId = remoteFileId,
-        remoteFileType = remoteFileType.withoutStatus(status).fileType(series),
-        setAside = status,
+        remoteFileType = remoteFileType.fileType(series),
         remoteSeries = series,
         title = title,
         format = format.toFormatType(),

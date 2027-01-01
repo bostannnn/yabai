@@ -70,6 +70,13 @@ internal class AppCatalogPerf private constructor(
         fun pass(items: List<ReadableItem>, progress: Map<*, *>? = null): AppCatalogPerf? =
             if (LibraryPerfLog.active) of(items, progress) ?: AppCatalogPerf() else null
 
+        fun status(items: List<ReadableItem>): AppCatalogPerf? {
+            if (!LibraryPerfLog.active) return null
+            val writes = LibraryStatusPerf.writesAt(LibraryPerfLog.startNanos()).associateBy { it.operation }
+            return if (writes.isEmpty()) pass(items)
+            else AppCatalogPerf(writes.keys.joinToString(","), writes.values.map { it.tapped })
+        }
+
         fun progress(): AppCatalogPerf? {
             if (!LibraryPerfLog.active) return null
             return LibraryStatusPerf.context[LibraryStatusPerf]?.let { AppCatalogPerf(it.number.toString(), listOf(it.tapped)) }

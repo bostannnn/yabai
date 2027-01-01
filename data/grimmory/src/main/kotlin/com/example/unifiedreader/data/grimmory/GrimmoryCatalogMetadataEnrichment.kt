@@ -43,7 +43,7 @@ private fun GrimmoryBookCatalogEntry.mergeDetails(detailEntry: GrimmoryBookCatal
     val place = progress ?: detailEntry.progress
     val reset = isExplicitUnreadReset || detailEntry.isExplicitUnreadReset
     return copy(
-        item = enrichedItem.copy(setAside = held),
+        item = enrichedItem,
         readStatus = status,
         progress = place,
         isExplicitUnreadReset = reset && place == null && held == null,

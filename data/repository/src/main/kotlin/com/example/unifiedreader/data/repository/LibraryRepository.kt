@@ -1,12 +1,14 @@
 package com.example.unifiedreader.data.repository
 
 import com.example.unifiedreader.core.model.Library
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibraryContentType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteLibraryId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 
 interface LibraryRepository {
     fun getLibraries(): List<Library>
@@ -14,7 +16,16 @@ interface LibraryRepository {
     fun observeLibraries(): Flow<List<Library>>
 }
 
+data class CatalogBooks(
+    val items: List<ReadableItem>,
+    val statuses: Map<String, LibraryReadingStatus> = emptyMap(),
+)
+
 interface ReadableItemRepository {
+    fun getCatalog(): CatalogBooks = CatalogBooks(getItems())
+
+    fun observeCatalog(): Flow<CatalogBooks> = observeItems().map { CatalogBooks(it) }
+
     fun getItems(): List<ReadableItem>
 
     fun observeItems(): Flow<List<ReadableItem>>

@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.statusFor
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.core.model.runSuspendCatching
@@ -30,6 +32,7 @@ internal data class OrbitPositionUpload(
     val finish: JournalReadingEvent?,
     val journal: OrbitJournal?,
     val wasWanted: Boolean,
+    val setAsideBeforeUpload: LibraryReadingStatus?,
 ) {
     val finishing get() = finish != null || local.isFinished
 }
@@ -52,14 +55,15 @@ class BookOrbitProgressUploads @Inject constructor(
                     return@mapNotNull null
                 }
                 failures.attempt(item) {
+                    val before = rows.database.readingStatusDao().statusFor(item.id)
                     val book = api.catalog.getBook(item.bookId)
                     val status = rows.forReading(item.bookId, book.readStatus)
                     val superseded = !row.isExplicitUnreadReset && rows.supersedesEdit(status, row)
                     if ((row.isExplicitUnreadReset || superseded) && status.newerSetAside(row)) {
-                        rows.observeReadingStatus(item, book)
+                        rows.observeReadingStatus(item, book, before)
                     }
                     if (row.isExplicitUnreadReset) {
-                        reset(api, item, row, status)
+                        reset(api, item, row, status, before != null)
                         null
                     } else if (superseded) {
                         rows.supersedeThrough(item.id, row.updatedAtEpochMillis)
@@ -68,7 +72,7 @@ class BookOrbitProgressUploads @Inject constructor(
                     } else {
                         val write = rows.positionWrite(item, row, session?.pageCount)
                         val wanted = status?.status == BookOrbitStatus.WANT_TO_READ.value
-                        val upload = OrbitPositionUpload(item, row, write, null, history[item.id], wanted)
+                        val upload = OrbitPositionUpload(item, row, write, null, history[item.id], wanted, before)
                         upload.copy(finish = rows.completionFor(api, status, upload))
                     }
                 }
@@ -79,6 +83,7 @@ class BookOrbitProgressUploads @Inject constructor(
 
     private suspend fun reset(
         api: BookOrbitApi, item: ReadableItem, local: ReaderProgressSnapshot, status: BookOrbitReadStatus?,
+        wasSetAside: Boolean,
     ) {
         rows.supersedeThrough(item.id, local.updatedAtEpochMillis)
         val remote = api.reading.getFileProgress(item.fileId).singleOrNull { it.fileId == item.fileId }
@@ -91,7 +96,7 @@ class BookOrbitProgressUploads @Inject constructor(
             if (remote != null) api.reading.deleteProgress(item.fileId)
             if (status?.status != BookOrbitStatus.UNREAD.value) api.reading.updateStatus(item.bookId, BookOrbitStatus.UNREAD)
             reader.replaceProgressIfCurrent(local, null)
-            if (item.setAside != null) rows.database.readingStatusDao().setAside(listOf(item.id), null)
+            if (wasSetAside) rows.database.readingStatusDao().setAside(listOf(item.id), null)
         }
     }
 
@@ -187,6 +192,8 @@ class BookOrbitProgressUploads @Inject constructor(
     }
 
     private suspend fun refreshStatus(api: BookOrbitApi, upload: OrbitPositionUpload, saved: Boolean): BookOrbitReadStatus? {
+        // Both detail responses belong to the same upload, even across a retry of the position write.
+        val before = upload.setAsideBeforeUpload
         val book = api.catalog.getBook(upload.item.bookId)
         val observed = rows.forReading(upload.item.bookId, book.readStatus)
         if (saved && upload.wasWanted && observed?.status == BookOrbitStatus.READING.value) rows.markStarted(upload)
@@ -195,8 +202,8 @@ class BookOrbitProgressUploads @Inject constructor(
         val status = if (needsPatch && reader.getProgress(upload.item) == upload.local) {
             api.finishStatus(upload.item.bookId, upload.finish, upload.journal, upload.local.updatedAtEpochMillis)
         } else observed
-        if (status.newerSetAside(upload.local)) rows.observeReadingStatus(upload.item, book)
-        else if (saved && book.hasReadStatus) rows.resumeIfNeeded(api, upload, status)
+        if (status.newerSetAside(upload.local)) rows.observeReadingStatus(upload.item, book, before)
+        else if (saved && book.hasReadStatus) rows.resumeIfNeeded(api, upload, status, before != null)
         wanted?.observe(checkNotNull(queue.session), upload.item, status)
         return status ?: BookOrbitReadStatus().takeIf { book.hasReadStatus }
     }
@@ -267,10 +274,10 @@ private fun BookOrbitReadStatus?.newerSetAside(local: ReaderProgressSnapshot) =
 
 // The PUT may already have resumed or finished the book. Never undo a later manual hold.
 private suspend fun BookOrbitJournalStore.resumeIfNeeded(
-    api: BookOrbitApi, upload: OrbitPositionUpload, status: BookOrbitReadStatus?,
+    api: BookOrbitApi, upload: OrbitPositionUpload, status: BookOrbitReadStatus?, wasSetAside: Boolean,
 ) {
     val held = status.setAsideStatus() != null
-    if (!held && upload.item.setAside == null) return
+    if (!held && !wasSetAside) return
     if (held && upload.finishing) return
     runSuspendCatching {
         if (held) api.reading.updateStatus(upload.item.bookId, BookOrbitStatus.READING)

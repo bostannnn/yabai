@@ -1,7 +1,6 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.CatalogStatuses
-import com.example.unifiedreader.core.database.dao.withCatalogStatus
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
@@ -1074,6 +1073,7 @@ internal class RecordingRemoteCatalogWriter(
     var stored: StoredRemoteCatalog? = null,
 ) : RemoteCatalogWriter {
     var replacedSourceType: SourceType? = null
+    var statuses = CatalogStatuses()
     var libraries: List<LibraryEntity> = emptyList()
     var items: List<ReadableItemEntity> = emptyList()
     var sourceItems: Map<SourceType, List<ReadableItem>> = emptyMap()
@@ -1098,7 +1098,8 @@ internal class RecordingRemoteCatalogWriter(
         replaceCalls += 1
         replacedSourceType = sourceType
         this.libraries = libraries
-        this.items = items.map { it.withCatalogStatus(null, statuses.updates) }
+        this.items = items
+        this.statuses = statuses
     }
 
     override suspend fun applySourceCatalogDelta(

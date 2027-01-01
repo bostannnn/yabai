@@ -44,6 +44,34 @@ class AppCatalogSnapshotWorkTest {
     private val book = sampleItem(format = FormatType.EPUB)
 
     @Test
+    fun coldBooksHaveTheirStatusesAndFurtherChangesReuseTheCatalogAndFiles() = runTest {
+        val one = book.copy(sourceType = SourceType.BOOKORBIT)
+        val two = one.copy(id = "two", remoteId = "two")
+        val downloads = CountingDownloads()
+        val harness = AppCatalogTestHarness(this, listOf(one, two), initialHydrated = false)
+        val held = LibraryReadingStatus.ON_HOLD
+        val dropped = LibraryReadingStatus.DROPPED
+        harness.repository.emitStatuses(mapOf(one.id to held, two.id to dropped))
+        var state = harness.recomputeCoordinator.initialize(AppUiState(selectedSource = one.sourceType))
+        val update = harness.recomputingUpdater(backgroundScope, { state }) { state = it }
+        harness.coordinator(listOf(downloads)).observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        assertFalse(state.isSelectedSourceHydrated)
+        assertEquals(held, state.displayReadingStatusByItemId[one.id])
+        assertEquals(dropped, state.displayReadingStatusByItemId[two.id])
+        val items = state.items
+        val scans = downloads.scans
+        assertEquals(1, scans)
+        for (next in listOf(dropped, held, null)) {
+            harness.repository.emitStatuses(if (next == null) emptyMap() else mapOf(one.id to next))
+            runCurrent()
+            assertSame(items, state.items)
+            assertEquals(scans, downloads.scans)
+            assertEquals(next ?: LibraryReadingStatus.NOT_STARTED, state.displayReadingStatusByItemId[one.id])
+        }
+    }
+
+    @Test
     fun finishAndResetDoNotListFiles() = runTest {
         withDownloads { model, downloads ->
             val initial = downloads.scans

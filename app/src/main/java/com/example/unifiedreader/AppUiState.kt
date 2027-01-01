@@ -40,6 +40,7 @@ internal data class AppCatalogSnapshot(
     val includesRemoteItemLocalState: Boolean,
     val remoteItemLocalStateKnownSourceLibraryScopeIds: Set<String>,
     val progressByItemId: Map<String, ItemProgressSummary>,
+    val setAsideByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
     val hydratedSources: Set<SourceType>,
     val themeMode: ThemeMode,
 ) {
@@ -94,6 +95,7 @@ data class AppUiState(
     val librarySeriesUnreadFirst: Boolean = true,
     val libraryCoverAsPrinted: Boolean = false,
     val progressByItemId: Map<String, ItemProgressSummary> = emptyMap(),
+    val setAsideByItemId: Map<String, LibraryReadingStatus> = emptyMap(),
     val downloadedRemoteItemIds: Set<String> = emptySet(),
     val locallyAvailableRemoteItemIds: Set<String> = emptySet(),
     val remoteItemLocalStateItemIds: Set<String> = emptySet(),

@@ -67,7 +67,7 @@ internal fun GridCoverCard(
     viewport: BookCoverViewport? = null,
     status: LibraryReadingStatus? = null,
 ) {
-    val state = item.shownReadingStatus(status ?: progress?.readingStatus() ?: item.setAside ?: LibraryReadingStatus.NOT_STARTED)
+    val state = item.shownReadingStatus(status ?: progress.readingStatus())
     val labels = state.gridLabels(coverSize, progress, lengthLabel, item.seriesCountLabel(), rating)
     // A picked cover steps back a little inside an accent ring.
     val picked = isSelectionMode && isSelected

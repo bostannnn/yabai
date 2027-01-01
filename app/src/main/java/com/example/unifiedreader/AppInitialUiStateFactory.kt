@@ -20,6 +20,7 @@ class AppInitialUiStateFactory @Inject constructor(
             libraries = snapshot.libraries,
             items = snapshot.items,
             progressByItemId = snapshot.progressByItemId,
+            setAsideByItemId = snapshot.setAsideByItemId,
             downloadedRemoteItemIds = snapshot.downloadedRemoteItemIds,
             locallyAvailableRemoteItemIds = snapshot.locallyAvailableRemoteItemIds,
             remoteItemLocalStateItemIds = snapshot.items.remoteItemLocalStateScopeItemIds(),

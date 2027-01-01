@@ -24,7 +24,12 @@ import com.example.unifiedreader.core.model.seriesGroupKey
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,7 +39,7 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitPagingTest {
     @Test
-    fun changingStatusUpdatesEveryCatalogProjectionAndLeavesThePlaceAlone() = runBlocking {
+    fun changingStatusLeavesEveryStructuralProjectionAndThePlaceAlone() = runBlocking {
         val db = database()
         try {
             val dao = db.remoteCatalogDao()
@@ -50,7 +55,8 @@ class BookOrbitPagingTest {
                     dao.getGridRootsForSourceType(source.name).single().toDomainOrNull(),
                     dao.getMemberBadgeProjectionsForRoots(source.name, listOf(book.id)).single().toDomainOrNull(),
                 )
-                assertTrue(copies.all { it?.remoteFileType == "EPUB" && it.setAside == status })
+                assertTrue(copies.all { it?.remoteFileType == "EPUB" })
+                assertEquals(status, db.readingStatusDao().current()[book.id])
                 assertEquals(saved, db.readingProgressDao().getAll().single())
             }
         } finally {
@@ -58,13 +64,110 @@ class BookOrbitPagingTest {
         }
     }
 
+    @Test
+    fun onlySparseObservationChangesAndRepeatedSyncExecutesNoWrites() = runBlocking {
+        val db = database()
+        try {
+            val dao = db.remoteCatalogDao()
+            val book = item(1, "a", null, "EPUB")
+            dao.replaceSourceCatalog(source.name, emptyList(), listOf(book.toEntity(1)))
+            val signals = Channel<String>(Channel.UNLIMITED)
+            val wide = launch { dao.observeLibraryItems().collect { signals.send("wide") } }
+            val catalog = launch { dao.observeCatalogRows().collect { signals.send("catalog") } }
+            val sparse = launch {
+                dao.observeStatusSnapshots().collect { signals.send(it.statuses[book.id]?.name ?: "empty") }
+            }
+            try {
+                withTimeout(5_000) {
+                    assertEquals(setOf("wide", "catalog", "empty"), List(3) { signals.receive() }.toSet())
+                    recording = true
+                    val statuses = CatalogStatuses(mapOf(book.id to LibraryReadingStatus.ON_HOLD))
+                    val delta = CatalogDelta(source, emptyList(), emptyList(), statuses = statuses, librariesChanged = false)
+                    dao.applyCatalogChanges(delta)
+                    assertEquals("ON_HOLD", signals.receive())
+                    assertTrue(writes.single().contains("reading_set_aside"))
+                    writes.clear()
+                    dao.applyCatalogChanges(delta)
+                    assertTrue(writes.isEmpty())
+                    db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.DROPPED)
+                    assertEquals("DROPPED", signals.receive())
+                    assertTrue(writes.single().contains("reading_set_aside"))
+                    writes.clear()
+                    db.readingStatusDao().setAside(listOf(book.id), null)
+                    assertEquals("empty", signals.receive())
+                    assertTrue(writes.single().contains("reading_set_aside"))
+                    assertTrue(signals.tryReceive().isFailure)
+                }
+            } finally {
+                wide.cancelAndJoin()
+                catalog.cancelAndJoin()
+                sparse.cancelAndJoin()
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun rejectedStatusRollsBackTheBookAndItsRootInTheSameTransaction() {
+        val db = database()
+        try {
+            val dao = db.remoteCatalogDao()
+            val book = item(1, "a", null, "EPUB")
+            val revision = dao.catalogRevision()
+            val invalid = CatalogStatuses(mapOf(book.id to LibraryReadingStatus.FINISHED))
+            val delta = CatalogDelta(source, emptyList(), listOf(book.toEntity(1)), statuses = invalid)
+            val failure = runCatching { dao.applyCatalogChanges(delta) }.exceptionOrNull()
+            assertTrue(failure is IllegalArgumentException)
+            assertEquals(revision, dao.catalogRevision())
+            assertTrue(dao.getItems().isEmpty())
+            assertEquals(0, dao.countGridRoots())
+            assertTrue(db.readingStatusDao().current().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun replacementKeepsSurvivorsAndRealRemovalClearsOverridesAcrossBatches() = runBlocking {
+        val db = database()
+        try {
+            val dao = db.remoteCatalogDao()
+            val rows = (1..1100).map { item(it, "a", null, "EPUB").toEntity(1) }
+            val statuses = db.readingStatusDao()
+            dao.replaceSourceCatalog(source.name, emptyList(), rows)
+            statuses.setAside(rows.map { it.id }, LibraryReadingStatus.ON_HOLD)
+            assertEquals(rows.size, statuses.current().size)
+            dao.replaceSourceCatalog(source.name, emptyList(), rows.drop(1))
+            assertEquals(rows.size - 1, statuses.current().size)
+            dao.applyCatalogChanges(CatalogDelta(source, emptyList(), emptyList(), setOf(rows.last().id)))
+            dao.applyCatalogChanges(CatalogDelta(source, emptyList(), listOf(rows.first(), rows.last())))
+            assertEquals(rows.drop(1).dropLast(1).map { it.id }.toSet(), statuses.current().keys)
+            statuses.setAside(rows.map { it.id }, null)
+            assertTrue(statuses.current().isEmpty())
+            val kavita = rows.first().copy(sourceType = SourceType.KAVITA.name)
+            dao.insertOrReplaceItems(listOf(kavita))
+            statuses.setAside(listOf(kavita.id, "missing"), LibraryReadingStatus.DROPPED)
+            assertTrue(statuses.current().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
+    private var recording = false
+    private val writes = CopyOnWriteArrayList<String>()
     private val source = SourceType.BOOKORBIT
     private val queries = CopyOnWriteArrayList<String>()
     private val inserts = AtomicInteger()
+    private fun isCatalogWrite(sql: String): Boolean =
+        listOf("readable_items", "library_grid_roots", "reading_set_aside", "libraries").any { it in sql } &&
+            listOf("INSERT", "UPDATE", "DELETE").any { sql.startsWith(it) }
+
     private fun database() = Room.inMemoryDatabaseBuilder(
         ApplicationProvider.getApplicationContext(), UnifiedReaderDatabase::class.java,
-    ).allowMainThreadQueries().setQueryCallback(
+    ).allowMainThreadQueries().setQueryExecutor(Executor { it.run() }).setQueryCallback(
         { sql, _ ->
+            if (recording && (READABLE_ITEM_LIBRARY_SELECT in sql || isCatalogWrite(sql))) writes += sql
             if (sql.startsWith("INSERT") && "readable_items" in sql) inserts.incrementAndGet()
             if (sql.contains("SELECT id, libraryId, remoteFileType") || sql.startsWith("DELETE FROM library_grid_roots")) queries += sql
         },
@@ -72,7 +175,7 @@ class BookOrbitPagingTest {
     ).build()
 
     @Test
-    fun catalogStatusesChangeOnlyDescriptorsAndKeepTheVersion39Bytes() {
+    fun catalogStatusesLeaveRawTypesSeriesAndNullsAlone() {
         val db = database()
         try {
             val dao = db.remoteCatalogDao()
@@ -83,15 +186,14 @@ class BookOrbitPagingTest {
             dao.replaceSourceCatalog(source.name, emptyList(), rows)
             queries.clear()
             assertTrue(inserts.getAndSet(0) > 0)
-            val prefixes = listOf(LibraryReadingStatus.ON_HOLD to "|hold|", LibraryReadingStatus.DROPPED to "|drop|", null to "")
-            for ((status, prefix) in prefixes) {
+            for (status in listOf(LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED, null)) {
                 val changes = CatalogStatuses(rows.associate { it.id to status })
                 dao.applyCatalogChanges(CatalogDelta(source, emptyList(), emptyList(), statuses = changes, librariesChanged = false))
-                val expected = listOf("${prefix}EPUB", "${prefix}CBZ|series1|9|2.0|0|true", prefix.ifEmpty { null })
-                assertEquals(rows.zip(expected) { row, type -> row.copy(remoteFileType = type) }, dao.getItems())
+                assertEquals(rows, dao.getItems())
+                assertEquals(rows.associate { it.id to status }.filterValues { it != null }, db.readingStatusDao().current())
                 val roots = dao.getGridRootsForSourceType(source.name).associateBy { it.id }
-                assertEquals(expected.first(), roots.getValue(book.id).remoteFileType)
-                assertEquals(expected.last(), roots.getValue(missing.id).remoteFileType)
+                assertEquals(book.remoteFileType, roots.getValue(book.id).remoteFileType)
+                assertEquals(missing.remoteFileType, roots.getValue(missing.id).remoteFileType)
             }
             assertTrue(queries.isEmpty())
             assertEquals(0, inserts.get())
@@ -110,7 +212,8 @@ class BookOrbitPagingTest {
             val moved = book.copy(remoteSeries = checkNotNull(book.remoteSeries).copy(serverOrder = 7))
             db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.DROPPED)
             dao.applyCatalogChanges(CatalogDelta(source, emptyList(), listOf(moved.toEntity(2))))
-            assertEquals("|drop|CBZ|series1|9|1.0|7|true", dao.getItems().single().remoteFileType)
+            assertEquals(LibraryReadingStatus.DROPPED, db.readingStatusDao().current()[book.id])
+            assertEquals("CBZ|series1|9|1.0|7|true", dao.getItems().single().remoteFileType)
         } finally {
             db.close()
         }

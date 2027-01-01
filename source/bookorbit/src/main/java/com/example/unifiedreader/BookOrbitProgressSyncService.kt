@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.statusFor
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
@@ -44,12 +45,13 @@ class BookOrbitProgressSyncService @Inject constructor(
         reader.progressStoreForPull().use { progress ->
             queue.run(session) { api ->
                 queue.forBook(item) {
+                    val setAside = rows.database.readingStatusDao().statusFor(item.id)
                     val remote = api.reading.getBookProgress(item.bookId).singleOrNull { it.fileId == item.fileId }
                     val before = wanted?.generation
                     val book = api.catalog.getBook(item.bookId)
                     val status = book.readStatus
                     queue.checkCurrent(session)
-                    rows.observeReadingStatus(item, book)
+                    rows.observeReadingStatus(item, book, setAside)
                     wanted?.observe(session, item, status, before)
                     progress.acceptOrbitPosition(
                         item, rows.forReading(item.bookId, status), remote, echo = session.progressEchoes[item.fileId],

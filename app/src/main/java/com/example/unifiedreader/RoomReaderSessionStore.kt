@@ -34,6 +34,7 @@ class RoomReaderSessionStore(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val appStartupTasks: AppStartupTasks = AppStartupTasks {},
     private val writeScope: CoroutineScope,
+    private val catalog: ReadingStatusLookup? = null,
 ) : ReaderSessionStore, ReaderSessionHydrator, StartupReaderSessionCacheSeeder {
     private val progressWriteMutex = Mutex()
     private val sessionWriteMutex = Mutex()
@@ -129,7 +130,6 @@ class RoomReaderSessionStore(
             isExplicitUnreadReset = isExplicitUnreadReset,
             syncState = syncState,
             updatedAtEpochMillis = updatedAtEpochMillis,
-            setAsideAtSave = item.setAside.takeIf { syncState == SyncState.DIRTY && item.sourceType == SourceType.GRIMMORY },
         )
         val origin = snapshot.bookOrbitPositionPreferences(item)
         val accepted = synchronized(stateMonitor) {
@@ -144,6 +144,7 @@ class RoomReaderSessionStore(
         }
         if (!accepted) return
         trackWriteJob(writeScope.launch {
+            captureStatusAtSave(item, snapshot)
             appStartupTasks.initialize()
             progressWriteMutex.withLock {
                 val snapshotToPersist = synchronized(stateMonitor) {
@@ -155,12 +156,26 @@ class RoomReaderSessionStore(
         if (pageCount != null && origin.isEmpty()) updateSession(item, pageCount)
     }
 
+    private suspend fun captureStatusAtSave(item: ReadableItem, snapshot: ReaderProgressSnapshot) {
+        if (snapshot.syncState != SyncState.DIRTY || item.sourceType != SourceType.GRIMMORY) return
+        val status = runSuspendCatching { catalog?.statusesFor(listOf(item))?.get(item.id) }
+            .onFailure { Log.w("ReaderSessionStore", "Unable to check status at save", it) }
+            .getOrNull() ?: return
+        synchronized(stateMonitor) {
+            if (progressState.value[item.id] === snapshot) {
+                progressState.value = progressState.value + (item.id to snapshot.copy(setAsideAtSave = status))
+            }
+        }
+    }
+
     // A surviving reader can turn a page, but stop/dispose can also replay its last
     // save with a fresh timestamp. Only the location and reading flags distinguish them.
     private fun ReaderProgressSnapshot.isNewReading(item: ReadableItem): Boolean {
         if (syncState != SyncState.DIRTY || item.sourceType == SourceType.LOCAL) return false
         val previous = tombstones[itemId]
-        return previous?.copy(syncState = syncState, updatedAtEpochMillis = updatedAtEpochMillis) != this
+        return previous?.copy(
+            syncState = syncState, updatedAtEpochMillis = updatedAtEpochMillis, setAsideAtSave = setAsideAtSave,
+        ) != this
     }
 
     override suspend fun replaceProgressIfCurrent(

@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.entity.toEntity
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
@@ -120,8 +122,11 @@ class BookOrbitWantToReadTest {
             device.delivered()
             lists.wanted.merge(device.session, listOf(card), lists.wanted.generation)
             status = "reading"
+            device.db.remoteCatalogDao().insertOrReplaceItems(listOf(item.toEntity(1)))
+            device.db.readingStatusDao().setAside(listOf(item.id), LibraryReadingStatus.ON_HOLD)
             lists.local.removeItems(id, listOf(item.id))
             device.delivered()
+            assertEquals(LibraryReadingStatus.ON_HOLD, device.db.readingStatusDao().current()[item.id])
             assertEquals(listOf("GET", "PATCH", "GET", "PATCH", "GET"), device.calls.map { it.route.substringBefore(' ') })
             assertEquals(listOf("""{"status":"want_to_read"}""", """{"status":"unread"}"""),
                 device.calls.filter { it.route.startsWith("PATCH") }.map { it.body })

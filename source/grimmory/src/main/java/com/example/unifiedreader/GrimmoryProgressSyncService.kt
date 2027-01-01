@@ -1,9 +1,11 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.statusFor
 import com.example.unifiedreader.core.database.dao.ReadingStatusDao
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
+import com.example.unifiedreader.data.grimmory.grimmorySetAside
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import javax.inject.Inject
 
@@ -28,6 +30,7 @@ class GrimmoryProgressSyncService @Inject constructor(
     private suspend fun pullItem(item: ReadableItem, progressSyncStore: ProgressSyncStore) {
         val session = grimmoryCredentialStore.activeSessionFor(item) ?: return
         val remoteItemId = item.remoteId ?: return
+        val before = statuses?.statusFor(item.id)
         val entry = runWithStoredSessionAddressFailover(
             sessionStore = grimmoryCredentialStore,
             session = session,
@@ -44,7 +47,8 @@ class GrimmoryProgressSyncService @Inject constructor(
             }
         }
         if (entry != null) {
-            if (entry.item.setAside != item.setAside) statuses?.setAside(listOf(item.id), entry.item.setAside)
+            val observed = entry.readStatus.grimmorySetAside()
+            if (observed != before) statuses?.setAside(listOf(item.id), observed)
             applyRemoteProgressSyncDecision(
                 store = progressSyncStore,
                 item = entry.item,

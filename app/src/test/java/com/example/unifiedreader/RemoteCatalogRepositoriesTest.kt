@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
@@ -40,6 +41,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteCatalogRepositoriesTest {
+    @Test
+    fun hydrationRetriesAReadSupersededByAReplacementBeforeObserversStart() = runTest {
+        val first = remoteCatalogItem(SourceType.KAVITA, "1", "Seed")
+        val second = remoteCatalogItem(SourceType.KAVITA, "2", "Outside")
+        val dao = FakeRemoteCatalogDao(emptyList(), listOf(first))
+        val repository = RoomRemoteCatalogRepository(dao, Dispatchers.Unconfined, backgroundScope)
+        repository.seedItemsByIds(SourceType.KAVITA, listOf(first.id))
+        dao.afterRead = { dao.insertOrReplaceItems(listOf(second)) }
+        repository.hydrate()
+        assertTrue(repository.isHydratedFlow.value)
+        assertEquals(setOf(first.id, second.id), repository.getItems().map { it.id }.toSet())
+        assertEquals(2, dao.getLibraryItemsCalls)
+    }
+
     @Test
     fun `a successful replacement or delta with no libraries still identifies the synced source`() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -595,11 +610,19 @@ private class FakeRemoteCatalogDao(
     override fun getItemsForSourceType(sourceType: String): List<ReadableItemEntity> =
         itemsState.value.filter { it.sourceType == sourceType }
 
+    var afterRead: (() -> Unit)? = null
+
     override fun getLibraryItems(): List<ReadableItemLibraryEntity> {
         getLibraryItemsCalls += 1
         getItemsFailure?.let { throw it }
-        return itemsState.value.map(ReadableItemEntity::toLibraryEntity)
+        val rows = itemsState.value.map(ReadableItemEntity::toLibraryEntity)
+        afterRead?.also { afterRead = null }?.invoke()
+        return rows
     }
+
+    override fun observeStructure(): Flow<Boolean> = observedItemsState.map { it.isNotEmpty() }
+
+    override fun observeCatalogRows() = observeLibraryItems().map { catalogRevision() to it }
 
     override fun observeLibraryItems(): Flow<List<ReadableItemLibraryEntity>> =
         observedItemsState.map { items ->
@@ -652,7 +675,7 @@ private class FakeRemoteCatalogDao(
             .filterNot { library -> library.id in replacementIds } + libraries
     }
 
-    override fun insertOrReplaceItems(items: List<ReadableItemEntity>) {
+    override fun insertBooks(items: List<ReadableItemEntity>) {
         val replacementIds = items.mapTo(mutableSetOf(), ReadableItemEntity::id)
         itemsState.value = itemsState.value.filterNot { item -> item.id in replacementIds } + items
         observedItemsState.value = observedItemsState.value.filterNot { item -> item.id in replacementIds } + items
@@ -671,15 +694,22 @@ private class FakeRemoteCatalogDao(
             }
     }
 
-    protected override fun deleteItemsForSourceType(sourceType: String) {
+    override fun removeMissingStatuses() = Unit
+
+    override fun clearSourceStatuses(sourceType: String) = Unit
+
+    protected override fun deleteItemsForSourceType(sourceType: String): Int {
+        val before = itemsState.value.size
         itemsState.value = itemsState.value.filterNot { it.sourceType == sourceType }
         observedItemsState.value = observedItemsState.value.filterNot { it.sourceType == sourceType }
+        return before - itemsState.value.size
     }
 
     protected override fun deleteItemsForSourceTypeByIds(
         sourceType: String,
         itemIds: List<String>,
-    ) {
+    ): Int {
+        val before = itemsState.value.size
         deletedItemBatchSizes += itemIds.size
         itemsState.value = itemsState.value.filterNot { item ->
             item.sourceType == sourceType && item.id in itemIds
@@ -687,6 +717,7 @@ private class FakeRemoteCatalogDao(
         observedItemsState.value = observedItemsState.value.filterNot { item ->
             item.sourceType == sourceType && item.id in itemIds
         }
+        return before - itemsState.value.size
     }
 
     protected override fun deleteLibrariesForSourceType(sourceType: String) {

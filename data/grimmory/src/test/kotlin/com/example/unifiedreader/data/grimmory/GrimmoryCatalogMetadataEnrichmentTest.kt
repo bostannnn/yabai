@@ -26,7 +26,7 @@ class GrimmoryCatalogMetadataEnrichmentTest {
                     GrimmoryBookCatalogEntry(detail, position, readStatus = "PAUSED")
             }
             val merged = enrichGrimmoryJournalCatalogMetadata(api, "", listOf(card)).single()
-            assertEquals(LibraryReadingStatus.ON_HOLD, merged.item.setAside)
+            assertEquals(LibraryReadingStatus.ON_HOLD, merged.readStatus.grimmorySetAside())
             assertEquals(false, merged.isExplicitUnreadReset)
             assertEquals(position, merged.progress)
         }
@@ -34,15 +34,15 @@ class GrimmoryCatalogMetadataEnrichmentTest {
 
     @Test
     fun metadataOnlyDetailsPreserveTheCatalogHold() = runTest {
-        val item = readableItem("7").copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val item = readableItem("7")
         val card = GrimmoryBookCatalogEntry(item, null, personalRating = 8, readStatus = "PAUSED")
-        val detail = item.copy(setAside = null, bookMetadata = BookMetadata(genres = listOf("Fantasy")))
+        val detail = item.copy(bookMetadata = BookMetadata(genres = listOf("Fantasy")))
         val api = object : GrimmoryApi by RecordingGrimmoryApi() {
             override suspend fun getBookEntry(accessToken: String, bookId: String) = GrimmoryBookCatalogEntry(detail, null)
         }
         val enriched = enrichGrimmoryJournalCatalogMetadata(api, "", listOf(card)).single()
         assertEquals(detail.bookMetadata, enriched.item.bookMetadata)
-        assertEquals(item.setAside, enriched.item.setAside)
+        assertEquals(card.readStatus, enriched.readStatus)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.runSuspendCatching
@@ -64,7 +65,7 @@ class AppCatalogStateCoordinator @Inject constructor(
                     items = items,
                     hydratedSources = state.hydratedSources,
                 ),
-                progressByItemId = buildProgressSummaries(items),
+                progressByItemId = buildProgressSummaries(items, state.setAsideByItemId),
                 themeMode = currentState.themeMode,
             )
         }
@@ -161,6 +162,7 @@ class AppCatalogStateCoordinator @Inject constructor(
                         libraries = snapshot.libraries,
                         items = snapshot.items,
                         progressByItemId = snapshot.progressByItemId,
+                        setAsideByItemId = snapshot.setAsideByItemId,
                         downloadedRemoteItemIds = downloadedRemoteItemIds,
                         locallyAvailableRemoteItemIds = locallyAvailableRemoteItemIds,
                         remoteItemLocalStateItemIds = remoteItemLocalStateItemIds,
@@ -314,7 +316,9 @@ class AppCatalogStateCoordinator @Inject constructor(
 
     private fun buildProgressSummaries(
         items: List<ReadableItem>,
+        statuses: Map<String, LibraryReadingStatus> = emptyMap(),
     ) = libraryStateAssembler.buildProgressSummaries(
+        statuses = statuses,
         items = items,
         progressByItemId = readerSessionStore.progressByItemIdFlow.value,
         sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,

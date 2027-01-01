@@ -10,7 +10,6 @@ import com.example.unifiedreader.core.database.entity.toGridRootEntity
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
-import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.RemoteSeries
@@ -91,21 +90,21 @@ class CatalogMetadataDecoderTest {
     }
 
     @Test
-    fun storedPrefixesRespectSourceSeriesAndEmptyFileType() {
-        val held = item.copy(remoteFileType = "|hold|CB7|series1|7|1.5|2|true")
+    fun rawDescriptorsRespectSourceSeriesAndNullFileType() {
+        val taggedSeries = item.copy(remoteFileType = "CB7|series1|7|1.5|2|true")
         assertProjections(
-            held.toEntity(1), held.toGridRootEntity(),
+            taggedSeries.toEntity(1), taggedSeries.toGridRootEntity(),
             item.copy(
-                remoteFileType = "CB7", setAside = LibraryReadingStatus.ON_HOLD,
+                remoteFileType = "CB7",
                 remoteSeries = RemoteSeries(7, 1.5, serverOrder = 2, grouped = true),
             ),
         )
-        val dropped = item.copy(sourceType = SourceType.GRIMMORY, remoteFileType = "|drop|")
+        val missingType = item.copy(sourceType = SourceType.GRIMMORY, remoteFileType = null)
         assertProjections(
-            dropped.toEntity(1), dropped.toGridRootEntity(),
-            dropped.copy(remoteFileType = null, setAside = LibraryReadingStatus.DROPPED),
+            missingType.toEntity(1), missingType.toGridRootEntity(),
+            missingType,
         )
-        val plain = held.copy(sourceType = SourceType.KAVITA)
+        val plain = taggedSeries.copy(sourceType = SourceType.KAVITA)
         assertProjections(plain.toEntity(1), plain.toGridRootEntity(), plain)
     }
 

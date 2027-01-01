@@ -24,11 +24,11 @@ class GrimmoryDtosTest {
     fun pausedAndAbandonedAreNotResetsAndWontReadIsUnmapped() {
         val book = GrimmoryBookDto(id = 1, libraryId = 2, primaryFile = GrimmoryBookFileDto(bookType = "EPUB"))
         fun card(raw: String) = checkNotNull(book.copy(readStatus = raw).toCatalogEntry(""))
-        assertEquals(LibraryReadingStatus.ON_HOLD, card("PAUSED").item.setAside)
-        assertEquals(LibraryReadingStatus.DROPPED, card("ABANDONED").item.setAside)
+        assertEquals(LibraryReadingStatus.ON_HOLD, card("PAUSED").readStatus.grimmorySetAside())
+        assertEquals(LibraryReadingStatus.DROPPED, card("ABANDONED").readStatus.grimmorySetAside())
         assertEquals(false, card("PAUSED").isExplicitUnreadReset)
-        assertNull(card("WONT_READ").item.setAside)
-        assertNull(card("READING").item.setAside)
+        assertNull(card("WONT_READ").readStatus.grimmorySetAside())
+        assertNull(card("READING").readStatus.grimmorySetAside())
     }
 
     @Test

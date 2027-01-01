@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.data.bookorbit.BookOrbitBook
 import com.example.unifiedreader.data.bookorbit.BookOrbitReadStatus
@@ -35,7 +36,9 @@ class BookOrbitReadingStatusWriter @Inject constructor(
     }
 }
 
-internal suspend fun BookOrbitJournalStore.observeReadingStatus(item: ReadableItem, book: BookOrbitBook) {
+internal suspend fun BookOrbitJournalStore.observeReadingStatus(
+    item: ReadableItem, book: BookOrbitBook, before: LibraryReadingStatus?,
+) {
     val status = book.readStatus.setAsideStatus()
-    if (book.hasReadStatus && status != item.setAside) database.readingStatusDao().setAside(listOf(item.id), status)
+    if (book.hasReadStatus && status != before) database.readingStatusDao().setAside(listOf(item.id), status)
 }

@@ -76,7 +76,6 @@ fun BookOrbitBook.toCatalogEntry(thumbnailUrl: (Long) -> String): BookOrbitCatal
         remoteId = bookId.toString(),
         remoteFileId = fileId.toString(),
         remoteFileType = type,
-        setAside = readStatus.setAsideStatus(),
         remoteSeries = (details.id)?.let {
             RemoteSeries(it, index?.toDoubleOrNull()?.takeIf(Double::isFinite), grouped = comic)
         },

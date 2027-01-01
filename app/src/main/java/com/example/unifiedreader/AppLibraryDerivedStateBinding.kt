@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.feature.library.LibraryDerivedState
 import com.example.unifiedreader.feature.library.LibraryDerivedStateInput
 import com.example.unifiedreader.feature.library.LibraryOrderedItemScope
@@ -38,6 +39,10 @@ internal fun AppUiState.journalRatingByItemId(): Map<String, Int> =
         entry.rating?.let { rating -> itemId to rating }
     }.toMap()
 
+// Only a database-paged grid can show books beyond the startup projection.
+internal val AppUiState.hasPagedSeed: Boolean
+    get() = selectedSource.profile.libraryGridPagesFromDatabase && !isSelectedSourceHydrated
+
 internal fun AppUiState.withLibraryDerivedState(
     derivedState: LibraryDerivedState,
 ): AppUiState = copy(
@@ -50,10 +55,15 @@ internal fun AppUiState.withLibraryDerivedState(
     displayPageCountByItemId = derivedState.pageCountByItemId,
     displayReadingStatusByItemId = derivedState.readingStatusByItemId,
     remoteDownloadActionAvailability = derivedState.remoteDownloadActionAvailability,
-    libraryHasAllBadges = derivedState.hasAllBadges,
+    libraryHasAllBadges = derivedState.hasAllBadges && !hasPagedSeed,
     visibleItems = derivedState.visibleItems,
     libraryBrowseContextKey = derivedState.libraryBrowseContextKey,
 )
+
+// A sparse change outside the startup seed leaves both projected maps unchanged.
+internal fun AppUiState.windowReadingStatuses() =
+    if (!hasPagedSeed || setAsideByItemId.isEmpty()) displayReadingStatusByItemId
+    else setAsideByItemId + displayReadingStatusByItemId
 
 /** Only reconcile the visible projection. Speculative warmup also uses withLibraryDerivedState. */
 internal fun AppUiState.withPublishedLibraryDerivedState(derived: LibraryDerivedState): AppUiState =

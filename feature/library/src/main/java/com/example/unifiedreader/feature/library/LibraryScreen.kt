@@ -246,6 +246,7 @@ fun LibraryScreen(
             renderedItems = renderedItems,
             resolver = pagedWindowBadgeResolver,
             recomputedBadgeInputs = listOf(
+                readingStatusByItemId,
                 progressByItemId,
                 ratingByItemId,
                 locallyAvailableItemIds,

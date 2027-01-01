@@ -86,8 +86,6 @@ data class ReadableItem(
     val comicMetadata: ComicMetadata? = null,
     val remoteSeries: RemoteSeries? = null,
     val seriesFacets: SeriesFacets? = null,
-    /** Only ON_HOLD or DROPPED. All other reading states come from progress. */
-    val setAside: LibraryReadingStatus? = null,
 )
 
 data class ReadingProgress(

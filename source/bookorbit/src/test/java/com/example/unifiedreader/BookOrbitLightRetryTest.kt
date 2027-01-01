@@ -34,7 +34,9 @@ class BookOrbitLightRetryTest {
             device.light()
             assertEquals(1, writer.commits)
             field = """"readStatus":{"status":"abandoned"},"""
-            device.light()
+            val result = device.fastSync() as SourceSyncExecutionResult.Success
+            device.assertPullOnly()
+            assertTrue(!result.hasCatalogChanges)
             val drop = checkNotNull(writer.lastDelta)
             assertEquals(mapOf(id to LibraryReadingStatus.DROPPED), drop.statuses.updates)
             assertTrue(drop.upsertItems.isEmpty())
@@ -120,9 +122,7 @@ class BookOrbitLightRetryTest {
             device.catalog.showSeries(orbitItem().libraryId, true)
             val id = 1L.localKey()
             val snapshot = device.writer.rows
-            device.writer.rows = snapshot.copy(items = snapshot.items.map { row ->
-                if (row.id != id) row else checkNotNull(row.toDomainOrNull()).copy(setAside = LibraryReadingStatus.ON_HOLD).toEntity(1)
-            })
+            device.writer.rows = snapshot.copy(statuses = snapshot.statuses + (id to LibraryReadingStatus.ON_HOLD))
             sample.series = true
             sample.updates = listOf(3)
             device.light()
@@ -131,7 +131,7 @@ class BookOrbitLightRetryTest {
             val added = items.getValue(3L)
             assertEquals(1, sibling.remoteSeries?.serverOrder)
             assertTrue(id !in checkNotNull(device.writer.lastDelta).statuses.updates)
-            assertEquals(LibraryReadingStatus.ON_HOLD, sibling.setAside)
+            assertEquals(LibraryReadingStatus.ON_HOLD, device.writer.rows.statuses[id])
             assertEquals(true, sibling.remoteSeries?.grouped)
             assertTrue(oldCover != sibling.seriesCoverUrl)
             assertEquals(added.coverUrl, sibling.seriesCoverUrl)

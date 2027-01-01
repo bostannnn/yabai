@@ -3,7 +3,6 @@ package com.example.unifiedreader
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.unifiedreader.core.database.UnifiedReaderDatabase
-import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.LibraryReadingStatus
@@ -28,7 +27,8 @@ class GrimmoryReadingStatusTest {
     private val db = Room.inMemoryDatabaseBuilder(
         ApplicationProvider.getApplicationContext(), UnifiedReaderDatabase::class.java,
     ).allowMainThreadQueries().build()
-    private val book = grimmoryItem("42").copy(setAside = LibraryReadingStatus.DROPPED)
+    private val book = grimmoryItem("42")
+    private val dropped = LibraryReadingStatus.DROPPED
     private val reader = ProgressSyncTestReaderSessionStore()
     private val writes = mutableListOf<Pair<List<Long>, String>>()
     private var reject = false
@@ -50,24 +50,25 @@ class GrimmoryReadingStatusTest {
     @Test
     fun syncAndRefreshClearMissingStatusAndWriteOnlyStatusChanges() = runBlocking {
         val library = grimmoryLibrary("books")
-        val writer = RecordingRemoteCatalogWriter(StoredRemoteCatalog(listOf(library.toEntity()), listOf(book.toEntity(1))))
+        val stored = StoredRemoteCatalog(listOf(library.toEntity()), listOf(book.toEntity(1)), mapOf(book.id to dropped))
+        val writer = RecordingRemoteCatalogWriter(stored)
         val request = GrimmoryCatalogSyncRequest("Books", book.sourceType.profile.serverUrlExample, username = "", accessToken = "")
-        fun service(status: String?, held: LibraryReadingStatus?) = GrimmoryCatalogSyncService(
+        fun service(status: String?) = GrimmoryCatalogSyncService(
             GrimmoryApiFactory {
-                FakeGrimmoryApi(listOf(library), listOf(GrimmoryBookCatalogEntry(book.copy(setAside = held), null, readStatus = status)))
+                FakeGrimmoryApi(listOf(library), listOf(GrimmoryBookCatalogEntry(book, null, readStatus = status)))
             },
             writer,
         )
 
         // Both an omitted field and JSON null decode to null. Each call starts from the same dropped book.
-        service(null, null).sync(request)
+        assertTrue(!service(null).sync(request).hasCatalogChanges)
         assertEquals(mapOf(book.id to null), writer.deltas.single().statuses.updates)
-        service(null, null).refresh(request)
+        assertTrue(!service(null).refresh(request).hasCatalogChanges)
         assertEquals(2, writer.deltas.size)
         assertEquals(mapOf(book.id to null), writer.deltas.last().statuses.updates)
-        service("READING", null).sync(request)
+        service("READING").sync(request)
         assertEquals(mapOf(book.id to null), writer.deltas.last().statuses.updates)
-        service("PAUSED", LibraryReadingStatus.ON_HOLD).refresh(request)
+        service("PAUSED").refresh(request)
         assertEquals(4, writer.deltas.size)
         assertEquals(mapOf(book.id to LibraryReadingStatus.ON_HOLD), writer.deltas.last().statuses.updates)
         assertTrue(writer.deltas.all { it.upsertItems.isEmpty() })
@@ -75,11 +76,11 @@ class GrimmoryReadingStatusTest {
 
     @Test
     fun detailPauseCannotEraseCleanSavedPosition() = runBlocking {
-        val active = book.copy(setAside = null)
+        val active = book
         reader.saveProgress(active, ReaderLocator(LocatorType.PERCENT, percent = 0.4))
         val saved = reader.getProgress(active)
         val card = GrimmoryBookCatalogEntry(active, null, isExplicitUnreadReset = true, personalRating = 8)
-        val detail = active.copy(setAside = LibraryReadingStatus.ON_HOLD, bookMetadata = BookMetadata(genres = listOf("Fiction")))
+        val detail = active.copy(bookMetadata = BookMetadata(genres = listOf("Fiction")))
         val server = FakeGrimmoryApi(
             listOf(grimmoryLibrary("books")), listOf(card),
             mapOf("42" to GrimmoryBookCatalogEntry(detail, null, readStatus = "PAUSED")),
@@ -87,26 +88,50 @@ class GrimmoryReadingStatusTest {
         val writer = RecordingRemoteCatalogWriter()
         val service = GrimmoryCatalogSyncService(GrimmoryApiFactory { server }, writer, reader)
         service.sync(GrimmoryCatalogSyncRequest("Books", book.sourceType.profile.serverUrlExample, username = "", accessToken = ""))
-        assertEquals(detail.setAside, writer.items.single().toDomainOrNull()?.setAside)
+        assertEquals(LibraryReadingStatus.ON_HOLD, writer.statuses.updates[book.id])
         assertEquals(saved, reader.getProgress(active))
     }
 
     @Test
+    fun unchangedReadingResponseCannotClearADropAcceptedDuringPullOrPush() = runBlocking {
+        db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+        val server = object : GrimmoryApi by RecordingGrimmoryApi() {
+            override suspend fun getBookEntry(accessToken: String, bookId: String): GrimmoryBookCatalogEntry {
+                db.readingStatusDao().setAside(listOf(book.id), dropped)
+                return GrimmoryBookCatalogEntry(book, null, readStatus = "READING")
+            }
+        }
+        val session = GrimmoryStoredSession("Books", book.sourceType.profile.serverUrlExample,
+            username = "", accessToken = "test", refreshToken = "")
+        val service = GrimmoryProgressSyncService(
+            GrimmoryApiFactory { server }, ProgressSyncTestGrimmoryCredentialStore(session), reader, statuses = db.readingStatusDao(),
+        )
+        service.syncItem(book)
+        assertEquals(dropped, db.readingStatusDao().current()[book.id])
+        db.readingStatusDao().setAside(listOf(book.id), null)
+        reader.saveProgress(book, ReaderLocator(LocatorType.PERCENT, percent = 0.4), syncState = SyncState.DIRTY)
+        val result = pushDirtyGrimmoryProgress(server, GrimmorySyncTokens("", null, null), listOf(book), reader, db.readingStatusDao())
+        assertTrue(result.value.isEmpty())
+        assertEquals(dropped, db.readingStatusDao().current()[book.id])
+    }
+
+    @Test
     fun laterServerHoldCannotBeResumedByAnEarlierActiveSave() = runBlocking {
-        val active = book.copy(setAside = null)
+        val active = book
         db.remoteCatalogDao().insertOrReplaceItems(listOf(active.toEntity(1)))
         val locator = ReaderLocator(LocatorType.PERCENT, percent = 0.4)
-        for (atSave in listOf(active, book)) {
-            reader.saveProgress(atSave, locator, syncState = SyncState.DIRTY)
+        for (atSave in listOf(null, dropped)) {
+            reader.setAsideAtSave = atSave
+            reader.saveProgress(active, locator, syncState = SyncState.DIRTY)
             remote = "PAUSED"
             // The catalogue supplied to the upload may already show the new hold.
-            val refreshed = active.copy(setAside = LibraryReadingStatus.ON_HOLD)
+            db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.ON_HOLD)
             val result = pushDirtyGrimmoryProgress(
-                api, GrimmorySyncTokens("", null, null), listOf(refreshed), reader, db.readingStatusDao(),
+                api, GrimmorySyncTokens("", null, null), listOf(active), reader, db.readingStatusDao(),
             )
             assertTrue(result.value.isEmpty())
             assertTrue(writes.isEmpty())
-            assertEquals(refreshed.setAside, db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside)
+            assertEquals(LibraryReadingStatus.ON_HOLD, db.readingStatusDao().current()[book.id])
             assertEquals(SyncState.CLEAN, reader.getProgress(book)?.syncState)
         }
     }
@@ -115,10 +140,12 @@ class GrimmoryReadingStatusTest {
     fun missingServerStatusCannotConfirmResume() = runBlocking {
         remote = null
         db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
+        db.readingStatusDao().setAside(listOf(book.id), dropped)
+        reader.setAsideAtSave = dropped
         reader.saveProgress(book, ReaderLocator(LocatorType.PERCENT, percent = 0.3), syncState = SyncState.DIRTY)
         pushDirtyGrimmoryProgress(api, GrimmorySyncTokens("", null, null), listOf(book), reader, db.readingStatusDao())
         assertTrue(writes.isEmpty())
-        assertEquals(book.setAside, db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside)
+        assertEquals(dropped, db.readingStatusDao().current()[book.id])
     }
 
     @Test
@@ -134,7 +161,9 @@ class GrimmoryReadingStatusTest {
     @Test
     fun failedResumeKeepsThePlaceAndRetriesOnlyOnTheNextSave() = runBlocking {
         db.remoteCatalogDao().insertOrReplaceItems(listOf(book.toEntity(1)))
-        fun status() = db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside
+        db.readingStatusDao().setAside(listOf(book.id), dropped)
+        reader.setAsideAtSave = dropped
+        fun status() = db.readingStatusDao().current()[book.id]
         suspend fun push() {
             val result = pushDirtyGrimmoryProgress(
                 api, GrimmorySyncTokens("test", null, null), listOf(book), reader, db.readingStatusDao(),
@@ -149,7 +178,7 @@ class GrimmoryReadingStatusTest {
         }
         reject = true
         save(0.3)
-        assertEquals(book.setAside, status())
+        assertEquals(dropped, status())
         reject = false
         push()
         assertEquals(1, writes.size)

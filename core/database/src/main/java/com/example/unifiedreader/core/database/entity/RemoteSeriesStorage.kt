@@ -1,6 +1,5 @@
 package com.example.unifiedreader.core.database.entity
 
-import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.SourceType
@@ -9,39 +8,9 @@ import com.example.unifiedreader.core.model.SourceType
 // including the narrow badge query. Keep legacy plain types and expose the raw type to readers.
 private const val SERIES_TAG = "|series1|"
 
-private const val HOLD = "|hold|"
-private const val DROP = "|drop|"
-
-internal fun String?.storedStatus(source: SourceType): LibraryReadingStatus? {
-    if (source != SourceType.BOOKORBIT && source != SourceType.GRIMMORY) return null
-    return storedStatus()
-}
-
-internal fun String?.storedStatus(): LibraryReadingStatus? = when {
-    this == null -> null
-    startsWith(HOLD) -> LibraryReadingStatus.ON_HOLD
-    startsWith(DROP) -> LibraryReadingStatus.DROPPED
-    else -> null
-}
-
-// Prefix the descriptor so regrouping can still change its last field independently.
-internal fun String?.withoutStatus(status: LibraryReadingStatus?): String? = when (status) {
-    LibraryReadingStatus.ON_HOLD -> this?.removePrefix(HOLD)?.ifEmpty { null }
-    LibraryReadingStatus.DROPPED -> this?.removePrefix(DROP)?.ifEmpty { null }
-    else -> this
-}
-
-internal fun String?.withStatus(status: LibraryReadingStatus?): String? = when (status) {
-    LibraryReadingStatus.ON_HOLD -> HOLD + orEmpty()
-    LibraryReadingStatus.DROPPED -> DROP + orEmpty()
-    null -> this
-    else -> error("Only a set-aside status belongs in the catalog")
-}
-
 internal fun ReadableItem.storedFileType(): String? {
-    val raw = remoteFileType.withStatus(setAside)
-    val series = remoteSeries?.takeIf { sourceType == SourceType.BOOKORBIT } ?: return raw
-    return raw.orEmpty() + SERIES_TAG + listOf(
+    val series = remoteSeries?.takeIf { sourceType == SourceType.BOOKORBIT } ?: return remoteFileType
+    return remoteFileType.orEmpty() + SERIES_TAG + listOf(
         series.id, series.number ?: "", series.serverOrder, series.grouped,
     ).joinToString("|")
 }
@@ -55,7 +24,7 @@ private const val SERIES_FIELD_COUNT = 4
 
 internal fun String?.storedSeries(source: SourceType): RemoteSeries? {
     if (source != SourceType.BOOKORBIT || this == null || SERIES_TAG !in this) return null
-    val type = withoutStatus(storedStatus(source))?.substringBefore(SERIES_TAG)
+    val type = substringBefore(SERIES_TAG)
     return if (type in orbitTypes) parseSeries(substringAfter(SERIES_TAG).split('|')) else null
 }
 

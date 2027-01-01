@@ -37,9 +37,11 @@ class RemoteCatalogRefreshTest {
 
     @Test
     fun partialPlanOmitsSiblingsAndSeparatesMetadataFromStatus() {
-        val held = book("1").copy(setAside = LibraryReadingStatus.ON_HOLD)
-        val dropped = book("2").copy(setAside = LibraryReadingStatus.DROPPED)
-        val stored = storedCatalog(listOf(held, dropped, book("3")), 1L)
+        val held = book("1")
+        val dropped = book("2")
+        val stored = storedCatalog(listOf(held, dropped, book("3")), 1L).copy(
+            statuses = mapOf(held.id to LibraryReadingStatus.ON_HOLD, dropped.id to LibraryReadingStatus.DROPPED),
+        )
         val rows = listOf(book("1"), book("2").copy(title = "Edited")).map { it.toEntity(2) }
         val plan = checkNotNull(planRemoteCatalogRefresh(
             SourceType.GRIMMORY, null, rows, stored, CatalogStatuses(mapOf(held.id to null)),

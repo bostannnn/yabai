@@ -1,8 +1,6 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.dao.CatalogStatuses
-import com.example.unifiedreader.core.database.dao.catalogStatus
-import com.example.unifiedreader.core.database.dao.structuralRow
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.toEntity
@@ -10,7 +8,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 
 fun ReadableItem.toCatalogRow(now: Long): ReadableItemEntity =
-    (if (setAside == null) this else copy(setAside = null)).toEntity(now)
+    toEntity(now)
 
 /**
  * A null library list means a partial answer: retain all unmentioned books and libraries.
@@ -24,11 +22,11 @@ fun planRemoteCatalogRefresh(
     statuses: CatalogStatuses = CatalogStatuses(),
 ): RemoteCatalogDelta? {
     val storedById = stored.byId
-    val upsertItems = items.filterNot { item -> storedById[item.id]?.structuralRow(sourceType)?.isSameRowAs(item) == true }
+    val upsertItems = items.filterNot { item -> storedById[item.id]?.isSameRowAs(item) == true }
     // A rewritten book takes its reported status even if that value matched the planning snapshot.
     val upsertIds = upsertItems.mapTo(hashSetOf()) { it.id }
     val updates = statuses.updates.filter { (id, status) ->
-        id in upsertIds || storedById[id]?.catalogStatus(sourceType) != status
+        id in upsertIds || stored.statuses[id] != status
     }
     val removeItemIds = if (libraries == null) emptySet() else storedById.keys - items.mapTo(HashSet(items.size)) { it.id }
     val librariesChanged = libraries != null && libraries.sortedBy(LibraryEntity::id) != stored.libraries.sortedBy(LibraryEntity::id)

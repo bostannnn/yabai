@@ -1,8 +1,10 @@
 package com.example.unifiedreader
 
 import android.net.Uri
+import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ComicMetadata
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -10,10 +12,20 @@ import com.example.unifiedreader.core.model.deriveSeriesGrouping
 import com.example.unifiedreader.core.model.isSeriesContainer
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
+import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryDerivedStateComputer
+import com.example.unifiedreader.feature.library.LibrarySeriesContinuationResolver
+import com.example.unifiedreader.feature.library.LibraryWindowBadges
+import com.example.unifiedreader.feature.library.shelves.LibraryShelvesInput
+import com.example.unifiedreader.feature.library.shelves.LibraryShelvesStateComputer
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +42,87 @@ class AppPagedWindowBadgeResolverTest {
     private val grouping = deriveSeriesGrouping(SourceType.KAVITA, listOf(issueOne, issueTwo, standalone))
     private val rootItems = grouping.rootItems
     private val containerId = rootItems.first(ReadableItem::isSeriesContainer).id
+
+    @Test
+    fun inMemoryGridUsesProjectedStatusesEvenBeforeHydration() {
+        val book = standalone.copy(sourceType = SourceType.GRIMMORY)
+        val state = AppUiState(
+            selectedSource = book.sourceType,
+            items = listOf(book),
+            setAsideByItemId = mapOf(book.id to LibraryReadingStatus.ON_HOLD),
+        )
+        val computer = LibraryDerivedStateComputer()
+        val input = state.toLibraryDerivedStateInput()
+        val quick = state.withLibraryDerivedState(computer.computeQuick(input))
+        assertSame(quick.displayReadingStatusByItemId, quick.windowReadingStatuses())
+        assertTrue(state.withLibraryDerivedState(computer.compute(input)).libraryHasAllBadges)
+    }
+
+    @Test
+    fun aFullPassOnTheSeedStillNeedsTheWindowAndUnseededStatusChangesInvalidateIt() {
+        val book = standalone.copy(sourceType = SourceType.BOOKORBIT)
+        val seed = AppUiState(selectedSource = book.sourceType, items = listOf(book.copy(id = "seed")))
+        val computer = LibraryDerivedStateComputer()
+        val cold = seed.withLibraryDerivedState(computer.compute(seed.toLibraryDerivedStateInput()))
+        assertTrue(!cold.libraryHasAllBadges)
+        val held = cold.copy(setAsideByItemId = mapOf(book.id to LibraryReadingStatus.ON_HOLD))
+        assertTrue(cold.libraryShelvesStateSignature() != held.libraryShelvesStateSignature())
+        assertEquals(LibraryReadingStatus.ON_HOLD, held.windowReadingStatuses()[book.id])
+        assertEquals(cold.displayReadingStatusByItemId, held.windowReadingStatuses() - book.id)
+        val full = held.copy(hydratedSources = setOf(book.sourceType), items = seed.items + book)
+        val quick = full.withLibraryDerivedState(computer.computeQuick(full.toLibraryDerivedStateInput()))
+        assertSame(quick.displayReadingStatusByItemId, quick.windowReadingStatuses())
+        assertTrue(full.withLibraryDerivedState(computer.compute(full.toLibraryDerivedStateInput())).libraryHasAllBadges)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun delayedColdShelfCannotReintroduceABookHeldOutsideTheSeed() = runTest {
+        val book = standalone.copy(sourceType = SourceType.BOOKORBIT)
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val coordinator = AppLibraryStateRecomputeCoordinator(
+            LibraryDerivedStateComputer(), LibraryShelvesStateComputer(LibrarySeriesContinuationResolver()),
+            shelvesInputResolver = { state ->
+                val summary = ItemProgressSummary("Continue", 0.4f, lastReadAtEpochMillis = 1L, setAside = state.setAsideByItemId[book.id])
+                entered.complete(Unit)
+                release.await()
+                LibraryShelvesInput(book.sourceType, listOf(book), mapOf(book.id to summary))
+            },
+            appDispatchers = AppDispatchers(io = dispatcher, default = dispatcher),
+        )
+        val initial = coordinator.initialize(AppUiState(selectedSource = book.sourceType))
+        val shown = mutableListOf<AppUiState>()
+        coordinator.seedColdStartShelves(this, shown::add)
+        entered.await()
+        val held = mapOf(book.id to LibraryReadingStatus.ON_HOLD)
+        coordinator.updateState(initial, { it.copy(setAsideByItemId = held) }, this, shown::add)
+        release.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertTrue(shown.isNotEmpty())
+        assertTrue(shown.none { it.libraryShelvesState.continueReading.isNotEmpty() })
+    }
+
+    @Test
+    fun boundedStatusesReachBadgesBeforeCatalogHydrationWithoutASavedPlace() = runBlocking {
+        val book = standalone.copy(sourceType = SourceType.BOOKORBIT)
+        val members = listOf(book)
+        val lookup = FakeMemberLookup(members)
+        val resolver = AppPagedWindowBadgeResolver(
+            lookup, AppLibraryStateAssembler(FakeLocalDocumentRepository(), emptyList()), FakeReaderSessionStore(),
+        )
+        for (status in listOf(LibraryReadingStatus.ON_HOLD, LibraryReadingStatus.DROPPED, null)) {
+            lookup.statuses = if (status == null) emptyMap() else mapOf(book.id to status)
+            val badges = resolver.resolve(book.sourceType, members, emptyMap(), emptySet())
+            assertEquals(status ?: LibraryReadingStatus.NOT_STARTED, badges.readingStatusByItemId[book.id])
+            assertEquals(status, badges.displayProgressByItemId[book.id]?.setAside)
+            val state = AppUiState(selectedSource = book.sourceType, setAsideByItemId = lookup.statuses)
+            assertEquals(status, state.bookPageProgress(book.id, badges)[book.id]?.setAside)
+            // While the prefix resolves, the open book can be further down the window.
+            assertEquals(status, state.bookPageProgress(book.id, LibraryWindowBadges())[book.id]?.setAside)
+        }
+    }
 
     @Test
     fun `resolves container badges from bounded progress, ratings and downloads`() = runBlocking {
@@ -169,6 +262,8 @@ class AppPagedWindowBadgeResolverTest {
 private class FakeMemberLookup(
     private val members: List<ReadableItem>,
 ) : ReadableItemLookup {
+    var statuses = emptyMap<String, LibraryReadingStatus>()
+    override suspend fun statusesFor(items: List<ReadableItem>) = statuses.filterKeys { id -> items.any { it.id == id } }
     override suspend fun getItemById(itemId: String): ReadableItem? = members.firstOrNull { it.id == itemId }
     override suspend fun getItemsByIds(itemIds: List<String>): List<ReadableItem> =
         members.filter { it.id in itemIds }

@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import androidx.annotation.VisibleForTesting
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
@@ -18,10 +19,12 @@ internal fun buildProgressSummaries(
     items: List<ReadableItem>,
     progressByItemId: Map<String, ReaderProgressSnapshot>,
     sessionByItemId: Map<String, ReaderSessionSnapshot>,
+    statuses: Map<String, LibraryReadingStatus> = emptyMap(),
     localPageCountProvider: (ReadableItem) -> Int,
 ): Map<String, ItemProgressSummary> = items.associateNotNull { item ->
+    val setAside = statuses[item.id]
     val progress = progressByItemId[item.id]?.takeUnless { it.isExplicitUnreadReset }
-        ?: return@associateNotNull item.statusWithoutPosition()
+        ?: return@associateNotNull item.statusWithoutPosition(setAside)
     val sessionPageCount = sessionByItemId[item.id]?.pageCount?.takeIf { it > 0 }
     val comic = item.format.isComicReaderFormat()
     val finished = progress.isFinished || item.serverComicComplete(progress)
@@ -44,15 +47,16 @@ internal fun buildProgressSummaries(
             isFinished = finished,
             lastReadAtEpochMillis = progress.updatedAtEpochMillis,
         )
-    } ?: return@associateNotNull item.statusWithoutPosition()
-    val status = if (item.sourceType == SourceType.BOOKORBIT || item.setAside != null) {
-        summary.copy(inferFinishFromFraction = item.sourceType != SourceType.BOOKORBIT, setAside = item.setAside)
+    } ?: return@associateNotNull item.statusWithoutPosition(setAside)
+    val status = if (item.sourceType == SourceType.BOOKORBIT || setAside != null) {
+        summary.copy(inferFinishFromFraction = item.sourceType != SourceType.BOOKORBIT, setAside = setAside)
     } else summary
     val chapter = sessionByItemId[item.id]?.chapterPosition
     item.id to status.withChapter(chapter, item.sourceType, progress)
 }
 
-private fun ReadableItem.statusWithoutPosition() = setAside?.let { id to ItemProgressSummary("", 0f, setAside = it) }
+private fun ReadableItem.statusWithoutPosition(setAside: LibraryReadingStatus?) =
+    setAside?.let { id to ItemProgressSummary("", 0f, setAside = it) }
 
 private fun ReadableItem.serverComicComplete(progress: ReaderProgressSnapshot): Boolean =
     sourceType !in statusOnlySources && progress.percent == 1.0 && format.isComicReaderFormat()
