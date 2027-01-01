@@ -110,7 +110,7 @@ class AppJournalActionsTest {
         val controller = AppLibraryReadStatusController(ApplyReadStatusChangeUseCase(progress, repository))
         val messages = mutableListOf<AppToastMessage>()
 
-        controller.setReadStatus(listOf(book), false, JournalWriteQueue(this), this) { messages += it }
+        controller.setReadStatus(listOf(book), false, JournalWriteQueue(this), this, ReadStatusCallbacks { messages += it })
         runCurrent()
 
         assertEquals(0, journalUpdates)
@@ -132,11 +132,12 @@ class AppJournalActionsTest {
         val writes = JournalWriteQueue(this)
         val messages = mutableListOf<AppToastMessage>()
         val items = listOf(book, other)
-        controller.setReadStatus(items, true, writes, this) { messages += it }
+        val callbacks = ReadStatusCallbacks { messages += it }
+        controller.setReadStatus(items, true, writes, this, callbacks)
         runCurrent()
         assertEquals("2 books marked as finished", messages.single().text)
 
-        controller.setReadStatus(items, false, writes, this) { messages += it }
+        controller.setReadStatus(items, false, writes, this, callbacks)
         runCurrent()
         assertEquals(listOf(AppToastIcon.Done, AppToastIcon.Error), messages.map { it.icon })
     }

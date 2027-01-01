@@ -39,16 +39,18 @@ class AppLibraryProgressRefreshCoordinator @Inject constructor(
                 )
             }
             if (requestId != refreshRequestId) return@launch
-            // The same catalog, or one with the same books: compared off the main thread, since a set of
-            // every id costs a few milliseconds there on each tap that opens a series or a book.
+            // A new catalog can change a summary even if every id is still present.
             val currentItems = stateProvider().items
             val hasSameItems = currentItems === items ||
-                withContext(appDispatchers.default) { currentItems.hasSameIdsAs(items) }
+                withContext(appDispatchers.default) { currentItems.hasSameProgressInputsAs(items) }
             if (!hasSameItems || requestId != refreshRequestId || stateProvider().items !== currentItems) return@launch
+            // While a projection is pending, the reducer can already have a newer catalog than the UI.
+            var applied = false
             updateState { state ->
-                state.copy(progressByItemId = progressByItemId)
+                applied = state.items === currentItems
+                if (applied) state.copy(progressByItemId = progressByItemId) else state
             }
-            refreshDownloadedRemoteItemIds(currentItems)
+            if (applied) refreshDownloadedRemoteItemIds(currentItems)
         }.also { job ->
             job.invokeOnCompletion {
                 if (refreshJob === job) {
@@ -75,5 +77,12 @@ internal suspend fun refreshAfterSyncs(states: Flow<AppUiState>, refresh: () -> 
 
 private class SyncedCatalog(val isSyncing: Boolean, val items: List<ReadableItem>)
 
-private fun List<ReadableItem>.hasSameIdsAs(other: List<ReadableItem>): Boolean =
-    mapTo(hashSetOf(), ReadableItem::id) == other.mapTo(hashSetOf(), ReadableItem::id)
+private fun List<ReadableItem>.hasSameProgressInputsAs(other: List<ReadableItem>): Boolean {
+    if (size != other.size) return false
+    val previous = other.associateBy(ReadableItem::id)
+    return all { item ->
+        val old = previous[item.id] ?: return@all false
+        old.setAside == item.setAside && old.sourceType == item.sourceType &&
+            old.format == item.format && old.pageCount == item.pageCount
+    }
+}

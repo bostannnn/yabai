@@ -30,7 +30,7 @@ internal val LibraryReadingStatus.glyph: ImageVector
 
 internal val LocalSeriesStatus = compositionLocalOf<Pair<LibraryStatusScope, LibraryStatusActions>?> { null }
 
-/** A point lookup for book labels only. Never feed these values to filters or series aggregation. */
+/** Book labels and picker availability only. Never feed these values to filters or writes. */
 val LocalAcceptedReadingStatus = compositionLocalOf<(String) -> LibraryReadingStatus?> { { null } }
 
 @Composable
@@ -43,16 +43,21 @@ internal fun LibraryStatusPicker(
     actions: LibraryStatusActions,
     modifier: Modifier = Modifier,
     placement: ReadingStatusPlacement = ReadingStatusPlacement.Inline,
-    current: LibraryReadingStatus? = scope.current,
     onChosen: () -> Unit = {},
 ) {
     if (scope.items.isEmpty()) return
+    val accepted = LocalAcceptedReadingStatus.current
+    fun pending() = scope.items.firstNotNullOfOrNull { accepted(it.id) }
+    val overlay = pending()
+    val current = overlay?.takeIf { scope.items.size == 1 } ?: scope.current
     fun choice(status: LibraryReadingStatus) = ReadingStatusChoice(status.label, status.glyph, scope.changeCount(status))
     val options = scope.choices(actions.supports).associateBy(::choice)
     ReadingStatusPicker(
         current = current?.let(::choice),
+        enabled = overlay == null,
         choices = options.keys.toList(),
         onChoose = { picked ->
+            if (pending() != null) return@ReadingStatusPicker
             val status = options.getValue(picked)
             if (LibraryPerfLog.ENABLED) LibraryStatusPerf.tap(picked.changes) { actions.change(scope, status) }
             else actions.change(scope, status)

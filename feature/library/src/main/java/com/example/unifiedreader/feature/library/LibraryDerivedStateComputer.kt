@@ -257,7 +257,7 @@ private fun buildLibraryBrowseContextKey(
     val seriesKey = input.selectedSeriesKeys[source].takeIf { source.profile.seriesGrouping != null }
     return seriesKey?.let { key ->
         "$prefix:series:${key.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
-    } ?: input.orderedItemScope?.takeIf { source == SourceType.KAVITA }?.let { scope ->
+    } ?: input.orderedItemScope?.takeIf { source == SourceType.KAVITA && !it.isColdStart }?.let { scope ->
         "$prefix:ordered:${scope.key.keyComponent()}:${libraryBrowseStateKeySuffix(input)}"
     } ?: "$prefix:root:${libraryBrowseStateKeySuffix(input)}"
 }

@@ -14,6 +14,11 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
+internal class ReadStatusCallbacks(
+    val onAccepted: StatusAccepted = { _, _ -> },
+    val onProgressChanged: (AppToastMessage) -> Unit,
+)
+
 class AppLibraryReadStatusController @Inject constructor(
     private val applyReadStatusChangeUseCase: ApplyReadStatusChangeUseCase,
     private val orbit: BookOrbitProgressSyncService? = null,
@@ -63,13 +68,12 @@ class AppLibraryReadStatusController @Inject constructor(
         return null
     }
 
-    fun setReadStatus(
+    internal fun setReadStatus(
         items: List<ReadableItem>,
         markAsRead: Boolean,
         writes: JournalWriteQueue,
         scope: CoroutineScope,
-        onAccepted: StatusAccepted = { _, _ -> },
-        onProgressChanged: (AppToastMessage) -> Unit,
+        callbacks: ReadStatusCallbacks,
     ) {
         val updates = mutableListOf<Deferred<Result<Unit>>>()
         val ids = mutableListOf<String>()
@@ -94,17 +98,17 @@ class AppLibraryReadStatusController @Inject constructor(
             val results = updates.awaitAll()
             val accepted = ids.filterIndexed { index, _ -> results[index].isSuccess }
             if (accepted.isNotEmpty()) {
-                onAccepted(accepted, if (markAsRead) LibraryReadingStatus.FINISHED else LibraryReadingStatus.NOT_STARTED)
+                callbacks.onAccepted(accepted, if (markAsRead) LibraryReadingStatus.FINISHED else LibraryReadingStatus.NOT_STARTED)
             }
             val error = failure?.statusFailure(results.size)
             if (error != null) {
-                onProgressChanged(error)
+                callbacks.onProgressChanged(error)
             } else if (localFailure) {
-                onProgressChanged(journalError("Couldn't update reading progress on this device"))
+                callbacks.onProgressChanged(journalError("Couldn't update reading progress on this device"))
             } else if (results.any { it.isFailure }) {
-                onProgressChanged(journalError("Couldn't update reading status in your journal"))
+                callbacks.onProgressChanged(journalError("Couldn't update reading status in your journal"))
             } else if (results.isNotEmpty()) {
-                onProgressChanged(AppToasts.readStatus(markedAsRead = markAsRead, count = results.size))
+                callbacks.onProgressChanged(AppToasts.readStatus(markedAsRead = markAsRead, count = results.size))
             }
         }
     }

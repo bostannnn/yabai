@@ -58,14 +58,15 @@ class AppOnlineReadStatusTest {
     fun close() = db.close()
 
     @Test
-    fun acceptedStatusBridgesObservationUntilTheSameOrConflictingSnapshot() = runTest {
+    fun acceptedStatusWaitsForAMatchOrExpiresOnConflict() = runTest {
         val harness = AppCatalogTestHarness(this, listOf(book))
-        var state = harness.recomputeCoordinator.initialize(AppUiState(selectedSource = book.sourceType))
+        // Real Room IO must not let runTest advance the overlay's expiry clock.
+        val expiry = TestScope()
+        val overlay = AppReadingStatus { expiry.testScheduler.currentTime }
+        var state = harness.recomputeCoordinator.initialize(AppUiState(selectedSource = book.sourceType, acceptedReadingStatuses = overlay))
         val update = harness.recomputingUpdater(backgroundScope, { state }) { state = it }
         harness.coordinator(emptyList()).observeCatalog(backgroundScope, { state }, update)
         runCurrent()
-        // Real Room IO must not let runTest advance the overlay's expiry clock.
-        val expiry = TestScope()
         val accepted = acceptedStatuses(expiry.backgroundScope) { state }
         val controller = controller { _, _ -> assertTrue(state.acceptedReadingStatuses.isEmpty) }
         val dropped = LibraryReadingStatus.DROPPED
@@ -84,8 +85,7 @@ class AppOnlineReadStatusTest {
             val row = checkNotNull(db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull())
             harness.repository.emitItems(listOf(book.copy(setAside = row.setAside)))
             runCurrent()
-            if (settled == book.setAside) {
-                // A -> B -> A before observation. The repository conflates the equal final list.
+            if (settled != dropped) {
                 assertEquals(dropped, shown())
                 expiry.advanceTimeBy(30_000)
                 expiry.runCurrent()
@@ -93,6 +93,31 @@ class AppOnlineReadStatusTest {
             assertTrue(state.acceptedReadingStatuses.isEmpty)
             assertEquals(settled ?: LibraryReadingStatus.NOT_STARTED, shown())
         }
+    }
+
+    @Test
+    fun olderChangedCatalogArrivingAfterAcceptanceDoesNotFlipTheLabelBack() = runTest {
+        val other = book.copy(id = "2", remoteId = "2")
+        val harness = AppCatalogTestHarness(this, listOf(book, other))
+        var state = harness.recomputeCoordinator.initialize(AppUiState(selectedSource = book.sourceType))
+        val update = harness.recomputingUpdater(backgroundScope, { state }) { state = it }
+        harness.coordinator(emptyList()).observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        val dropped = LibraryReadingStatus.DROPPED
+        val accept = acceptedStatuses(backgroundScope) { state }
+        accept(listOf(book.id), dropped)
+        fun shown() = state.acceptedReadingStatuses(book.id) ?: state.displayReadingStatusByItemId[book.id]
+        assertEquals(dropped, shown())
+        val renamed = other.copy(title = "Renamed")
+        harness.repository.emitItems(listOf(book, renamed))
+        runCurrent()
+        assertTrue(renamed in state.items)
+        assertEquals(book.setAside, state.displayReadingStatusByItemId[book.id])
+        assertEquals(dropped, shown())
+        harness.repository.emitItems(listOf(book.copy(setAside = dropped), renamed))
+        runCurrent()
+        assertTrue(state.acceptedReadingStatuses.isEmpty)
+        assertEquals(dropped, shown())
     }
 
     @Test
@@ -107,10 +132,11 @@ class AppOnlineReadStatusTest {
         val controller = AppLibraryReadStatusController(ApplyReadStatusChangeUseCase(ReaderSessionProgressStoreAdapter(reader), failing))
         val batches = mutableListOf<List<String>>()
         coroutineScope {
-            controller.setReadStatus(listOf(first, second), true, JournalWriteQueue(this), this, { ids, status ->
+            val callbacks = ReadStatusCallbacks({ ids, status ->
                 assertEquals(LibraryReadingStatus.FINISHED, status)
                 batches += ids
             }) { assertTrue(it.isError) }
+            controller.setReadStatus(listOf(first, second), true, JournalWriteQueue(this), this, callbacks)
         }
         assertEquals(listOf(listOf(second.id)), batches)
     }
@@ -163,7 +189,8 @@ class AppOnlineReadStatusTest {
             for (finish in listOf(false, true)) {
                 val messages = mutableListOf<AppToastMessage>()
                 coroutineScope {
-                    controller.setReadStatus(listOf(item), finish, JournalWriteQueue(this), this, accepted) { messages += it }
+                    val callbacks = ReadStatusCallbacks(accepted) { messages += it }
+                    controller.setReadStatus(listOf(item), finish, JournalWriteQueue(this), this, callbacks)
                 }
                 assertTrue(state.acceptedReadingStatuses.isEmpty)
                 assertEquals(item.setAside, state.acceptedReadingStatuses(item.id) ?: state.displayReadingStatusByItemId[item.id])
@@ -188,7 +215,7 @@ class AppOnlineReadStatusTest {
             reader.saveProgress(item, ReaderLocator(LocatorType.PERCENT, percent = 0.4))
             val messages = mutableListOf<AppToastMessage>()
             coroutineScope {
-                controller.setReadStatus(listOf(item), finish, JournalWriteQueue(this), this) { messages += it }
+                controller.setReadStatus(listOf(item), finish, JournalWriteQueue(this), this, ReadStatusCallbacks { messages += it })
             }
             assertNull(db.remoteCatalogDao().getLibraryItemById(item.id)?.toDomainOrNull()?.setAside)
             assertEquals(finish, reader.getProgress(item)?.isFinished)

@@ -9,9 +9,10 @@ import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.library.readingStatus
 import com.example.unifiedreader.ui.components.AppToastIcon
 import com.example.unifiedreader.ui.components.AppToastMessage
-import java.lang.ref.WeakReference
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -24,38 +25,42 @@ internal fun acceptedStatuses(scope: CoroutineScope, state: AppUiStateProvider):
 }
 
 /** Only the visible status controls observe this state. A batch never retains an old catalogue. */
-class AppReadingStatus : (String) -> LibraryReadingStatus? {
-    private class Batch(val status: LibraryReadingStatus, items: List<ReadableItem>) {
-        val catalog = WeakReference(items)
-    }
+class AppReadingStatus(
+    private val nowMillis: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
+) : (String) -> LibraryReadingStatus? {
+    private class Batch(val status: LibraryReadingStatus, val expiresAt: Long)
 
+    private var expiry: Job? = null
     private var entries by mutableStateOf(emptyMap<String, Batch>())
     internal val isEmpty get() = entries.isEmpty()
     override fun invoke(id: String): LibraryReadingStatus? = entries[id]?.status
 
     internal fun publish(state: AppUiState, ids: List<String>, status: LibraryReadingStatus, scope: CoroutineScope) {
-        val batch = Batch(status, state.items)
+        val batch = Batch(status, nowMillis() + OverlayTimeoutMillis)
         val next = entries.toMutableMap()
         for (id in ids) {
             if (state.displayReadingStatusByItemId[id] == status) next.remove(id) else next[id] = batch
         }
         entries = next
-        if (next.isEmpty()) return
-        // A -> B -> A can be conflated into no emission at all. Never expire a subsequent acceptance.
-        scope.launch {
-            delay(OverlayTimeoutMillis)
-            entries = entries.filterValues { it !== batch }
+        if (expiry?.isActive == true || batch !in next.values) return
+        expiry = scope.launch {
+            while (entries.isNotEmpty()) {
+                val deadline = entries.values.minOf { it.expiresAt }
+                delay(deadline - nowMillis())
+                // A later acceptance may have replaced the batch while we slept.
+                val now = maxOf(deadline, nowMillis())
+                entries = entries.filterValues { it.expiresAt > now }
+            }
         }
     }
 
     internal fun reconcile(state: AppUiState) {
         if (entries.isEmpty()) return
-        // There is no Room revision here. The first projection with a different items list wins,
-        // even if its read was already in flight at acceptance. Same-list recomputes must match.
+        // An older read can deliver a new list with unrelated edits.
         entries = entries.filter { (id, batch) ->
-            batch.catalog.get() === state.items &&
-                (state.displayReadingStatusByItemId[id] ?: state.displayProgressByItemId[id].readingStatus()) != batch.status
+            (state.displayReadingStatusByItemId[id] ?: state.displayProgressByItemId[id].readingStatus()) != batch.status
         }
+        if (entries.isEmpty()) expiry?.cancel()
     }
 }
 

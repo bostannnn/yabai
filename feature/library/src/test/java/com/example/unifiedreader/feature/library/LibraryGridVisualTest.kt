@@ -18,13 +18,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.unifiedreader.core.model.FormatType
@@ -35,6 +40,7 @@ import com.example.unifiedreader.feature.library.menu.LibraryItemMenuButton
 import com.example.unifiedreader.ui.components.AppLayout
 import com.example.unifiedreader.ui.components.LocalAppBackLayer
 import com.example.unifiedreader.ui.components.rememberAppBackLayer
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -78,8 +84,34 @@ class LibraryGridVisualTest {
         checkShown("On hold")
         rule.runOnIdle { accepted = LibraryReadingStatus.DROPPED }
         checkShown("Dropped")
+        rule.onNodeWithContentDescription("Reading status, Dropped").assertIsNotEnabled().performTouchInput { click() }
+        rule.onNodeWithText("Finished").assertDoesNotExist()
         rule.runOnIdle { accepted = null }
         checkShown("On hold")
+        rule.onNodeWithContentDescription("Reading status, On hold").assertIsEnabled()
+    }
+
+    @Test
+    fun acceptingOneBookClosesAndDisablesTheBulkPickerUntilReconciliation() {
+        val item = book.copy(sourceType = SourceType.GRIMMORY, remoteId = book.id)
+        val scope = LibraryStatusScope(listOf(item.copy(id = "2", remoteId = "2"), item), emptyMap())
+        val actions = LibraryStatusActions(supports = { true }, change = { _, _ -> error("Stale selection applied") })
+        var accepted by mutableStateOf<LibraryReadingStatus?>(null)
+        val lookup: (String) -> LibraryReadingStatus? = { id -> accepted.takeIf { id == item.id } }
+        rule.setContent {
+            CompositionLocalProvider(LocalAcceptedReadingStatus provides lookup) {
+                LibraryStatusPicker(scope, actions)
+            }
+        }
+        val control = rule.onNodeWithContentDescription("Reading status, Not started")
+        control.performClick()
+        rule.onNodeWithText("Finished").assertExists()
+        rule.runOnIdle { accepted = LibraryReadingStatus.ON_HOLD }
+        control.assertIsNotEnabled().performTouchInput { click() }
+        rule.onNodeWithText("Finished").assertDoesNotExist()
+        rule.runOnIdle { accepted = null }
+        control.assertIsEnabled()
+        rule.onNodeWithText("Finished").assertDoesNotExist()
     }
 
     @Test
@@ -141,7 +173,7 @@ class LibraryGridVisualTest {
     }
 
     @Test
-    fun `an empty grid offers sync only after the catalog is known to be empty`() {
+    fun `an empty grid stops loading with the source regardless of catalog count`() {
         var count by mutableStateOf<Int?>(null)
         var loading by mutableStateOf(true)
         rule.setContent {
@@ -153,19 +185,35 @@ class LibraryGridVisualTest {
                 )
             }
         }
-        fun assertLoading() {
-            rule.onNodeWithTag(LibraryGridLoadingTag).assertExists()
-            rule.onNodeWithText("No books yet").assertDoesNotExist()
-            rule.onNodeWithText("Sync now").assertDoesNotExist()
+        rule.onNodeWithTag(LibraryGridLoadingTag).assertExists()
+        rule.onNodeWithText("Sync now").assertDoesNotExist()
+        for (total in listOf(null, 1, 0)) {
+            rule.runOnIdle {
+                loading = false
+                count = total
+            }
+            rule.onNodeWithTag(LibraryGridLoadingTag).assertDoesNotExist()
+            rule.onNodeWithText("No books yet").assertExists()
+            rule.onNodeWithText("Sync now").assertExists()
         }
-        assertLoading()
-        rule.runOnIdle { loading = false }
-        assertLoading()
-        rule.runOnIdle { count = 1 }
-        assertLoading()
-        rule.runOnIdle { count = 0 }
+    }
+
+    @Test
+    fun `hydrated and empty paged grid offers a working sync action`() {
+        var syncs = 0
+        rule.setContent {
+            MaterialTheme {
+                LibraryScreen(
+                    selectedSource = SourceType.KAVITA, browseContextKey = "hydrated",
+                    items = emptyList(), viewMode = LibraryViewMode.Grid, onItemSelected = {},
+                    totalItemCount = 1, isLoadingSource = false, pagedGridItems = emptyFlow(), onSyncLibrary = { syncs++ },
+                )
+            }
+        }
+        rule.onNodeWithTag(LibraryGridLoadingTag).assertDoesNotExist()
         rule.onNodeWithText("No books yet").assertExists()
-        rule.onNodeWithText("Sync now").assertExists()
+        rule.onNodeWithText("Sync now").performClick()
+        rule.runOnIdle { assertEquals(1, syncs) }
     }
 
     @Test

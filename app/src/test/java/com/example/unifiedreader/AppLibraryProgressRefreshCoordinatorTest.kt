@@ -2,6 +2,8 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,19 +11,33 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class AppLibraryProgressRefreshCoordinatorTest {
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test
     fun `stale refresh result is ignored when library items change`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
         val firstItem = sampleItem(id = "first", format = FormatType.EPUB)
         val secondItem = sampleItem(id = "second", format = FormatType.EPUB)
+        assertRefreshDiscarded(firstItem, secondItem)
+    }
+
+    @Test
+    fun `stale refresh is ignored when the same book changes from on hold to dropped`() = runTest {
+        val held = sampleItem(format = FormatType.EPUB).copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val dropped = held.copy(setAside = LibraryReadingStatus.DROPPED)
+        assertRefreshDiscarded(held, dropped)
+        assertRefreshDiscarded(held, dropped, pendingProjection = true)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun TestScope.assertRefreshDiscarded(firstItem: ReadableItem, secondItem: ReadableItem, pendingProjection: Boolean = false) {
+        val dispatcher = StandardTestDispatcher(testScheduler)
         val readerSessionStore = FakeReaderSessionStore().apply {
             saveProgress(
                 item = firstItem,
@@ -43,13 +59,14 @@ class AppLibraryProgressRefreshCoordinatorTest {
                 default = dispatcher,
             ),
         )
-        var state = AppUiState(items = listOf(firstItem))
-        var refreshDownloadedItems: List<com.example.unifiedreader.core.model.ReadableItem>? = null
+        val published = AppUiState(items = listOf(firstItem))
+        var state = published
+        var refreshDownloadedItems: List<ReadableItem>? = null
         var updateCalls = 0
 
         coordinator.refresh(
-            scope = backgroundScope,
-            stateProvider = { state },
+            scope = this,
+            stateProvider = { if (pendingProjection) published else state },
             updateState = { transform ->
                 state = transform(state)
                 updateCalls += 1
@@ -58,12 +75,13 @@ class AppLibraryProgressRefreshCoordinatorTest {
                 refreshDownloadedItems = items
             },
         )
-        state = state.copy(items = listOf(secondItem))
+        val latest = state.copy(items = listOf(secondItem))
+        state = latest
 
         advanceUntilIdle()
 
-        assertEquals(0, updateCalls)
-        assertEquals(emptyMap<String, com.example.unifiedreader.feature.library.ItemProgressSummary>(), state.progressByItemId)
+        if (!pendingProjection) assertEquals(0, updateCalls)
+        assertSame(latest, state)
         assertNull(refreshDownloadedItems)
     }
 

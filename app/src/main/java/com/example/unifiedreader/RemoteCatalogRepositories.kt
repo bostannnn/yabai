@@ -135,7 +135,7 @@ interface StartupRemoteCatalogCacheSeeder {
 
 interface ColdStartCatalogSeeder {
     /**
-     * Loads the cached books represented by the given grid ids into the catalog so a cold start can
+     * Loads exactly the given cached items (by id) into the in-memory catalog so a cold start can
      * render the last-seen view before the full catalog hydrates. No-ops if the source already has
      * items or is hydrated, so it never shrinks a fully loaded catalog.
      */
@@ -286,12 +286,19 @@ class RoomRemoteCatalogRepository(
                 logSeedFailure("Unable to seed cold-start remote catalog libraries.", throwable)
             }
             runSuspendCatching {
-                remoteCatalogDao.getLibraryItemsForGridRoots(sourceType.name, orderedItemIds)
+                remoteCatalogDao.getLibraryItemsByIds(orderedItemIds)
                     .mapNotNull(ReadableItemLibraryEntity::toDomainOrNull)
+                    .filter { item -> item.sourceType == sourceType }
             }.onSuccess { items ->
-                // A full read can finish while the seed is in flight.
-                itemsState.update { current ->
-                    if (hydrationState.value || current.any { it.sourceType == sourceType }) current else current + items
+                // Only publish while the source is still empty; the full catalog (once loaded)
+                // always wins so the bounded cold-start set never shrinks it.
+                val current = itemsState.value
+                if (current.none { item -> item.sourceType == sourceType }) {
+                    itemsState.value = current.replaceSource(
+                        sourceType = sourceType,
+                        replacement = items,
+                        sourceSelector = ReadableItem::sourceType,
+                    )
                 }
             }.onFailure { throwable ->
                 logSeedFailure("Unable to seed cold-start remote catalog items.", throwable)

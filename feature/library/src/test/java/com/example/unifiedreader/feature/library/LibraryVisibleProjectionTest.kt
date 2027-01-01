@@ -13,6 +13,7 @@ import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.remoteLibraryId
 import com.example.unifiedreader.core.model.seriesContainerId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -71,6 +72,19 @@ class LibraryVisibleProjectionTest {
         val input = root.copy(selectedLibrarySortMode = LibrarySortMode.ISSUE_COUNT)
         assertPasses(input.copy(orderedItemScope = saved), blame, akira)
         assertPasses(input, akira, blame, book.id)
+    }
+
+    @Test
+    fun `paged Kavita keeps its landing key through cold start and hydration`() {
+        val landing = root.copy(pagedGridActive = true)
+        val saved = LibraryOrderedItemScope.coldStart(source, listOf(blame, akira))
+        val restoring = landing.copy(orderedItemScope = saved)
+        val key = computer.compute(landing).libraryBrowseContextKey
+        assertEquals(key, computer.computeQuick(restoring).libraryBrowseContextKey)
+        assertEquals(key, computer.compute(restoring).libraryBrowseContextKey)
+        assertEquals(key, computer.compute(landing).libraryBrowseContextKey)
+        val list = landing.copy(orderedItemScope = LibraryOrderedItemScope("list", saved.itemIds))
+        assertNotEquals(key, computer.compute(list).libraryBrowseContextKey)
     }
 
     @Test

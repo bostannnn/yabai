@@ -329,8 +329,6 @@ fun LibraryScreen(
         sourceUnreachable = sourceUnreachable,
         sourceNotConnected = sourceNotConnected,
     )
-    val waitingForBooks = gridIsEmpty && emptyReason == LibraryEmptyReason.Empty && !catalogEmpty
-    val showGridLoading = isLoadingSource || waitingForBooks || (isPaged && pagedItems!!.loadState.refresh is LoadState.Loading)
     val listSelection = if (selectAnyItem) LocalLibraryListSelection.current else null
     val selectionItems = if (isPaged) renderedItems else items
     fun canSelect(item: ReadableItem) = selectAnyItem || item.canSelectInLibrary(selectedSource, downloadableItemIds, downloadingItemIds)
@@ -373,7 +371,8 @@ fun LibraryScreen(
     val deal = rememberLibraryGridDeal(gridState, browseContextKey, isPaged, change != null, startPosition)
     val gridItemCount = if (isPaged) pagedItems!!.itemCount else visibleItems.size
     val pendingScrollRestore = rememberLibraryScrollRestore(
-        gridState, browseContextKey, startPosition, leadingContentItemCount + gridItemCount, showGridLoading, pagedItems,
+        gridState, browseContextKey, startPosition, leadingContentItemCount + gridItemCount,
+        isLoadingSource || pagedItems?.loadState?.refresh is LoadState.Loading, pagedItems,
     )
     val dateAddedTopItemId = if (showSortControl && sortMode == LibrarySortMode.DATE_ADDED) {
         renderedItems.firstOrNull()?.id
@@ -571,7 +570,7 @@ fun LibraryScreen(
                 LibraryFilterRow(
                     frame = frame,
                     // Leave a single retry target when the empty state already has Try again.
-                    showConnectionStatus = !gridIsEmpty || showGridLoading || onRetrySource == null ||
+                    showConnectionStatus = !gridIsEmpty || isLoadingSource || onRetrySource == null ||
                         emptyReason != LibraryEmptyReason.SourceUnreachable,
                     scaleJacket = if (sample == null) null else { bounds ->
                         BookCover(
@@ -619,7 +618,7 @@ fun LibraryScreen(
             // Their spacing already contributes one or two grid gaps before the first cover.
             val page = behind?.let {
                 rememberLibraryFoldPage(
-                    it, gridState, width, height, held, cover ?: LibrarySheetCover(alone), gridLoading = gridIsEmpty && showGridLoading,
+                    it, gridState, width, height, held, cover ?: LibrarySheetCover(alone), gridLoading = gridIsEmpty && isLoadingSource,
                 )
             }
             val sheet = page?.let {
@@ -699,7 +698,7 @@ fun LibraryScreen(
                 if (gridIsEmpty) {
                     item(
                         key = "empty-state",
-                        contentType = if (showGridLoading) {
+                        contentType = if (isLoadingSource) {
                             LibraryScreenContentTypes.LoadingState
                         } else {
                             LibraryScreenContentTypes.EmptyState
@@ -714,7 +713,7 @@ fun LibraryScreen(
                                 fadeOutSpec = AppMotion.effects(),
                             ).librarySlideRow(frame.slide),
                         ) {
-                            if (showGridLoading) {
+                            if (isLoadingSource) {
                                 LoadingLibraryState(gridPresentation.selectedGridSize.columnCount, coverSize)
                             } else {
                                 LibraryEmptyState(

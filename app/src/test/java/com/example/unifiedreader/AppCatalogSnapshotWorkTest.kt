@@ -2,8 +2,13 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
+import com.example.unifiedreader.core.model.LibrarySortMode
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.core.model.RemoteSeries
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.remoteItemId
+import com.example.unifiedreader.core.model.remoteLibraryId
+import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.ItemProgressSummary
 import com.example.unifiedreader.feature.library.LibraryDerivedState
@@ -11,11 +16,13 @@ import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.settings.ThemeMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -28,6 +35,43 @@ import org.robolectric.shadows.ShadowLog
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppCatalogSnapshotWorkTest {
+    @Test
+    fun `BookOrbit restores series then expands the grid when only readiness changes`() = runTest {
+        val source = SourceType.BOOKORBIT
+        fun book(id: String, series: Long?) = sampleItem(source.remoteItemId(id), id, FormatType.EPUB).copy(
+            sourceType = source, libraryId = source.remoteLibraryId("books"), remoteId = id,
+            remoteFileType = "EPUB", remoteSeries = series?.let { RemoteSeries(it, number = null, grouped = true) },
+        )
+        val books = listOf(book("1", 1L), book("2", 1L), book("3", 2L), book("4", null))
+        val larger = seriesContainerId(source, "1")
+        val smaller = seriesContainerId(source, "2")
+        val saved = listOf(smaller, larger)
+        val harness = AppCatalogTestHarness(this, emptyList(), initialHydrated = false, withRemoteCovers = false)
+        var state = harness.recomputeCoordinator.initialize(
+            AppUiState(
+                selectedSource = source, librarySortsBySource = mapOf(source to LibrarySortMode.ISSUE_COUNT),
+                coldStartOrderedItemIdsBySource = mapOf(source to saved),
+            ),
+        )
+        val update = harness.recomputingUpdater(backgroundScope, { state }) { state = it }
+        assertFalse(LibraryPagingFeature.isPageable(state))
+        harness.coordinator(emptyList()).observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        assertTrue(state.visibleItems.isEmpty())
+        harness.repository.emitItems(books)
+        runCurrent()
+        assertEquals(books, state.items)
+        assertFalse(state.isSelectedSourceHydrated)
+        assertEquals(saved, state.visibleItems.map(ReadableItem::id))
+        val catalog = state.items
+        harness.readiness.emit(true)
+        runCurrent()
+        assertSame(catalog, state.items)
+        assertTrue(state.isSelectedSourceHydrated)
+        assertEquals(listOf(larger, smaller, books.last().id), state.visibleItems.map(ReadableItem::id))
+        assertEquals(state.visibleItems.map(ReadableItem::id).toSet(), state.displayReadingStatusByItemId.keys)
+    }
+
     @Test
     fun publishingAcceptedStatusDoesNoCatalogOrProgressWork() = runTest {
         val books = CountingBooks(List(20) { sampleItem(id = "book-$it", format = FormatType.EPUB) })
@@ -65,7 +109,7 @@ class AppCatalogSnapshotWorkTest {
 
     @Test
     fun sameCatalogNeedsAMatchAndExpiryCannotEraseALaterChange() = runTest {
-        val state = AppUiState()
+        val state = AppUiState(acceptedReadingStatuses = AppReadingStatus { testScheduler.currentTime })
         val publish = acceptedStatuses(backgroundScope) { state }
         val ids = listOf("one", "two")
         val finished = LibraryReadingStatus.FINISHED
@@ -84,6 +128,33 @@ class AppCatalogSnapshotWorkTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertTrue(shown.acceptedReadingStatuses.isEmpty)
+    }
+
+    @Test
+    fun onlyPendingAcceptancesShareOneExpiryJobWithIndependentDeadlines() = runTest {
+        val finished = LibraryReadingStatus.FINISHED
+        val state = AppUiState(
+            displayReadingStatusByItemId = mapOf("done" to finished),
+            acceptedReadingStatuses = AppReadingStatus { testScheduler.currentTime },
+        )
+        val publish = acceptedStatuses(backgroundScope) { state }
+        fun jobs() = checkNotNull(backgroundScope.coroutineContext[Job]).children.toList()
+        publish(listOf("done"), finished)
+        assertTrue(jobs().isEmpty())
+        publish(listOf("first"), finished)
+        val expiry = jobs().single()
+        advanceTimeBy(1_000)
+        publish(listOf("done"), finished)
+        assertSame(expiry, jobs().single())
+        publish(listOf("second"), finished)
+        assertSame(expiry, jobs().single())
+        advanceTimeBy(29_000)
+        runCurrent()
+        assertNull(state.acceptedReadingStatuses("first"))
+        assertEquals(finished, state.acceptedReadingStatuses("second"))
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertTrue(jobs().isEmpty())
     }
 
     @Test

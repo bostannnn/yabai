@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,25 +45,27 @@ fun ReadingStatusPicker(
     placement: ReadingStatusPlacement = ReadingStatusPlacement.Inline,
     scopeLabel: String? = null,
     showCounts: Boolean = false,
+    enabled: Boolean = true,
 ) {
-    var open by remember { mutableStateOf(false) }
+    var open by remember(enabled) { mutableStateOf(false) }
     val label = current?.label ?: "Mixed"
     val icon = current?.icon ?: AppIcons.MenuBook
-    val expand = { open = true }
+    val expand = { open = enabled }
     Box(modifier) {
         when (placement) {
             ReadingStatusPlacement.Inline -> StatusValue(
                 label, icon = current?.icon,
-                modifier = Modifier.clickable(role = Role.Button, onClick = expand)
+                modifier = Modifier.alpha(if (enabled) 1f else LoopMenuDefaults.disabledAlpha)
+                    .clickable(enabled = enabled, role = Role.Button, onClick = expand)
                     .semantics { contentDescription = "Reading status, $label" }.heightIn(min = LoopMenuDefaults.rowHeight),
             )
             ReadingStatusPlacement.Settings -> AppSettingsRow(
                 title = "Reading status", icon = icon, supporting = scopeLabel, onClick = expand, showChevron = false,
-                trailing = { StatusValue(label) },
+                enabled = enabled, trailing = { StatusValue(label) },
             )
             ReadingStatusPlacement.Options -> Column {
                 if (scopeLabel != null) Text(scopeLabel, color = LocalLoopColors.current.muted, fontSize = 13.sp)
-                LoopOptionRow("Reading status", icon, expand, showChevron = false, trailing = { StatusValue(label) })
+                LoopOptionRow("Reading status", icon, expand, enabled = enabled, showChevron = false, trailing = { StatusValue(label) })
             }
         }
         LoopMenu(open, { open = false }, Modifier.width(LoopMenuDefaults.commandWidth)) {
@@ -73,7 +76,7 @@ fun ReadingStatusPicker(
                 LoopMenuChoice(
                     text = choice.label, icon = choice.icon, selected = choice.label == current?.label,
                     count = if (showCounts && choice.changes > 0) appCount(choice.changes) else null,
-                    enabled = choice.changes > 0,
+                    enabled = enabled && choice.changes > 0,
                     onClick = { open = false; onChoose(choice) },
                 )
             }
