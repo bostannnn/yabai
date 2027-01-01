@@ -18,6 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class AppReaderCoordinator @Inject constructor(
     private val libraryProgressRefreshCoordinator: AppLibraryProgressRefreshCoordinator,
+    private val catalogStateCoordinator: AppCatalogStateCoordinator,
     private val syncItemProgressUseCase: SyncItemProgressUseCase,
     private val pendingProgressFlushCoordinator: AppPendingProgressFlushCoordinator,
     private val nextItemResolver: AppReaderNextItemResolver,
@@ -138,7 +139,7 @@ class AppReaderCoordinator @Inject constructor(
             ReadableAccessDecision.PrepareRemoteFile -> {
                 scope.launch {
                     if (!hasProgressSync || syncForRemoteOpen(request, requestId, updateState, refreshProgress, onSyncFailures)) {
-                        prepareRemoteFileAndOpen(request, requestId, updateState, refreshProgress)
+                        prepareRemoteFileAndOpen(request, requestId, updateState, refreshProgress, scope)
                     }
                 }
                 return
@@ -178,8 +179,12 @@ class AppReaderCoordinator @Inject constructor(
         requestId: Int,
         updateState: AppUiStateUpdater,
         refreshProgress: () -> Unit,
+        scope: CoroutineScope,
     ) {
         val result = remoteReaderContentPreparer.prepare(request.item)
+        if (result == RemoteReaderContentPreparationResult.Ready) {
+            catalogStateCoordinator.refreshDownloads(scope, updateState, setOf(request.item.id))
+        }
         if (readerSelectionRequestId != requestId) return
         when (result) {
             RemoteReaderContentPreparationResult.Ready -> {
@@ -447,12 +452,7 @@ class AppReaderCoordinator @Inject constructor(
         stateProvider: AppUiStateProvider,
         updateState: AppUiStateUpdater,
         refreshDownloadedRemoteItemIds: (List<ReadableItem>) -> Unit,
-    ) = libraryProgressRefreshCoordinator.refresh(
-        scope = scope,
-        stateProvider = stateProvider,
-        updateState = updateState,
-        refreshDownloadedRemoteItemIds = refreshDownloadedRemoteItemIds,
-    )
+    ) = libraryProgressRefreshCoordinator.refresh(scope, stateProvider, updateState, refreshDownloadedRemoteItemIds)
 
     fun observeDirtyProgress(
         scope: CoroutineScope,

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import android.net.Uri
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LibrarySortMode
@@ -15,12 +16,17 @@ import com.example.unifiedreader.feature.library.LibraryDerivedState
 import com.example.unifiedreader.feature.library.LibraryStatusPerf
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.settings.ThemeMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -35,6 +41,139 @@ import org.robolectric.shadows.ShadowLog
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class AppCatalogSnapshotWorkTest {
+    private val book = sampleItem(format = FormatType.EPUB)
+
+    @Test
+    fun finishAndResetDoNotListFiles() = runTest {
+        withDownloads { model, downloads ->
+            val initial = downloads.scans
+            model.onSetReadStatus(book, markAsRead = true)
+            runCurrent()
+            assertTrue(model.uiState.progressByItemId.getValue(book.id).isFinished)
+            assertEquals(initial, downloads.scans)
+            model.onSetReadStatus(book, markAsRead = false)
+            runCurrent()
+            assertNull(model.uiState.progressByItemId[book.id])
+            assertEquals(initial, downloads.scans)
+        }
+    }
+
+    @Test
+    fun readerPreparationChecksTheDownloadedBookWithoutListingFiles() = runTest {
+        withDownloads { model, downloads ->
+            val initial = downloads.scans
+            model.onItemSelected(book)
+            runCurrent()
+            assertEquals(setOf(book.id), model.uiState.downloadedRemoteItemIds)
+            assertEquals(initial, downloads.scans)
+        }
+    }
+
+    @Test
+    fun accountAndServerChangesScanEvenWithTheSameBooks() = runTest {
+        val credentials = RemoteSourceTestFixture(this).kavitaCredentials
+        val session = checkNotNull(credentials.sessionFlow.value)
+        withDownloads(credentials) { _, downloads ->
+            val initial = downloads.scans
+            credentials.save(session.copy(displayName = "Renamed"))
+            runCurrent()
+            assertEquals(initial, downloads.scans)
+            val other = session.copy(username = "other")
+            credentials.save(other)
+            runCurrent()
+            assertEquals(initial + 1, downloads.scans)
+            credentials.save(other.copy(baseUrl = "https://other.example"))
+            runCurrent()
+            assertEquals(initial + 2, downloads.scans)
+        }
+    }
+
+    private suspend fun TestScope.withDownloads(
+        credentials: KavitaCredentialStore = FakeKavitaCredentialStore(),
+        check: suspend (AppViewModel, CountingDownloads) -> Unit,
+    ) {
+        val downloads = CountingDownloads()
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        var model: AppViewModel? = null
+        try {
+            model = createViewModel(
+                sampleItems = listOf(book), remoteDownloadDataSources = listOf(downloads), kavitaCredentialStore = credentials,
+            )
+            runCurrent()
+            assertTrue(downloads.scans > 0)
+            assertTrue(model.uiState.isRemoteItemLocalStateKnown)
+            check(model, downloads)
+        } finally {
+            model?.let(::clearViewModel)
+            runCurrent()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun progressRetriesFailedScansWithAndWithoutKnownFiles() = runTest {
+        val downloads = CountingDownloads().apply { failNext = true }
+        val harness = AppCatalogTestHarness(this, listOf(book))
+        val reader = FakeReaderSessionStore()
+        val documents = FakeLocalDocumentRepository()
+        val catalog = harness.coordinator(listOf(downloads), documents, reader)
+        val assembler = AppLibraryStateAssembler(documents, listOf(downloads))
+        val refresh = AppLibraryProgressRefreshCoordinator(assembler, reader, harness.dispatchers)
+        var state = AppUiState()
+        val update: AppUiStateUpdater = { state = it(state) }
+        catalog.observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        assertEquals(1, downloads.scans)
+        assertFalse(state.isRemoteItemLocalStateKnown)
+        fun refreshProgress() {
+            refresh.refresh(backgroundScope, { state }, update) { items ->
+                catalog.refreshDownloadedRemoteItemIdsAsync(backgroundScope, { state }, update, items)
+            }
+            runCurrent()
+            assertTrue(state.isRemoteItemLocalStateKnown)
+        }
+        refreshProgress()
+        assertEquals(2, downloads.scans)
+        downloads.failNext = true
+        harness.repository.emitItems(listOf(book.copy(remoteFileId = "changed")))
+        runCurrent()
+        assertTrue(state.isRemoteItemLocalStateKnown)
+        assertEquals(3, downloads.scans)
+        refreshProgress()
+        assertEquals(4, downloads.scans)
+        refreshProgress()
+        assertEquals(4, downloads.scans)
+
+        state = state.withRemoteItemLocalState(emptySet(), emptySet(), isKnown = false)
+        refreshProgress()
+        assertEquals(5, downloads.scans)
+    }
+
+    @Test
+    fun additionsRemovalsFileChangesAndImportsEachScan() = runTest {
+        val added = sampleItem(id = "added", format = FormatType.PDF)
+        val local = sampleItem(format = FormatType.PDF, id = "local", isLocalImport = true)
+        val documents = FakeLocalDocumentRepository(importResult = local)
+        val downloads = CountingDownloads()
+        val harness = AppCatalogTestHarness(this, listOf(book))
+        var state = AppUiState()
+        harness.coordinator(listOf(downloads), documents).observeCatalog(backgroundScope, { state }) { state = it(state) }
+        runCurrent()
+        assertEquals(1, downloads.scans)
+        harness.repository.emitItems(listOf(book, added))
+        runCurrent()
+        assertEquals(2, downloads.scans)
+        harness.repository.emitItems(listOf(book))
+        runCurrent()
+        assertEquals(3, downloads.scans)
+        harness.repository.emitItems(listOf(book.copy(remoteFileId = "replacement")))
+        runCurrent()
+        assertEquals(4, downloads.scans)
+        documents.import(Uri.parse("content://books/local.pdf"))
+        runCurrent()
+        assertEquals(5, downloads.scans)
+    }
+
     @Test
     fun `BookOrbit restores series then expands the grid when only readiness changes`() = runTest {
         val source = SourceType.BOOKORBIT

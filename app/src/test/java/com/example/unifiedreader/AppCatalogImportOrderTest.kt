@@ -8,6 +8,7 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
+import com.example.unifiedreader.feature.settings.ThemeMode
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,7 +21,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -66,7 +66,6 @@ class AppCatalogImportOrderTest {
         }
     }
 
-    @Ignore("status-speed stage 2")
     @Test
     fun lateCatalogAfterSyncKeepsTheNewStatusAndRefreshedProgressWhileProjectionIsPending() = runTest {
         val book = remoteBook.copy(sourceType = SourceType.BOOKORBIT)
@@ -106,10 +105,108 @@ class AppCatalogImportOrderTest {
         assertTrue(projection.heldCount > 0)
 
         delivery.runHeld()
+        assertEquals(0.75f, latest.progressByItemId.getValue(book.id).fraction)
+        runCurrent() // Allow a stale sample to be renewed on the snapshot worker.
+        delivery.runHeld()
         assertEquals(held, latest.items.single())
         val summary = latest.progressByItemId.getValue(book.id)
         assertEquals(held.setAside, summary.setAside)
         assertEquals(0.75f, summary.fraction)
+    }
+
+    @Test
+    fun lateProgressRefreshCannotUndoANewerCatalogSnapshot() = runTest {
+        val reader = FakeReaderSessionStore()
+        reader.saveProgress(remoteBook, ReaderLocator(LocatorType.PERCENT, percent = 0.25))
+        val harness = AppCatalogTestHarness(this, listOf(remoteBook), withRemoteCovers = false)
+        val documents = FakeLocalDocumentRepository()
+        val assembler = AppLibraryStateAssembler(documents, emptyList())
+        val refresh = AppLibraryProgressRefreshCoordinator(assembler, reader, harness.dispatchers)
+        var state = AppUiState()
+        val update: AppUiStateUpdater = { state = it(state) }
+        harness.coordinator(emptyList(), documents, reader).observeCatalog(backgroundScope, { state }, update)
+        runCurrent()
+        assertEquals(0.25f, state.progressByItemId.getValue(remoteBook.id).fraction)
+        val delivery = HeldDispatcher()
+        var publications = 0
+        refresh.refresh(backgroundScope + delivery, { state }, { transform ->
+            publications++
+            update(transform)
+        }) {}
+        delivery.runHeld()
+        runCurrent() // Hold the return from the worker after sampling P0.
+        assertEquals(1, delivery.heldCount)
+
+        reader.saveProgress(remoteBook, ReaderLocator(LocatorType.PERCENT, percent = 0.75))
+        harness.settings.setThemeMode(ThemeMode.Paper)
+        runCurrent()
+        assertEquals(0.75f, state.progressByItemId.getValue(remoteBook.id).fraction)
+        delivery.runHeld()
+        assertEquals(0.75f, state.progressByItemId.getValue(remoteBook.id).fraction)
+        assertEquals(0, publications)
+
+        runCurrent()
+        assertEquals(1, delivery.heldCount)
+        delivery.runHeld()
+        assertEquals(1, publications)
+        assertEquals(0.75f, state.progressByItemId.getValue(remoteBook.id).fraction)
+    }
+
+    @Test
+    fun sessionChangesCanInvalidateBothAttemptsWithoutStartingAThird() = runTest {
+        val reader = FakeReaderSessionStore()
+        reader.saveProgress(remoteBook, ReaderLocator(LocatorType.PAGE, page = 2), pageCount = 10)
+        val harness = AppCatalogTestHarness(this, listOf(remoteBook), withRemoteCovers = false)
+        val assembler = AppLibraryStateAssembler(FakeLocalDocumentRepository(), emptyList())
+        val refresh = AppLibraryProgressRefreshCoordinator(assembler, reader, harness.dispatchers)
+        val delivery = HeldDispatcher()
+        val state = AppUiState(items = listOf(remoteBook))
+        refresh.refresh(backgroundScope + delivery, { state }, { error("Stale session published") }) {}
+        delivery.runHeld()
+        for (pageCount in listOf(20, 30)) {
+            runCurrent()
+            assertEquals(1, delivery.heldCount)
+            reader.updateSession(remoteBook, pageCount = pageCount)
+            delivery.runHeld()
+        }
+        runCurrent()
+        assertEquals(0, delivery.heldCount)
+    }
+
+    @Test
+    fun lateMetadataUsesCurrentSessionAndCannotRestoreClearedProgress() = runTest {
+        val reader = FakeReaderSessionStore()
+        reader.saveProgress(remoteBook, ReaderLocator(LocatorType.PAGE, page = 2), pageCount = 10)
+        val harness = AppCatalogTestHarness(this, listOf(remoteBook), withRemoteCovers = false)
+        val delivery = HeldDispatcher()
+        var state = AppUiState()
+        harness.coordinator(emptyList(), reader = reader).observeCatalog(backgroundScope + delivery, { state }) { state = it(state) }
+        fun sampleAndHold() {
+            while (delivery.heldCount > 0) delivery.runHeld()
+            runCurrent()
+            assertTrue(delivery.heldCount > 0)
+        }
+        fun deliver() {
+            while (delivery.heldCount > 0) {
+                delivery.runHeld()
+                runCurrent()
+            }
+        }
+        sampleAndHold()
+        deliver()
+        assertEquals(10, state.progressByItemId.getValue(remoteBook.id).pageCount)
+        harness.settings.setThemeMode(ThemeMode.Paper)
+        sampleAndHold()
+        reader.updateSession(remoteBook, pageCount = 20)
+        deliver()
+        assertEquals(ThemeMode.Paper, state.themeMode)
+        assertEquals(20, state.progressByItemId.getValue(remoteBook.id).pageCount)
+        harness.settings.setThemeMode(ThemeMode.FollowDevice)
+        sampleAndHold()
+        reader.clearProgress(remoteBook.id)
+        deliver()
+        assertEquals(ThemeMode.FollowDevice, state.themeMode)
+        assertTrue(state.progressByItemId.isEmpty())
     }
 
     private inner class CatalogUnderTest(

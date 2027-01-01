@@ -502,19 +502,17 @@ class AppViewModel @Inject constructor(
     }
 
     fun refreshProgress() {
-        readerCoordinator.refreshProgress(
-            scope = viewModelScope,
-            stateProvider = { uiState },
-            updateState = ::updateUiState,
-            refreshDownloadedRemoteItemIds = { items ->
-                catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(
-                    scope = viewModelScope,
-                    stateProvider = { uiState },
-                    updateState = ::updateUiState,
-                    items = items,
-                )
-            },
-        )
+        readerCoordinator.refreshProgress(viewModelScope, { uiState }, ::updateUiState) { items ->
+            catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(viewModelScope, { uiState }, ::updateUiState, items)
+        }
+    }
+
+    fun onAppResumed() {
+        if (!catalogStateCoordinator.isRefreshingDownloads) {
+            catalogStateCoordinator.refreshDownloadedRemoteItemIdsAsync(viewModelScope, { uiState }, ::updateUiState)
+        }
+        // Resume already requested its scan, even if it fails before progress is ready.
+        readerCoordinator.refreshProgress(viewModelScope, { uiState }, ::updateUiState) {}
     }
 
     fun flushPendingRemoteProgress() {

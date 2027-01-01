@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +16,7 @@ import kotlinx.coroutines.withContext
 @ViewModelScoped
 class AppLibraryProgressRefreshCoordinator @Inject constructor(
     private val libraryStateAssembler: AppLibraryStateAssembler,
-    private val readerSessionStore: com.example.unifiedreader.feature.reader.core.ReaderSessionStore,
+    private val readerSessionStore: ReaderSessionStore,
     private val appDispatchers: AppDispatchers,
 ) {
     private var refreshRequestId: Long = 0L
@@ -32,29 +33,27 @@ class AppLibraryProgressRefreshCoordinator @Inject constructor(
         val requestId = ++refreshRequestId
         refreshJob?.cancel()
         refreshJob = scope.launch {
-            val progressByItemId = withContext(appDispatchers.default) {
-                libraryStateAssembler.buildProgressSummaries(
-                    items = items,
-                    progressByItemId = readerSessionStore.progressByItemIdFlow.value,
-                    sessionByItemId = readerSessionStore.sessionByItemIdFlow.value,
-                )
-            }
-            if (requestId != refreshRequestId) return@launch
+            var result = sample(items)
             // A new catalog can change a summary even if every id is still present.
             val currentItems = stateProvider().items
             val hasSameItems = currentItems === items ||
                 withContext(appDispatchers.default) { currentItems.hasSameProgressInputsAs(items) }
             if (!hasSameItems || requestId != refreshRequestId || stateProvider().items !== currentItems) return@launch
+            // A catalog snapshot can publish newer reader data for the very same items. Retry once.
+            if (!result.isCurrent()) {
+                result = sample(currentItems)
+                if (requestId != refreshRequestId || stateProvider().items !== currentItems || !result.isCurrent()) return@launch
+            }
             // While a projection is pending, the reducer can already have a newer catalog than the UI.
-            var applied = false
+            var retryScan = false
             updateState { state ->
-                applied = state.items === currentItems
-                if (applied) {
-                    pass?.refreshed(currentItems, progressByItemId)
-                    state.copy(progressByItemId = progressByItemId)
+                if (state.items === currentItems) {
+                    retryScan = state.needsAvailabilityScan
+                    pass?.refreshed(currentItems, result.summaries)
+                    state.copy(progressByItemId = result.summaries)
                 } else state
             }
-            if (applied) refreshDownloadedRemoteItemIds(currentItems)
+            if (retryScan) refreshDownloadedRemoteItemIds(currentItems)
         }.also { job ->
             job.invokeOnCompletion {
                 if (refreshJob === job) {
@@ -63,6 +62,22 @@ class AppLibraryProgressRefreshCoordinator @Inject constructor(
             }
         }
     }
+
+    private suspend fun sample(items: List<ReadableItem>) = withContext(appDispatchers.default) {
+        ProgressSample(items, readerSessionStore, libraryStateAssembler)
+    }
+}
+
+private class ProgressSample(
+    items: List<ReadableItem>,
+    private val reader: ReaderSessionStore,
+    assembler: AppLibraryStateAssembler,
+) {
+    private val progress = reader.progressByItemIdFlow.value
+    private val sessions = reader.sessionByItemIdFlow.value
+    val summaries = assembler.buildProgressSummaries(items, progress, sessions)
+
+    fun isCurrent(): Boolean = progress === reader.progressByItemIdFlow.value && sessions === reader.sessionByItemIdFlow.value
 }
 
 /**

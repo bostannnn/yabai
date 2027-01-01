@@ -27,12 +27,69 @@ import org.robolectric.Shadows.shadowOf
 class AppDownloadAgainTest {
     private val book = sampleItem(format = FormatType.EPUB)
     private val failures = mutableSetOf<String>()
-    private val files = FakeRemoteDownloadDataSource(book.sourceType, mutableSetOf(book.id), failingItemIds = failures)
+    private val stored = mutableSetOf(book.id)
+    private val files = FakeRemoteDownloadDataSource(book.sourceType, stored, failingItemIds = failures)
     private lateinit var viewModel: AppViewModel
 
     @After
     fun clear() {
         if (::viewModel.isInitialized) clearViewModel(viewModel)
+    }
+
+    @Test
+    fun resumeChecksKnownFilesOnceAndKeepsAnInFlightScan() {
+        val gate = CompletableDeferred<Unit>()
+        var scans = 0
+        open(object : RemoteItemDownloadDataSource by files {
+            override suspend fun storedDocumentItemIds(items: List<ReadableItem>): Set<String> {
+                scans++
+                if (stored.isEmpty()) gate.await()
+                return files.storedDocumentItemIds(items)
+            }
+        })
+        waitUntil { !viewModel.uiState.isRemoteItemLocalStateRefreshing }
+        assertTrue(viewModel.uiState.isRemoteItemLocalStateKnown)
+        val initial = scans
+        stored.clear()
+        viewModel.onAppResumed()
+        waitUntil { scans == initial + 1 }
+        viewModel.onAppResumed()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(initial + 1, scans)
+        gate.complete(Unit)
+        waitUntil { !viewModel.uiState.isRemoteItemLocalStateRefreshing }
+        assertTrue(viewModel.uiState.downloadedRemoteItemIds.isEmpty())
+        assertEquals(initial + 1, scans)
+    }
+
+    @Test
+    fun resumeRecoversACompletedDownloadAfterBothTargetedChecksFail() {
+        stored.clear()
+        var checks = 0
+        var scans = 0
+        val downloads = object : RemoteItemDownloadDataSource by files {
+            override fun storedDocumentUri(item: ReadableItem): android.net.Uri? {
+                val uri = files.storedDocumentUri(item) ?: return null
+                checks++
+                if (checks <= 2) throw java.io.IOException("File check failed")
+                return uri
+            }
+
+            override suspend fun storedDocumentItemIds(items: List<ReadableItem>): Set<String> {
+                scans++
+                return files.storedDocumentItemIds(items)
+            }
+        }
+        viewModel = createViewModel(sampleItems = listOf(book), remoteDownloadDataSources = listOf(downloads))
+        waitUntil { viewModel.uiState.isRemoteItemLocalStateKnown && !viewModel.uiState.isRemoteItemLocalStateRefreshing }
+        val initial = scans
+        viewModel.onDownloadRemoteItem(book)
+        waitUntil { checks == 2 && !viewModel.uiState.isRemoteItemLocalStateRefreshing }
+        assertTrue(viewModel.uiState.downloadedRemoteItemIds.isEmpty())
+        assertEquals(initial, scans)
+        viewModel.onAppResumed()
+        waitUntil { book.id in viewModel.uiState.downloadedRemoteItemIds }
+        assertEquals(initial + 1, scans)
     }
 
     @Test

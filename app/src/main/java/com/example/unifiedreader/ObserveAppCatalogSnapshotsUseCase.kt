@@ -58,9 +58,16 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         // without rebuilding the catalog on every page turn.
         readerSessionStore.isHydratedFlow,
     ) { preferences, remoteObservation, localObservation, _ ->
-        withContext(appDispatchers.default) {
-            sample(last, remoteObservation, localObservation, preferences.themeMode)
-        }
+        // A sync can finish while the result waits for the collector. Validate on return, before
+        // synchronous delivery to the reducer. On a retry sample() reuses the books and cached files.
+        val deliveredItems = last.snapshot?.items
+        var snapshot: AppCatalogSnapshot
+        do {
+            snapshot = withContext(appDispatchers.default) {
+                sample(last, remoteObservation, localObservation, preferences.themeMode, deliveredItems)
+            }
+        } while (!last.isCurrent(readerSessionStore))
+        snapshot
     }
 
     private suspend fun sample(
@@ -68,6 +75,7 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         remoteObservation: RemoteCatalogObservation,
         localObservation: LocalCatalogObservation,
         themeMode: ThemeMode,
+        deliveredItems: List<ReadableItem>?,
     ): AppCatalogSnapshot {
         val sampling = LibraryPerfLog.startNanos()
         val progress = readerSessionStore.progressByItemIdFlow.value
@@ -107,11 +115,12 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
                 isLocalCatalogHydrated = localObservation.isLocalCatalogHydrated,
                 themeMode = themeMode,
                 includeRemoteItemLocalState = false,
-            ).also {
-                val before = LibraryPerfLog.startNanos()
-                it.scopes
-                it.timing?.scopesMs = LibraryPerfLog.elapsed(before)
-            }
+            )
+        }
+        if (snapshot.items !== deliveredItems) {
+            val before = LibraryPerfLog.startNanos()
+            snapshot.scopes
+            snapshot.timing?.scopesMs = LibraryPerfLog.elapsed(before)
         }
         pass?.follow(snapshot.items, snapshot.progressByItemId)
         last.snapshot = snapshot
@@ -157,6 +166,9 @@ private class LastCatalogSample {
     var imports: List<ReadableItem>? = null
     var progress: Map<String, ReaderProgressSnapshot>? = null
     var sessions: Map<String, ReaderSessionSnapshot>? = null
+
+    fun isCurrent(reader: ReaderSessionStore): Boolean =
+        progress === reader.progressByItemIdFlow.value && sessions === reader.sessionByItemIdFlow.value
 }
 
 private fun List<ReadableItem>?.sameBooks(other: List<ReadableItem>): Boolean = this === other || this == other

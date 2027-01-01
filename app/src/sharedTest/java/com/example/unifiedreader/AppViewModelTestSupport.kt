@@ -193,7 +193,18 @@ internal fun createViewModel(
         ),
         remoteCoverController = remoteCoverController,
     )
+    val sources = mapOf(
+        SourceType.KAVITA to AppKavitaRemoteSource(
+            AppKavitaCoordinator(kavitaCatalogSyncer, kavitaCredentialStore, remoteSourceConnectivityPolicy),
+            kavitaCredentialStore,
+        ),
+        SourceType.GRIMMORY to AppGrimmoryRemoteSource(
+            AppGrimmoryCoordinator(grimmoryCatalogSyncer, grimmoryCredentialStore, remoteSourceConnectivityPolicy),
+            grimmoryCredentialStore,
+        ),
+    )
     val catalogStateCoordinator = AppCatalogStateCoordinator(
+        sources = sources,
         appDispatchers = appDispatchers,
         libraryRepository = libraryRepository,
         readableItemRepository = readableItemRepository,
@@ -330,6 +341,7 @@ internal fun createViewModel(
         ),
         readerCoordinator = AppReaderCoordinator(
             libraryProgressRefreshCoordinator = libraryProgressRefreshCoordinator,
+            catalogStateCoordinator = catalogStateCoordinator,
             syncItemProgressUseCase = SyncItemProgressUseCase(
                 sourceProgressSyncRegistry = sourceProgressSyncRegistry,
             ),
@@ -368,24 +380,7 @@ internal fun createViewModel(
             readerWorkCoordinator = readerWorkCoordinator,
         ),
         remoteSourcesCoordinator = AppRemoteSourcesCoordinator(
-            sources = mapOf(
-                SourceType.KAVITA to AppKavitaRemoteSource(
-                    kavitaCoordinator = AppKavitaCoordinator(
-                        kavitaCatalogSyncer = kavitaCatalogSyncer,
-                        kavitaCredentialStore = kavitaCredentialStore,
-                        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
-                    ),
-                    kavitaCredentialStore = kavitaCredentialStore,
-                ),
-                SourceType.GRIMMORY to AppGrimmoryRemoteSource(
-                    grimmoryCoordinator = AppGrimmoryCoordinator(
-                        grimmoryCatalogSyncer = grimmoryCatalogSyncer,
-                        grimmoryCredentialStore = grimmoryCredentialStore,
-                        remoteSourceConnectivityPolicy = remoteSourceConnectivityPolicy,
-                    ),
-                    grimmoryCredentialStore = grimmoryCredentialStore,
-                ),
-            ),
+            sources = sources,
             controllerFactory = RemoteSourceConnectionControllerFactory(
                 remoteCoverController = remoteCoverController,
                 sourceSyncTimes = sourceSyncTimes,

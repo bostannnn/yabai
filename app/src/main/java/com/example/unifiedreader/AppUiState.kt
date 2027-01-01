@@ -101,6 +101,7 @@ data class AppUiState(
     val remoteItemLocalStateKnownSourceLibraryScopeIds: Set<String> = emptySet(),
     val isRemoteItemLocalStateKnown: Boolean = false,
     val isRemoteItemLocalStateRefreshing: Boolean = false,
+    val remoteItemLocalScanFailed: Boolean = false,
     val downloadingRemoteItemIds: Set<String> = emptySet(),
     val hydratedSources: Set<SourceType> = emptySet(),
     val themeMode: ThemeMode = ThemeMode.FollowDevice,
@@ -229,6 +230,7 @@ internal fun AppUiState.withRemoteItemLocalState(
         items.remoteItemLocalStateSourceLibraryScopeIds(),
     ),
     isRemoteItemLocalStateRefreshing = isRefreshing,
+    remoteItemLocalScanFailed = false,
 )
 
 internal fun AppUiState.withRemoteItemLocalStateRefreshPending(
