@@ -7,6 +7,7 @@ import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isPendingUploadState
 import com.example.unifiedreader.journal.JournalPull
 import com.example.unifiedreader.journal.JournalWriteQueue
 import com.example.unifiedreader.journal.journalMediaType
@@ -135,7 +136,7 @@ class RoomJournalRepository(
     override suspend fun keepPendingEvents(itemIds: Set<String>) = withContext(ioDispatcher) {
         itemIds.forEach { id ->
             journalDao.updateReadingEvents(id) { events ->
-                journalDao.insertReadingEvents(events.filter { it.syncState == "DIRTY" || it.syncState == "FAILED" }
+                journalDao.insertReadingEvents(events.filter { it.syncState.isPendingUploadState }
                     .map { it.copy(syncState = SyncState.LOCAL_ONLY.name) })
                 null
             }

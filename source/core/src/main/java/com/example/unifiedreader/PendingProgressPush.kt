@@ -28,17 +28,8 @@ fun ReaderProgressSnapshot.newerServerCopy(
     localRefinesRemote: (ProgressSyncSnapshot, ReadingProgress?) -> Boolean = { _, _ -> false },
 ): ReaderProgressSnapshot? {
     val decision = decideRemoteProgressSync(
-        local = ProgressSyncSnapshot(
-            itemId = itemId,
-            locatorType = locatorType,
-            page = page,
-            cfi = cfi,
-            percent = percent,
-            isFinished = isFinished,
-            isExplicitUnreadReset = isExplicitUnreadReset,
-            syncState = syncState,
-            updatedAtEpochMillis = updatedAtEpochMillis,
-        ),
+        // The comparison omits the resume marker. Grimmory checks it on the original save.
+        local = toProgressSyncSnapshot(setAsideAtSave = null),
         remote = remote,
         nowEpochMillis = updatedAtEpochMillis,
         localRefinesRemote = localRefinesRemote,

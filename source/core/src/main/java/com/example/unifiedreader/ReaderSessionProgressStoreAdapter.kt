@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.ReadableItemKind
 import com.example.unifiedreader.core.model.SyncState
@@ -109,7 +110,9 @@ suspend fun ReaderSessionStore.progressStoreForCatalogPull(): ReaderSessionProgr
 /** Capture before fetching, and release even if the request fails or is cancelled. */
 fun ReaderSessionStore.progressStoreForPull() = ReaderSessionProgressStoreAdapter(this, beginProgressPull())
 
-private fun ReaderProgressSnapshot.toProgressSyncSnapshot(): ProgressSyncSnapshot = ProgressSyncSnapshot(
+internal fun ReaderProgressSnapshot.toProgressSyncSnapshot(
+    setAsideAtSave: LibraryReadingStatus? = this.setAsideAtSave,
+): ProgressSyncSnapshot = ProgressSyncSnapshot(
     itemId = itemId,
     locatorType = locatorType,
     page = page,
