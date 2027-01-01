@@ -4,6 +4,7 @@ import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isPendingUploadState
 import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.data.repository.JournalUploadLocks
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
@@ -39,11 +40,11 @@ class DiscardUnsentReadingUseCase @Inject constructor(
         val sessions = shown.filterIsInstance<JournalReadingSession>().mapTo(hashSetOf()) { it.toEntity() }
         if (sessions.isNotEmpty()) {
             journal.getReadingSessionsForItem(id)
-                .filter { it.sourceType == source.name && it.syncState in Pending && it in sessions }
+                .filter { it.sourceType == source.name && it.syncState.isPendingUploadState && it in sessions }
                 .map { it.id }.chunked(BatchSize).forEach { journal.deleteReadingSessionsByIds(it) }
         }
         val entry = shown.filterIsInstance<ItemJournalEntry>().singleOrNull()?.toEntity() ?: return
-        if (entry.sourceType == source.name && entry.syncState in Pending && entry == journal.getJournalEntry(id)) {
+        if (entry.sourceType == source.name && entry.syncState.isPendingUploadState && entry == journal.getJournalEntry(id)) {
             // Even a successful upload can leave no remote IDs. Room keeps no previous rating or review.
             journal.updateJournalEntrySyncState(id, SyncState.CLEAN.name)
         }
@@ -66,5 +67,4 @@ class DiscardUnsentReadingUseCase @Inject constructor(
     }
 }
 
-private val Pending = setOf(SyncState.DIRTY.name, SyncState.FAILED.name)
 private const val BatchSize = 500

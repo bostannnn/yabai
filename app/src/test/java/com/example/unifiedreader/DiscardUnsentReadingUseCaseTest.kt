@@ -11,9 +11,12 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.data.repository.JournalUploadLocks
+import com.example.unifiedreader.feature.journal.RoomJournalRepository
 import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.journal.ItemJournalEntry
 import com.example.unifiedreader.journal.JournalMediaType
+import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.journal.JournalReadingEventType
 import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +41,55 @@ class DiscardUnsentReadingUseCaseTest {
 
     @After
     fun close() = db.close()
+
+    @Test
+    fun discardChecksEveryNonCleanPositionButOnlyPendingJournalRows() = runTest {
+        val reader = openReader()
+        val discard = DiscardUnsentReadingUseCase(db, reader, JournalUploadLocks())
+        for (state in SyncState.entries) {
+            val item = book.copy(id = "grimmory:item:${state.ordinal}")
+            reader.saveProgress(item, ReaderLocator(LocatorType.PAGE, page = 2), syncState = state, pageCount = 10)
+            reader.flushPendingWrites()
+            val review = entry(item).copy(syncState = state)
+            val time = session(item).copy(syncState = state)
+            dao.insertJournalEntry(review.toEntity())
+            dao.insertReadingSession(time.toEntity())
+            val position = checkNotNull(reader.getProgress(item))
+            discard(item.id, listOf(position, review, time))
+            reader.flushPendingWrites()
+            val pending = state in setOf(SyncState.DIRTY, SyncState.FAILED)
+            val kept = position.takeIf { state == SyncState.CLEAN }
+            assertEquals(state.name, kept, reader.getProgress(item))
+            assertEquals(state.name, kept?.toEntity(), db.readingProgressDao().getByItemId(item.id))
+            assertEquals(state.name, listOf(time.toEntity()).filterNot { pending }, dao.getReadingSessionsForItem(item.id))
+            val result = if (pending) review.copy(syncState = SyncState.CLEAN) else review
+            assertEquals(state.name, result.toEntity(), dao.getJournalEntry(item.id))
+        }
+    }
+
+    @Test
+    fun keepUsesOnlyPendingStoredEventsEntriesAndSessions() = runTest {
+        val journal = RoomJournalRepository(dao, db.remoteCatalogDao())
+        val keep = KeepUploadsOnDeviceUseCase(ReaderSessionProgressStoreAdapter(openReader()), journal)
+        for (state in SyncState.entries) {
+            val item = book.copy(id = "grimmory:item:${state.ordinal}")
+            val event = JournalReadingEvent(
+                "event:${item.id}", item.id, item.sourceType, item.libraryId, item.title, null, item.kind, item.format,
+                JournalReadingEventType.FINISHED, 0.0, 1.0, null, null, null, 123L, syncState = state,
+            )
+            dao.insertReadingEvent(event.toEntity())
+            dao.insertJournalEntry(entry(item).copy(syncState = state).toEntity())
+            dao.insertReadingSession(session(item).copy(syncState = state).toEntity())
+            keep(setOf(item.id))
+            val expected = when (state) {
+                SyncState.DIRTY, SyncState.FAILED -> SyncState.LOCAL_ONLY
+                SyncState.CLEAN, SyncState.LOCAL_ONLY, SyncState.SYNCING -> state
+            }
+            assertEquals(state.name, expected.name, dao.getReadingEventsForItem(item.id).single().syncState)
+            assertEquals(state.name, expected.name, dao.getJournalEntry(item.id)?.syncState)
+            assertEquals(state.name, expected.name, dao.getReadingSessionsForItem(item.id).single().syncState)
+        }
+    }
 
     @Test
     fun `discard clears only the chosen book and no upload returns on restart or cache refresh`() = runTest {

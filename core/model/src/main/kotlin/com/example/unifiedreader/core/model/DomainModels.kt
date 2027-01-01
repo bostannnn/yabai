@@ -38,6 +38,17 @@ enum class SyncState {
     LOCAL_ONLY,
 }
 
+/** Unsent work, including failed attempts. A sender may still require DIRTY. */
+val SyncState.isPendingUpload: Boolean
+    get() = when (this) {
+        SyncState.DIRTY, SyncState.FAILED -> true
+        SyncState.CLEAN, SyncState.SYNCING, SyncState.LOCAL_ONLY -> false
+    }
+
+/** Match stored names exactly. Unknown states must survive Keep and Discard. */
+val String.isPendingUploadState: Boolean
+    get() = SyncState.entries.any { it.name == this && it.isPendingUpload }
+
 data class Library(
     val id: String,
     val sourceType: SourceType,

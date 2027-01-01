@@ -25,6 +25,80 @@ class AppPendingRemoteSyncTest {
     private val inLibrary = grimmoryBook(id = "grimmory:item:1", title = "Still here")
 
     @Test
+    fun everyStateForRowsKeysAndRetryFingerprints() {
+        val book = inLibrary.copy(id = "bookorbit:item:1", sourceType = SourceType.BOOKORBIT)
+        for (state in SyncState.entries) {
+            val expected = when (state) {
+                SyncState.DIRTY -> AppPendingRemoteSyncItemState.QUEUED
+                SyncState.FAILED -> AppPendingRemoteSyncItemState.FAILED
+                SyncState.CLEAN, SyncState.SYNCING, SyncState.LOCAL_ONLY -> null
+            }
+            val position = progress(book.id, state)
+            val attempt = JournalReadingEvent(
+                "finish", book.id, book.sourceType, book.libraryId, book.title, null, book.kind, book.format,
+                JournalReadingEventType.FINISHED, 0.0, 1.0, null, null, null, 123L, syncState = state,
+            )
+            val review = entry(book.id, state).copy(sourceType = book.sourceType)
+            val sitting = session("time", book.id, state).copy(sourceType = book.sourceType)
+            val journal = JournalSnapshot(listOf(attempt), listOf(sitting), listOf(review))
+            val positions = mapOf(book.id to position)
+            val rows = buildPendingRemoteSyncSummary(positions, journal, listOf(book), emptyMap(), emptyMap())
+                .groups.flatMap { it.items }
+            val revisions = listOf(position, attempt, review, sitting).filter { expected != null }
+            assertEquals(state.name, revisions.toSet(), rows.map { it.revision }.toSet())
+            assertEquals(state.name, revisions.map { expected }, rows.map { it.state })
+            val keys = listOf(
+                PendingRemoteSyncKey(RemoteSyncArtifact.JOURNAL_ENTRY, book.id, state.name, 123L),
+                PendingRemoteSyncKey(RemoteSyncArtifact.JOURNAL_ENTRY, book.id, state.name, 300L),
+                PendingRemoteSyncKey(RemoteSyncArtifact.PROGRESS, book.id, state.name, 1_000L),
+                PendingRemoteSyncKey(RemoteSyncArtifact.READING_SESSION, book.id, state.name, 200L),
+            ).filter { expected != null }
+            assertEquals(state.name, keys, pendingSyncKeys(positions, journal))
+            assertEquals(
+                state.name, keys.map { AppRemoteArtifactAutoFlushKey(it.artifact, it.itemId, it.updatedAtEpochMillis) },
+                pendingRemoteArtifactAutoFlushKeys(positions, journal),
+            )
+            val unsupported = JournalSnapshot(events = listOf(attempt.copy(sourceType = SourceType.GRIMMORY)))
+            assertTrue(pendingJournalKeys(unsupported).isEmpty())
+            assertFalse(buildPendingRemoteSyncSummary(emptyMap(), unsupported, listOf(book), emptyMap(), emptyMap()).hasPending)
+            val local = journal.copy(
+                events = emptyList(), entries = listOf(review.copy(sourceType = SourceType.LOCAL)),
+                sessions = listOf(sitting.copy(sourceType = SourceType.LOCAL)),
+            )
+            val catalog = listOf(book.copy(sourceType = SourceType.LOCAL))
+            assertFalse(buildPendingRemoteSyncSummary(positions, local, catalog, emptyMap(), emptyMap()).hasPending)
+            assertEquals(keys.drop(1), pendingSyncKeys(positions, local))
+        }
+    }
+
+    @Test
+    fun missingPositionsCanRequireAChoiceWithoutAnUploadKey() {
+        for (source in listOf(SourceType.KAVITA, SourceType.GRIMMORY, SourceType.BOOKORBIT)) {
+            val id = "${source.name.lowercase()}:item:2"
+            val visible = inLibrary.copy(id = "${source.name.lowercase()}:item:1", sourceType = source)
+            for (state in SyncState.entries) {
+                val positions = mapOf(id to progress(id, state))
+                fun summary(loaded: Boolean) = buildPendingRemoteSyncSummary(
+                    positions, JournalSnapshot(), listOf(visible), emptyMap(), emptyMap(), isCatalogComplete = loaded,
+                )
+                val expected = when (state) {
+                    SyncState.CLEAN -> null
+                    SyncState.FAILED -> AppPendingRemoteSyncItemState.FAILED
+                    SyncState.DIRTY -> AppPendingRemoteSyncItemState.QUEUED
+                    SyncState.LOCAL_ONLY, SyncState.SYNCING ->
+                        AppPendingRemoteSyncItemState.QUEUED.takeUnless { source == SourceType.BOOKORBIT }
+                }
+                val loaded = summary(true)
+                val states = listOfNotNull(expected)
+                assertEquals(states, summary(false).groups.flatMap { it.items }.map { it.state })
+                assertEquals(states.filter { source != SourceType.BOOKORBIT }, loaded.goneItems.map { it.state })
+                assertEquals(states.filter { source == SourceType.BOOKORBIT }, loaded.groups.flatMap { it.items }.map { it.state })
+                assertEquals(state in setOf(SyncState.DIRTY, SyncState.FAILED), pendingProgressKeys(positions).isNotEmpty())
+            }
+        }
+    }
+
+    @Test
     fun `each unsent position alone needs a choice until resolved and is never reported as uploaded`() {
         for (state in SyncState.entries.filterNot { it == SyncState.CLEAN }) {
             val position = progress(GoneId, state)

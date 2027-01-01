@@ -4,14 +4,13 @@ import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceConnectivityState
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isPendingUpload
 import com.example.unifiedreader.core.model.libraryPrimaryText
 import com.example.unifiedreader.core.model.librarySecondaryText
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.remoteItemSourceType
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
-import com.example.unifiedreader.journal.ItemJournalEntry
-import com.example.unifiedreader.journal.JournalReadingSession
 import com.example.unifiedreader.journal.JournalSnapshot
 
 enum class AppPendingRemoteSyncItemState {
@@ -118,9 +117,8 @@ internal fun PendingUploadCatalog.summary(
             val catalogItem = catalogItemsById[progress.itemId]
             val sourceType = catalogItem?.sourceType ?: remoteItemSourceType(progress.itemId) ?: return@forEach
             if (sourceType == SourceType.LOCAL) return@forEach
-            val state = progress.syncState.toPendingRemoteSyncItemState()
-                ?: AppPendingRemoteSyncItemState.QUEUED.takeIf { catalogItem == null && !sourceType.profile.uploadsHiddenItems }
-                ?: return@forEach
+            // Missing local-only and in-flight positions need a choice without becoming retry keys.
+            if (!progress.syncState.isPendingUpload && (catalogItem != null || sourceType.profile.uploadsHiddenItems)) return@forEach
             add(
                 AppPendingRemoteSyncItem(
                     artifact = RemoteSyncArtifact.PROGRESS,
@@ -129,14 +127,12 @@ internal fun PendingUploadCatalog.summary(
                     itemTitle = catalogItem?.libraryPrimaryText() ?: journalSnapshot.titleOf(progress.itemId),
                     itemSubtitle = catalogItem?.librarySecondaryText(),
                     sourceType = sourceType,
-                    state = state,
+                    state = progress.syncState.displayState(),
                     updatedAtEpochMillis = progress.updatedAtEpochMillis, revision = progress,
                 ),
             )
         }
-        addAll(journalSnapshot.pendingEvents(catalogItemsById))
-        journalSnapshot.entries.mapNotNullTo(this) { it.toPendingRemoteSyncItem(catalogItemsById) }
-        journalSnapshot.sessions.mapNotNullTo(this) { it.toPendingRemoteSyncItem(catalogItemsById) }
+        addPendingJournalRows(journalSnapshot, catalogItemsById)
     }
         .distinctBy { item ->
             listOf(
@@ -183,59 +179,27 @@ internal fun AppPendingRemoteSyncSummary.withAttempts(
     },
 )
 
-internal fun ReaderProgressSnapshot.isPendingRemoteSync(): Boolean =
-    syncState.toPendingRemoteSyncItemState() != null
+private fun SyncState.displayState(): AppPendingRemoteSyncItemState =
+    if (this == SyncState.FAILED) AppPendingRemoteSyncItemState.FAILED else AppPendingRemoteSyncItemState.QUEUED
 
-internal fun SyncState.toPendingRemoteSyncItemState(): AppPendingRemoteSyncItemState? = when (this) {
-    SyncState.DIRTY -> AppPendingRemoteSyncItemState.QUEUED
-    SyncState.FAILED -> AppPendingRemoteSyncItemState.FAILED
-    SyncState.CLEAN,
-    SyncState.SYNCING,
-    SyncState.LOCAL_ONLY -> null
-}
-
-private fun ItemJournalEntry.toPendingRemoteSyncItem(
+private fun MutableList<AppPendingRemoteSyncItem>.addPendingJournalRows(
+    journal: JournalSnapshot,
     catalogItemsById: Map<String, ReadableItem>,
-): AppPendingRemoteSyncItem? {
-    val state = syncState.toPendingRemoteSyncItemState() ?: return null
-    if (sourceType == SourceType.LOCAL) return null
-    val catalogItem = catalogItemsById[itemId]
-    return AppPendingRemoteSyncItem(
-        artifact = RemoteSyncArtifact.JOURNAL_ENTRY,
-        artifactInstanceId = itemId,
-        itemId = itemId,
-        itemTitle = catalogItem?.libraryPrimaryText() ?: itemTitle,
-        itemSubtitle = catalogItem?.librarySecondaryText(),
-        sourceType = sourceType,
-        state = state,
-        updatedAtEpochMillis = updatedAtEpochMillis, revision = this,
-    )
-}
-
-private fun JournalReadingSession.toPendingRemoteSyncItem(
-    catalogItemsById: Map<String, ReadableItem>,
-): AppPendingRemoteSyncItem? {
-    val state = syncState.toPendingRemoteSyncItemState() ?: return null
-    if (sourceType == SourceType.LOCAL) return null
-    val catalogItem = catalogItemsById[itemId]
-    return AppPendingRemoteSyncItem(
-        artifact = RemoteSyncArtifact.READING_SESSION,
-        artifactInstanceId = id,
-        itemId = itemId,
-        itemTitle = catalogItem?.libraryPrimaryText() ?: itemTitle,
-        itemSubtitle = catalogItem?.librarySecondaryText(),
-        sourceType = sourceType,
-        state = state,
-        updatedAtEpochMillis = endedAtEpochMillis, revision = this,
-    )
-}
-
-private fun JournalSnapshot.pendingEvents(items: Map<String, ReadableItem>) = events.mapNotNull { event ->
-    val state = event.syncState.toPendingRemoteSyncItemState() ?: return@mapNotNull null
-    if (!event.sourceType.profile.syncReadingAttempts) return@mapNotNull null
-    AppPendingRemoteSyncItem(
-        RemoteSyncArtifact.JOURNAL_ENTRY, event.id, event.itemId,
-        items[event.itemId]?.libraryPrimaryText() ?: event.itemTitle,
-        items[event.itemId]?.librarySecondaryText(), event.sourceType, state, event.occurredAtEpochMillis, revision = event,
-    )
+) {
+    journal.forEachPendingJournalUpload(includeLocal = false) { artifact, itemId, state, time, instanceId, source, title, revision ->
+        val catalogItem = catalogItemsById[itemId]
+        add(
+            AppPendingRemoteSyncItem(
+                artifact = artifact,
+                artifactInstanceId = instanceId,
+                itemId = itemId,
+                itemTitle = catalogItem?.libraryPrimaryText() ?: title,
+                itemSubtitle = catalogItem?.librarySecondaryText(),
+                sourceType = source,
+                state = state.displayState(),
+                updatedAtEpochMillis = time,
+                revision = revision,
+            ),
+        )
+    }
 }

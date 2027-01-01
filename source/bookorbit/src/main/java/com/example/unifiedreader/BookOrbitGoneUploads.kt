@@ -3,6 +3,8 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.database.dao.JournalDao
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isPendingUpload
+import com.example.unifiedreader.core.model.isPendingUploadState
 import com.example.unifiedreader.feature.reader.core.ReaderProgressPull
 import com.example.unifiedreader.data.repository.JournalUploadLocks
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
@@ -45,7 +47,7 @@ internal class OrbitCatalogPositions(
     override fun close() = pull.close()
 }
 
-internal val SyncState.waitingForOrbit get() = this == SyncState.DIRTY || this == SyncState.FAILED
+internal val SyncState.waitingForOrbit get() = isPendingUpload
 
 // CLEAN rows without a receipt can predate the first upload. Give them the same choice
 // as pending edits when the detail request confirms that the book is gone.
@@ -151,7 +153,7 @@ class BookOrbitGoneUploads @Inject constructor(
                 val shown = selected.getValue(id).toSet()
                 rewriteOrbitRows(id) { state, _, record ->
                     when {
-                        state != SyncState.DIRTY.name && state != SyncState.FAILED.name -> state
+                        !state.isPendingUploadState -> state
                         record !in shown -> state
                         keep -> SyncState.LOCAL_ONLY.name
                         else -> null

@@ -3,7 +3,11 @@ package com.example.unifiedreader
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.core.model.SyncState
 import com.example.unifiedreader.data.repository.RemoteSyncArtifact
+import com.example.unifiedreader.journal.JournalReadingEvent
+import com.example.unifiedreader.journal.JournalReadingEventType
+import com.example.unifiedreader.journal.JournalSnapshot
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
@@ -14,6 +18,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppRemoteArtifactAutoFlushPolicyTest {
+    @Test
+    fun distinctAttemptsShareOneRetryFingerprintEvenWhenOneFailed() {
+        val book = testRemoteItem("bookorbit:item:1", SourceType.BOOKORBIT)
+        val first = JournalReadingEvent(
+            "first", book.id, book.sourceType, book.libraryId, book.title, null, book.kind, book.format,
+            JournalReadingEventType.FINISHED, 0.0, 1.0, null, null, null, 123L, syncState = SyncState.DIRTY,
+        )
+        val second = first.copy(id = "second", syncState = SyncState.FAILED)
+        val journal = JournalSnapshot(events = listOf(first, second))
+        val summary = buildPendingRemoteSyncSummary(emptyMap(), journal, listOf(book), emptyMap(), emptyMap())
+        val rows = summary.groups.single().items
+        assertEquals(listOf("second", "first"), rows.map { it.artifactInstanceId })
+        assertEquals(listOf(second, first), rows.map { it.revision })
+        assertEquals(listOf("DIRTY", "FAILED"), pendingSyncKeys(emptyMap(), journal).map { it.syncState })
+        val key = AppRemoteArtifactAutoFlushKey(RemoteSyncArtifact.JOURNAL_ENTRY, book.id, 123L)
+        assertEquals(listOf(key), pendingRemoteArtifactAutoFlushKeys(emptyMap(), journal))
+    }
+
     @Test
     fun `cancelled flush releases its source and does not dedupe the next attempt`() = runTest {
         val clock = TestAutoFlushClock()

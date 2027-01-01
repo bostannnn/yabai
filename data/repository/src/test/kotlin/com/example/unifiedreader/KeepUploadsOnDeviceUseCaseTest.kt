@@ -26,6 +26,25 @@ import org.junit.Test
 
 class KeepUploadsOnDeviceUseCaseTest {
     @Test
+    fun keepPositionForEveryStateAndSource() = runTest {
+        val withoutHiddenUploads = setOf(GoneId, "kavita:item:2", "local:item:2")
+        for (id in withoutHiddenUploads + listOf("bookorbit:item:2", "unknown")) {
+            for (state in SyncState.entries) {
+                val original = progress(id, state)
+                val store = InMemoryProgressStore(original)
+                KeepUploadsOnDeviceUseCase(store, SyncStateJournal(emptyList(), emptyList()))(setOf(id))
+                val expected = when (state) {
+                    SyncState.DIRTY, SyncState.FAILED -> SyncState.CLEAN
+                    SyncState.CLEAN -> state
+                    SyncState.SYNCING, SyncState.LOCAL_ONLY -> if (id in withoutHiddenUploads) SyncState.CLEAN else state
+                }
+                assertEquals("$id $state", original.copy(syncState = expected), store.currentProgressByItemId()[id])
+                assertEquals("$id $state", expected != state, store.replaced)
+            }
+        }
+    }
+
+    @Test
     fun `explicit Keep resolves a missing local position without losing its locator`() = runTest {
         val local = progress(GoneId, SyncState.LOCAL_ONLY)
         val store = InMemoryProgressStore(local)
@@ -135,6 +154,8 @@ private class SyncStateJournal(
 }
 
 private class InMemoryProgressStore(vararg initial: ProgressSyncSnapshot) : ProgressSyncStore {
+    var replaced = false
+        private set
     private val progressState = MutableStateFlow(initial.associateBy(ProgressSyncSnapshot::itemId))
     override val isHydratedFlow = MutableStateFlow(true).asStateFlow()
     override val progressByItemIdFlow = progressState.asStateFlow()
@@ -158,6 +179,7 @@ private class InMemoryProgressStore(vararg initial: ProgressSyncSnapshot) : Prog
         replacement: ProgressSyncSnapshot?,
     ): Boolean {
         if (progressState.value[expected.itemId] != expected) return false
+        replaced = true
         progressState.value = if (replacement == null) {
             progressState.value - expected.itemId
         } else {

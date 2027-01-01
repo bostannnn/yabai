@@ -1,6 +1,7 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isPendingUpload
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CompletableDeferred
@@ -25,7 +26,7 @@ internal suspend fun <T> ReaderSessionStore.withProgressUploadBatch(
     send: suspend (List<ReaderProgressSnapshot>) -> T,
 ): T {
     val pending = synchronized(uploads) {
-        progressByItemIdFlow.value.values.filter { it.syncState == SyncState.DIRTY || it.syncState == SyncState.FAILED }
+        progressByItemIdFlow.value.values.filter { it.syncState.isPendingUpload }
             .onEach { uploads.getOrPut(this to it.itemId) { QueuedUpload() }.batches++ }
     }
     try {

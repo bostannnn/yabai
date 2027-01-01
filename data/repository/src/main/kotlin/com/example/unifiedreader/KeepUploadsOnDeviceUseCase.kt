@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.SyncState
+import com.example.unifiedreader.core.model.isPendingUpload
 import com.example.unifiedreader.core.model.profile
 import com.example.unifiedreader.core.model.progress.ProgressSyncStore
 import com.example.unifiedreader.core.model.remoteItemSourceType
@@ -42,8 +43,6 @@ class KeepUploadsOnDeviceUseCase @Inject constructor(
     }
 }
 
-private fun SyncState.canKeepPosition(itemId: String): Boolean = when (this) {
-    SyncState.CLEAN -> false
-    SyncState.DIRTY, SyncState.FAILED -> true
-    SyncState.LOCAL_ONLY, SyncState.SYNCING -> remoteItemSourceType(itemId)?.profile?.uploadsHiddenItems == false
-}
+// A removed book can also have a local-only or in-flight position requiring a choice.
+private fun SyncState.canKeepPosition(itemId: String): Boolean =
+    isPendingUpload || (this != SyncState.CLEAN && remoteItemSourceType(itemId)?.profile?.uploadsHiddenItems == false)
