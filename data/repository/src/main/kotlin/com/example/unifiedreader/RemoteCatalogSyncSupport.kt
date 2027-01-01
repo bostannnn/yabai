@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
 import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
 import com.example.unifiedreader.core.model.FormatType
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withContext
 data class RemoteCatalogFetch<Entry>(
     val libraries: List<Library>,
     val entries: List<Entry>,
+    val statuses: CatalogStatuses = CatalogStatuses(),
 ) {
     // A per-sync policy is not part of the catalog's value.
     internal var progressRemovals: (Set<String>) -> Set<String> = { it }
@@ -77,8 +79,9 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
         val delta = planRemoteCatalogRefresh(
             sourceType = sourceType,
             libraries = libraries.map { library -> library.toEntity() },
-            items = items.map { item -> item.toEntity(updatedAtEpochMillis = nowEpochMillis) },
+            items = items.map { it.toCatalogRow(nowEpochMillis) },
             stored = stored,
+            statuses = fetch.statuses,
         )
         val removed = fetch.progressRemovals(delta?.removeItemIds.orEmpty())
         if (delta != null || removed.isNotEmpty()) {
@@ -89,19 +92,15 @@ suspend fun <Entry, Session> finalizeRemoteCatalogSync(
         delta != null
     } else {
         // The old rows identify removals, but their positions still belong to them until the write succeeds.
-        val staleItemIds = staleRemoteItemIds(
-            sourceType = sourceType,
-            items = items,
-            remoteCatalogWriter = remoteCatalogWriter,
-            progressSyncStore = progressSyncStore,
-        )
+        val staleItemIds = staleRemoteItemIds(sourceType, items, remoteCatalogWriter, progressSyncStore)
         onProgress(savingMessage, 0.92f)
         commitThenClearProgress(fetch.progressRemovals(staleItemIds), progressSyncStore) {
             remoteCatalogWriter.replaceSourceCatalog(
                 sourceType = sourceType,
                 libraries = libraries.map { library -> library.toEntity() },
-                items = items.map { item -> item.toEntity(updatedAtEpochMillis = nowEpochMillis) },
+                items = items.map { it.toCatalogRow(nowEpochMillis) },
                 syncGroups = syncGroups,
+                statuses = fetch.statuses,
             )
         }
         true

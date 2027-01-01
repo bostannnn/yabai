@@ -28,6 +28,33 @@ class BookOrbitReadingStatusTest {
     private fun OrbitReadingDevice.stored() = db.remoteCatalogDao().getLibraryItemById(book.id)?.toDomainOrNull()?.setAside
 
     @Test
+    fun detailAppliesANewerServerDropAndSkipsAnUnchangedObservation() = runTest {
+        val active = book.copy(setAside = null)
+        var status = """{"status":"abandoned"}"""
+        OrbitReadingDevice { call ->
+            when (call.route) {
+                "GET books/2351" -> """{"id":2351,"readStatus":$status}"""
+                "GET reading-progress" -> """{"items":[]}"""
+                else -> error(call.route)
+            }
+        }.use { device ->
+            device.db.remoteCatalogDao().insertOrReplaceItems(listOf(active.toEntity(1)))
+            device.beforeResponse = { call ->
+                if (call.route == "GET books/2351") {
+                    device.db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.ON_HOLD)
+                }
+            }
+            device.sync.syncItem(active)
+            assertEquals(LibraryReadingStatus.DROPPED, device.stored())
+            // A detail matching the original item must leave the newer stored status alone.
+            device.beforeResponse = {}
+            status = "null"
+            device.sync.syncItem(active)
+            assertEquals(LibraryReadingStatus.DROPPED, device.stored())
+        }
+    }
+
+    @Test
     fun newerDropObservedAfterPositionUploadReplacesLocalHold() = runTest {
         var uploaded = false
         OrbitReadingDevice { call ->

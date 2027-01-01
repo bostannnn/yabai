@@ -5,6 +5,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
 import com.example.unifiedreader.core.database.dao.RemoteCatalogDao
 import com.example.unifiedreader.core.database.dao.buildFilteredGridRootsQuery
 import com.example.unifiedreader.core.database.entity.LibraryEntity
@@ -485,12 +486,14 @@ class RoomRemoteCatalogRepository(
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
+        statuses: CatalogStatuses,
     ) = withContext(ioDispatcher) {
         remoteCatalogDao.replaceSourceCatalog(
             sourceType = sourceType.name,
             libraries = libraries,
             items = items,
             syncGroups = syncGroups,
+            statuses = statuses,
         )
         committedSources.update { it + sourceType }
     }
@@ -498,14 +501,7 @@ class RoomRemoteCatalogRepository(
     override suspend fun applySourceCatalogDelta(
         delta: RemoteCatalogDelta,
     ) = withContext(ioDispatcher) {
-        remoteCatalogDao.applySourceCatalogDelta(
-            sourceType = delta.sourceType.name,
-            libraries = delta.libraries,
-            upsertItems = delta.upsertItems,
-            removeItemIds = delta.removeItemIds.toList(),
-            syncGroups = delta.syncGroups,
-            removeSyncGroupIds = delta.removeSyncGroupIds.toList(),
-        )
+        remoteCatalogDao.applyCatalogChanges(delta)
         committedSources.update { it + delta.sourceType }
     }
 

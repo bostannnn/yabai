@@ -1,7 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
-import com.example.unifiedreader.core.database.entity.toEntity
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.data.bookorbit.BookOrbitApi
@@ -64,17 +64,20 @@ internal class OrbitLightCatalog(private val writer: RemoteCatalogWriter, val pa
             null, emptyList(), hasCatalogChanges = false,
         )
         val old = snapshot()
-        val byId = old.items.associateBy { it.id }
+        val byId = old.byId
         val now = System.currentTimeMillis()
-        val changes = upserts.map { card ->
+        val rows = upserts.map { card ->
             val previous = byId[card.item.id]
-            val row = card.item.toEntity(now)
+            val row = card.item.toCatalogRow(now)
             row.copy(description = row.description ?: previous?.description)
-        }.filter { row -> byId[row.id]?.copy(updatedAtEpochMillis = now) != row }
-        if (changes.isNotEmpty()) writer.applySourceCatalogDelta(RemoteCatalogDelta(orbitSource, old.libraries, changes))
-        val result = byId + changes.associateBy { it.id }
+        }
+        val delta = planRemoteCatalogRefresh(
+            sourceType = orbitSource, libraries = null, items = rows, stored = old, statuses = upserts.orbitStatuses(),
+        )
+        if (delta != null) writer.applySourceCatalogDelta(delta)
+        val result = byId + delta?.upsertItems.orEmpty().associateBy { it.id }
         val counts = result.values.groupingBy { FormatType.valueOf(it.format) }.eachCount()
-        return RemoteCatalogSyncOutcome(old.libraries.size, result.size, counts, null, emptyList(), changes.isNotEmpty())
+        return RemoteCatalogSyncOutcome(old.libraries.size, result.size, counts, null, emptyList(), delta != null)
     }
 }
 
@@ -83,3 +86,8 @@ private fun ReadableItem.sameSeriesPosition(old: ReadableItem?) =
         remoteSeries?.number == old.remoteSeries?.number
 
 private fun ReadableItem.storedCard() = BookOrbitCatalogEntry(this, null, null, null, null)
+
+// Stored siblings and cards without readStatus keep the value in Room. An explicit null clears it.
+internal fun List<BookOrbitCatalogEntry>.orbitStatuses() = CatalogStatuses(
+    asSequence().filter { it.hasReadStatus }.associate { it.item.id to it.item.setAside },
+)

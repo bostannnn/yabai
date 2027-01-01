@@ -9,6 +9,7 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.example.unifiedreader.core.database.UnifiedReaderDatabase
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
 import com.example.unifiedreader.core.database.entity.LibraryMemberBadgeProjection
@@ -34,7 +35,7 @@ import kotlinx.coroutines.flow.Flow
 internal const val SQLITE_BIND_SAFE_CHUNK_SIZE = 900
 
 @Dao
-abstract class RemoteCatalogDao {
+abstract class RemoteCatalogDao(private val database: UnifiedReaderDatabase?) {
     @Query("SELECT * FROM libraries ORDER BY title COLLATE NOCASE ASC")
     abstract fun getLibraries(): List<LibraryEntity>
 
@@ -385,17 +386,38 @@ abstract class RemoteCatalogDao {
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity> = emptyList(),
+        statuses: CatalogStatuses? = null,
     ) {
+        val rows = if (statuses == null) items else catalogRows(sourceType, items, statuses)
         deleteItemsForSourceType(sourceType)
         deleteLibrariesForSourceType(sourceType)
         deleteCatalogSyncGroupsForSourceType(sourceType)
         insertOrReplaceLibraries(libraries)
-        insertOrReplaceItems(items)
+        insertOrReplaceItems(rows)
         if (syncGroups.isNotEmpty()) {
             insertOrReplaceCatalogSyncGroups(syncGroups)
         }
         rebuildGridRootsForSourceType(sourceType)
     }
+
+    @Transaction
+    open fun applyCatalogChanges(delta: CatalogDelta) {
+        val source = delta.sourceType.name
+        val rows = catalogRows(source, delta.upsertItems, delta.statuses)
+        val groupsChanged = delta.syncGroups.isNotEmpty() || delta.removeSyncGroupIds.isNotEmpty()
+        val booksChanged = rows.isNotEmpty() || delta.removeItemIds.isNotEmpty()
+        if (delta.librariesChanged || groupsChanged || booksChanged) {
+            applySourceCatalogDelta(
+                source, delta.libraries, rows, delta.removeItemIds.toList(), delta.syncGroups, delta.removeSyncGroupIds.toList(),
+            )
+        }
+    }
+
+    private fun catalogRows(source: String, items: List<ReadableItemEntity>, statuses: CatalogStatuses): List<ReadableItemEntity> =
+        when (source) {
+            SourceType.BOOKORBIT.name, SourceType.GRIMMORY.name -> database?.readingStatusDao()?.catalogRows(items, statuses) ?: items
+            else -> items
+        }
 
     @Transaction
     open fun applySourceCatalogDelta(

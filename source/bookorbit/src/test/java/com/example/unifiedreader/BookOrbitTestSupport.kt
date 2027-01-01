@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
+import com.example.unifiedreader.core.database.dao.withCatalogStatus
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
@@ -38,6 +40,7 @@ internal class OrbitStore : BookOrbitCredentialStore, OrbitIndexOwner {
 internal class OrbitWriter : RemoteCatalogWriter {
     var rows = StoredRemoteCatalog(emptyList(), emptyList())
     var commits = 0
+    var lastDelta: RemoteCatalogDelta? = null
 
     override suspend fun getStoredSourceCatalog(sourceType: SourceType) = rows
     override suspend fun getItemsForSourceType(sourceType: SourceType): List<ReadableItem> {
@@ -49,6 +52,7 @@ internal class OrbitWriter : RemoteCatalogWriter {
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
+        statuses: CatalogStatuses,
     ) {
         error("Expected an incremental catalog write")
     }
@@ -56,8 +60,12 @@ internal class OrbitWriter : RemoteCatalogWriter {
     override suspend fun applySourceCatalogDelta(delta: RemoteCatalogDelta) {
         check(delta.sourceType == SourceType.BOOKORBIT)
         commits++
-        val byId = rows.items.associateBy { it.id } - delta.removeItemIds + delta.upsertItems.associateBy { it.id }
-        rows = StoredRemoteCatalog(delta.libraries, byId.values.toList())
+        lastDelta = delta
+        val old = rows.byId
+        val byId = old - delta.removeItemIds + delta.upsertItems.associateBy { it.id }
+        rows = StoredRemoteCatalog(delta.libraries, byId.values.map { row ->
+            row.withCatalogStatus(old[row.id]?.remoteFileType, delta.statuses.updates)
+        })
     }
 }
 

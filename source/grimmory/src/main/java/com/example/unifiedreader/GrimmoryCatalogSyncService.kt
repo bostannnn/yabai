@@ -1,12 +1,14 @@
 package com.example.unifiedreader
 
 import com.example.unifiedreader.CatalogWork.runCatalogWorkWithProgress
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.data.grimmory.GrimmoryApi
 import com.example.unifiedreader.data.grimmory.GrimmoryBookCatalogEntry
 import com.example.unifiedreader.data.grimmory.GrimmorySession
 import com.example.unifiedreader.data.grimmory.enrichGrimmoryJournalCatalogMetadata
+import com.example.unifiedreader.data.grimmory.grimmorySetAside
 import com.example.unifiedreader.data.repository.CatalogJournal
 import com.example.unifiedreader.feature.reader.core.ReaderSessionStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -147,6 +149,8 @@ class GrimmoryCatalogSyncService internal constructor(
                 RemoteCatalogFetch(
                     libraries = libraries,
                     entries = bookEntries,
+                    // A complete Grimmory list clears the override even when readStatus is absent or null.
+                    statuses = CatalogStatuses(bookEntries.associate { it.item.id to it.readStatus.grimmorySetAside() }),
                 )
             }
             GrimmoryFetchedCatalog(

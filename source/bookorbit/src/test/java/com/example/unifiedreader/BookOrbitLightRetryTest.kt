@@ -2,6 +2,7 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.database.entity.toDomainOrNull
 import com.example.unifiedreader.core.database.entity.toEntity
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.journal.JournalReadingEventType.FINISHED
 import kotlinx.coroutines.test.runTest
@@ -13,6 +14,38 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BookOrbitLightRetryTest {
+    @Test
+    fun fullAndLightCardsCarryStatusWithoutUpsertingAnUnchangedBook() = runTest {
+        val sample = OrbitLightSample(2)
+        var field = """"readStatus":{"status":"on_hold"},"""
+        OrbitReadingDevice { call ->
+            val reply = sample.answer(call)
+            if (call.route == "POST books/query" || call.route == "GET books/1") {
+                reply?.replaceFirst(""""readStatus":{"status":"read"},""", field)
+            } else reply
+        }.use { device ->
+            device.refresh()
+            val writer = device.writer
+            val id = 1L.localKey()
+            val first = checkNotNull(writer.lastDelta)
+            assertEquals(LibraryReadingStatus.ON_HOLD, first.statuses.updates[id])
+            assertEquals("EPUB", first.upsertItems.single { it.id == id }.remoteFileType)
+            field = ""
+            device.light()
+            assertEquals(1, writer.commits)
+            field = """"readStatus":{"status":"abandoned"},"""
+            device.light()
+            val drop = checkNotNull(writer.lastDelta)
+            assertEquals(mapOf(id to LibraryReadingStatus.DROPPED), drop.statuses.updates)
+            assertTrue(drop.upsertItems.isEmpty())
+            assertTrue(drop.removeItemIds.isEmpty())
+            field = """"readStatus":null,"""
+            device.light()
+            assertEquals(mapOf(id to null), checkNotNull(writer.lastDelta).statuses.updates)
+            assertEquals(2, writer.rows.items.size)
+        }
+    }
+
     @Test
     fun failureAtBook150KeepsMarksAndRetriesOnlyTheLast51Of200() = runTest {
         val sample = OrbitLightSample(200)
@@ -85,6 +118,11 @@ class BookOrbitLightRetryTest {
             device.refresh()
             val oldCover = device.writer.rows.items.single { it.remoteId == "1" }.toDomainOrNull()?.seriesCoverUrl
             device.catalog.showSeries(orbitItem().libraryId, true)
+            val id = 1L.localKey()
+            val snapshot = device.writer.rows
+            device.writer.rows = snapshot.copy(items = snapshot.items.map { row ->
+                if (row.id != id) row else checkNotNull(row.toDomainOrNull()).copy(setAside = LibraryReadingStatus.ON_HOLD).toEntity(1)
+            })
             sample.series = true
             sample.updates = listOf(3)
             device.light()
@@ -92,6 +130,8 @@ class BookOrbitLightRetryTest {
             val sibling = items.getValue(1L)
             val added = items.getValue(3L)
             assertEquals(1, sibling.remoteSeries?.serverOrder)
+            assertTrue(id !in checkNotNull(device.writer.lastDelta).statuses.updates)
+            assertEquals(LibraryReadingStatus.ON_HOLD, sibling.setAside)
             assertEquals(true, sibling.remoteSeries?.grouped)
             assertTrue(oldCover != sibling.seriesCoverUrl)
             assertEquals(added.coverUrl, sibling.seriesCoverUrl)

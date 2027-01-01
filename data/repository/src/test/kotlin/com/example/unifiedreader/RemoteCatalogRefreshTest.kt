@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
@@ -8,6 +9,7 @@ import com.example.unifiedreader.core.model.BookMetadata
 import com.example.unifiedreader.core.model.FormatType
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.LibraryContentType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.remoteItemId
@@ -20,6 +22,44 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteCatalogRefreshTest {
+    @Test
+    fun changedBookKeepsExplicitServerClearEvenWhenAlreadyClearAtPlanning() {
+        val original = book("1")
+        val stored = storedCatalog(listOf(original), 1L)
+        val edited = original.copy(title = "Edited").toEntity(2)
+        val clear = CatalogStatuses(mapOf(original.id to null))
+        val plan = checkNotNull(planRemoteCatalogRefresh(
+            SourceType.GRIMMORY, stored.libraries, listOf(edited), stored, clear,
+        ))
+        assertEquals(listOf(edited), plan.upsertItems)
+        assertEquals(clear, plan.statuses)
+    }
+
+    @Test
+    fun partialPlanOmitsSiblingsAndSeparatesMetadataFromStatus() {
+        val held = book("1").copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val dropped = book("2").copy(setAside = LibraryReadingStatus.DROPPED)
+        val stored = storedCatalog(listOf(held, dropped, book("3")), 1L)
+        val rows = listOf(book("1"), book("2").copy(title = "Edited")).map { it.toEntity(2) }
+        val plan = checkNotNull(planRemoteCatalogRefresh(
+            SourceType.GRIMMORY, null, rows, stored, CatalogStatuses(mapOf(held.id to null)),
+        ))
+        assertEquals(listOf(rows.last()), plan.upsertItems)
+        assertEquals(mapOf(held.id to null), plan.statuses.updates)
+        assertTrue(plan.removeItemIds.isEmpty())
+    }
+
+    @Test
+    fun kavitaDescriptorsRemainStructuralAndCannotSupplyOverrides() {
+        val source = SourceType.KAVITA
+        val row = book("1").copy(sourceType = source, id = source.remoteItemId("1"), remoteFileType = "|hold|EPUB").toEntity(1)
+        val stored = StoredRemoteCatalog(emptyList(), listOf(row))
+        val changed = row.copy(remoteFileType = "EPUB")
+        val plan = checkNotNull(planRemoteCatalogRefresh(source, emptyList(), listOf(changed), stored))
+        assertEquals(listOf(changed), plan.upsertItems)
+        assertTrue(plan.statuses.updates.isEmpty())
+    }
+
     @Test
     fun `plan is null when every book and library matches what is stored`() {
         val stored = storedCatalog(books = listOf(book("1"), book("2")), writtenAt = 100L)
@@ -197,6 +237,7 @@ private class RefreshTestCatalogWriter(
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
+        statuses: CatalogStatuses,
     ) {
         replaceCalls += 1
     }

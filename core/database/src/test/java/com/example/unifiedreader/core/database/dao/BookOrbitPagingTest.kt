@@ -23,6 +23,7 @@ import com.example.unifiedreader.core.model.remoteItemId
 import com.example.unifiedreader.core.model.seriesGroupKey
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -59,14 +60,61 @@ class BookOrbitPagingTest {
 
     private val source = SourceType.BOOKORBIT
     private val queries = CopyOnWriteArrayList<String>()
+    private val inserts = AtomicInteger()
     private fun database() = Room.inMemoryDatabaseBuilder(
         ApplicationProvider.getApplicationContext(), UnifiedReaderDatabase::class.java,
     ).allowMainThreadQueries().setQueryCallback(
         { sql, _ ->
+            if (sql.startsWith("INSERT") && "readable_items" in sql) inserts.incrementAndGet()
             if (sql.contains("SELECT id, libraryId, remoteFileType") || sql.startsWith("DELETE FROM library_grid_roots")) queries += sql
         },
         Executor { it.run() },
     ).build()
+
+    @Test
+    fun catalogStatusesChangeOnlyDescriptorsAndKeepTheVersion39Bytes() {
+        val db = database()
+        try {
+            val dao = db.remoteCatalogDao()
+            val book = item(1, "a", null, "EPUB")
+            val comic = item(2, "a", 9, "CBZ")
+            val missing = item(3, "a", null, "PDF").copy(remoteFileType = null)
+            val rows = listOf(book, comic, missing).map { it.toEntity(1) }
+            dao.replaceSourceCatalog(source.name, emptyList(), rows)
+            queries.clear()
+            assertTrue(inserts.getAndSet(0) > 0)
+            val prefixes = listOf(LibraryReadingStatus.ON_HOLD to "|hold|", LibraryReadingStatus.DROPPED to "|drop|", null to "")
+            for ((status, prefix) in prefixes) {
+                val changes = CatalogStatuses(rows.associate { it.id to status })
+                dao.applyCatalogChanges(CatalogDelta(source, emptyList(), emptyList(), statuses = changes, librariesChanged = false))
+                val expected = listOf("${prefix}EPUB", "${prefix}CBZ|series1|9|2.0|0|true", prefix.ifEmpty { null })
+                assertEquals(rows.zip(expected) { row, type -> row.copy(remoteFileType = type) }, dao.getItems())
+                val roots = dao.getGridRootsForSourceType(source.name).associateBy { it.id }
+                assertEquals(expected.first(), roots.getValue(book.id).remoteFileType)
+                assertEquals(expected.last(), roots.getValue(missing.id).remoteFileType)
+            }
+            assertTrue(queries.isEmpty())
+            assertEquals(0, inserts.get())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun structuralWriteKeepsTheStatusAtCommitEvenForAReorderedSibling() = runBlocking {
+        val db = database()
+        try {
+            val dao = db.remoteCatalogDao()
+            val book = item(1, "a", 9, "CBZ")
+            dao.replaceSourceCatalog(source.name, emptyList(), listOf(book.toEntity(1)))
+            val moved = book.copy(remoteSeries = checkNotNull(book.remoteSeries).copy(serverOrder = 7))
+            db.readingStatusDao().setAside(listOf(book.id), LibraryReadingStatus.DROPPED)
+            dao.applyCatalogChanges(CatalogDelta(source, emptyList(), listOf(moved.toEntity(2))))
+            assertEquals("|drop|CBZ|series1|9|1.0|7|true", dao.getItems().single().remoteFileType)
+        } finally {
+            db.close()
+        }
+    }
 
     private fun item(id: Int, library: String, series: Long?, type: String): ReadableItem {
         val format = if (type == "CB7") FormatType.CBZ else FormatType.valueOf(type)

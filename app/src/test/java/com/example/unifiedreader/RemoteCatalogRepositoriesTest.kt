@@ -561,7 +561,7 @@ private class FakeRemoteCatalogDao(
     private val getItemsFailure: Throwable? = null,
     observedLibraries: List<LibraryEntity> = libraries,
     observedItems: List<ReadableItemEntity> = items,
-) : RemoteCatalogDao() {
+) : RemoteCatalogDao(null) {
     private val librariesState = MutableStateFlow(libraries)
     private val itemsState = MutableStateFlow(items)
 

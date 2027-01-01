@@ -48,6 +48,32 @@ class GrimmoryReadingStatusTest {
     fun close() = db.close()
 
     @Test
+    fun syncAndRefreshClearMissingStatusAndWriteOnlyStatusChanges() = runBlocking {
+        val library = grimmoryLibrary("books")
+        val writer = RecordingRemoteCatalogWriter(StoredRemoteCatalog(listOf(library.toEntity()), listOf(book.toEntity(1))))
+        val request = GrimmoryCatalogSyncRequest("Books", book.sourceType.profile.serverUrlExample, username = "", accessToken = "")
+        fun service(status: String?, held: LibraryReadingStatus?) = GrimmoryCatalogSyncService(
+            GrimmoryApiFactory {
+                FakeGrimmoryApi(listOf(library), listOf(GrimmoryBookCatalogEntry(book.copy(setAside = held), null, readStatus = status)))
+            },
+            writer,
+        )
+
+        // Both an omitted field and JSON null decode to null. Each call starts from the same dropped book.
+        service(null, null).sync(request)
+        assertEquals(mapOf(book.id to null), writer.deltas.single().statuses.updates)
+        service(null, null).refresh(request)
+        assertEquals(2, writer.deltas.size)
+        assertEquals(mapOf(book.id to null), writer.deltas.last().statuses.updates)
+        service("READING", null).sync(request)
+        assertEquals(mapOf(book.id to null), writer.deltas.last().statuses.updates)
+        service("PAUSED", LibraryReadingStatus.ON_HOLD).refresh(request)
+        assertEquals(4, writer.deltas.size)
+        assertEquals(mapOf(book.id to LibraryReadingStatus.ON_HOLD), writer.deltas.last().statuses.updates)
+        assertTrue(writer.deltas.all { it.upsertItems.isEmpty() })
+    }
+
+    @Test
     fun detailPauseCannotEraseCleanSavedPosition() = runBlocking {
         val active = book.copy(setAside = null)
         reader.saveProgress(active, ReaderLocator(LocatorType.PERCENT, percent = 0.4))

@@ -1,5 +1,6 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.RemoteCatalogSyncGroupEntity
@@ -1603,7 +1604,9 @@ internal class RecordingKavitaRemoteCatalogWriter : RemoteCatalogWriter {
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity>,
+        statuses: CatalogStatuses,
     ) {
+        assertTrue(statuses.updates.isEmpty())
         lastItems = items
         this.syncGroups = syncGroups.map { entity ->
             RemoteCatalogSyncGroup(
@@ -1617,6 +1620,7 @@ internal class RecordingKavitaRemoteCatalogWriter : RemoteCatalogWriter {
     override suspend fun applySourceCatalogDelta(
         delta: RemoteCatalogDelta,
     ) {
+        assertTrue(delta.statuses.updates.isEmpty())
         val itemsById = linkedMapOf<String, ReadableItemEntity>()
         lastItems
             .filterNot { item ->

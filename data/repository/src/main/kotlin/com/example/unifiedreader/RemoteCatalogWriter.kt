@@ -1,5 +1,7 @@
 package com.example.unifiedreader
 
+import com.example.unifiedreader.core.database.dao.CatalogStatuses
+import com.example.unifiedreader.core.database.dao.structuralRow
 import com.example.unifiedreader.core.database.entity.LibraryEntity
 import com.example.unifiedreader.core.database.entity.withSeriesGrouping
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
@@ -13,20 +15,15 @@ data class RemoteCatalogSyncGroup(
     val fingerprint: String,
 )
 
-data class RemoteCatalogDelta(
-    val sourceType: SourceType,
-    val libraries: List<LibraryEntity>,
-    val upsertItems: List<ReadableItemEntity>,
-    val removeItemIds: Set<String> = emptySet(),
-    val syncGroups: List<RemoteCatalogSyncGroupEntity> = emptyList(),
-    val removeSyncGroupIds: Set<String> = emptySet(),
-)
+typealias RemoteCatalogDelta = com.example.unifiedreader.core.database.dao.CatalogDelta
 
 /** A source's libraries and books as stored, each row in full (descriptions untrimmed). */
 data class StoredRemoteCatalog(
     val libraries: List<LibraryEntity>,
     val items: List<ReadableItemEntity>,
-)
+) {
+    val byId by lazy { items.associateBy(ReadableItemEntity::id) }
+}
 
 interface RemoteCatalogWriter {
     suspend fun getItemsForSourceType(
@@ -44,7 +41,9 @@ interface RemoteCatalogWriter {
     /** Room overrides this with a partial update in the same transaction as the grid roots. */
     suspend fun regroupLibrary(sourceType: SourceType, libraryId: String, grouped: Boolean) {
         val stored = checkNotNull(getStoredSourceCatalog(sourceType))
-        val changed = stored.items.filter { it.libraryId == libraryId }.mapNotNull { it.withSeriesGrouping(grouped) }
+        val changed = stored.items.filter { it.libraryId == libraryId }.mapNotNull {
+            it.withSeriesGrouping(grouped)?.structuralRow(sourceType)
+        }
         if (changed.isNotEmpty()) applySourceCatalogDelta(RemoteCatalogDelta(sourceType, stored.libraries, changed))
     }
 
@@ -57,6 +56,7 @@ interface RemoteCatalogWriter {
         libraries: List<LibraryEntity>,
         items: List<ReadableItemEntity>,
         syncGroups: List<RemoteCatalogSyncGroupEntity> = emptyList(),
+        statuses: CatalogStatuses = CatalogStatuses(),
     )
 
     suspend fun applySourceCatalogDelta(

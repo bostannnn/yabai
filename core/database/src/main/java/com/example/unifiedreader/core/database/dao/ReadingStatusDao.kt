@@ -7,8 +7,6 @@ import androidx.room.Update
 import com.example.unifiedreader.core.database.entity.LibraryGridRootEntity
 import com.example.unifiedreader.core.database.entity.ReadableItemEntity
 import com.example.unifiedreader.core.database.entity.storedStatus
-import com.example.unifiedreader.core.database.entity.withStatus
-import com.example.unifiedreader.core.database.entity.withoutStatus
 import com.example.unifiedreader.core.model.LibraryReadingStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,10 +30,29 @@ abstract class ReadingStatusDao {
 
     @Transaction
     protected open fun writeSetAside(ids: List<String>, status: LibraryReadingStatus?) {
+        updateDescriptors(ids) { status }
+    }
+
+    internal fun catalogRows(
+        items: List<ReadableItemEntity>,
+        statuses: CatalogStatuses,
+    ): List<ReadableItemEntity> {
+        val updates = statuses.updates
+        val ids = items.mapTo(hashSetOf()) { it.id }
+        updateDescriptors(updates.keys - ids) { updates.getValue(it) }
+        return items.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE).flatMap { batch ->
+            val keep = batch.mapNotNull { if (it.id in updates) null else it.id }
+            val old = if (keep.isEmpty()) emptyMap() else descriptors(keep).associateBy { it.id }
+            batch.map { it.withCatalogStatus(old[it.id]?.remoteFileType, updates) }
+        }
+    }
+
+    private fun updateDescriptors(ids: Collection<String>, statusFor: (String) -> LibraryReadingStatus?) {
         for (batch in ids.chunked(SQLITE_BIND_SAFE_CHUNK_SIZE)) {
             val changes = descriptors(batch).mapNotNull { row ->
+                val status = statusFor(row.id)
                 val old = row.remoteFileType.storedStatus()
-                if (old == status) null else Descriptor(row.id, row.remoteFileType.withoutStatus(old).withStatus(status))
+                if (old == status) null else Descriptor(row.id, row.remoteFileType.replacingStatus(status))
             }
             if (changes.isNotEmpty()) {
                 updateBooks(changes)

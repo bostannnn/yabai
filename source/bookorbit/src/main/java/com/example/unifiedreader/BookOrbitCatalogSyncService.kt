@@ -291,7 +291,9 @@ class BookOrbitCatalogSyncService @Inject constructor(
         val choice = session.librarySync.withContent(libraries, entries + previous)
         return Catalog(
             BookOrbitConnection(session.withThresholds(remote).copy(librarySync = choice), available.map { it.withContent(choice) }),
-            RemoteCatalogFetch(libraries.map { it.withContent(choice) }, api.withSeries(entries, choice) + previous),
+            RemoteCatalogFetch(
+                libraries.map { it.withContent(choice) }, api.withSeries(entries, choice) + previous, entries.orbitStatuses(),
+            ),
             seen, cards, reading?.plan(api, seen, cards, session),
         )
     }
