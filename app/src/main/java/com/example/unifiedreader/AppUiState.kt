@@ -17,6 +17,7 @@ import com.example.unifiedreader.core.model.seriesContainerId
 import com.example.unifiedreader.core.model.seriesGroupKey
 import com.example.unifiedreader.core.model.resolveLibraryFilterPanels
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.LibraryRatingBadgeState
 import com.example.unifiedreader.feature.library.LibrarySearchCatalog
 import com.example.unifiedreader.feature.library.RemoteDownloadActionAvailability
@@ -43,6 +44,7 @@ internal data class AppCatalogSnapshot(
     val themeMode: ThemeMode,
 ) {
     val scopes by lazy { CatalogSnapshotScopes(items, remoteItemLocalStateKnownSourceLibraryScopeIds) }
+    val timing = if (LibraryPerfLog.active) AppCatalogTiming() else null
 }
 
 enum class TopLevelDestination {

@@ -75,14 +75,18 @@ class AppCatalogStateCoordinator @Inject constructor(
             var previousItems: List<ReadableItem>? = null
             var previousImports: List<ReadableItem>? = null
             observeAppCatalogSnapshotsUseCase.observe().collect { readSnapshot ->
+                val timing = readSnapshot.timing
+                timing?.collecting()
                 catalogLibraries = readSnapshot.libraries
                 catalogItems = readSnapshot.catalogItems
                 val imports = localDocumentRepository.importedItemsFlow.value
                 if (previousItems === readSnapshot.items && previousImports === imports) {
                     applyCatalogMetadata(readSnapshot, scope, stateProvider, updateState)
+                    timing?.complete()
                     return@collect
                 }
                 val snapshot = readSnapshot.withCurrentImports(imports)
+                timing?.imports(snapshot)
                 previousItems = snapshot.items
                 previousImports = imports
                 val remoteItemLocalStateItemIds = snapshot.scopes.itemIds
@@ -91,8 +95,11 @@ class AppCatalogStateCoordinator @Inject constructor(
                 val snapshotKnownSourceLibraryScopeIds = snapshot.remoteItemLocalStateKnownSourceLibraryScopeIds
                 val snapshotKnownItemIds = snapshot.scopes.knownItemIds
                 val snapshotKnownAvailabilityScopeIds = snapshot.scopes.knownAvailabilityIds
+                val prune = LibraryPerfLog.startNanos()
                 remoteCoverController.removeMissingItems(snapshot.scopes.activeIds)
+                timing?.pruned(prune)
                 updateState { state ->
+                    timing?.transforming()
                     val hasCompatibleRemoteItemLocalStateScope =
                         state.remoteItemLocalStateItemIds == remoteItemLocalStateItemIds &&
                             state.remoteItemLocalAvailabilityScopeIds == remoteItemLocalAvailabilityScopeIds
@@ -142,7 +149,8 @@ class AppCatalogStateCoordinator @Inject constructor(
                             remoteItemLocalStateSourceLibraryScopeIds,
                         )
                     val isRemoteItemLocalStateRefreshing = remoteItemLocalStateSourceLibraryScopeIds.isNotEmpty()
-                    state.copy(
+                    timing?.merged()
+                    val next = state.copy(
                         libraries = snapshot.libraries,
                         items = snapshot.items,
                         progressByItemId = snapshot.progressByItemId,
@@ -162,6 +170,8 @@ class AppCatalogStateCoordinator @Inject constructor(
                             hydratedSources = snapshot.hydratedSources,
                         ),
                     )
+                    timing?.transformed()
+                    next
                 }
                 refreshDownloadedRemoteItemIdsAsync(
                     scope = scope,
@@ -169,6 +179,7 @@ class AppCatalogStateCoordinator @Inject constructor(
                     updateState = updateState,
                     items = snapshot.items,
                 )
+                timing?.complete()
             }
         }
     }
@@ -182,9 +193,10 @@ class AppCatalogStateCoordinator @Inject constructor(
     ) {
         var scanIsOwed = false
         updateState { state ->
+            snapshot.timing?.transforming()
             scanIsOwed = !state.isRemoteItemLocalStateKnown && !state.isRemoteItemLocalStateRefreshing &&
                 state.remoteItemLocalStateItemIds.isNotEmpty()
-            state.withCatalogMetadata(snapshot)
+            state.withCatalogMetadata(snapshot).also { snapshot.timing?.transformed() }
         }
         if (scanIsOwed) refreshDownloadedRemoteItemIdsAsync(scope, stateProvider, updateState, snapshot.items)
     }

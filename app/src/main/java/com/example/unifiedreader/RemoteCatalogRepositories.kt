@@ -28,6 +28,7 @@ import com.example.unifiedreader.data.repository.ReadableItemRepository
 import com.example.unifiedreader.data.repository.SampleCatalogRepository
 import com.example.unifiedreader.core.model.Library
 import com.example.unifiedreader.core.model.ReadableItem
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -195,9 +196,11 @@ class RoomRemoteCatalogRepository(
             }
         }
         scope.launch {
+            var ready = LibraryPerfLog.startNanos()
             remoteCatalogDao.observeLibraryItems().collect { items ->
-                itemsState.value = AppCatalogPerf.map(items)
+                itemsState.value = AppCatalogPerf.map(items, ready)
                 catalogItemsLoaded.value = true
+                ready = LibraryPerfLog.startNanos()
             }
         }
     }

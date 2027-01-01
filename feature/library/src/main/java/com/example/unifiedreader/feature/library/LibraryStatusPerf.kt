@@ -9,11 +9,11 @@ import kotlin.coroutines.EmptyCoroutineContext
  * No books or source information travel with it. Room can combine several writes into one emission.
  */
 class LibraryStatusPerf private constructor(val number: Long) : AbstractCoroutineContextElement(Key) {
-    private val tapped = LibraryPerfLog.startNanos()
+    val tapped = LibraryPerfLog.startNanos()
 
     fun overlay(rows: Int) = LibraryPerfLog.status(number) { "overlayMs=${LibraryPerfLog.elapsed(tapped)} rows=$rows" }
 
-    class Write internal constructor(val operation: Long, val start: Long) {
+    class Write internal constructor(val operation: Long, val start: Long, val tapped: Long) {
         @Volatile var committed: Long? = null
             internal set
     }
@@ -41,7 +41,7 @@ class LibraryStatusPerf private constructor(val number: Long) : AbstractCoroutin
 
     @PublishedApi
     internal fun beginWrite(): Write {
-        val write = Write(number, LibraryPerfLog.startNanos())
+        val write = Write(number, LibraryPerfLog.startNanos(), tapped)
         synchronized(pending) {
             if (pending.size == MaxWrites) pending.removeFirst()
             pending.addLast(write)
@@ -54,7 +54,8 @@ class LibraryStatusPerf private constructor(val number: Long) : AbstractCoroutin
         val end = LibraryPerfLog.startNanos()
         if (success) write.committed = end else synchronized(pending) { pending.remove(write) }
         LibraryPerfLog.status(number) {
-            "statusDbMs=${LibraryPerfLog.elapsed(write.start, end)} rows=$rows success=$success"
+            "statusDbMs=${LibraryPerfLog.elapsed(write.start, end)} rows=$rows success=$success " +
+                "daoReturnedAtMs=${LibraryPerfLog.nowMillis(end)}"
         }
     }
 
@@ -66,14 +67,22 @@ class LibraryStatusPerf private constructor(val number: Long) : AbstractCoroutin
         private val pending = ArrayDeque<Write>()
 
         val context: CoroutineContext
-            get() = if (LibraryPerfLog.ENABLED) dispatching.get() ?: EmptyCoroutineContext else EmptyCoroutineContext
+            get() = if (LibraryPerfLog.active) dispatching.get() ?: EmptyCoroutineContext else EmptyCoroutineContext
 
         fun tap(rows: Int, dispatch: () -> Unit) {
-            val previous = dispatching.get()
+            if (!LibraryPerfLog.active) return dispatch()
             val tap = LibraryStatusPerf(counter.incrementAndGet())
+            dispatchWith(tap) {
+                LibraryPerfLog.status(tap.number) { "tap rows=$rows atMs=${LibraryPerfLog.nowMillis(tap.tapped)}" }
+                dispatch()
+            }
+        }
+
+        /** A coroutine can hand the same tap back through another synchronous callback. */
+        fun dispatchWith(tap: LibraryStatusPerf, dispatch: () -> Unit) {
+            val previous = dispatching.get()
             dispatching.set(tap)
             try {
-                LibraryPerfLog.status(tap.number) { "tap rows=$rows atMs=${LibraryPerfLog.nowMillis()}" }
                 dispatch()
             } finally {
                 if (previous == null) dispatching.remove() else dispatching.set(previous)

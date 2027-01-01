@@ -10,6 +10,7 @@ import com.example.unifiedreader.feature.downloads.DownloadEntriesSnapshot
 import com.example.unifiedreader.feature.downloads.downloadDataSourceFor
 import com.example.unifiedreader.feature.downloads.RemoteItemDownloadDataSource
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import com.example.unifiedreader.feature.reader.core.ReaderSessionSnapshot
 import com.example.unifiedreader.feature.settings.ThemeMode
@@ -136,8 +137,11 @@ class AppLibraryStateAssembler @Inject constructor(
         isLocalCatalogHydrated: Boolean,
         themeMode: ThemeMode,
     ): AppCatalogSnapshot {
+        val start = LibraryPerfLog.startNanos()
         val items = catalogItems + importedItems
+        val concatenated = LibraryPerfLog.startNanos()
         val cachedRemoteItemLocalState = loadCachedRemoteItemLocalState(items)
+        val loaded = LibraryPerfLog.startNanos()
         return assembleSnapshot(
             libraries = libraries,
             catalogItems = catalogItems,
@@ -154,7 +158,10 @@ class AppLibraryStateAssembler @Inject constructor(
             isRemoteCatalogHydrated = isRemoteCatalogHydrated,
             isLocalCatalogHydrated = isLocalCatalogHydrated,
             themeMode = themeMode,
-        )
+        ).also { snapshot ->
+            snapshot.timing?.concatMs = LibraryPerfLog.elapsed(start, concatenated)
+            snapshot.timing?.cacheLoadMs = LibraryPerfLog.elapsed(concatenated, loaded)
+        }
     }
 
     internal suspend fun buildSnapshot(
@@ -207,6 +214,7 @@ class AppLibraryStateAssembler @Inject constructor(
         isLocalCatalogHydrated: Boolean,
         themeMode: ThemeMode,
     ): AppCatalogSnapshot {
+        var summariesMs = 0.0
         return AppCatalogSnapshot(
             libraries = libraries,
             catalogItems = catalogItems,
@@ -215,14 +223,12 @@ class AppLibraryStateAssembler @Inject constructor(
             locallyAvailableRemoteItemIds = remoteItemLocalState.locallyAvailableItemIds,
             includesRemoteItemLocalState = remoteItemLocalStateKnownSourceLibraryScopeIds.isNotEmpty(),
             remoteItemLocalStateKnownSourceLibraryScopeIds = remoteItemLocalStateKnownSourceLibraryScopeIds,
-            progressByItemId = buildProgressSummaries(
-                items = items,
-                progressByItemId = progressByItemId,
-                sessionByItemId = sessionByItemId,
-            ),
+            progressByItemId = timedLibraryStep({ summariesMs = it }) {
+                buildProgressSummaries(items, progressByItemId, sessionByItemId)
+            },
             hydratedSources = hydratedCatalogSources(isRemoteCatalogHydrated, isLocalCatalogHydrated),
             themeMode = themeMode,
-        )
+        ).also { it.timing?.summariesMs = summariesMs }
     }
 }
 

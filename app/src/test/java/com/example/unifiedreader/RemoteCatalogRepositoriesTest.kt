@@ -827,7 +827,7 @@ private class FakeRemoteCatalogDao(
     }
 }
 
-private fun ReadableItemEntity.toLibraryEntity(): ReadableItemLibraryEntity = ReadableItemLibraryEntity(
+internal fun ReadableItemEntity.toLibraryEntity(): ReadableItemLibraryEntity = ReadableItemLibraryEntity(
     id = id,
     sourceType = sourceType,
     libraryId = libraryId,

@@ -2,19 +2,25 @@ package com.example.unifiedreader
 
 import android.net.Uri
 import com.example.unifiedreader.core.model.FormatType
+import com.example.unifiedreader.core.model.LibraryReadingStatus
 import com.example.unifiedreader.core.model.LocatorType
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
+import com.example.unifiedreader.feature.reader.core.ReaderLocator
 import com.example.unifiedreader.feature.reader.core.ReaderProgressSnapshot
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,6 +64,52 @@ class AppCatalogImportOrderTest {
             assertEquals(listOf(remoteBook), state.items)
             assertEquals(setOf(remoteBook.id), state.progressByItemId.keys)
         }
+    }
+
+    @Ignore("status-speed stage 2")
+    @Test
+    fun lateCatalogAfterSyncKeepsTheNewStatusAndRefreshedProgressWhileProjectionIsPending() = runTest {
+        val book = remoteBook.copy(sourceType = SourceType.BOOKORBIT)
+        val held = book.copy(setAside = LibraryReadingStatus.ON_HOLD)
+        val reader = FakeReaderSessionStore()
+        reader.saveProgress(book, ReaderLocator(LocatorType.PERCENT, percent = 0.25))
+        val harness = AppCatalogTestHarness(this, listOf(held), withRemoteCovers = false)
+        val documents = FakeLocalDocumentRepository()
+        val catalog = harness.coordinator(emptyList(), documents, reader)
+        val assembler = AppLibraryStateAssembler(documents, emptyList())
+        val refresh = AppLibraryProgressRefreshCoordinator(assembler, reader, harness.dispatchers)
+        val initial = AppUiState(
+            items = listOf(book), selectedSource = book.sourceType,
+            progressByItemId = assembler.buildProgressSummaries(listOf(book), reader.progressByItemIdFlow.value, emptyMap()),
+        )
+        var published = harness.recomputeCoordinator.initialize(initial)
+        var latest = published
+        val projection = HeldDispatcher()
+        val reduce = harness.recomputingUpdater(backgroundScope + projection, { published }) { published = it }
+        val update: AppUiStateUpdater = { transform -> reduce { transform(it).also { next -> latest = next } } }
+        val syncing = published.connection(book.sourceType).copy(isConnecting = true)
+        val states = MutableStateFlow(published.withConnection(book.sourceType, syncing))
+        backgroundScope.launch {
+            refreshAfterSyncs(states) { refresh.refresh(backgroundScope, { published }, update) {} }
+        }
+        val delivery = HeldDispatcher()
+        catalog.observeCatalog(backgroundScope + delivery, { published }, update)
+        while (delivery.heldCount > 0) delivery.runHeld()
+        runCurrent() // Sample P0 on Default. The return to the collector is still queued.
+        assertTrue(delivery.heldCount > 0)
+        assertEquals(0.25f, latest.progressByItemId.getValue(book.id).fraction)
+
+        reader.saveProgress(book, ReaderLocator(LocatorType.PERCENT, percent = 0.75))
+        states.value = published
+        runCurrent()
+        assertEquals(0.75f, latest.progressByItemId.getValue(book.id).fraction)
+        assertTrue(projection.heldCount > 0)
+
+        delivery.runHeld()
+        assertEquals(held, latest.items.single())
+        val summary = latest.progressByItemId.getValue(book.id)
+        assertEquals(held.setAside, summary.setAside)
+        assertEquals(0.75f, summary.fraction)
     }
 
     private inner class CatalogUnderTest(

@@ -29,9 +29,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
     private var deferredSeed: LibraryShelvesState? = null
     private val pendingRecompute = AppLibraryPendingRecompute(
         appDispatchers = appDispatchers,
-        computeDerivedState = { state ->
-            libraryDerivedStateComputer.compute(state.toLibraryDerivedStateInput())
-        },
+        computeDerivedState = libraryDerivedStateComputer::compute,
         computeShelvesState = libraryShelvesStateComputer::compute,
         shelvesInputResolver = shelvesInputResolver,
     )
@@ -117,6 +115,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
     ) {
         val previousState = latestState ?: currentState
         val nextBaseState = transform(previousState)
+        pendingRecompute.updated = LibraryPerfLog.startNanos()
         latestState = nextBaseState
         // A reader leaves topLevel == Library. Keep both recomputes and warmup idle behind it,
         // preserve the presentation and catch up once when the reader closes.
@@ -189,13 +188,14 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
         shouldComputeShelves: Boolean,
         shelvesSignature: AppLibraryShelvesStateSignature,
     ): AppUiState {
+        val timing = AppRecomputePerf.start(nextBaseState, "foreground quick")
         if (shouldComputeShelves) {
             appliedShelvesSignature = shelvesSignature
-            appliedShelvesState = libraryShelvesStateComputer.compute(nextBaseState.toLibraryShelvesInput())
+            appliedShelvesState = nextBaseState.quickShelves(libraryShelvesStateComputer, timing)
         }
         val projectedState = if (shouldComputeDerived) {
             nextBaseState.withQuickLibraryDerivedState(
-                derivedState = libraryDerivedStateComputer.computeQuick(nextBaseState.toLibraryDerivedStateInput()),
+                derivedState = libraryDerivedStateComputer.computeQuick(nextBaseState.timedDerivedInput(timing)),
                 previousState = previousState,
             )
         } else {
@@ -209,7 +209,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
             retainedShelvesState = retainedShelvesState,
         )
         retainedPresentations.retain(nextState)
-        return nextState
+        return nextState.also { timing?.report() }
     }
 
     private fun scheduleLibraryRecompute(
@@ -250,7 +250,7 @@ class AppLibraryStateRecomputeCoordinator @Inject constructor(
                 retainedPresentations.retain(mergedState)
                 warmup.update(mergedState)
                 publishState(mergedState)
-                AppCatalogPerf.of(mergedState.items)?.publish(start, mergedState)
+                AppCatalogPerf.of(mergedState.items, mergedState.progressByItemId)?.publish(start, mergedState)
             },
         )
     }

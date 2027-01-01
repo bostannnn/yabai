@@ -69,19 +69,21 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
         localObservation: LocalCatalogObservation,
         themeMode: ThemeMode,
     ): AppCatalogSnapshot {
+        val sampling = LibraryPerfLog.startNanos()
         val progress = readerSessionStore.progressByItemIdFlow.value
         val sessions = readerSessionStore.sessionByItemIdFlow.value
         val previous = last.snapshot
         val imports = localObservation.importedItems
         val catalog = remoteObservation.catalogItems
-        val pass = AppCatalogPerf.of(catalog)
+        val pass = AppCatalogPerf.pass(catalog)
         val start = LibraryPerfLog.startNanos()
         val same = previous != null && previous.catalogItems.sameBooks(catalog) && last.imports.sameBooks(imports)
         pass?.line("snapshotMs=${LibraryPerfLog.elapsed(start)} rows=${catalog.size} same=$same")
         val snapshot = if (previous != null && same) {
+            var summariesMs = 0.0
             val summaries = if (last.progress === progress && last.sessions === sessions) {
                 previous.progressByItemId
-            } else {
+            } else timedLibraryStep({ summariesMs = it }) {
                 libraryStateAssembler.buildProgressSummaries(previous.items, progress, sessions)
             }
             previous.copy(
@@ -93,7 +95,7 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
                     localObservation.isLocalCatalogHydrated,
                 ),
                 themeMode = themeMode,
-            )
+            ).also { it.timing?.summariesMs = summariesMs }
         } else {
             libraryStateAssembler.buildSnapshot(
                 libraries = remoteObservation.libraries,
@@ -105,13 +107,18 @@ class ObserveAppCatalogSnapshotsUseCase @Inject constructor(
                 isLocalCatalogHydrated = localObservation.isLocalCatalogHydrated,
                 themeMode = themeMode,
                 includeRemoteItemLocalState = false,
-            ).also { it.scopes }
+            ).also {
+                val before = LibraryPerfLog.startNanos()
+                it.scopes
+                it.timing?.scopesMs = LibraryPerfLog.elapsed(before)
+            }
         }
-        pass?.follow(snapshot.items)
+        pass?.follow(snapshot.items, snapshot.progressByItemId)
         last.snapshot = snapshot
         last.imports = imports
         last.progress = progress
         last.sessions = sessions
+        snapshot.timing?.ready(pass, sampling)
         return snapshot
     }
 

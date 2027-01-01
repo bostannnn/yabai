@@ -28,6 +28,7 @@ class AppLibraryProgressRefreshCoordinator @Inject constructor(
         refreshDownloadedRemoteItemIds: (List<ReadableItem>) -> Unit,
     ) {
         val items = stateProvider().items
+        val pass = AppCatalogPerf.progress()
         val requestId = ++refreshRequestId
         refreshJob?.cancel()
         refreshJob = scope.launch {
@@ -48,7 +49,10 @@ class AppLibraryProgressRefreshCoordinator @Inject constructor(
             var applied = false
             updateState { state ->
                 applied = state.items === currentItems
-                if (applied) state.copy(progressByItemId = progressByItemId) else state
+                if (applied) {
+                    pass?.refreshed(currentItems, progressByItemId)
+                    state.copy(progressByItemId = progressByItemId)
+                } else state
             }
             if (applied) refreshDownloadedRemoteItemIds(currentItems)
         }.also { job ->

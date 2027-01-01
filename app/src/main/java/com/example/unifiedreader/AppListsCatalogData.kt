@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.feature.library.ItemProgressSummary
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.lists.FinishedBooks
 import com.example.unifiedreader.feature.lists.UserList
 import com.example.unifiedreader.feature.lists.finishedBooks
@@ -41,6 +42,19 @@ internal class ListsCatalogData(
 
     fun forOwners(owners: List<String?>) = takeIf { inputs.owners == owners }
     fun isFor(other: ListsCatalogInputs): Boolean = inputs.isSameAs(other)
+
+    var timing: AppCatalogPerf? = null
+    var listsMs = 0.0
+    var smartListsMs = 0.0
+
+    inline fun publish(assign: (ListsCatalogData) -> Unit): ListsCatalogData {
+        assign(this)
+        timing?.let { pass ->
+            val published = LibraryPerfLog.startNanos()
+            pass.line("listsMs=$listsMs smartListsMs=$smartListsMs" + pass.sinceTap("listsPublishedAtMs", published))
+        }
+        return this
+    }
 }
 
 @Composable
@@ -75,11 +89,14 @@ internal fun rememberListsCatalogData(
     return key(current.owners) {
         val initial = remember {
             snapshots.retained?.forOwners(current.owners)
-                ?: if (computeNowWhenMissing) inputs.catalogData().also { snapshots.retained = it } else null
+                ?: if (computeNowWhenMissing) inputs.catalogData().publish { snapshots.retained = it } else null
         }
         produceState(initial, inputs.stored, inputs.storedShelves, inputs.items, inputs.progress, inputs.onDevice, inputs.connected) {
             if (value?.isFor(inputs) == true) return@produceState
-            value = withContext(Dispatchers.Default) { inputs.catalogData() }.also { snapshots.retained = it }
+            withContext(Dispatchers.Default) { inputs.catalogData() }.publish {
+                snapshots.retained = it
+                value = it
+            }
         }
     }
 }
@@ -106,17 +123,26 @@ internal class ListsCatalogInputs(
             connected == other.connected && owners == other.owners
 
     fun catalogData(): ListsCatalogData {
+        val pass = AppCatalogPerf.pass(items, progress)
+        val start = LibraryPerfLog.startNanos()
+        var smartMs = 0.0
         val shelves = storedShelves.orEmpty()
         val now = System.currentTimeMillis()
         val finished = finishedBooks(items, progress, nowEpochMillis = now)
         val itemsById = listItemsById(items, shelves) + finished.seriesById
         return ListsCatalogData(
             itemsById = itemsById,
-            stored = stored.withSmartBooks(items, progress, onDevice),
+            stored = timedLibraryStep({ smartMs = it }) { stored.withSmartBooks(items, progress, onDevice) },
             stalled = stalledList(items, progress, nowEpochMillis = now),
             finished = finished,
             shelves = shelves.filter { shelf -> shelf.sourceType in connected }.map { shelf -> shelf.toUserList(itemsById) },
             inputs = this,
-        )
+        ).also {
+            if (pass != null) {
+                it.listsMs = LibraryPerfLog.elapsed(start)
+                it.smartListsMs = smartMs
+                it.timing = pass
+            }
+        }
     }
 }

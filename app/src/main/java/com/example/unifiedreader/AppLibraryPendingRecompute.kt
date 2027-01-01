@@ -2,10 +2,12 @@ package com.example.unifiedreader
 
 import com.example.unifiedreader.core.common.AppDispatchers
 import com.example.unifiedreader.core.model.profile
-import com.example.unifiedreader.core.model.runSuspendCatching
 import com.example.unifiedreader.feature.library.LibraryDerivedState
+import com.example.unifiedreader.feature.library.LibraryDerivedStateInput
+import com.example.unifiedreader.feature.library.LibraryPerfLog
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesInput
 import com.example.unifiedreader.feature.library.shelves.LibraryShelvesState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -19,13 +21,14 @@ import kotlinx.coroutines.yield
 
 internal class AppLibraryPendingRecompute(
     private val appDispatchers: AppDispatchers,
-    private val computeDerivedState: (AppUiState) -> LibraryDerivedState,
+    private val computeDerivedState: (LibraryDerivedStateInput) -> LibraryDerivedState,
     private val computeShelvesState: (LibraryShelvesInput) -> LibraryShelvesState,
     private val shelvesInputResolver: LibraryShelvesInputResolver,
 ) {
     private var pendingDerivedKey: Any? = null
     private var pendingShelvesKey: Any? = null
     private var pendingJob: Job? = null
+    var updated = 0L
 
     // The computers share mutable caches. A cancelled worker can still be finishing a CPU pass.
     // The UI can take the shortcut only when the caches are free, never wait on their lock.
@@ -52,9 +55,13 @@ internal class AppLibraryPendingRecompute(
         }
     }
 
-    suspend fun shelves(input: LibraryShelvesInput): LibraryShelvesState = computers.withLock {
-        currentCoroutineContext().ensureActive()
-        computeShelvesState(input)
+    suspend fun shelves(input: LibraryShelvesInput, timing: AppRecomputePerf? = null): LibraryShelvesState {
+        val waiting = LibraryPerfLog.startNanos()
+        return computers.withLock {
+            timing?.shelfMutexWaitMs = LibraryPerfLog.elapsed(waiting)
+            currentCoroutineContext().ensureActive()
+            timedLibraryStep({ timing?.shelvesComputeMs = it }) { computeShelvesState(input) }
+        }
     }
 
     suspend fun compute(
@@ -62,18 +69,33 @@ internal class AppLibraryPendingRecompute(
         derived: Boolean,
         includeShelves: Boolean,
         preparing: Boolean = false,
-    ): AppLibraryComputedState = withContext(appDispatchers.default) {
-        if (preparing) yield()
-        val grid = if (derived) computers.withLock {
-            currentCoroutineContext().ensureActive()
-            computeDerivedState(state)
-        } else null
-        if (preparing) yield() else currentCoroutineContext().ensureActive()
-        // Resolve Kavita's bounded DB input outside the lock so the startup seed can still arrive.
-        val shelfState = if (includeShelves) {
-            shelves(shelvesInputResolver.resolve(state) ?: state.toLibraryShelvesInput())
-        } else null
-        AppLibraryComputedState(grid, shelfState)
+        timing: AppRecomputePerf? = AppRecomputePerf.start(state, "warmup"),
+    ): AppLibraryComputedState {
+        timing?.dispatch()
+        return try {
+            withContext(appDispatchers.default) {
+                timing?.running()
+                if (preparing) yield()
+                val waiting = LibraryPerfLog.startNanos()
+                val grid = if (derived) computers.withLock {
+                    timing?.computerMutexWaitMs = LibraryPerfLog.elapsed(waiting)
+                    currentCoroutineContext().ensureActive()
+                    computeDerivedState(state.timedDerivedInput(timing))
+                } else null
+                if (preparing) yield() else currentCoroutineContext().ensureActive()
+                // Resolve Kavita's bounded DB input outside the lock so the startup seed can still arrive.
+                val shelfState = if (includeShelves) {
+                    val input = timedLibraryStep({ timing?.shelfResolveMs = it }) {
+                        shelvesInputResolver.resolve(state) ?: state.toLibraryShelvesInput()
+                    }
+                    shelves(input, timing)
+                } else null
+                AppLibraryComputedState(grid, shelfState)
+            }.also { if (preparing) timing?.report() }
+        } catch (cancelled: CancellationException) {
+            if (preparing) timing?.report(cancelled = true)
+            throw cancelled
+        }
     }
 
     /** A recompute is running for [derivedKey] and [shelvesKey] (null: that part isn't needed). */
@@ -102,19 +124,18 @@ internal class AppLibraryPendingRecompute(
             return
         }
 
+        val timing = AppRecomputePerf.start(baseState, "foreground", updated)
         pendingJob?.cancel()
         pendingDerivedKey = derivedKey
         pendingShelvesKey = shelvesKey
         var recomputeJob: Job? = null
         recomputeJob = scope.launch(start = CoroutineStart.LAZY) {
-            val recomputeStart = System.nanoTime()
-            val computedState = compute(baseState, derivedKey != null, shelvesKey != null)
+            val recomputeStart = LibraryPerfLog.startNanos()
+            val computedState = compute(baseState, derivedKey != null, shelvesKey != null, timing = timing)
             if (pendingJob !== recomputeJob) return@launch
-            // Opt-in end-to-end timing (see LibraryPerfLog): `adb logcat -s LibraryPerf`.
-            val recomputeMs = (System.nanoTime() - recomputeStart) / 1_000_000.0
-            runSuspendCatching {
-                android.util.Log.d(
-                    "LibraryPerf",
+            if (LibraryPerfLog.active) {
+                val recomputeMs = LibraryPerfLog.elapsed(recomputeStart)
+                LibraryPerfLog.write(
                     "recompute.async total: %.2f ms (derived=%b shelves=%b)".format(recomputeMs, derivedKey != null, shelvesKey != null),
                 )
             }
@@ -124,6 +145,7 @@ internal class AppLibraryPendingRecompute(
             onComputed(computedState)
         }
         pendingJob = recomputeJob
+        timing?.follow(recomputeJob)
         recomputeJob.start()
     }
 }
