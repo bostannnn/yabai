@@ -15,6 +15,8 @@ import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -31,6 +33,101 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class LocalComicPageLoaderTest {
+    @Test
+    fun `preview waiting behind a visible load cannot publish after its item is cleared`() = runTest {
+        with(PreviewFixture(this)) {
+            coordinator.runVisiblePageLoad(item.id) {
+                launch { loader.loadPagePreview(item, record, "0.png", options) }
+                runCurrent()
+                assertTrue(codec.requestedEntryNames.isEmpty())
+                loader.clear(item.id)
+            }
+            advanceUntilIdle()
+            assertEquals(listOf("0.png"), codec.requestedEntryNames)
+            assertEquals(0L, version.first())
+            prefetch(listOf("0.png"))
+            advanceUntilIdle()
+            assertEquals(listOf("0.png", "0.png"), codec.requestedEntryNames)
+            assertEquals(1L, version.first())
+        }
+    }
+
+    @Test
+    fun `new local window stops queued pages but lets the started archive read finish`() = runTest {
+        with(PreviewFixture(this)) {
+            codec.beginBlockingReads()
+            prefetch(listOf("0.png", "1.png"), priority = 0)
+            runCurrent()
+            assertEquals(listOf("0.png"), codec.requestedEntryNames)
+            val window = listOf("4.png", "2.png", "3.png")
+            prefetch(window, priority = 0)
+            prefetch(window, priority = 1)
+            runCurrent()
+            assertEquals(listOf("0.png", "2.png"), codec.requestedEntryNames)
+            codec.releaseBlockedReads()
+            advanceUntilIdle()
+            prefetch(window, priority = 1)
+            advanceUntilIdle()
+            assertEquals(listOf("0.png", "2.png", "4.png", "3.png"), codec.requestedEntryNames)
+            assertEquals(4L, version.first())
+        }
+    }
+
+    @Test
+    fun `visible page cancels only its own item preview window`() = runTest {
+        with(PreviewFixture(this)) {
+            codec.beginBlockingReads()
+            prefetch(listOf("0.png", "1.png"))
+            loader.prefetchPagePreviews(item.copy(id = "other"), record, listOf("2.png"), options, null)
+            runCurrent()
+            val visible = async { loader.loadPageImage(item, record, "3.png", ComicPageLoadPriority.Visible) }
+            runCurrent()
+            assertEquals(listOf("0.png", "3.png"), codec.requestedEntryNames)
+            codec.releaseBlockedReads()
+            visible.await()
+            advanceUntilIdle()
+            assertEquals(listOf("0.png", "3.png", "2.png"), codec.requestedEntryNames)
+            assertEquals(0L, version.first())
+        }
+    }
+
+    @Test
+    fun `trim cancels active and queued local previews and allows a fresh window`() = runTest {
+        with(PreviewFixture(this)) {
+            codec.beginBlockingReads()
+            prefetch()
+            runCurrent()
+            loader.trimMemoryCaches(ReaderMemoryTrimRequest.dropPreviewsAndDistantPages(null))
+            codec.releaseBlockedReads()
+            advanceUntilIdle()
+            assertEquals(listOf("0.png"), codec.requestedEntryNames)
+            assertEquals(0L, version.first())
+            prefetch()
+            advanceUntilIdle()
+            assertEquals(listOf("0.png") + record.pageEntryNames, codec.requestedEntryNames)
+            assertEquals(record.pageEntryNames.size.toLong(), version.first())
+        }
+    }
+
+    private class PreviewFixture(scope: TestScope) {
+        val item = sampleLocalComic(pageCount = 5)
+        val record = sampleLocalRecord(pageCount = 5)
+        val options = ComicPagePreviewOptions()
+        val codec = RecordingComicArchiveCodec()
+        val coordinator = ReaderWorkCoordinator()
+        val loader = LocalComicPageLoader(
+            context = ApplicationProvider.getApplicationContext(),
+            comicArchiveCodecs = listOf(codec),
+            scope = scope,
+            readerWorkCoordinator = coordinator,
+            ioDispatcher = StandardTestDispatcher(scope.testScheduler),
+        )
+        val version = loader.observePagePreviewVersion(loader.pagePreviewCacheKeys(item, record, record.pageEntryNames, options))
+
+        fun prefetch(entries: List<String> = record.pageEntryNames, priority: Int? = null) =
+            loader.prefetchPagePreviews(item, record, entries, options, priority)
+    }
+
     @Test
     fun `visible load interrupts in flight metadata archive read`() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()

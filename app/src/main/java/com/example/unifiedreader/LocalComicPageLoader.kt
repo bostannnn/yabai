@@ -8,7 +8,6 @@ import android.util.Log
 import com.example.unifiedreader.core.model.ReadableItem
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
-import com.example.unifiedreader.feature.reader.comics.ComicPageLoaderCacheSizing
 import com.example.unifiedreader.feature.reader.comics.ComicPageMetadata
 import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewOptions
 import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewResult
@@ -24,18 +23,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import java.io.File
 
 internal class LocalComicPageLoader(
@@ -53,9 +46,7 @@ internal class LocalComicPageLoader(
     private val inFlightPreviewByteRequests = mutableMapOf<LocalPageByteRequestKey, LocalInFlightByteRequest>()
     private val byteRequestLock = Any()
     private val prefetchJobs = ComicPagePrefetchJobs(scope)
-    private val previewPrefetchJobs = mutableMapOf<String, LocalPreviewPrefetchJob>()
-    private val prefetchLock = Any()
-    private val previewVersionByCacheKeyFlow = MutableStateFlow<Map<String, Long>>(emptyMap())
+    private val previewJobs = ComicPreviewJobs(scope, LOG_TAG)
 
     suspend fun loadPageMetadata(
         item: ReadableItem,
@@ -246,9 +237,7 @@ internal class LocalComicPageLoader(
 
     fun observePagePreviewVersion(
         previewCacheKeys: Set<String>,
-    ): Flow<Long> = previewVersionByCacheKeyFlow
-        .map { versions -> previewCacheKeys.sumOf { key -> versions[key] ?: 0L } }
-        .distinctUntilChanged()
+    ): Flow<Long> = previewJobs.observeVersion(previewCacheKeys)
 
     fun pagePreviewCacheKeys(
         item: ReadableItem,
@@ -275,80 +264,29 @@ internal class LocalComicPageLoader(
         if (entryNames.isEmpty()) return
         val prefetchKeyPrefix = "${item.id}::preview-prefetch:${options.targetLongEdge}:${options.maxPixelCount}"
         val prefetchKey = "$prefetchKeyPrefix:${entryNames.previewWindowKey()}"
-        val priorityKey = priorityPageIndex ?: -1
-        synchronized(prefetchLock) {
-            previewPrefetchJobs.entries
-                .filter { (_, prefetchJob) -> prefetchJob.job.isCancelled || prefetchJob.job.isCompleted }
-                .map(Map.Entry<String, LocalPreviewPrefetchJob>::key)
-                .forEach(previewPrefetchJobs::remove)
-            previewPrefetchJobs.entries
-                .filter { (key, _) -> key.startsWith(prefetchKeyPrefix) && key != prefetchKey }
-                .toList()
-                .forEach { (key, prefetchJob) ->
-                    prefetchJob.job.cancel()
-                    previewPrefetchJobs.remove(key)
-                }
-            previewPrefetchJobs[prefetchKey]?.let { existingJob ->
-                if (existingJob.priorityPageIndex == priorityKey) return
-                existingJob.job.cancel()
-                previewPrefetchJobs.remove(prefetchKey)
-            }
-            val job = scope.launch {
-                val startedAt = SystemClock.elapsedRealtime()
-                Log.d(
-                    LOG_TAG,
-                    "Preview prefetch start item=${item.id} pages=${entryNames.size} priorityPage=$priorityPageIndex.",
+        previewJobs.retargetEntries(
+            window = ComicPreviewJobs.Window(
+                itemId = item.id,
+                key = prefetchKey,
+                priorityPageIndex = priorityPageIndex,
+                replaceWindowPrefix = prefetchKeyPrefix,
+            ),
+            entryNames = entryNames,
+        ) { entryName ->
+            val cacheKey = pageCacheKey(item.id, record, entryName)
+            val previewCacheKey = pagePreviewCacheKey(cacheKey, options)
+            memory.warmPreviewIfMissing(previewCacheKey, readerWorkCoordinator) {
+                warmPreviewBytes(
+                    itemId = item.id,
+                    cacheKey = cacheKey,
+                    previewCacheKey = previewCacheKey,
+                    requestGeneration = generationFor(item.id),
+                    record = record,
+                    codec = codec,
+                    entryName = entryName,
+                    options = options,
                 )
-                try {
-                    kotlinx.coroutines.coroutineScope {
-                        val pendingIndexes = entryNames.indices.sortedByPriority(priorityPageIndex)
-                        val nextPageIndex = java.util.concurrent.atomic.AtomicInteger(0)
-                        repeat(minOf(ComicPageLoaderCacheSizing.PREVIEW_LOAD_CONCURRENCY, pendingIndexes.size)) {
-                            launch {
-                                while (true) {
-                                    val index = nextPageIndex.getAndIncrement()
-                                    if (index >= pendingIndexes.size) return@launch
-                                    val pageIndex = pendingIndexes[index]
-                                    val entryName = entryNames[pageIndex]
-                                    val cacheKey = pageCacheKey(item.id, record, entryName)
-                                    val previewCacheKey = pagePreviewCacheKey(cacheKey, options)
-                                    if (memory.previewBytesCache[previewCacheKey] == null) {
-                                        memory.previewPrefetchSemaphore.withPermit {
-                                            readerWorkCoordinator.awaitReaderBestEffortWorkAllowed()
-                                            warmPreviewBytes(
-                                                itemId = item.id,
-                                                cacheKey = cacheKey,
-                                                previewCacheKey = previewCacheKey,
-                                                requestGeneration = generationFor(item.id),
-                                                record = record,
-                                                codec = codec,
-                                                entryName = entryName,
-                                                options = options,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (_: CancellationException) {
-                    // Preview warming is best effort and can stop when the selected page changes.
-                } finally {
-                    Log.d(
-                        LOG_TAG,
-                        "Preview prefetch finish item=${item.id} duration=${SystemClock.elapsedRealtime() - startedAt}ms.",
-                    )
-                    synchronized(prefetchLock) {
-                        if (previewPrefetchJobs[prefetchKey]?.job === coroutineContext[Job]) {
-                            previewPrefetchJobs.remove(prefetchKey)
-                        }
-                    }
-                }
             }
-            previewPrefetchJobs[prefetchKey] = LocalPreviewPrefetchJob(
-                priorityPageIndex = priorityKey,
-                job = job,
-            )
         }
     }
 
@@ -426,24 +364,14 @@ internal class LocalComicPageLoader(
     ) {
         val byteRequestsToCancel = mutableListOf<Deferred<ByteArray?>>()
         synchronized(byteRequestLock) {
-            inFlightByteRequests.entries
-                .filter { (key, request) ->
-                    key.cacheKey.startsWith("$itemId::") && request.priority == ComicPageLoadPriority.Prefetch
-                }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
-            inFlightPreviewByteRequests.entries
-                .filter { (key, request) ->
-                    key.cacheKey.startsWith("$itemId::") && request.priority == ComicPageLoadPriority.Prefetch
-                }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightPreviewByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
+            collectComicRequestsToCancel(
+                pages = inFlightByteRequests,
+                previews = inFlightPreviewByteRequests,
+                into = byteRequestsToCancel,
+                deferred = LocalInFlightByteRequest::deferred,
+            ) { key, request ->
+                key.cacheKey.startsWith("$itemId::") && request.priority == ComicPageLoadPriority.Prefetch
+            }
         }
         byteRequestsToCancel.forEach { request -> request.cancel() }
         cancelPrefetchesFor(itemId)
@@ -451,45 +379,26 @@ internal class LocalComicPageLoader(
 
     private fun cancelPrefetchesFor(itemId: String) {
         prefetchJobs.cancelWhere { cacheKey -> cacheKey.startsWith("$itemId::") }
-        synchronized(prefetchLock) {
-            previewPrefetchJobs.entries
-                .filter { (cacheKey, _) -> cacheKey.startsWith("$itemId::") }
-                .toList()
-                .forEach { (cacheKey, prefetchJob) ->
-                    prefetchJob.job.cancel()
-                    previewPrefetchJobs.remove(cacheKey)
-                }
-        }
+        previewJobs.cancelWhere { cacheKey -> cacheKey.startsWith("$itemId::") }
     }
 
     private fun cancelAllPrefetches() {
         prefetchJobs.cancelAll()
-        synchronized(prefetchLock) {
-            previewPrefetchJobs.values.forEach { prefetchJob ->
-                prefetchJob.job.cancel()
-            }
-            previewPrefetchJobs.clear()
-        }
+        previewJobs.cancelAll()
     }
 
     fun clear(itemId: String) {
         val byteRequestsToCancel = mutableListOf<Deferred<ByteArray?>>()
         synchronized(byteRequestLock) {
             cacheGenerationByItemId[itemId] = generationFor(itemId) + 1
-            inFlightByteRequests.entries
-                .filter { (key, _) -> key.cacheKey.startsWith("$itemId::") }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
-            inFlightPreviewByteRequests.entries
-                .filter { (key, _) -> key.cacheKey.startsWith("$itemId::") }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightPreviewByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
+            collectComicRequestsToCancel(
+                pages = inFlightByteRequests,
+                previews = inFlightPreviewByteRequests,
+                into = byteRequestsToCancel,
+                deferred = LocalInFlightByteRequest::deferred,
+            ) { key, _ ->
+                key.cacheKey.startsWith("$itemId::")
+            }
         }
         byteRequestsToCancel.forEach { request -> request.cancel() }
         memory.evictKeys { cacheKey -> cacheKey.startsWith("$itemId::") }
@@ -530,20 +439,14 @@ internal class LocalComicPageLoader(
     private fun cancelBestEffortWorkForMemoryTrim() {
         val byteRequestsToCancel = mutableListOf<Deferred<ByteArray?>>()
         synchronized(byteRequestLock) {
-            inFlightByteRequests.entries
-                .filter { (_, request) -> request.priority == ComicPageLoadPriority.Prefetch }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
-            inFlightPreviewByteRequests.entries
-                .filter { (_, request) -> request.priority == ComicPageLoadPriority.Prefetch }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightPreviewByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
+            collectComicRequestsToCancel(
+                pages = inFlightByteRequests,
+                previews = inFlightPreviewByteRequests,
+                into = byteRequestsToCancel,
+                deferred = LocalInFlightByteRequest::deferred,
+            ) { _, request ->
+                request.priority == ComicPageLoadPriority.Prefetch
+            }
         }
         byteRequestsToCancel.forEach { request -> request.cancel() }
         cancelAllPrefetches()
@@ -745,7 +648,7 @@ internal class LocalComicPageLoader(
                         }
                     }
                     previewStore?.writeBytes(previewCacheKey, bytes)
-                    previewVersionByCacheKeyFlow.increment(previewCacheKey)
+                    previewJobs.incrementVersion(previewCacheKey)
                 }
                 bytes
             }.also { deferred ->
@@ -857,31 +760,3 @@ private data class LocalInFlightByteRequest(
     val priority: ComicPageLoadPriority,
     val deferred: Deferred<ByteArray?>,
 )
-
-private data class LocalPreviewPrefetchJob(
-    val priorityPageIndex: Int,
-    val job: Job,
-)
-
-private fun MutableStateFlow<Map<String, Long>>.increment(
-    key: String,
-) {
-    update { versions ->
-        versions + (key to ((versions[key] ?: 0L) + 1L))
-    }
-}
-
-private fun IntRange.sortedByPriority(
-    priorityPageIndex: Int?,
-): List<Int> {
-    val priority = priorityPageIndex ?: return toList()
-    return sortedWith(
-        compareBy<Int> { pageIndex -> kotlin.math.abs(pageIndex - priority) }
-            .thenBy { pageIndex -> pageIndex },
-    )
-}
-
-private fun ComicPageLoadResult.traceLabel(): String = when (this) {
-    is ComicPageLoadResult.Success -> "success"
-    is ComicPageLoadResult.Failure -> "failure"
-}

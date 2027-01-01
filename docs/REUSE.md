@@ -67,6 +67,7 @@ Keep internal helpers in their module and fixtures in their test source set.
 | I need | Use | Module |
 |---|---|---|
 | Reader start, background and exit callbacks | [`rememberReaderSessionLifecycle`](../feature/reader-core/src/main/java/com/example/unifiedreader/feature/reader/core/ReaderSessionLifecycle.kt) | `feature:reader-core` |
+| Schedule comic preview windows and observe preview versions | [`ComicPreviewJobs`](../feature/reader-comics/src/main/java/com/example/unifiedreader/ComicPreviewJobs.kt) | `feature:reader-comics` |
 | Reader progress between Room and a snapshot | [`ReadingProgressEntity.toSnapshot`, `ReaderProgressSnapshot.toEntity`](../source/core/src/main/java/com/example/unifiedreader/ReaderProgressEntityCodec.kt) | `source:core` |
 | Reader progress to a sync snapshot (internal, pass `setAsideAtSave = null` for pending comparisons) | [`ReaderProgressSnapshot.toProgressSyncSnapshot`](../source/core/src/main/java/com/example/unifiedreader/ReaderSessionProgressStoreAdapter.kt) | `source:core` |
 | Unsent uploads (DIRTY or FAILED) and their stored state names | [`SyncState.isPendingUpload`, `String.isPendingUploadState`](../core/model/src/main/kotlin/com/example/unifiedreader/core/model/DomainModels.kt) | `core:model` |

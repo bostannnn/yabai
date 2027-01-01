@@ -8,7 +8,6 @@ import com.example.unifiedreader.core.model.SourceType
 import com.example.unifiedreader.core.model.libraryDisplayLabel
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadPriority
 import com.example.unifiedreader.feature.reader.comics.ComicPageLoadResult
-import com.example.unifiedreader.feature.reader.comics.ComicPageLoaderCacheSizing
 import com.example.unifiedreader.feature.reader.comics.ComicPageMetadata
 import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewOptions
 import com.example.unifiedreader.feature.reader.comics.ComicPagePreviewResult
@@ -22,24 +21,17 @@ import com.example.unifiedreader.feature.reader.comics.decodeComicPageMetadata
 import com.example.unifiedreader.feature.reader.comics.decodeComicPagePreview
 import com.example.unifiedreader.feature.reader.core.ReaderWorkCoordinator
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 abstract class RemoteComicPageSource<Session : StoredSourceSession>(
     private val sourceType: SourceType,
@@ -56,9 +48,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
     private val inFlightPreviewByteRequests = mutableMapOf<RemoteComicPageByteRequestKey, RemoteInFlightByteRequest>()
     private val byteRequestLock = Any()
     private val prefetchJobs = ComicPagePrefetchJobs(scope)
-    private val previewPrefetchJobs = mutableMapOf<String, PreviewPrefetchJob>()
-    private val prefetchLock = Any()
-    private val previewVersionByCacheKeyFlow = MutableStateFlow<Map<String, Long>>(emptyMap())
+    private val previewJobs = ComicPreviewJobs(scope, LOG_TAG)
 
     protected abstract fun activeSessionFor(item: ReadableItem): Session?
 
@@ -122,9 +112,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
                 }
             }
             .toSet()
-        return previewVersionByCacheKeyFlow
-            .map { versions -> previewCacheKeys.sumOf { key -> versions[key] ?: 0L } }
-            .distinctUntilChanged()
+        return previewJobs.observeVersion(previewCacheKeys)
     }
 
     override open suspend fun loadPageMetadata(
@@ -183,7 +171,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         val requestGeneration = cacheGeneration.get()
         memory.pageBitmapCache[cacheKey]?.let { return it }
         if (priority == ComicPageLoadPriority.Visible) {
-            cancelBestEffortWorkForVisibleLoad()
+            cancelBestEffortWork()
         }
         val startedAt = if (priority == ComicPageLoadPriority.Visible) {
             SystemClock.elapsedRealtime().also {
@@ -295,7 +283,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         if (result is ComicPagePreviewResult.Success && cacheGeneration.get() == requestGeneration) {
             memory.pagePreviewCache.put(previewCacheKey, result)
             if (previewByteSource != RemoteComicPreviewByteSource.DedicatedPreview) {
-                previewVersionByCacheKeyFlow.increment(previewCacheKey)
+                previewJobs.incrementVersion(previewCacheKey)
             }
         }
         return result
@@ -355,76 +343,32 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
             itemKey = item.cacheIdentityKey(),
             options = options,
         )
-        val priorityKey = priorityPageIndex ?: -1
-        synchronized(prefetchLock) {
-            previewPrefetchJobs.entries
-                .filter { (_, prefetchJob) -> prefetchJob.job.isCancelled || prefetchJob.job.isCompleted }
-                .map(Map.Entry<String, PreviewPrefetchJob>::key)
-                .forEach(previewPrefetchJobs::remove)
-            previewPrefetchJobs[prefetchKey]?.let { existingJob ->
-                if (existingJob.priorityPageIndex == priorityKey) return
-                existingJob.job.cancel()
-                previewPrefetchJobs.remove(prefetchKey)
-            }
-            val job = scope.launch {
-                val startedAt = SystemClock.elapsedRealtime()
-                Log.d(
-                    LOG_TAG,
-                    "Preview prefetch start item=${item.id} pages=${pages.size} priorityPage=$priorityPageIndex.",
-                )
-                try {
-                    kotlinx.coroutines.coroutineScope {
-                        val pendingPages = pages.sortedByPriority(priorityPageIndex)
-                        val nextPageIndex = AtomicInteger(0)
-                        repeat(minOf(ComicPageLoaderCacheSizing.PREVIEW_LOAD_CONCURRENCY, pendingPages.size)) {
-                            launch {
-                                while (true) {
-                                    val index = nextPageIndex.getAndIncrement()
-                                    if (index >= pendingPages.size) return@launch
-                                    val page = pendingPages[index]
-                                    val pageCacheKey = pageCacheKey(
-                                        baseUrl = session.cacheServer,
-                                        itemKey = item.cacheIdentityKey(),
-                                        pageId = page.id,
-                                    )
-                                    val previewCacheKey = pagePreviewCacheKey(
-                                        pageCacheKey = pageCacheKey,
-                                        options = options,
-                                        byteSource = RemoteComicPreviewByteSource.DedicatedPreview,
-                                    )
-                                    if (memory.previewBytesCache[previewCacheKey] == null) {
-                                        memory.previewPrefetchSemaphore.withPermit {
-                                            readerWorkCoordinator.awaitReaderBestEffortWorkAllowed()
-                                            warmDedicatedPreviewBytes(
-                                                item = item,
-                                                page = page,
-                                                previewCacheKey = previewCacheKey,
-                                                requestGeneration = cacheGeneration.get(),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (_: CancellationException) {
-                    // Preview warming is best effort and can stop when the source cache is cleared.
-                } finally {
-                    Log.d(
-                        LOG_TAG,
-                        "Preview prefetch finish item=${item.id} duration=${SystemClock.elapsedRealtime() - startedAt}ms.",
-                    )
-                    synchronized(prefetchLock) {
-                        if (previewPrefetchJobs[prefetchKey]?.job === coroutineContext[Job]) {
-                            previewPrefetchJobs.remove(prefetchKey)
-                        }
-                    }
-                }
-            }
-            previewPrefetchJobs[prefetchKey] = PreviewPrefetchJob(
-                priorityPageIndex = priorityKey,
-                job = job,
+        previewJobs.retargetPages(
+            window = ComicPreviewJobs.Window(
+                itemId = item.id,
+                key = prefetchKey,
+                priorityPageIndex = priorityPageIndex,
+            ),
+            pages = pages,
+        ) { page ->
+            val pageCacheKey = pageCacheKey(
+                baseUrl = session.cacheServer,
+                itemKey = item.cacheIdentityKey(),
+                pageId = page.id,
             )
+            val previewCacheKey = pagePreviewCacheKey(
+                pageCacheKey = pageCacheKey,
+                options = options,
+                byteSource = RemoteComicPreviewByteSource.DedicatedPreview,
+            )
+            memory.warmPreviewIfMissing(previewCacheKey, readerWorkCoordinator) {
+                warmDedicatedPreviewBytes(
+                    item = item,
+                    page = page,
+                    previewCacheKey = previewCacheKey,
+                    requestGeneration = cacheGeneration.get(),
+                )
+            }
         }
     }
 
@@ -499,23 +443,17 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
         }
     }
 
-    private fun cancelBestEffortWorkForVisibleLoad() {
+    private fun cancelBestEffortWork() {
         val byteRequestsToCancel = mutableListOf<Deferred<ByteArray?>>()
         synchronized(byteRequestLock) {
-            inFlightByteRequests.entries
-                .filter { (_, request) -> request.priority == ComicPageLoadPriority.Prefetch }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
-            inFlightPreviewByteRequests.entries
-                .filter { (_, request) -> request.priority == ComicPageLoadPriority.Prefetch }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightPreviewByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
+            collectComicRequestsToCancel(
+                pages = inFlightByteRequests,
+                previews = inFlightPreviewByteRequests,
+                into = byteRequestsToCancel,
+                deferred = RemoteInFlightByteRequest::deferred,
+            ) { _, request ->
+                request.priority == ComicPageLoadPriority.Prefetch
+            }
         }
         byteRequestsToCancel.forEach { request -> request.cancel() }
         cancelAllPrefetches()
@@ -523,10 +461,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
 
     private fun cancelAllPrefetches() {
         prefetchJobs.cancelAll()
-        synchronized(prefetchLock) {
-            previewPrefetchJobs.values.forEach { it.job.cancel() }
-            previewPrefetchJobs.clear()
-        }
+        previewJobs.cancelAll()
     }
 
     open fun clear() {
@@ -551,31 +486,9 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
             return
         }
         cacheGeneration.incrementAndGet()
-        cancelBestEffortWorkForMemoryTrim()
+        cancelBestEffortWork()
         val retainedPageCacheKeys = retainedPageCacheKeys(request.retention)
         memory.trimForMemory(retainPage = retainedPageCacheKeys.takeIf(Set<String>::isNotEmpty)?.let { it::contains })
-    }
-
-    private fun cancelBestEffortWorkForMemoryTrim() {
-        val byteRequestsToCancel = mutableListOf<Deferred<ByteArray?>>()
-        synchronized(byteRequestLock) {
-            inFlightByteRequests.entries
-                .filter { (_, request) -> request.priority == ComicPageLoadPriority.Prefetch }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
-            inFlightPreviewByteRequests.entries
-                .filter { (_, request) -> request.priority == ComicPageLoadPriority.Prefetch }
-                .toList()
-                .forEach { (key, request) ->
-                    inFlightPreviewByteRequests.remove(key)
-                    byteRequestsToCancel += request.deferred
-                }
-        }
-        byteRequestsToCancel.forEach { request -> request.cancel() }
-        cancelAllPrefetches()
     }
 
     private fun retainedPageCacheKeys(
@@ -761,7 +674,7 @@ abstract class RemoteComicPageSource<Session : StoredSourceSession>(
                 }
             }
             previewStore?.writeBytes(previewCacheKey, bytes)
-            previewVersionByCacheKeyFlow.increment(previewCacheKey)
+            previewJobs.incrementVersion(previewCacheKey)
         }
         return bytes
     }
@@ -903,14 +816,6 @@ enum class RemoteComicPagePreviewStrategy(
     ),
 }
 
-private fun MutableStateFlow<Map<String, Long>>.increment(
-    key: String,
-) {
-    update { versions ->
-        versions + (key to ((versions[key] ?: 0L) + 1L))
-    }
-}
-
 private fun ReadableItem.cacheIdentityKey(): String = listOf(
     sourceType.name,
     id,
@@ -920,21 +825,6 @@ private fun ReadableItem.cacheIdentityKey(): String = listOf(
     pageCount?.toString().orEmpty(),
 ).joinToString(separator = "::")
 
-private fun List<ComicPageSpec>.sortedByPriority(
-    priorityPageIndex: Int?,
-): List<ComicPageSpec> {
-    val priority = priorityPageIndex ?: return this
-    return sortedWith(
-        compareBy<ComicPageSpec> { page -> abs(page.pageIndex - priority) }
-            .thenBy(ComicPageSpec::pageIndex),
-    )
-}
-
-private fun ComicPageLoadResult.traceLabel(): String = when (this) {
-    is ComicPageLoadResult.Success -> "success"
-    is ComicPageLoadResult.Failure -> "failure"
-}
-
 private data class RemoteComicPageByteRequestKey(
     val cacheKey: String,
     val generation: Int,
@@ -943,11 +833,6 @@ private data class RemoteComicPageByteRequestKey(
 private data class RemoteInFlightByteRequest(
     val priority: ComicPageLoadPriority,
     val deferred: Deferred<ByteArray?>,
-)
-
-private data class PreviewPrefetchJob(
-    val priorityPageIndex: Int,
-    val job: Job,
 )
 
 private const val PagePreviewCacheVersion = "v4"
