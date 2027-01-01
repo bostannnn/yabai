@@ -125,11 +125,26 @@ internal fun rememberPickerPreview(
         pageSource,
     ) {
         readerWorkCoordinator?.awaitReaderBestEffortWorkAllowed()
-        value = withContext(Dispatchers.IO) {
-            pageSource.loadPagePreview(item = item, page = page, options = PreviewOptions)
+        value = loadPreviewWithOneRetry {
+            withContext(Dispatchers.IO) {
+                pageSource.loadPagePreview(item = item, page = page, options = PreviewOptions)
+            }
         }
     }
     return preview
+}
+
+/**
+ * A preview that was dropped while it waited (the caches were trimmed) comes back unavailable and announces
+ * nothing, so a tile that is still on screen asks once more, as the strip does.
+ */
+internal suspend fun loadPreviewWithOneRetry(
+    load: suspend () -> ComicPagePreviewResult,
+): ComicPagePreviewResult {
+    val first = load()
+    if (first != ComicPagePreviewResult.Unavailable) return first
+    delay(PreviewUnavailableRetryDelayMillis)
+    return load()
 }
 
 private data class PreviewLoadStateKey(

@@ -48,10 +48,16 @@ existed.
   that beside it, see the table in the commit's tests), `toProgressSyncSnapshot` (the newer-server comparison leaves out
   the set-aside mark on purpose), `ComicPreviewJobs` (local and remote keep their five differences as parameters). The
   preview scheduler got its own Codex review (`research/comic-preview-scheduler-review.md`): equal to the old code, keep.
-- **Found by that review, older than the refactoring, not fixed (the owner decides):** a comic preview that was cleared can
-  still be returned and shown (both loaders check the generation before caching, not before returning), and a persistent
-  cache hit or a late write can publish under a stale generation. Also: the ten new scheduler tests would not catch a
-  missing cache check or wrong exception handling.
+- **Found by that review, older than the refactoring, fixed in 0.65.9 (1 January 2027, the owner's word):** a comic preview
+  that was cleared could still be returned and shown, and a persistent cache hit or a late write could publish under a
+  stale generation. Both loaders now return Unavailable for a request whose generation moved on, check a cache hit before
+  it enters memory, and write and announce nothing under a stale generation. A Codex review of the fix found that a tile
+  of the page picker could then stay blank after a memory trim (the picker never asked again), so the picker got the
+  strip's one retry (`loadPreviewWithOneRetry`).
+- **Still open after it, older than the refactoring, rare:** clearing and publishing are not under one lock, so a clear
+  that lands between the last check and the insert can still leave one stale thumbnail in memory, and a disk write that
+  is already running can finish after a reimport cleared the store. The fix is one lock for both and a conditional final
+  rename in the store. No test forces these orders yet.
 - The audit's 30 jobs are done. Not done from it: the two kit rule tests, the visual choices marked with a dagger in its
   part 1.2, `DuplicateBlockRuleTest` and `AppOwnershipRuleTest` (section 2.1), and the "further small jobs" of Appendix A.
 
